@@ -34,6 +34,170 @@ def dorsal_por_quien(tracks):
     return {q: str(int(g["numero"].mode().iloc[0])) for q, g in t.groupby("quien")}
 
 
+TERCIOS = ["propio", "medio", "ataque"]
+CARRILES = ["izquierda", "centro", "derecha"]
+
+
+def zona(x, y, lado_defiende):
+    """(tercio, carril) del punto (metros) visto por el equipo que defiende ese lado y ataca el otro.
+    Mirando hacia el arco rival: izquierda/derecha del que ataca (y=0 es el lateral lejano de la camara)."""
+    ataca_der = lado_defiende == "izq"
+    avance = x if ataca_der else LARGO - x            # 0 = su propio fondo
+    tercio = TERCIOS[min(2, max(0, int(avance / (LARGO / 3))))]
+    lat = y if ataca_der else ANCHO - y                 # mirando al ataque, la izquierda es y chico si ataca a la der.
+    carril = CARRILES[min(2, max(0, int(lat / (ANCHO / 3))))]
+    return tercio, carril
+
+
+def analisis_dt(ev, lados, eq_nombre, quien_txt, pos, clave, etiqueta_de, meta, fps):
+    """Datos para el DT, por equipo: red de pases, perdidas (donde y quien), remates con la jugada que los armo,
+    por donde ataca y por donde le hacen dano. Todo en metros de cancha (x 0-28, y 0-15)."""
+    if len(lados) != 2:
+        return {}
+    otro = {"equipo1": "equipo2", "equipo2": "equipo1"}
+    dentro = lambda x, y: pd.notna(x) and pd.notna(y) and -1 <= x <= LARGO + 1 and -1 <= y <= ANCHO + 1
+    clip = lambda x, y: (round(float(min(max(x, 0), LARGO)), 1), round(float(min(max(y, 0), ANCHO)), 1))
+    seg = lambda f: round((f - meta["cuadro_inicio"]) / fps, 1)
+    res = {}
+    for eq in ("equipo1", "equipo2"):
+        res[eq] = dict(nombre=eq_nombre.get(eq, eq), defiende=lados[eq], red=[], nodos={}, perdidas=[], remates=[],
+                       perdidas_zona={}, remates_carril={}, recibe_remates_carril={}, recupera_rival_zona={})
+    # red de pases (completos, entre jugadores identificados)
+    pares = {}
+    for e in ev[(ev.tipo == "pase") & (ev.resultado == "completo")].itertuples():
+        de, a = quien_txt(e.de, e.equipo), quien_txt(e.a, e.equipo)
+        if de in ("?", "sin identificar") or a in ("?", "sin identificar") or de == a:
+            continue
+        pares[(e.equipo, de, a)] = pares.get((e.equipo, de, a), 0) + 1
+    for (eq, de, a), n in sorted(pares.items(), key=lambda kv: -kv[1]):
+        res[eq]["red"].append(dict(de=de, a=a, n=n))
+    # posicion media de cada jugador (para dibujar la red)
+    if pos is not None:
+        p = pos.assign(etq=[etiqueta_de.get(clave(q, e), None) for q, e in zip(pos["quien"], pos["equipo"])])
+        for (eq, etq), g in p.dropna(subset=["etq"]).groupby(["equipo", "etq"]):
+            if eq in res and len(g) >= 3 * fps:
+                res[eq]["nodos"][etq] = [round(float(g["mx"].median()), 1), round(float(g["my"].median()), 1)]
+    # perdidas: el equipo que pierde es el contrario del que recupera
+    for e in ev[(ev.tipo == "recuperacion") & ev.resultado.isin(["robo", "intercepcion"])].itertuples():
+        perdio = otro.get(e.equipo)
+        if perdio not in res or not dentro(e.x, e.y):
+            continue
+        x, y = clip(e.x, e.y)
+        t, c = zona(x, y, lados[perdio])
+        res[perdio]["perdidas"].append(dict(x=x, y=y, quien=quien_txt(e.de, perdio), seg=seg(e.frame),
+                                            tipo="le quitaron la pelota" if e.resultado == "robo" else "pase cortado"))
+        k = f"{t}|{c}"
+        res[perdio]["perdidas_zona"][k] = res[perdio]["perdidas_zona"].get(k, 0) + 1
+        res[e.equipo]["recupera_rival_zona"][k] = res[e.equipo]["recupera_rival_zona"].get(k, 0) + 1
+    # remates con la jugada previa (desde que el equipo gano la pelota hasta el remate)
+    filas = list(ev.itertuples())
+    for i, e in enumerate(filas):
+        if e.tipo != "remate" or e.equipo not in res:
+            continue
+        cadena = []
+        for f in reversed(filas[:i]):
+            if f.equipo != e.equipo or f.tipo in ("posesion_inicio", "recuperacion", "salida"):
+                if f.tipo in ("posesion_inicio", "recuperacion") and f.equipo == e.equipo and dentro(f.x, f.y):
+                    cadena.insert(0, dict(zip(("x", "y"), clip(f.x, f.y)), quien=quien_txt(f.a if f.tipo == "recuperacion" else f.de, e.equipo), que="gana la pelota"))
+                break
+            if f.tipo in ("pase", "conduccion") and dentro(f.x, f.y):
+                cadena.insert(0, dict(zip(("x", "y"), clip(f.x, f.y)), quien=quien_txt(f.de, e.equipo), que=f.tipo))
+            if len(cadena) >= 8:
+                break
+        x, y = clip(e.x, e.y) if dentro(e.x, e.y) else (None, None)
+        punto = cadena[0] if cadena else (dict(x=x, y=y) if x is not None else None)
+        carril = zona(punto["x"], punto["y"], lados[e.equipo])[1] if punto and punto.get("x") is not None else "?"
+        res[e.equipo]["remates"].append(dict(x=x, y=y, seg=seg(e.frame), resultado=e.resultado,
+                                             fuera_area=getattr(e, "zona", None) == "fuera",
+                                             quien=quien_txt(e.de, e.equipo), cadena=cadena, carril=carril,
+                                             pases=sum(1 for c in cadena if c["que"] == "pase")))
+        res[e.equipo]["remates_carril"][carril] = res[e.equipo]["remates_carril"].get(carril, 0) + 1
+        rival = otro[e.equipo]
+        # el carril visto desde el rival que defiende: su izquierda es la derecha del que ataca
+        espejo = {"izquierda": "derecha", "derecha": "izquierda"}.get(carril, carril)
+        res[rival]["recibe_remates_carril"][espejo] = res[rival]["recibe_remates_carril"].get(espejo, 0) + 1
+    # --- mas datos para el DT
+    dur_min = max(1e-6, (meta["cuadro_fin"] - meta["cuadro_inicio"]) / fps / 60)
+    for eq, r in res.items():
+        rival = otro[eq]
+        mios = ev[ev.equipo == eq]
+        # 1) donde recupera la pelota (altura de la presion): tercio de cada recuperacion
+        rec = [zona(*clip(f.x, f.y), lados[eq])[0] for f in mios[mios.tipo == "recuperacion"].itertuples() if dentro(f.x, f.y)]
+        r["recupera_tercio"] = {t: rec.count(t) for t in TERCIOS}
+        # 2) donde juega: pases por tercio (dominio territorial)
+        pas = [zona(*clip(f.x, f.y), lados[eq])[0] for f in mios[mios.tipo == "pase"].itertuples() if dentro(f.x, f.y)]
+        r["pases_tercio"] = {t: pas.count(t) for t in TERCIOS}
+        # 3) contragolpes recibidos: perdio la pelota y el rival remato en <= 12 s
+        contras = []
+        for p in r["perdidas"]:
+            rem = [x for x in res[rival]["remates"] if 0 <= x["seg"] - p["seg"] <= 12]
+            if rem:
+                contras.append(dict(seg=p["seg"], quien=p["quien"], x=p["x"], y=p["y"], remate_seg=rem[0]["seg"]))
+        r["contragolpes_recibidos"] = contras
+        # 4) velocidad de ataque: segundos entre ganar la pelota y rematar
+        tiempos = []
+        for x in r["remates"]:
+            ini = [f for f in mios[mios.tipo.isin(["posesion_inicio", "recuperacion"])].itertuples() if seg(f.frame) <= x["seg"]]
+            if ini:
+                tiempos.append(x["seg"] - seg(ini[-1].frame))
+        r["seg_hasta_remate"] = round(float(np.median(tiempos)), 1) if tiempos else None
+        # 5) evolucion por bloques de 5 min: perdidas y pases errados (cansancio / desorden)
+        bloques = {}
+        for p in r["perdidas"]:
+            b = int(p["seg"] // 300)
+            bloques[b] = bloques.get(b, 0) + 1
+        r["perdidas_por_bloque"] = [dict(desde_min=b * 5, perdidas=bloques.get(b, 0)) for b in range(int(dur_min // 5) + 1)]
+        # 6) salida desde el arquero: pases del arquero y cuantos se pierden
+        arq = [n for n in r["nodos"] if "rquero" in n] or []
+        pa = ev[(ev.tipo == "pase") & (ev.equipo == eq)]
+        del_arq = [f for f in pa.itertuples() if quien_txt(f.de, eq) in arq]
+        if del_arq:
+            r["salida_arquero"] = dict(pases=len(del_arq), errados=sum(f.resultado == "fallido" for f in del_arq))
+        # 7) jugadores: pases que reciben (los mas buscados) y "conectores" (dan y reciben mucho)
+        recibe, da = {}, {}
+        for x in r["red"]:
+            recibe[x["a"]] = recibe.get(x["a"], 0) + x["n"]
+            da[x["de"]] = da.get(x["de"], 0) + x["n"]
+        r["mas_buscados"] = sorted(recibe.items(), key=lambda kv: -kv[1])[:5]
+        r["conectores"] = sorted(((k, da.get(k, 0) + recibe.get(k, 0)) for k in set(da) | set(recibe)), key=lambda kv: -kv[1])[:5]
+    # conclusiones en texto simple
+    for eq, r in res.items():
+        txt = []
+        rt = r["recupera_tercio"]
+        if sum(rt.values()):
+            alta = rt["ataque"] / sum(rt.values())
+            txt.append(f"Presion: {round(100 * alta)}% de sus recuperaciones son en campo rival"
+                       + (" (presiona alto)." if alta >= 0.3 else " (espera mas atras)."))
+        if r["contragolpes_recibidos"]:
+            txt.append(f"Contragolpes recibidos: {len(r['contragolpes_recibidos'])} perdidas terminaron en remate rival en menos de 12 s.")
+        if r.get("salida_arquero") and r["salida_arquero"]["pases"] >= 5:
+            s = r["salida_arquero"]
+            txt.append(f"Salida desde el arquero: {s['pases']} pases, {s['errados']} errados.")
+        if r["red"]:
+            top = r["red"][0]
+            txt.append(f"Sociedad que mas se repite: {top['de']} -> {top['a']} ({top['n']} pases).")
+        if r["perdidas"]:
+            quien = pd.Series([p["quien"] for p in r["perdidas"] if p["quien"] not in ("?", "sin identificar")])
+            if len(quien):
+                txt.append(f"Mas pelotas perdidas: {quien.value_counts().index[0]} ({quien.value_counts().iloc[0]}).")
+            z = max(r["perdidas_zona"], key=r["perdidas_zona"].get)
+            t, c = z.split("|")
+            n, tot = r["perdidas_zona"][z], len(r["perdidas"])
+            txt.append(f"Donde mas pierde la pelota: tercio {t}, carril {c} ({n} de {tot}).")
+            propias = sum(v for k, v in r["perdidas_zona"].items() if k.startswith("propio"))
+            if propias / tot >= 0.3:
+                txt.append(f"Riesgo: {round(100 * propias / tot)}% de sus perdidas son en su propio tercio (cerca de su arco).")
+        if r["recibe_remates_carril"]:
+            c = max(r["recibe_remates_carril"], key=r["recibe_remates_carril"].get)
+            txt.append(f"Por donde le hacen dano: el rival le arma mas remates por su carril {c}.")
+        if r["remates"]:
+            c = max(r["remates_carril"], key=r["remates_carril"].get)
+            media = np.mean([x["pases"] for x in r["remates"]])
+            txt.append(f"Sus remates nacen mas por el carril {c}; en promedio {media:.1f} pases antes de rematar.")
+        r["conclusiones"] = txt
+    return res
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("nombres", nargs="+", help="uno o varios analisis de cache/ (varios = una pestana por cada uno)")
@@ -81,11 +245,10 @@ def construir(nombre, ruta_planilla=None):
     # Arqueros: el equipo se decide por el ARCO donde se paran (no por el color: los dos arqueros pueden vestir
     # parecido, ej. Cuervos vs 3 Leches, los dos de rosado). El lado que defiende cada equipo sale de eventos
     # (con_cancha.lado_que_defiende, por donde esta su arquero la mayor parte del tiempo).
+    import con_cancha as CC
+    cc = CC.Cancha(a.nombre, CACHE)
+    lados = CC.lado_que_defiende(cc, E.candidatos(jug, roles, en_cancha)) if cc.ok and pos is not None else {}
     if pos is not None and pos["arquero"].any():
-        import con_cancha as CC
-        cand = E.candidatos(jug, roles, en_cancha)
-        cc = CC.Cancha(a.nombre, CACHE)
-        lados = CC.lado_que_defiende(cc, cand) if cc.ok else {}
         equipo_lado = {v: k for k, v in lados.items()}
         if len(equipo_lado) == 2:
             arq = pos.groupby("quien").agg(frac_arq=("arquero", "mean"), x=("mx", "median"))
@@ -202,11 +365,12 @@ def construir(nombre, ruta_planilla=None):
                                 equipo=eq_nombre.get(perdio, perdio), quien=quien_txt(e.de, perdio),
                                 detalle=("Le quito la pelota " if e.resultado == "robo" else "Corto el pase ")
                                 + quien_txt(e.a, e.equipo) + f" ({eq_nombre.get(e.equipo, e.equipo)})"))
+    dt = analisis_dt(ev, lados, eq_nombre, quien_txt, pos, clave, etiqueta_de, meta, fps)
     from pathlib import Path
     datos_video = Path(meta["video"]).resolve().as_uri()  # codifica tildes y los caracteres raros de la carpeta
     datos = dict(partido=a.nombre, jugadas=jugadas, video=datos_video, inicio_video=meta["cuadro_inicio"] / fps, minutos=round((meta["cuadro_fin"] - meta["cuadro_inicio"]) / fps / 60),
                  reporte=open(os.path.join(d, "reporte.txt"), encoding="utf-8").read(),
-                 equipos=equipos, jugadores=lista, con_planilla=bool(planilla))
+                 equipos=equipos, jugadores=lista, con_planilla=bool(planilla), dt=dt)
     tiempos = os.path.join(d, "tiempos.json")
     if os.path.exists(tiempos):
         datos["tiempos"] = json.load(open(tiempos, encoding="utf-8"))
@@ -233,6 +397,7 @@ PLANTILLA = r"""<!DOCTYPE html>
  <div class="caja" style="flex:1 1 600px">
   <div class="tabs" id="tabs"></div>
   <select id="sel"></select>
+  <div class="tabs" id="dtmodos" style="margin-top:8px;display:none"></div>
   <canvas id="cv" width="600" height="340" style="margin-top:10px"></canvas>
   <div class="stats" id="stats"></div>
   <div class="nota" id="nota"></div>
@@ -258,13 +423,16 @@ let D = TODOS[0];
 const LARGO=28, ANCHO=15, NX=56, NY=30, ESC=20, M=10;
 let modo = 'jug';
 const tabs = document.getElementById('tabs');
-[['jug','Por jugador'],['eq','Por equipo']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;
+[['jug','Por jugador'],['eq','Por equipo'],['dt','Para el DT']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;
  b.onclick=()=>{modo=k;llenar();};b.dataset.k=k;tabs.appendChild(b);});
 const sel = document.getElementById('sel');
 function llenar(){
  [...tabs.children].forEach(b=>b.classList.toggle('on',b.dataset.k===modo));
  sel.innerHTML='';
- if(modo==='eq'){ Object.entries(D.equipos).forEach(([k,e])=>{const o=document.createElement('option');o.value=k;o.textContent=e.nombre+' (jugadores de campo)';sel.appendChild(o);}); }
+ document.getElementById('dtmodos').style.display = modo==='dt' ? '' : 'none';
+ if(modo==='dt'){ Object.entries(D.dt||{}).forEach(([k,e])=>{const o=document.createElement('option');o.value=k;o.textContent=e.nombre;sel.appendChild(o);});
+  if(!sel.options.length){const o=document.createElement('option');o.textContent='Sin datos de cancha para este analisis';sel.appendChild(o);} }
+ else if(modo==='eq'){ Object.entries(D.equipos).forEach(([k,e])=>{const o=document.createElement('option');o.value=k;o.textContent=e.nombre+' (jugadores de campo)';sel.appendChild(o);}); }
  else { let grupo=null, og=null;
   D.jugadores.forEach((j,i)=>{ if(j.equipo_nombre!==grupo){grupo=j.equipo_nombre;og=document.createElement('optgroup');og.label=grupo;sel.appendChild(og);}
    const o=document.createElement('option');o.value=i;o.textContent=j.etiqueta+'  ('+j.seg_pantalla+' s en pantalla)';og.appendChild(o);}); }
@@ -293,7 +461,68 @@ function dibujar(grid){
  c.beginPath(); c.arc(M+LARGO*ESC,M+ANCHO*ESC/2,6.6*ESC,Math.PI/2,3*Math.PI/2); c.stroke();
  c.fillStyle='#000'; c.fillRect(M-4,M+(ANCHO/2-1.5)*ESC,5,3*ESC); c.fillRect(M+LARGO*ESC-1,M+(ANCHO/2-1.5)*ESC,5,3*ESC);
 }
+// ---- Para el DT
+let dtmodo='red';
+const dtm=document.getElementById('dtmodos');
+[['red','Red de pases'],['perd','Donde pierde la pelota'],['rem','Remates y como se armaron']].forEach(([k,t])=>{
+ const b=document.createElement('button');b.textContent=t;b.dataset.k=k;b.onclick=()=>{dtmodo=k;mostrar();};dtm.appendChild(b);});
+function canchaVacia(){
+ const cv=document.getElementById('cv'), c=cv.getContext('2d');
+ c.fillStyle='#1d4d2b'; c.fillRect(0,0,cv.width,cv.height); c.fillStyle='#235a33';
+ for(let i=0;i<7;i++) if(i%2) c.fillRect(M+i*LARGO*ESC/7,M,LARGO*ESC/7,ANCHO*ESC);
+ c.strokeStyle='#fff'; c.lineWidth=2; c.strokeRect(M,M,LARGO*ESC,ANCHO*ESC); c.lineWidth=1;
+ c.beginPath(); c.moveTo(M+LARGO*ESC/2,M); c.lineTo(M+LARGO*ESC/2,M+ANCHO*ESC); c.stroke();
+ c.beginPath(); c.arc(M+LARGO*ESC/2,M+ANCHO*ESC/2,1.8*ESC,0,2*Math.PI); c.stroke();
+ c.setLineDash([4,4]); [4.04, LARGO-4.04].forEach(x=>{c.beginPath();c.moveTo(M+x*ESC,M);c.lineTo(M+x*ESC,M+ANCHO*ESC);c.stroke();}); c.setLineDash([]);
+ c.fillStyle='#000'; c.fillRect(M-4,M+(ANCHO/2-1.5)*ESC,5,3*ESC); c.fillRect(M+LARGO*ESC-1,M+(ANCHO/2-1.5)*ESC,5,3*ESC);
+ return c;
+}
+const P=(x,y)=>[M+x*ESC,M+y*ESC];
+function flechaAtaque(c,r){ // indica hacia donde ataca el equipo
+ const der=r.defiende==='izq'; c.fillStyle='rgba(255,255,255,.85)'; c.font='12px system-ui';
+ c.fillText(der?'ataca  →':'←  ataca', der?M+LARGO*ESC-70:M+8, M+ANCHO*ESC+16);
+}
+function mostrarDT(){
+ const st=document.getElementById('stats'), nota=document.getElementById('nota');
+ [...dtm.children].forEach(b=>b.classList.toggle('on',b.dataset.k===dtmodo));
+ const r=(D.dt||{})[sel.value]; if(!r){st.innerHTML='';nota.textContent='Este analisis no tiene la cancha ubicada: no hay datos para el DT.';canchaVacia();return;}
+ const c=canchaVacia(); flechaAtaque(c,r);
+ if(dtmodo==='red'){
+  const max=Math.max(1,...r.red.map(p=>p.n));
+  r.red.forEach(p=>{const a=r.nodos[p.de], b=r.nodos[p.a]; if(!a||!b||p.n<2)return;
+   c.strokeStyle=`rgba(250,204,21,${0.25+0.75*p.n/max})`; c.lineWidth=1+6*p.n/max;
+   c.beginPath(); c.moveTo(...P(...a)); c.lineTo(...P(...b)); c.stroke();});
+  c.lineWidth=1; Object.entries(r.nodos).forEach(([k,[x,y]])=>{const [px,py]=P(x,y);
+   c.fillStyle='#3b82f6'; c.beginPath(); c.arc(px,py,9,0,2*Math.PI); c.fill();
+   c.fillStyle='#fff'; c.font='bold 11px system-ui'; c.fillText(k.replace(/^sin numero \((.*)\)$/,'$1').slice(0,18),px+11,py+4);});
+  nota.textContent='Cada punto es la posicion media del jugador; la linea es mas gruesa cuanto mas pases se dieron entre los dos (minimo 2).';
+ } else if(dtmodo==='perd'){
+  r.perdidas.forEach(p=>{const [px,py]=P(p.x,p.y); c.fillStyle=p.tipo==='pase cortado'?'#fbbf24':'#f87171';
+   c.beginPath(); c.arc(px,py,6,0,2*Math.PI); c.fill();});
+  nota.textContent='Rojo: le quitaron la pelota. Amarillo: le cortaron el pase. La linea punteada es el borde del area (4 m).';
+ } else {
+  r.remates.forEach(x=>{ const pts=x.cadena.map(k=>P(k.x,k.y)); if(x.x!=null) pts.push(P(x.x,x.y));
+   c.strokeStyle=x.fuera_area?'#fbbf24':'#34d399'; c.lineWidth=2;
+   if(pts.length>1){c.beginPath();c.moveTo(...pts[0]);pts.slice(1).forEach(p=>c.lineTo(...p));c.stroke();}
+   pts.forEach((p,i)=>{c.fillStyle=i===pts.length-1?'#ef4444':'#fff';c.beginPath();c.arc(p[0],p[1],i===pts.length-1?6:3,0,2*Math.PI);c.fill();});});
+  nota.textContent='Cada linea es la jugada desde que el equipo gano la pelota hasta el remate (punto rojo). Verde: remate desde el area; amarillo: de fuera del area.';
+ }
+ const tabla=(titulo,filas)=>filas.length?`<span style="grid-column:1/3;color:#9aa;margin-top:8px">${titulo}</span>`+filas.map(([a,b])=>`<span>${a}</span><b>${b}</b>`).join(''):'';
+ const zonaTxt=z=>{const [t,cc]=z.split('|');return 'tercio '+t+', carril '+cc;};
+ st.innerHTML=
+  `<span style="grid-column:1/3"><b style="text-align:left;display:block">Lo que dicen los datos</b>${r.conclusiones.map(t=>'• '+t).join('<br>')}</span>`+
+  tabla('Sociedades de pases (mas repetidas)', r.red.slice(0,8).map(p=>[p.de+' → '+p.a, p.n]))+
+  tabla('Jugadores mas buscados (pases recibidos)', r.mas_buscados.map(([k,v])=>[k,v]))+
+  tabla('Quien pierde mas pelotas', Object.entries(r.perdidas.reduce((m,p)=>(m[p.quien]=(m[p.quien]||0)+1,m),{})).filter(([k])=>k!=='?'&&k!=='sin identificar').sort((a,b)=>b[1]-a[1]).slice(0,6))+
+  tabla('Donde pierde la pelota', Object.entries(r.perdidas_zona).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>[zonaTxt(k),v]))+
+  tabla('Donde recupera la pelota (presion)', Object.entries(r.recupera_tercio).map(([k,v])=>['tercio '+k,v]))+
+  tabla('Pases por zona del campo', Object.entries(r.pases_tercio).map(([k,v])=>['tercio '+k,v]))+
+  tabla('Perdidas cada 5 minutos', r.perdidas_por_bloque.map(b=>[b.desde_min+'-'+(b.desde_min+5)+' min',b.perdidas]))+
+  tabla('Remates', [['total',r.remates.length],['desde fuera del area',r.remates.filter(x=>x.fuera_area).length],
+   ['seg. desde recuperar hasta rematar (mediana)', r.seg_hasta_remate??'-'],['contragolpes recibidos', r.contragolpes_recibidos.length]]);
+}
 function mostrar(){
+ if(modo==='dt') return mostrarDT();
  const st=document.getElementById('stats'), nota=document.getElementById('nota');
  if(modo==='eq'){ const e=D.equipos[sel.value]; if(!e)return; dibujar(e.grid); st.innerHTML='';
   nota.textContent='Todos los jugadores de campo del equipo (sin arquero). Las zonas que la camara filmo mas tiempo salen mas calientes.'; return; }

@@ -77,6 +77,10 @@ la subida tiene que aguantar archivos grandes (subida por partes o reanudable).
 - `reporte.html`: pagina sola (sin internet) con mapa de calor por jugador/equipo y jugadas minuto a minuto.
 - `eventos.json`: lista de jugadas `{seg, tipo, equipo, jugador, detalle}` para que la app arme su propia vista.
 - `calor_equipo1.png`, `calor_equipo2.png`.
+- `analisis.json` (privado, ~200-400 KB; lo dibuja la app en Cerritos Pro): `jugadores` (con `grid` = mapa de calor
+  30x56 celdas de 0.5 m), `equipos` (mapa de calor sin arquero), `dt` por equipo (red de pases, nodos, perdidas con
+  posicion, remates con la jugada que los armo, presion, contragolpes, conclusiones en texto) y `jugadas` minuto a
+  minuto. Equipos ya como `local`/`visita`. Lo genera `pipeline/eventos/interactivo.py` (funcion `construir`).
 Formato exacto: `pipeline/CONTRATO.md` y `pipeline/eventos/NOTAS.md`. Si la app necesita otro formato, pedirlo
 aqui (anotar en este archivo) y Claude local lo agrega.
 
