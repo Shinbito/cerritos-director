@@ -407,8 +407,14 @@ def equipo_local(nombre, revision):
     if partido not in tabla:
         return None
     info = json.load(open(os.path.join(revision, "info.json"), encoding="utf-8"))
-    ab = np.array(tabla[partido]["ab"], dtype=float)
-    d = [np.hypot(*(np.array(info[f"camiseta_lab_equipo{k}"][1:3]) - ab)) for k in (1, 2)]
+    if "lab" in tabla[partido]:
+        # color completo (lo pone el worker desde el nombre del color): con la luz (L) se separa blanco de negro,
+        # que tienen el mismo a,b; la luz pesa la mitad porque cambia con sombra y focos
+        lab = np.array(tabla[partido]["lab"], dtype=float)
+        d = [np.linalg.norm((np.array(info[f"camiseta_lab_equipo{k}"]) - lab) * [0.5, 1, 1]) for k in (1, 2)]
+    else:
+        ab = np.array(tabla[partido]["ab"], dtype=float)
+        d = [np.hypot(*(np.array(info[f"camiseta_lab_equipo{k}"][1:3]) - ab)) for k in (1, 2)]
     return 1 if d[0] < d[1] else 2
 
 
