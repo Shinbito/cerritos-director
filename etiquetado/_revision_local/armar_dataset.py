@@ -1,8 +1,8 @@
 """Arma la carpeta de entrenamiento de RF-DETR (formato Roboflow COCO) con los lotes revisados.
 
 Uso: python armar_dataset.py [--salida D:/futbol-bot/dataset_v2]
-  train = dataset_train + lote_01 + lote_02_noche (menos lo reservado)
-  valid = dataset_valid + ~15% de lote_01 y lote_02_noche (por partido y bloque, con crc32)
+  train = dataset_train + lote_01 + lote_02_noche + lote_03_dia (menos lo reservado)
+  valid = dataset_valid + ~15% de lote_01, lote_02_noche y lote_03_dia (por partido y bloque, con crc32)
   test  = dataset_test + PARTIDO_TEST entero (partido de noche que el modelo nunca ve)
 Las imagenes van como hardlinks (mismo disco: no ocupan espacio). Mismas categorias que dataset/ (ids 0-9).
 Se sacan las cajas de la categoria 'futbol-5x5-stats' (la supercategoria de Roboflow, no es una clase real).
@@ -36,7 +36,7 @@ def main():
     a = p.parse_args()
     salida = {s: dict(images=[], annotations=[]) for s in ("train", "valid", "test")}
     cats = None
-    for lote in ("dataset_train", "dataset_valid", "dataset_test", "lote_01", "lote_02_noche"):
+    for lote in ("dataset_train", "dataset_valid", "dataset_test", "lote_01", "lote_02_noche", "lote_03_dia"):
         d, c = cargar(lote)
         cats = cats or c["categories"]
         assert [k["name"] for k in c["categories"]] == [k["name"] for k in cats], lote
