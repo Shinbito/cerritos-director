@@ -32,6 +32,19 @@ Usuario autenticado de cerritos.pro (la sesion la maneja la pagina). JSON salvo 
 | GET | `/api/partidos/{id}` | lo mismo para uno, + `mensaje` si hubo error |
 | GET | `/api/partidos/{id}/resultado` | `{estadisticas, eventos, reporte_html_url, calor_urls: {equipo1, equipo2}}` (cuando estado = listo) |
 | DELETE | `/api/partidos/{id}` | lo saca de la cola (si no empezo) |
+**Forma PRINCIPAL (pedido del usuario, 31-10-2026): link de YouTube.** El usuario pega el link (publico o "no
+listado"; privado no sirve) en `datos.youtube_url` y NO sube archivo: `POST /api/partidos` con solo `datos` deja el
+partido `en_cola` de inmediato. El video nunca pasa por el VPS: el worker lo baja directo de YouTube (yt-dlp, 1080p).
+`GET /api/bot/siguiente` entrega `{id, youtube_url, datos}` (y `video_url` solo si se subio archivo). La app debe
+validar que sea un link de YouTube y mostrar el titulo/miniatura si puede. Si el video se borra o se hace privado
+antes del analisis, el worker marca `error` con un mensaje claro.
+
+**Forma alternativa: subir el archivo.** Cambio acordado con Claude del VPS (31-10-2026): subida reanudable con el protocolo tus. `POST /api/partidos`
+recibe solo `datos` y devuelve `{id, upload_url}`; el video se sube a `upload_url` con tus (en el navegador:
+tus-js-client). El partido pasa a `en_cola` cuando termina la subida. Login: JWT de Supabase de la pagina
+(`Authorization: Bearer <access_token>`). Video para el worker: `GET /api/bot/{id}/video` con el token del worker
+(acepta Range). VPS: srv1727399 (Hostinger), Docker + Traefik; prueba en liga-web.srv1727399.hstgr.cloud/api.
+Resultados por partido: ~0.5-1 MB (estadisticas.json ~10 KB, reporte.html ~250 KB, 2 png ~130 KB c/u).
 `estado` en {`en_cola`, `analizando`, `listo`, `error`}; `etapa` = texto corto ("deteccion", "seguimiento de
 jugadores", "pelota", "cancha", "jugadas", "reporte"). Videos de hasta ~4 GB (partido de 45 min en 1080p):
 la subida tiene que aguantar archivos grandes (subida por partes o reanudable).
