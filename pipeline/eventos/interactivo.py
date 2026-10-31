@@ -21,7 +21,7 @@ import reporte as R
 
 MIN_SEG = 20          # identidades sin dorsal con menos tiempo en pantalla que esto no se listan
 LARGO, ANCHO = 28.0, 15.0
-NX, NY = 56, 30       # grilla del mapa de calor (medio metro)
+NX, NY = 14, 8        # grilla del mapa de calor: zonas de ~2 m (con medio metro salia muy pixelado y disperso)
 
 
 def dorsal_por_quien(tracks):
@@ -210,7 +210,8 @@ def main():
     for dat, et in zip(todos, etiquetas):
         dat["pestana"] = et.strip()
     ruta = a.salida or os.path.join(CACHE, a.nombres[0], "reporte.html")
-    html = PLANTILLA.replace("__DATOS__", json.dumps(todos, ensure_ascii=False))
+    html = (PLANTILLA.replace("__NX__", str(NX)).replace("__NY__", str(NY))
+            .replace("__DATOS__", json.dumps(todos, ensure_ascii=False)))
     open(ruta, "w", encoding="utf-8").write(html)
     for n, dat in zip(a.nombres, todos):
         con_num = sum(x["con_numero"] for x in dat["jugadores"])
@@ -445,7 +446,7 @@ PLANTILLA = r"""<!DOCTYPE html>
 <script>
 const TODOS = __DATOS__;
 let D = TODOS[0];
-const LARGO=28, ANCHO=15, NX=56, NY=30, ESC=20, M=10;
+const LARGO=28, ANCHO=15, NX=__NX__, NY=__NY__, ESC=20, M=10;
 let modo = 'jug';
 const tabs = document.getElementById('tabs');
 [['jug','Por jugador'],['eq','Por equipo'],['dt','Para el DT']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;
@@ -468,9 +469,9 @@ function color(v){ // azul -> cian -> verde -> amarillo -> rojo
  const s=[[0,0,130],[0,120,255],[0,220,160],[240,230,0],[230,30,0]]; v=Math.max(0,Math.min(1,v))*(s.length-1);
  const i=Math.min(s.length-2,Math.floor(v)), f=v-i; return s[i].map((c,k)=>Math.round(c+(s[i+1][k]-c)*f));
 }
-function suavizar(g){ const r=2, out=g.map(f=>f.map(()=>0));
+function suavizar(g){ const r=1, out=g.map(f=>f.map(()=>0));
  for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){let s=0,w=0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
-  const yy=y+dy,xx=x+dx; if(yy<0||yy>=NY||xx<0||xx>=NX)continue; const p=Math.exp(-(dx*dx+dy*dy)/3); s+=g[yy][xx]*p; w+=p;} out[y][x]=s/w;}
+  const yy=y+dy,xx=x+dx; if(yy<0||yy>=NY||xx<0||xx>=NX)continue; const p=Math.exp(-(dx*dx+dy*dy)/0.8); s+=g[yy][xx]*p; w+=p;} out[y][x]=s/w;}
  return out;}
 function dibujar(grid){
  const cv=document.getElementById('cv'), c=cv.getContext('2d');

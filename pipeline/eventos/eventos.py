@@ -519,10 +519,11 @@ def mapas_calor(pos, destino, largo=28.0, ancho=15.0, nombres=None):
     esc, m = 20, 20  # pixeles por metro, margen
     hechos = []
     for eq, g in pos.groupby("equipo"):
-        h, _, _ = np.histogram2d(g["my"], g["mx"], bins=[30, 56], range=[[0, ancho], [0, largo]])
-        h = cv2.GaussianBlur(h.astype(np.float32), (0, 0), 1.5)
+        # zonas de ~2 m (14 x 8), como el reporte interactivo: con medio metro salia pixelado y disperso
+        h, _, _ = np.histogram2d(g["my"], g["mx"], bins=[8, 14], range=[[0, ancho], [0, largo]])
+        h = cv2.GaussianBlur(h.astype(np.float32), (0, 0), 0.6)
         h = (255 * h / max(np.percentile(h, 99.5), 1e-6)).clip(0, 255).astype(np.uint8)
-        mapa = cv2.applyColorMap(cv2.resize(h, (int(largo * esc), int(ancho * esc)), interpolation=cv2.INTER_LINEAR),
+        mapa = cv2.applyColorMap(cv2.resize(h, (int(largo * esc), int(ancho * esc)), interpolation=cv2.INTER_NEAREST),
                                  cv2.COLORMAP_JET)
         img = np.full((int(ancho * esc) + 2 * m + 30, int(largo * esc) + 2 * m, 3), 40, np.uint8)
         img[m:m + mapa.shape[0], m:m + mapa.shape[1]] = mapa
