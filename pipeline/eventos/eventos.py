@@ -431,6 +431,13 @@ def detectar_eventos(tramos, pelota, fps, cand=None, geo=None):
         for r in CC.remates_trayectoria(geo["pel_m"], geo["lados"], fps):
             if any(abs(r["frame"] - f) < 2 * fps for f in ya):
                 continue
+            # Un defensor que ya controla la pelota no esta rematando contra su propio arco.
+            # Un arquero que acaba de recibirla puede estar atajando el tiro y no se descarta por eso.
+            defensores = [t for t in tramos if t["equipo"] != r["ataca"]
+                          and t["inicio"] <= r["frame"] <= t["fin"]
+                          and t.get("n_mano", 0) < 0.3 * t["n"]]
+            if any(not t["es_arquero"] or r["frame"] - t["inicio"] >= 0.5 * fps for t in defensores):
+                continue
             previos = [t for t in tramos if t["equipo"] == r["ataca"] and r["frame"] - 4 * fps <= t["fin"] <= r["frame"] + fps]
             quien = previos[-1]["quien"] if previos else None
             if r["zona"] == "fuera":

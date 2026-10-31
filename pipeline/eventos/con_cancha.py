@@ -13,10 +13,10 @@ CALIDAD_MIN = 0.3          # homografias peores no se usan
 HUECO_MAX = 3              # si un cuadro no tiene homografia buena, se usa la de un vecino a menos de esto
 VEL_REMATE = 7.0           # m/s minima de la pelota recien pateada para pensar en remate
 MARGEN_ARCO = 2.5          # metros a cada lado del arco: la trayectoria tiene que apuntar ahi (remates desviados incluidos)
-DIST_REMATE = 16.0         # (ya no se usa: ver AREA_M)
+DIST_REMATE = 16.0         # distancia maxima del disparo a la linea de fondo
 # Regla de la liga (la dio el usuario el 31-10-2026): el gol solo vale pateado DENTRO DEL AREA, que es la franja
 # entre la linea de fondo y la linea blanca paralela que cruza todo el ancho (linea_4m del modelo, 4.04 m).
-# Un pelotazo hacia el arco desde mas lejos es un pase largo o un despeje, no un remate.
+# Los remates desde fuera se cuentan aparte; si los recibe un companero son pases largos.
 AREA_M = 4.04
 MARGEN_AREA = 0.8          # error de la cancha (~0.3 m) + pelota en movimiento
 CONDUCCION_SEG = 1.0       # una conduccion dura al menos esto con la pelota
@@ -148,18 +148,27 @@ def conduccion(t, pel_m, lados, fps):
     return {"metros": metros, "avance": avance, "x": float(p0[0]), "y": float(p0[1])}
 
 
-TRAY_VENTANA_S = 0.6      # la pelota tiene que avanzar hacia el arco en esta ventana
-TRAY_AVANCE_M = 2.5       # ... al menos esto (metros hacia el arco)
-TRAY_DIST_MAX = 12.0      # y terminar a menos de esto de la linea de fondo
-TRAY_SALTO_M = 2.5        # salto entre cuadros vecinos mas grande que esto = pelota mal ubicada (se ignora)
+TRAY_VENTANA_S = 0.6      # ventana maxima; tambien se miran tiros breves antes de un rebote
+TRAY_AVANCE_M = 1.2       # avance minimo hacia la linea de fondo
+TRAY_DIST_MAX = 4.0       # la trayectoria observada debe llegar cerca del arco
+TRAY_SALTO_M = 2.5        # puntos aislados mas lejos de sus vecinos se ignoran
+TRAY_VEL_MIN = 6.0        # m/s, usando el tiempo real entre observaciones
+TRAY_VEL_MAX = 35.0       # velocidades mayores entre muestras no son fiables con esta proyeccion
+TRAY_PREVIA_MAX = 20.0    # una pelota que ya venia muy rapida puede ser un pase aereo mal proyectado
+TRAY_HUECO_S = 0.4        # no unir trayectorias a traves de huecos largos
+TRAY_UNIR_S = 2.0         # agrupar ventanas de la misma llegada al arco
+TRAY_OCULTA_MIN = 0.5     # reaparicion tras un tiro que no se alcanzo a ver
+TRAY_OCULTA_MAX = 3.0
+TRAY_FONDO_M = 4.5        # margen detras del arco para la reaparicion
 
 
 def remates_trayectoria(pel_m, lados, fps):
-    """Remates mirando SOLO la pelota (validado con la anotacion del usuario en Whisky 1T: el bot pierde al que
-    patea y corta la posesion antes del tiro, asi que mirar el fin de la posesion encontraba 1 de 9).
-    Pelota que en TRAY_VENTANA_S avanza TRAY_AVANCE_M hacia un arco, termina cerca de la linea y apunta al arco (con
-    margen). Devuelve [{frame, ataca (equipo), arco, resultado, zona, x, y}]."""
-    if len(lados) != 2:
+    """Busca llegadas al arco en ventanas cortas y reapariciones sostenidas tras una ocultacion.
+
+    La geometria no confirma goles. La zona del tiro queda sin determinar cuando solo se ve la reaparicion.
+    Devuelve [{frame, ataca (equipo), arco, resultado, zona, x, y}].
+    """
+    if len(lados) != 2 or set(lados.values()) != {"izq", "der"} or len(pel_m) < 4 or fps <= 0:
         return []
     fr = sorted(pel_m)
     # sacar puntos sueltos que saltan (pelota mal proyectada, por ejemplo en el aire)
@@ -171,38 +180,81 @@ def remates_trayectoria(pel_m, lados, fps):
             continue
         limpio.append((f, p))
     equipo_ataca = {("izq" if l == "der" else "der"): e for e, l in lados.items()}  # arco -> equipo que lo ataca
-    w = int(round(TRAY_VENTANA_S * fps))
-    salida, ultimo = [], -10 ** 9
+    if len(limpio) < 4:
+        return []
+    cuadros = np.array([f for f, _ in limpio])
+    puntos = np.array([p for _, p in limpio])
+    ventanas = sorted({max(3, int(round(s * fps))) for s in (1 / 6, 0.25, 0.4, TRAY_VENTANA_S)})
+    candidatos = []
     for i, (f0, p0) in enumerate(limpio):
-        if f0 - ultimo < 2 * fps:
+        # La mediana evita que un salto suelto descarte una secuencia sana.
+        a = np.searchsorted(cuadros, f0 - 0.75 * fps)
+        df = np.diff(cuadros[a:i])
+        pasos = np.linalg.norm(np.diff(puntos[a:i], axis=0), axis=1)
+        previas = pasos[df <= 3] * fps / df[df <= 3]
+        if len(previas) >= 3 and np.median(previas) > TRAY_PREVIA_MAX:
             continue
-        tramo = [(f, p) for f, p in limpio[i:i + 3 * w] if f - f0 <= w]
-        if len(tramo) < 3:
+        for w in ventanas:
+            j = np.searchsorted(cuadros, f0 + w, side="right") - 1
+            if j - i < 2 or cuadros[j] - f0 < max(3, fps / 8):
+                continue
+            df = np.diff(cuadros[i:j + 1])
+            pasos = np.diff(puntos[i:j + 1], axis=0)
+            if np.max(df) > TRAY_HUECO_S * fps or np.max(np.linalg.norm(pasos, axis=1) * fps / df) > TRAY_VEL_MAX:
+                continue
+            p1 = puntos[j]
+            v = p1 - p0
+            velocidad = np.linalg.norm(v) * fps / (cuadros[j] - f0)
+            if velocidad < TRAY_VEL_MIN or velocidad > TRAY_VEL_MAX:
+                continue
+            for arco, x_arco in (("izq", 0.0), ("der", LARGO)):
+                sentido = -1 if arco == "izq" else 1
+                dist = (x_arco - p0[0]) * sentido
+                dist_fin = (x_arco - p1[0]) * sentido
+                if not 0 < dist <= DIST_REMATE or not -2 < dist_fin <= TRAY_DIST_MAX or v[0] * sentido < TRAY_AVANCE_M:
+                    continue
+                if np.any(pasos[:, 0] * sentido < -0.5):
+                    continue
+                y_cruce = p0[1] + v[1] * (x_arco - p0[0]) / v[0]
+                if not np.isfinite(y_cruce) or abs(y_cruce - ANCHO / 2) > ARCO / 2 + MARGEN_ARCO:
+                    continue
+                zona = "area" if dist <= AREA_M + MARGEN_AREA else "fuera"
+                candidatos.append(dict(frame=int(f0), ataca=equipo_ataca[arco], arco=arco,
+                                       resultado="desviado", zona=zona, x=float(p0[0]), y=float(p0[1])))
+                break
+
+    # Si no se vio el disparo, una sola muestra detras del arco no basta: se exige persistencia.
+    for i in range(1, len(limpio)):
+        f0, p0 = limpio[i]
+        anterior, p_ant = limpio[i - 1]
+        if not TRAY_OCULTA_MIN * fps <= f0 - anterior <= TRAY_OCULTA_MAX * fps:
             continue
-        p1 = np.median([p for _, p in tramo[-2:]], axis=0)
         for arco, x_arco in (("izq", 0.0), ("der", LARGO)):
             sentido = -1 if arco == "izq" else 1
-            avance = (p1[0] - p0[0]) * sentido
-            dist_fin = abs(x_arco - p1[0])
-            if avance < TRAY_AVANCE_M or dist_fin > TRAY_DIST_MAX or abs(x_arco - p0[0]) > DIST_REMATE:
+            if (p_ant[0] - x_arco) * sentido >= 0 or not 0 < (p0[0] - x_arco) * sentido <= TRAY_FONDO_M:
                 continue
-            # todos los puntos van hacia el arco (no un ida y vuelta)
-            xs = [p[0] * sentido for _, p in tramo]
-            if any(b < a - 0.5 for a, b in zip(xs, xs[1:])):
+            tramo = [(f, p) for f, p in limpio[i:i + int(fps) + 1] if f - f0 <= 0.5 * fps]
+            detras = [(f, p) for f, p in tramo if 0 < (p[0] - x_arco) * sentido <= TRAY_FONDO_M
+                      and abs(p[1] - ANCHO / 2) <= ARCO / 2 + 1.0]
+            if len(detras) < 4 or detras[-1][0] - detras[0][0] < fps / 8:
                 continue
-            v = (p1 - p0)
-            t = (x_arco - p0[0]) / v[0] if abs(v[0]) > 1e-6 else np.inf
-            y_cruce = p0[1] + v[1] * t
-            if not np.isfinite(y_cruce) or abs(y_cruce - ANCHO / 2) > ARCO / 2 + MARGEN_ARCO:
-                continue
-            despues = [p for f, p in limpio if f0 < f <= f0 + int(1.5 * fps)]
-            cruzo = [p for p in despues if (p[0] - x_arco) * sentido > -0.3]
-            resultado = "al_arco" if cruzo and abs(cruzo[0][1] - ANCHO / 2) <= ARCO / 2 + 0.3 else "desviado"
-            zona = "area" if abs(x_arco - p0[0]) <= AREA_M + MARGEN_AREA else "fuera"
-            salida.append(dict(frame=int(f0), ataca=equipo_ataca[arco], arco=arco, resultado=resultado, zona=zona,
-                               x=float(p0[0]), y=float(p0[1])))
-            ultimo = f0
-            break
+            candidatos.append(dict(frame=int(f0), ataca=equipo_ataca[arco], arco=arco,
+                                   resultado="al_arco", zona=None, x=float(p0[0]), y=float(p0[1])))
+
+    salida, ultimos = [], {}
+    for r in sorted(candidatos, key=lambda r: r["frame"]):
+        arco, f0 = r["arco"], r["frame"]
+        anterior = ultimos.get(arco, -10 ** 9)
+        ultimos[arco] = f0
+        if f0 - anterior < TRAY_UNIR_S * fps:
+            continue
+        sentido, x_arco = (-1, 0.0) if arco == "izq" else (1, LARGO)
+        j = np.searchsorted(cuadros, f0)
+        despues = puntos[j:np.searchsorted(cuadros, f0 + 1.5 * fps, side="right")]
+        cruzo = [p for p in despues if (p[0] - x_arco) * sentido > -0.3]
+        if cruzo and abs(cruzo[0][1] - ANCHO / 2) <= ARCO / 2 + 0.3:
+            r["resultado"] = "al_arco"
+        salida.append(r)
     return salida
 
 
