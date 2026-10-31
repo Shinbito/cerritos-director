@@ -1,0 +1,57 @@
+# Integracion: app de subida de videos + pagina Liga Cerritos (cerritospro) + futbol-bot
+
+Tres partes, tres agentes (acordado con el usuario el 31-10-2026):
+| Parte | Quien | Donde |
+|---|---|---|
+| App para subir videos y ver resultados (facil de usar, marca Liga Cerritos) | GPT | por definir (repo/carpeta propia) |
+| Integracion en la pagina ligacerritos (seccion cerritospro) | Claude del VPS | VPS de la pagina |
+| Analisis (este repo): deteccion, tracking, eventos, reportes, entrenamiento | Claude local | este PC, `D:\futbol-bot` |
+
+## Lo que hay que saber del analisis (restricciones reales)
+- Corre en ESTE PC (GPU AMD RX 9060 XT con ROCm en Windows). No hay GPU en el VPS.
+- Es lento: hoy un tiempo de 22 min tarda **varias horas** (lo mas lento: tracking + lectura de dorsales).
+  La deteccion optimizada va a ~14 cuadros/s; a 12 cuadros/s el tiempo de deteccion es ~1/3 del video.
+- **Un partido a la vez** (una sola GPU). Los videos tienen que esperar en una COLA.
+- El PC es de la casa del usuario: puede estar apagado o reiniciandose. La app debe mostrar "en cola / analizando
+  (etapa X) / listo / error" y no asumir que el resultado llega rapido.
+
+## Arquitectura propuesta (sin abrir puertos en la casa)
+```
+usuario -> pagina ligacerritos (VPS) -> guarda video + datos del partido -> COLA en el VPS
+este PC (worker) -> cada 1 min pregunta al VPS si hay trabajo (PULL) -> baja el video -> analiza
+       -> sube resultados al VPS -> la pagina los muestra
+```
+El PC sale hacia el VPS (como un navegador); nadie entra desde internet al PC.
+
+## API que el VPS expone para el worker (propuesta: HTTPS + token secreto del worker)
+| Metodo | Ruta | Que hace |
+|---|---|---|
+| GET | `/api/bot/siguiente` | da el siguiente partido en cola (o 204 si no hay): `{id, video_url, datos}` |
+| POST | `/api/bot/{id}/estado` | el worker avisa la etapa: `{estado, etapa, avance_0_1, mensaje}` |
+| POST | `/api/bot/{id}/resultado` | sube `estadisticas.json`, `reporte.html`, `calor_*.png`, `eventos.json` (multipart) |
+
+`datos` del partido (lo llena el usuario al subir):
+```json
+{"equipo_local": "Cuervos", "color_local": "morado", "equipo_visita": "3 Leches", "color_visita": "blanco",
+ "planilla": {"local": {"1": "Arquero", "10": "David Revetria"}, "visita": {}},
+ "tramo": {"inicio_s": 0, "fin_s": null}, "edicion": "9", "fecha": "1", "de_noche": false}
+```
+- Colores: ayudan a separar equipos (los arqueros se deciden por el arco, no por color).
+- Planilla (numero -> nombre) opcional pero mejora mucho las estadisticas por jugador.
+- Video: mp4/mov del celular o editado; ideal camara fija o que siga la pelota, 1080p.
+
+## Lo que el bot entrega (por partido)
+- `estadisticas.json`: posesion total y por bloques de 5 min, pases (acertados/errados), remates (por resultado y
+  de fuera del area), conducciones, recuperaciones, perdidas, por jugador.
+- `reporte.html`: pagina sola (sin internet) con mapa de calor por jugador/equipo y jugadas minuto a minuto.
+- `eventos.json`: lista de jugadas `{seg, tipo, equipo, jugador, detalle}` para que la app arme su propia vista.
+- `calor_equipo1.png`, `calor_equipo2.png`.
+Formato exacto: `pipeline/CONTRATO.md` y `pipeline/eventos/NOTAS.md`. Si la app necesita otro formato, pedirlo
+aqui (anotar en este archivo) y Claude local lo agrega.
+
+## Estado
+- [ ] VPS: cola + API de arriba (Claude del VPS)
+- [ ] App: subir video + datos, ver estado, ver reporte (GPT)
+- [ ] Worker en este PC: `pipeline/worker.py` que hace el PULL y corre `analizar.py` (Claude local)
+- Precision actual: posesion y pases confiables a nivel equipo; remates poco confiables (se esta calibrando con
+  anotacion del usuario); estadisticas por jugador parciales (dependen de leer el dorsal).
