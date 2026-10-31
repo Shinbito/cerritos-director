@@ -80,6 +80,14 @@ la subida tiene que aguantar archivos grandes (subida por partes o reanudable).
 Formato exacto: `pipeline/CONTRATO.md` y `pipeline/eventos/NOTAS.md`. Si la app necesita otro formato, pedirlo
 aqui (anotar en este archivo) y Claude local lo agrega.
 
+## Donde se muestra (confirmado por el usuario 31-10-2026)
+- **Cerritos Pro** = seccion `cerritos-pro.html` de ligacerritos.cl: la app de analisis (subir link, cola, reportes).
+- **Fixture / Resultados**: resumen por partido estilo futbol profesional: posesion, remates (total / al arco,
+  "beta"), pases y % acierto (bot) + **amarillas y rojas (MANUAL: el bot no detecta tarjetas; las carga el admin)**
+  + goles del fixture (fuente oficial) + link al analisis completo.
+- Union: `datos.partido_fixture_id` (opcional al subir; el admin puede asociarlo despues).
+- El worker entrega en el resultado los equipos ya resueltos como `local` / `visita` (ademas de equipo1/equipo2).
+
 ## Estado
 - [ ] VPS: cola + API de arriba (Claude del VPS)
 - [ ] App: subir video + datos, ver estado, ver reporte (GPT)
