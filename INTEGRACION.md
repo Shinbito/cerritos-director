@@ -39,6 +39,11 @@ partido `en_cola` de inmediato. El video nunca pasa por el VPS: el worker lo baj
 validar que sea un link de YouTube y mostrar el titulo/miniatura si puede. Si el video se borra o se hace privado
 antes del analisis, el worker marca `error` con un mensaje claro.
 
+**Videos TEMPORALES (regla del usuario):** ningun video queda guardado. Con link no se guarda video en el VPS.
+Si se subio archivo, el VPS lo borra cuando el worker llama `POST /api/bot/{id}/descargado`; red de seguridad:
+borrar subidos con mas de 48 h y no aceptar subidas nuevas si lo pendiente pasa de 20 GB. El worker borra su copia
+local al terminar el analisis. Solo se guardan los resultados (~1 MB por partido).
+
 **Forma alternativa: subir el archivo.** Cambio acordado con Claude del VPS (31-10-2026): subida reanudable con el protocolo tus. `POST /api/partidos`
 recibe solo `datos` y devuelve `{id, upload_url}`; el video se sube a `upload_url` con tus (en el navegador:
 tus-js-client). El partido pasa a `en_cola` cuando termina la subida. Login: JWT de Supabase de la pagina
