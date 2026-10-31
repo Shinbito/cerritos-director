@@ -218,6 +218,13 @@ def main():
     print(f"-> {ruta}")
 
 
+def normalizar_planilla(v):
+    """{"10": "Juan"} o [{"numero": 10, "nombre": "Juan"}, ...] -> {"10": "Juan"} (sin los que no tienen numero)."""
+    if isinstance(v, list):
+        v = {str(j.get("numero")): j.get("nombre", "") for j in v if isinstance(j, dict) and j.get("numero") not in (None, "")}
+    return {str(k): n for k, n in (v or {}).items()}
+
+
 def construir(nombre, ruta_planilla=None):
     """Datos de un analisis (cache/NOMBRE/) para la pagina."""
     a = argparse.Namespace(nombre=nombre, planilla=ruta_planilla)
@@ -231,8 +238,12 @@ def construir(nombre, ruta_planilla=None):
         ruta = os.path.join(os.path.dirname(CACHE), "planillas", partido + ".json")
         a.planilla = ruta if os.path.exists(ruta) else None
     planilla = json.load(open(a.planilla, encoding="utf-8")) if a.planilla else {}
-    planilla = {k: v for k, v in planilla.items() if not k.startswith("_")}
     eq_nombre = R.nombres_equipos(a.nombre)
+    if "local" in planilla or "visita" in planilla:  # planilla del sitio (worker): local/visita -> equipo1/equipo2
+        loc = next((k for k, v in eq_nombre.items() if v.lower() == str(planilla.get("_local", "")).lower()), None)
+        otro = "equipo2" if loc == "equipo1" else "equipo1"
+        planilla = {loc: planilla.get("local") or {}, otro: planilla.get("visita") or {}} if loc else {}
+    planilla = {k: normalizar_planilla(v) for k, v in planilla.items() if not k.startswith("_")}
 
     tracks, roles, pelota, cancha, en_cancha = E.cargar(a.nombre)
     jug = E.preparar_jugadores(tracks, roles, en_cancha)

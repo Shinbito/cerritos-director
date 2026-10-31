@@ -85,7 +85,8 @@ def preparar_partido(pid, datos):
     pl = datos.get("planilla") or {}
     if pl.get("local") or pl.get("visita"):
         os.makedirs(os.path.join(RAIZ, "planillas"), exist_ok=True)
-        json.dump({"_nota": f"del sitio, partido {pid}", "local": pl.get("local", {}), "visita": pl.get("visita", {}),
+        json.dump({"_nota": f"del sitio, partido {pid}", "_local": local,  # interactivo pasa local/visita a equipoN
+                   "local": pl.get("local", {}), "visita": pl.get("visita", {}),
                    "arqueros": datos.get("arqueros", {})},
                   open(os.path.join(RAIZ, "planillas", partido + ".json"), "w", encoding="utf-8"), ensure_ascii=False)
     return local, visita, partido, bool(lab)
