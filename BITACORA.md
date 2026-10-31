@@ -151,3 +151,10 @@ rfdetr (train = dataset_train + lote_01 + lote_02_noche; valid = dataset_valid +
 - Eventos (frente F, `pipeline/eventos/`): posesion, pases, recuperaciones, pase con la mano, pelota muerta.
   Ajustado con la anotacion del usuario de Whisky 10:17-12:16 -> 22 de 27 pases (81%).
 - Nombres corregidos: en Whisky vs Union la Villa, rayas = Whisky (local).
+
+## 2026-10-31
+- Cancha dia+noche (cancha_01 + cancha_02_noche, desde dia_1.pth, 20 epocas) -> pesos/mejor.pth (ya lo usa el pipeline).
+  Error en metros (antes dia_1 -> ahora): DIA test 0.34 -> 0.37 m (93% -> 87% bajo 0.5 m);
+  NOCHE valid 0.45 -> 0.36 m (69% -> 85% bajo 0.5 m, peor imagen 1.27 -> 0.81 m). Se queda el nuevo.
+- Remates por trayectoria calibrados por GPT (7/9, 4 falsos). Pendiente: zona dentro/fuera del area.
+- Prueba de calidad de GPT revisando etiquetas: corto por limite de uso de ChatGPT (hasta las 21:41), sin entregar.
