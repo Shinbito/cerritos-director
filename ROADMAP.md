@@ -33,6 +33,16 @@ Leyenda: ✅ ya lo saca el bot · 🟡 lo saca pero hay que mejorar precision ·
 | Informe del rival antes del partido (scouting con sus partidos anteriores) | 🔜 | |
 | Recomendaciones en texto ("pierde mucho por la izquierda en su propio tercio") | ✅ basico | conclusiones automaticas; mejorar con mas partidos |
 
+## Pendientes pedidos por el usuario (31-10-2026, para el DT)
+| Dato | Estado | Que hace falta |
+|---|---|---|
+| Jugadores que pierden la marca: en una jugada de peligro del rival (remate o pase al area), el defensor que no tiene a ningun rival cerca / el atacante libre | 🔭 | posiciones de los 10 jugadores en metros a la vez (tracking estable + cancha); definir "marca" (ej. defensor a < 2 m del atacante mas cercano) |
+| Donde se hacen las faltas (mapa por equipo y jugador) | 🔭 | detectar faltas: juego detenido + arbitro + tiro libre despues; o cargarlas a mano desde la planilla |
+| Como marcan los corners los equipos (en zona / al hombre, cuantos en el area, donde se paran) | 🔭 | detectar el corner (ya se detecta la reanudacion cerca de la esquina) + posiciones de todos en ese momento |
+| Donde se pierden mas balones y quien los pierde (desglose por zona y jugador) | ✅/🟡 | ya esta en "Para el DT" (perdidas por tercio x carril y quien); falta tabla zona x jugador |
+| De donde salen los pases de las asistencias (zona del pase gol / pase previo al remate) | 🔜 | ya existe la cadena antes de cada remate; falta marcar el ultimo pase como "asistencia" y su zona (y gol confirmado) |
+| De donde salen las asistencias de los goles en contra (por donde nos hacen el pase gol) | 🔜 | lo mismo, mirado desde el equipo que defiende; necesita goles confirmados (fixture/marcador) |
+
 ## Highlights (pedido del usuario 31-10-2026)
 | Dato | Estado | Nota |
 |---|---|---|
