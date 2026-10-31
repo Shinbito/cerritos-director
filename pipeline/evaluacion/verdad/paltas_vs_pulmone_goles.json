@@ -1,0 +1,198 @@
+{
+ "partido": "paltas_vs_pulmone",
+ "video": "D:\\User\\Shinbo\\\\escritorio nuevo\\cerritosleague\\edicion 9\\fecha 2\\Paltas vs Pulmone.mp4",
+ "fps": 24.0,
+ "cuadros": 63463,
+ "paso_s": 1.0,
+ "equipos": {
+  "izq": "Paltas",
+  "der": "Pulmone"
+ },
+ "goles": [
+  {
+   "s": 382.0,
+   "frame": 9168,
+   "lado": "der",
+   "equipo": "Pulmone",
+   "marcador": [
+    0,
+    1
+   ],
+   "periodo": 1,
+   "reloj": "1T 06:18"
+  },
+  {
+   "s": 560.0,
+   "frame": 13440,
+   "lado": "izq",
+   "equipo": "Paltas",
+   "marcador": [
+    1,
+    1
+   ],
+   "periodo": 1,
+   "reloj": "1T 09:16"
+  },
+  {
+   "s": 700.0,
+   "frame": 16800,
+   "lado": "izq",
+   "equipo": "Paltas",
+   "marcador": [
+    2,
+    1
+   ],
+   "periodo": 1,
+   "reloj": "1T 11:36"
+  },
+  {
+   "s": 844.0,
+   "frame": 20256,
+   "lado": "der",
+   "equipo": "Pulmone",
+   "marcador": [
+    2,
+    2
+   ],
+   "periodo": 1,
+   "reloj": "1T 14:00"
+  },
+  {
+   "s": 1182.0,
+   "frame": 28368,
+   "lado": "der",
+   "equipo": "Pulmone",
+   "marcador": [
+    2,
+    3
+   ],
+   "periodo": 1,
+   "reloj": "1T 19:38"
+  },
+  {
+   "s": 1430.0,
+   "frame": 34320,
+   "lado": "izq",
+   "equipo": "Paltas",
+   "marcador": [
+    3,
+    3
+   ],
+   "periodo": 2,
+   "reloj": "2T 03:09"
+  },
+  {
+   "s": 1449.0,
+   "frame": 34776,
+   "lado": "izq",
+   "equipo": "Paltas",
+   "marcador": [
+    4,
+    3
+   ],
+   "periodo": 2,
+   "reloj": "2T 03:28"
+  },
+  {
+   "s": 1600.0,
+   "frame": 38400,
+   "lado": "der",
+   "equipo": "Pulmone",
+   "marcador": [
+    4,
+    4
+   ],
+   "periodo": 2,
+   "reloj": "2T 05:59"
+  },
+  {
+   "s": 1950.0,
+   "frame": 46800,
+   "lado": "izq",
+   "equipo": "Paltas",
+   "marcador": [
+    5,
+    4
+   ],
+   "periodo": 2,
+   "reloj": "2T 11:49"
+  },
+  {
+   "s": 2080.0,
+   "frame": 49920,
+   "lado": "izq",
+   "equipo": "Paltas",
+   "marcador": [
+    6,
+    4
+   ],
+   "periodo": 2,
+   "reloj": "2T 13:59"
+  },
+  {
+   "s": 2160.0,
+   "frame": 51840,
+   "lado": "izq",
+   "equipo": "Paltas",
+   "marcador": [
+    7,
+    4
+   ],
+   "periodo": 2,
+   "reloj": "2T 15:19"
+  },
+  {
+   "s": 2594.0,
+   "frame": 62256,
+   "lado": "izq",
+   "equipo": "Paltas",
+   "marcador": [
+    8,
+    4
+   ],
+   "periodo": 2,
+   "reloj": "2T 22:33"
+  },
+  {
+   "s": 2630.0,
+   "frame": 63120,
+   "lado": "der",
+   "equipo": "Pulmone",
+   "marcador": [
+    8,
+    5
+   ],
+   "periodo": 2,
+   "reloj": "2T 23:09"
+  }
+ ],
+ "marcador_final": [
+  8,
+  5
+ ],
+ "periodos": {
+  "1": {
+   "inicio_s": 4.0,
+   "fin_s": 1238.0,
+   "reloj_inicio": 0,
+   "reloj_fin": 1234
+  },
+  "2": {
+   "inicio_s": 1242.0,
+   "fin_s": 2640.0,
+   "reloj_inicio": 0,
+   "reloj_fin": 1398
+  }
+ },
+ "avisos": [],
+ "calidad": {
+  "lecturas": 2645,
+  "con_marcador": 2592,
+  "con_reloj": 2618,
+  "saltos_de_reloj": 0,
+  "conf_marcador_min": 0.826,
+  "conf_reloj_min": 0.926,
+  "marcador_dudosas": 0,
+  "marcador_ajeno": 0
+ }
+}

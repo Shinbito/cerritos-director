@@ -1,0 +1,23 @@
+{
+  "video": "D:\\User\\Shinbo\\\\escritorio nuevo\\cerritosleague\\edicion 9\\fecha 2\\Pulpos vs Cuervos.mp4",
+  "nombre": "pulpos_vs_cuervos_840s-930s",
+  "fps": 24.0,
+  "ancho": 1920,
+  "alto": 1080,
+  "cuadro_inicio": 20160,
+  "cuadro_fin": 22320,
+  "umbral": 0.1,
+  "paso": 3,
+  "clases": {
+    "0": "arbitro",
+    "1": "arquero_a",
+    "2": "arquero_b",
+    "3": "balon",
+    "4": "banca",
+    "5": "espectador",
+    "6": "futbol-5x5-stats",
+    "7": "jugador_a",
+    "8": "jugador_b"
+  },
+  "completo": true
+}

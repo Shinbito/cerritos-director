@@ -1,0 +1,7 @@
+# Paquetes que se instalaron en el venv para el frente de tracking (etapa 3)
+easyocr==1.7.2        # lectura de dorsales y nombres (trae scikit-image, shapely, pyclipper, python-bidi, ninja)
+timm==1.0.30
+sentencepiece         # tokenizador de SigLIP
+# ya estaban: trackers 2.6.1 (BoT-SORT/ByteTrack/OC-SORT), transformers, torch ROCm, opencv, pandas
+# modelos que se descargan solos (HF_HOME=D:\futbol-bot\cache\huggingface):
+#   google/siglip-base-patch16-224, facebook/dinov2-small, modelos de EasyOCR (~/.EasyOCR)

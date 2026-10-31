@@ -1,0 +1,48 @@
+{
+ "por_partido": {
+  "beibilactivos_vs_union_la_villa": 56,
+  "cuervos_vs_3_leches": 87,
+  "deportivo_volachos_vs_don_hector": 207,
+  "img_1658": 8,
+  "img_1664": 21,
+  "img_1669": 23,
+  "img_1709": 0,
+  "paltas_vs_pulmone": 25,
+  "pulmone_sucio_vs_deportivo_volachos": 44,
+  "pulpos_vs_cuervos": 10,
+  "test_whisky_600_720": 15,
+  "tresleches_vs_beibilacticos": 75,
+  "whisky_vs_union_la_villa": 233
+ },
+ "por_particion": {
+  "train": 709,
+  "valid": 80,
+  "test": 15
+ },
+ "descartadas": [
+  "img_1709_018720"
+ ],
+ "por_lado": {
+  "train": {
+   "izq": 545,
+   "der": 125,
+   "centro": 39
+  },
+  "valid": {
+   "izq": 63,
+   "centro": 6,
+   "der": 11
+  },
+  "test": {
+   "izq": 10,
+   "centro": 1,
+   "der": 4
+  }
+ },
+ "total": 804,
+ "err_reproy_medio_px": 4.14,
+ "err_reproy_mediana_px": 4.26,
+ "frac_puntos_visibles_v2": 0.271,
+ "frac_puntos_en_imagen": 0.306,
+ "puntos_medidos_medio": 5.4
+}

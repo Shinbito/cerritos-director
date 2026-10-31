@@ -1,0 +1,354 @@
+﻿"""Reporte interactivo (una pagina HTML sola, se abre con doble clic): resumen del partido + mapa de calor
+y estadisticas por jugador, eligiendo de una lista.
+
+Uso: python pipeline/eventos/interactivo.py NOMBRE [--planilla planilla.json]
+Escribe cache/NOMBRE/reporte.html. Necesita eventos.py corrido antes (estadisticas.json).
+
+Jugadores: las identidades del tracking (jugador_id) se juntan por equipo + dorsal leido; las que no tienen
+dorsal quedan como "sin numero" (solo se muestran las que estuvieron al menos MIN_SEG en pantalla).
+planilla.json (opcional): {"equipo1": {"10": "Juan Perez", ...}, "equipo2": {...}}; con planilla, un dorsal que
+no esta en la planilla de su equipo no se usa (lectura mala).
+"""
+import argparse, json, os, sys
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from comun import CACHE, leer_meta
+import eventos as E
+import reporte as R
+
+MIN_SEG = 20          # identidades sin dorsal con menos tiempo en pantalla que esto no se listan
+LARGO, ANCHO = 28.0, 15.0
+NX, NY = 56, 30       # grilla del mapa de calor (medio metro)
+
+
+def dorsal_por_quien(tracks):
+    """quien ('j12' / 't340') -> dorsal mas leido (str) o None."""
+    if "numero" not in tracks:
+        return {}
+    t = tracks.dropna(subset=["numero"])
+    t = t.assign(quien=np.where(t["jugador_id"].notna(), "j" + t["jugador_id"].fillna(-1).astype(int).astype(str),
+                                "t" + t["track_id"].astype(str)))
+    return {q: str(int(g["numero"].mode().iloc[0])) for q, g in t.groupby("quien")}
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("nombres", nargs="+", help="uno o varios analisis de cache/ (varios = una pestana por cada uno)")
+    p.add_argument("--planilla", default=None)
+    p.add_argument("--etiquetas", default=None, help="nombres de las pestanas separados por coma")
+    p.add_argument("--salida", default=None, help="html de salida (por defecto cache/NOMBRE/reporte.html)")
+    a = p.parse_args()
+    todos = [construir(n, a.planilla) for n in a.nombres]
+    etiquetas = a.etiquetas.split(",") if a.etiquetas else [n.split("__")[1] if "__" in n else "normal" for n in a.nombres]
+    for dat, et in zip(todos, etiquetas):
+        dat["pestana"] = et.strip()
+    ruta = a.salida or os.path.join(CACHE, a.nombres[0], "reporte.html")
+    html = PLANTILLA.replace("__DATOS__", json.dumps(todos, ensure_ascii=False))
+    open(ruta, "w", encoding="utf-8").write(html)
+    for n, dat in zip(a.nombres, todos):
+        con_num = sum(x["con_numero"] for x in dat["jugadores"])
+        print(f"{n}: {len(dat['jugadores'])} jugadores ({con_num} con dorsal)")
+    print(f"-> {ruta}")
+
+
+def construir(nombre, ruta_planilla=None):
+    """Datos de un analisis (cache/NOMBRE/) para la pagina."""
+    a = argparse.Namespace(nombre=nombre, planilla=ruta_planilla)
+    d = os.path.join(CACHE, a.nombre)
+    meta = leer_meta(a.nombre)
+    fps = meta["fps"]
+    est = json.load(open(os.path.join(d, "estadisticas.json"), encoding="utf-8"))
+    if a.planilla is None:  # planillas/<partido>.json si existe (partido = nombre sin tramo ni variante)
+        import re
+        partido = re.sub(r"_\d+s-(\d+|fin)s$", "", a.nombre.split("__")[0])
+        ruta = os.path.join(os.path.dirname(CACHE), "planillas", partido + ".json")
+        a.planilla = ruta if os.path.exists(ruta) else None
+    planilla = json.load(open(a.planilla, encoding="utf-8")) if a.planilla else {}
+    planilla = {k: v for k, v in planilla.items() if not k.startswith("_")}
+    eq_nombre = R.nombres_equipos(a.nombre)
+
+    tracks, roles, pelota, cancha, en_cancha = E.cargar(a.nombre)
+    jug = E.preparar_jugadores(tracks, roles, en_cancha)
+    pos = E.a_metros(cancha, jug)
+    dorsal = dorsal_por_quien(tracks)
+
+    # cada identidad es de UN equipo (el de la mayoria de sus cuadros): si no, un mismo jugador aparece unos
+    # segundos en el otro equipo cuando el color fallo
+    equipo_de = pos.groupby("quien")["equipo"].agg(lambda s: s.value_counts().index[0]).to_dict() if pos is not None else {}
+    # Arqueros: el equipo se decide por el ARCO donde se paran (no por el color: los dos arqueros pueden vestir
+    # parecido, ej. Cuervos vs 3 Leches, los dos de rosado). El lado que defiende cada equipo sale de eventos
+    # (con_cancha.lado_que_defiende, por donde esta su arquero la mayor parte del tiempo).
+    if pos is not None and pos["arquero"].any():
+        import con_cancha as CC
+        cand = E.candidatos(jug, roles, en_cancha)
+        cc = CC.Cancha(a.nombre, CACHE)
+        lados = CC.lado_que_defiende(cc, cand) if cc.ok else {}
+        equipo_lado = {v: k for k, v in lados.items()}
+        if len(equipo_lado) == 2:
+            arq = pos.groupby("quien").agg(frac_arq=("arquero", "mean"), x=("mx", "median"))
+            for q, f in arq[arq["frac_arq"] >= 0.5].iterrows():
+                equipo_de[q] = equipo_lado["izq" if f["x"] < LARGO / 2 else "der"]
+    if pos is not None:
+        pos = pos.assign(equipo=pos["quien"].map(equipo_de))
+
+    # Dos pedazos con el mismo dorsal solo se juntan si NUNCA estan en pantalla a la vez (son la misma persona).
+    # Si coinciden mas de 1 s, son dos personas (dorsal mal leido en una): el pedazo mas largo se queda con el
+    # numero y el otro queda aparte como "#N?" (dudoso). (Paso en Cuervos vs 3 Leches a 12 c/s: dos "#10" a la vez.)
+    cuadros_de = tracks.dropna(subset=["jugador_id"]).groupby("jugador_id")["frame"].apply(set).to_dict()
+    cuadros_de = {f"j{int(k)}": v for k, v in cuadros_de.items()}
+    dudoso = set()
+    por_num = {}
+    for q, n in dorsal.items():
+        por_num.setdefault((equipo_de.get(q), n), []).append(q)
+    for qs in por_num.values():
+        qs.sort(key=lambda q: -len(cuadros_de.get(q, ())))
+        aceptados = set()
+        for q in qs:
+            fr = cuadros_de.get(q, set())
+            if len(fr & aceptados) > fps:
+                dudoso.add(q)
+            else:
+                aceptados |= fr
+
+    def clave(quien, equipo):
+        equipo = equipo_de.get(quien, equipo)
+        n = dorsal.get(quien)
+        if n is not None and planilla.get(equipo) and n not in planilla[equipo]:
+            n = None  # dorsal que no esta en la planilla: lectura mala
+        if n is not None and quien in dudoso:
+            return f"{equipo}~{quien}?{n}"
+        return f"{equipo}#{n}" if n is not None else f"{equipo}~{quien}"
+
+    jugadores = {}
+    # tiempo en pantalla y posiciones
+    if pos is not None:
+        pos = pos[pos["mx"].between(0, LARGO) & pos["my"].between(0, ANCHO)]
+        for (quien, equipo), g in pos.groupby(["quien", "equipo"]):
+            k = clave(quien, equipo)
+            j = jugadores.setdefault(k, dict(equipo=k.split("#")[0].split("~")[0], grid=np.zeros((NY, NX)), cuadros=0, ids=set(),
+                                             segundos_con_pelota=0.0, pases_completos=0, pases_fallidos=0,
+                                             recuperaciones=0, perdidas=0, robos_sufridos=0, pelotas_afuera=0))
+            h, _, _ = np.histogram2d(g["my"], g["mx"], bins=[NY, NX], range=[[0, ANCHO], [0, LARGO]])
+            j["grid"] += h
+            j["cuadros"] += len(g)
+            j["ids"].add(quien)
+    # estadisticas de eventos.py (por quien)
+    for quien, s in est.get("jugadores", {}).items():
+        k = clave(quien, s["equipo"])
+        j = jugadores.setdefault(k, dict(equipo=k.split("#")[0].split("~")[0], grid=np.zeros((NY, NX)), cuadros=0, ids=set(),
+                                         segundos_con_pelota=0.0, pases_completos=0, pases_fallidos=0,
+                                         recuperaciones=0, perdidas=0, robos_sufridos=0, pelotas_afuera=0))
+        for c in ("segundos_con_pelota", "pases_completos", "pases_fallidos", "recuperaciones", "perdidas",
+                  "robos_sufridos", "pelotas_afuera"):
+            j[c] += s.get(c, 0)
+        j["ids"].add(quien)
+
+    lista = []
+    for k, j in jugadores.items():
+        num = k.split("#", 1)[1] if "#" in k else None
+        seg = j["cuadros"] / fps
+        if seg < MIN_SEG:
+            continue  # pedazos muy cortos (o lecturas sueltas de un dorsal): ruido
+        nombre = planilla.get(j["equipo"], {}).get(num, "") if num else ""
+        if num:
+            etiqueta = f"#{num} {nombre}".strip()
+        elif "?" in k:
+            etiqueta = f"#{k.split('?')[1]}? (otra persona con el mismo dorsal leido)"
+        else:
+            etiqueta = f"sin numero ({sorted(j['ids'])[0]})"
+        lista.append(dict(clave=k, equipo=j["equipo"], equipo_nombre=eq_nombre.get(j["equipo"], j["equipo"]),
+                          etiqueta=etiqueta, con_numero=num is not None, seg_pantalla=round(seg),
+                          seg_pelota=round(j["segundos_con_pelota"], 1), pases_ok=j["pases_completos"],
+                          pases_mal=j["pases_fallidos"], recuperaciones=j["recuperaciones"], perdidas=j["perdidas"],
+                          robos=j["robos_sufridos"], afuera=j["pelotas_afuera"],
+                          piezas=len(j["ids"]), grid=np.round(j["grid"], 1).tolist()))
+    lista.sort(key=lambda x: (x["equipo"], not x["con_numero"], -x["seg_pantalla"]))
+    # equipo entero (sin arqueros, como calor_*.png)
+    equipos = {}
+    if pos is not None:
+        for eq, g in pos[~pos["arquero"]].groupby("equipo"):
+            h, _, _ = np.histogram2d(g["my"], g["mx"], bins=[NY, NX], range=[[0, ANCHO], [0, LARGO]])
+            equipos[eq] = dict(nombre=eq_nombre.get(eq, eq), grid=np.round(h, 1).tolist())
+    # Jugadas con su minuto (clic = el video salta ahi): remates, robos (le quitaron la pelota) y pases cortados.
+    # Goles: el bot no los confirma (sin marcador en pantalla); un remate "al arco" se marca como posible gol.
+    etiqueta_de = {x["clave"]: x["etiqueta"] for x in lista}
+
+    def quien_txt(q, equipo):
+        if not isinstance(q, str):
+            return "?"
+        return etiqueta_de.get(clave(q, equipo), "sin identificar")
+
+    ev = pd.read_parquet(os.path.join(d, "eventos.parquet"))
+    otro = {"equipo1": "equipo2", "equipo2": "equipo1"}
+    jugadas = []
+    for e in ev.itertuples():
+        seg = (e.frame - meta["cuadro_inicio"]) / fps
+        if e.tipo == "remate":
+            tipo = "posible gol" if e.resultado == "al_arco" else "remate"
+            txt = {"al_arco": "al arco (posible gol: confirmar en el video)", "atajado": "atajado", "bloqueado": "bloqueado",
+                   "desviado": "desviado"}.get(e.resultado, e.resultado)
+            fuera = getattr(e, "zona", None) == "fuera"
+            if fuera:
+                tipo = "remate"  # desde fuera del area el gol no vale (salvo rebote en un defensa = autogol)
+            jugadas.append(dict(seg=seg, tipo=tipo, equipo=eq_nombre.get(e.equipo, e.equipo),
+                                quien=quien_txt(e.de, e.equipo),
+                                detalle=("Remate DE FUERA DEL AREA " if fuera else "Remate ") + txt))
+        elif e.tipo == "recuperacion" and e.resultado in ("robo", "intercepcion"):
+            perdio = otro.get(e.equipo, e.equipo)
+            jugadas.append(dict(seg=seg, tipo="perdida" if e.resultado == "robo" else "pase cortado",
+                                equipo=eq_nombre.get(perdio, perdio), quien=quien_txt(e.de, perdio),
+                                detalle=("Le quito la pelota " if e.resultado == "robo" else "Corto el pase ")
+                                + quien_txt(e.a, e.equipo) + f" ({eq_nombre.get(e.equipo, e.equipo)})"))
+    from pathlib import Path
+    datos_video = Path(meta["video"]).resolve().as_uri()  # codifica tildes y los caracteres raros de la carpeta
+    datos = dict(partido=a.nombre, jugadas=jugadas, video=datos_video, inicio_video=meta["cuadro_inicio"] / fps, minutos=round((meta["cuadro_fin"] - meta["cuadro_inicio"]) / fps / 60),
+                 reporte=open(os.path.join(d, "reporte.txt"), encoding="utf-8").read(),
+                 equipos=equipos, jugadores=lista, con_planilla=bool(planilla))
+    tiempos = os.path.join(d, "tiempos.json")
+    if os.path.exists(tiempos):
+        datos["tiempos"] = json.load(open(tiempos, encoding="utf-8"))
+    return datos
+
+
+PLANTILLA = r"""<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Reporte</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+ body{font-family:system-ui,Segoe UI,sans-serif;background:#16181d;color:#e8e8e8;margin:0;padding:16px}
+ h1{font-size:20px;margin:0 0 4px} .sub{color:#9aa;font-size:13px;margin-bottom:14px}
+ .fila{display:flex;gap:16px;flex-wrap:wrap} .caja{background:#20232a;border-radius:10px;padding:14px}
+ select{background:#2a2e36;color:#eee;border:1px solid #444;border-radius:6px;padding:6px;font-size:14px;width:100%}
+ pre{font-size:12px;line-height:1.35;margin:0;white-space:pre} canvas{display:block;max-width:100%}
+ .stats{display:grid;grid-template-columns:1fr auto;gap:4px 18px;font-size:14px;margin-top:10px}
+ .stats b{text-align:right} table{border-collapse:collapse;font-size:13px;width:100%} td,th{padding:4px 8px;border-bottom:1px solid #2c3038} tr[data-s]:hover{background:#2a2e36} .nota{color:#9aa;font-size:12px;margin-top:8px;max-width:560px}
+ .tabs button{background:#2a2e36;color:#ddd;border:0;border-radius:6px;padding:6px 10px;margin:0 6px 8px 0;cursor:pointer}
+ .tabs button.on{background:#3b82f6;color:#fff}
+</style></head><body>
+<h1 id="titulo"></h1><div class="sub" id="sub"></div>
+<div class="tabs" id="versiones" style="margin-bottom:6px"></div>
+<div class="fila">
+ <div class="caja" style="flex:1 1 600px">
+  <div class="tabs" id="tabs"></div>
+  <select id="sel"></select>
+  <canvas id="cv" width="600" height="340" style="margin-top:10px"></canvas>
+  <div class="stats" id="stats"></div>
+  <div class="nota" id="nota"></div>
+ </div>
+ <div class="caja" style="flex:0 1 auto"><pre id="rep"></pre></div>
+</div>
+<div class="fila" style="margin-top:16px">
+ <div class="caja" style="flex:1 1 520px">
+  <h2 style="font-size:16px;margin:0 0 8px">Jugadas minuto a minuto</h2>
+  <div class="tabs" id="filtros"></div>
+  <div style="max-height:420px;overflow:auto"><table id="tabla"></table></div>
+  <div class="nota">Clic en una jugada: el video salta 3 s antes. Los goles no se confirman (el video no tiene marcador):
+   los remates "al arco" son posibles goles para revisar.</div>
+ </div>
+ <div class="caja" style="flex:1 1 520px">
+  <video id="vid" controls preload="metadata" style="width:100%;border-radius:8px;background:#000"></video>
+  <div class="nota" id="vidnota"></div>
+ </div>
+</div>
+<script>
+const TODOS = __DATOS__;
+let D = TODOS[0];
+const LARGO=28, ANCHO=15, NX=56, NY=30, ESC=20, M=10;
+let modo = 'jug';
+const tabs = document.getElementById('tabs');
+[['jug','Por jugador'],['eq','Por equipo']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;
+ b.onclick=()=>{modo=k;llenar();};b.dataset.k=k;tabs.appendChild(b);});
+const sel = document.getElementById('sel');
+function llenar(){
+ [...tabs.children].forEach(b=>b.classList.toggle('on',b.dataset.k===modo));
+ sel.innerHTML='';
+ if(modo==='eq'){ Object.entries(D.equipos).forEach(([k,e])=>{const o=document.createElement('option');o.value=k;o.textContent=e.nombre+' (jugadores de campo)';sel.appendChild(o);}); }
+ else { let grupo=null, og=null;
+  D.jugadores.forEach((j,i)=>{ if(j.equipo_nombre!==grupo){grupo=j.equipo_nombre;og=document.createElement('optgroup');og.label=grupo;sel.appendChild(og);}
+   const o=document.createElement('option');o.value=i;o.textContent=j.etiqueta+'  ('+j.seg_pantalla+' s en pantalla)';og.appendChild(o);}); }
+ mostrar();
+}
+sel.onchange = mostrar;
+function color(v){ // azul -> cian -> verde -> amarillo -> rojo
+ const s=[[0,0,130],[0,120,255],[0,220,160],[240,230,0],[230,30,0]]; v=Math.max(0,Math.min(1,v))*(s.length-1);
+ const i=Math.min(s.length-2,Math.floor(v)), f=v-i; return s[i].map((c,k)=>Math.round(c+(s[i+1][k]-c)*f));
+}
+function suavizar(g){ const r=2, out=g.map(f=>f.map(()=>0));
+ for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){let s=0,w=0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+  const yy=y+dy,xx=x+dx; if(yy<0||yy>=NY||xx<0||xx>=NX)continue; const p=Math.exp(-(dx*dx+dy*dy)/3); s+=g[yy][xx]*p; w+=p;} out[y][x]=s/w;}
+ return out;}
+function dibujar(grid){
+ const cv=document.getElementById('cv'), c=cv.getContext('2d');
+ c.fillStyle='#16181d'; c.fillRect(0,0,cv.width,cv.height);
+ const g=suavizar(grid); const vals=g.flat().sort((a,b)=>a-b); const tope=vals[Math.floor(vals.length*0.995)]||1;
+ const cw=LARGO*ESC/NX, ch=ANCHO*ESC/NY;
+ for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){const [r,gg,b]=color(g[y][x]/tope); c.fillStyle=`rgb(${r},${gg},${b})`;
+  c.fillRect(M+x*cw, M+y*ch, cw+0.6, ch+0.6);}
+ c.strokeStyle='#fff'; c.lineWidth=2; c.strokeRect(M,M,LARGO*ESC,ANCHO*ESC); c.lineWidth=1;
+ c.beginPath(); c.moveTo(M+LARGO*ESC/2,M); c.lineTo(M+LARGO*ESC/2,M+ANCHO*ESC); c.stroke();
+ c.beginPath(); c.arc(M+LARGO*ESC/2,M+ANCHO*ESC/2,1.8*ESC,0,2*Math.PI); c.stroke();
+ c.beginPath(); c.arc(M,M+ANCHO*ESC/2,6.6*ESC,-Math.PI/2,Math.PI/2); c.stroke();
+ c.beginPath(); c.arc(M+LARGO*ESC,M+ANCHO*ESC/2,6.6*ESC,Math.PI/2,3*Math.PI/2); c.stroke();
+ c.fillStyle='#000'; c.fillRect(M-4,M+(ANCHO/2-1.5)*ESC,5,3*ESC); c.fillRect(M+LARGO*ESC-1,M+(ANCHO/2-1.5)*ESC,5,3*ESC);
+}
+function mostrar(){
+ const st=document.getElementById('stats'), nota=document.getElementById('nota');
+ if(modo==='eq'){ const e=D.equipos[sel.value]; if(!e)return; dibujar(e.grid); st.innerHTML='';
+  nota.textContent='Todos los jugadores de campo del equipo (sin arquero). Las zonas que la camara filmo mas tiempo salen mas calientes.'; return; }
+ const j=D.jugadores[sel.value]; if(!j)return; dibujar(j.grid);
+ const tot=j.pases_ok+j.pases_mal;
+ const filas=[['Equipo',j.equipo_nombre],['Tiempo en pantalla',j.seg_pantalla+' s'],['Tiempo con la pelota',j.seg_pelota+' s'],
+  ['Pases acertados',j.pases_ok],['Pases errados',j.pases_mal],['% acierto',tot?Math.round(100*j.pases_ok/tot)+'%':'-'],
+  ['Recuperaciones',j.recuperaciones],['Le quitaron la pelota',j.robos],['Pelotas que saco afuera',j.afuera],
+  ['Perdidas en total',j.perdidas+' (robos + pases cortados + afuera + sueltas)']];
+ st.innerHTML=filas.map(([a,b])=>`<span>${a}</span><b>${b}</b>`).join('');
+ nota.textContent=(j.con_numero?'Juntado por dorsal leido ('+j.piezas+' pedazos del seguimiento). ':'Sin dorsal leido: es un pedazo del seguimiento, no un jugador completo. ')
+  +'Cuenta solo lo que el bot logro seguir: los numeros son parciales.'+(D.con_planilla?'':' Sin planilla: falta poner nombres.');
+}
+// ---- jugadas
+const vid=document.getElementById('vid');
+vid.onerror=()=>{document.getElementById('vidnota').textContent='No se pudo abrir el video: '+decodeURI(D.video);};
+const FILTROS=[['todas','Todas'],['perdida','Le quitaron la pelota'],['pase cortado','Pases cortados'],['remate','Remates'],['posible gol','Posibles goles']];
+let filtro='todas';
+const fil=document.getElementById('filtros');
+function filtros(){ fil.innerHTML='';
+ FILTROS.forEach(([k,t])=>{const b=document.createElement('button');b.dataset.k=k;
+  b.textContent=t+' ('+(k==='todas'?D.jugadas.length:D.jugadas.filter(j=>j.tipo===k||(k==='remate'&&j.tipo==='posible gol')).length)+')';
+  b.onclick=()=>{filtro=k;tabla();};fil.appendChild(b);}); }
+// ---- pestanas de version (normal / optimizado / 12 cuadros/s): todo lo de arriba se rehace con esa version
+const vers=document.getElementById('versiones');
+function minTotal(t){ return t? Math.round(Object.values(t).reduce((a,b)=>a+b,0)) : null; }
+function elegir(i){
+ D=TODOS[i];
+ [...vers.children].forEach((b,k)=>b.classList.toggle('on',k===i));
+ document.getElementById('titulo').textContent = D.partido.split('__')[0].replace(/_/g,' ');
+ const mt=minTotal(D.tiempos);
+ document.getElementById('sub').textContent = D.minutos+' min de video analizados'+(mt?' en '+mt+' min de computador':'')
+  +'. Lo mide el bot: puede equivocarse.';
+ document.getElementById('rep').textContent = D.reporte;
+ if(vid.getAttribute('src')!==D.video) vid.src=D.video;
+ llenar(); filtros(); tabla();
+}
+if(TODOS.length>1) TODOS.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.pestana;b.onclick=()=>elegir(i);vers.appendChild(b);});
+function mmss(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+const COL={'perdida':'#f87171','pase cortado':'#fbbf24','remate':'#60a5fa','posible gol':'#34d399'};
+function tabla(){
+ [...fil.children].forEach(b=>b.classList.toggle('on',b.dataset.k===filtro));
+ const t=document.getElementById('tabla');
+ const filas=D.jugadas.filter(j=>filtro==='todas'||j.tipo===filtro||(filtro==='remate'&&j.tipo==='posible gol'));
+ t.innerHTML='<tr style="color:#9aa;text-align:left"><th>Min</th><th></th><th>Equipo</th><th>Jugador</th><th>Que paso</th></tr>'+
+  filas.map((j,i)=>`<tr data-s="${j.seg}" style="cursor:pointer"><td>${mmss(j.seg)}</td>
+   <td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COL[j.tipo]}"></span></td>
+   <td>${j.equipo}</td><td>${j.quien}</td><td>${j.detalle}</td></tr>`).join('');
+ [...t.querySelectorAll('tr[data-s]')].forEach(r=>r.onclick=()=>{vid.currentTime=Math.max(0,+r.dataset.s+D.inicio_video-3);vid.play();});
+}
+elegir(0);
+</script></body></html>"""
+
+if __name__ == "__main__":
+    main()
+
+
+

@@ -1,0 +1,8 @@
+# Frente G (evaluacion): no instala paquetes nuevos. Usa lo que ya esta en el venv:
+opencv-python   # lector de marcador, anotar.py (necesita la version con ventanas, no headless)
+numpy
+pandas
+pyarrow
+scipy           # emparejamiento hungaro (HOTA, IDF1, eventos)
+pycocotools     # puntaje_deteccion.py
+# y ffmpeg.exe en el PATH o instalado con winget (Gyan.FFmpeg)

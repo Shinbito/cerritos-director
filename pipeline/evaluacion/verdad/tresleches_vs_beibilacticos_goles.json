@@ -1,0 +1,126 @@
+{
+ "partido": "tresleches_vs_beibilacticos",
+ "video": "D:\\User\\Shinbo\\\\escritorio nuevo\\cerritosleague\\edicion 9\\fecha 2\\TresLeches vs Beibilacticos.mp4",
+ "fps": 24.0,
+ "cuadros": 63355,
+ "paso_s": 1.0,
+ "equipos": {
+  "izq": "TresLeches",
+  "der": "Beibilacticos"
+ },
+ "goles": [
+  {
+   "s": 1248.0,
+   "frame": 29952,
+   "lado": "izq",
+   "equipo": "TresLeches",
+   "marcador": [
+    1,
+    0
+   ],
+   "periodo": 1,
+   "reloj": "1T 22:45"
+  },
+  {
+   "s": 1321.0,
+   "frame": 31704,
+   "lado": "der",
+   "equipo": "Beibilacticos",
+   "marcador": [
+    1,
+    1
+   ],
+   "periodo": 2,
+   "reloj": "2T 00:34"
+  },
+  {
+   "s": 1809.0,
+   "frame": 43416,
+   "lado": "izq",
+   "equipo": "TresLeches",
+   "marcador": [
+    2,
+    1
+   ],
+   "periodo": 2,
+   "reloj": "2T 08:42"
+  },
+  {
+   "s": 1829.0,
+   "frame": 43896,
+   "lado": "der",
+   "equipo": "Beibilacticos",
+   "marcador": [
+    2,
+    2
+   ],
+   "periodo": 2,
+   "reloj": "2T 09:02"
+  },
+  {
+   "s": 2000.0,
+   "frame": 48000,
+   "lado": "der",
+   "equipo": "Beibilacticos",
+   "marcador": [
+    2,
+    3
+   ],
+   "periodo": 2,
+   "reloj": "2T 10:50"
+  },
+  {
+   "s": 2193.0,
+   "frame": 52632,
+   "lado": "izq",
+   "equipo": "TresLeches",
+   "marcador": [
+    3,
+    3
+   ],
+   "periodo": 2,
+   "reloj": "2T 14:03"
+  },
+  {
+   "s": 2472.0,
+   "frame": 59328,
+   "lado": "der",
+   "equipo": "Beibilacticos",
+   "marcador": [
+    3,
+    4
+   ],
+   "periodo": 2,
+   "reloj": "2T 20:32"
+  }
+ ],
+ "marcador_final": [
+  3,
+  4
+ ],
+ "periodos": {
+  "1": {
+   "inicio_s": 0.0,
+   "fin_s": 1277.0,
+   "reloj_inicio": 117,
+   "reloj_fin": 1379
+  },
+  "2": {
+   "inicio_s": 1289.0,
+   "fin_s": 2636.0,
+   "reloj_inicio": 2,
+   "reloj_fin": 1396
+  }
+ },
+ "avisos": [],
+ "calidad": {
+  "lecturas": 2640,
+  "con_marcador": 2554,
+  "con_reloj": 2552,
+  "saltos_de_reloj": 1,
+  "conf_marcador_min": 0.86,
+  "conf_reloj_min": 0.879,
+  "marcador_dudosas": 0,
+  "marcador_ajeno": 0
+ }
+}

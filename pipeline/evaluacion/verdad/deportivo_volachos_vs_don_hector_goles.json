@@ -1,0 +1,169 @@
+{
+ "partido": "deportivo_volachos_vs_don_hector",
+ "video": "D:\\User\\Shinbo\\\\escritorio nuevo\\cerritosleague\\edicion 9\\fecha 2\\Deportivo Volachos vs Don Héctor.mp4",
+ "fps": 24.0,
+ "cuadros": 71584,
+ "paso_s": 1.0,
+ "equipos": {
+  "izq": "Deportivo Volachos",
+  "der": "Don Héctor"
+ },
+ "goles": [
+  {
+   "s": 300.0,
+   "frame": 7200,
+   "lado": "der",
+   "equipo": "Don Héctor",
+   "marcador": [
+    0,
+    1
+   ],
+   "periodo": 1,
+   "reloj": "1T 04:56"
+  },
+  {
+   "s": 503.0,
+   "frame": 12072,
+   "lado": "izq",
+   "equipo": "Deportivo Volachos",
+   "marcador": [
+    1,
+    1
+   ],
+   "periodo": 1,
+   "reloj": "1T 08:19"
+  },
+  {
+   "s": 654.0,
+   "frame": 15696,
+   "lado": "der",
+   "equipo": "Don Héctor",
+   "marcador": [
+    1,
+    2
+   ],
+   "periodo": 1,
+   "reloj": "1T 10:50"
+  },
+  {
+   "s": 1270.0,
+   "frame": 30480,
+   "lado": "der",
+   "equipo": "Don Héctor",
+   "marcador": [
+    1,
+    3
+   ],
+   "periodo": 1,
+   "reloj": "1T 21:06"
+  },
+  {
+   "s": 2063.0,
+   "frame": 49512,
+   "lado": "der",
+   "equipo": "Don Héctor",
+   "marcador": [
+    1,
+    4
+   ],
+   "periodo": 2,
+   "reloj": "2T 09:09"
+  },
+  {
+   "s": 2229.0,
+   "frame": 53496,
+   "lado": "der",
+   "equipo": "Don Héctor",
+   "marcador": [
+    1,
+    5
+   ],
+   "periodo": 2,
+   "reloj": "2T 11:55"
+  },
+  {
+   "s": 2268.0,
+   "frame": 54432,
+   "lado": "der",
+   "equipo": "Don Héctor",
+   "marcador": [
+    1,
+    6
+   ],
+   "periodo": 2,
+   "reloj": "2T 12:34"
+  },
+  {
+   "s": 2428.0,
+   "frame": 58272,
+   "lado": "der",
+   "equipo": "Don Héctor",
+   "marcador": [
+    1,
+    7
+   ],
+   "periodo": 2,
+   "reloj": "2T 15:14"
+  },
+  {
+   "s": 2655.0,
+   "frame": 63720,
+   "lado": "der",
+   "equipo": "Don Héctor",
+   "marcador": [
+    1,
+    8
+   ],
+   "periodo": 2,
+   "reloj": "2T 19:01"
+  },
+  {
+   "s": 2778.0,
+   "frame": 66672,
+   "lado": "izq",
+   "equipo": "Deportivo Volachos",
+   "marcador": [
+    2,
+    8
+   ],
+   "periodo": 2,
+   "reloj": "2T 21:04"
+  }
+ ],
+ "marcador_final": [
+  2,
+  8
+ ],
+ "periodos": {
+  "1": {
+   "inicio_s": 4.0,
+   "fin_s": 1509.0,
+   "reloj_inicio": 0,
+   "reloj_fin": 1379
+  },
+  "2": {
+   "inicio_s": 1514.0,
+   "fin_s": 2897.0,
+   "reloj_inicio": 0,
+   "reloj_fin": 1383
+  }
+ },
+ "avisos": [
+  {
+   "s": 1829.0,
+   "hasta_s": 1861.0,
+   "lecturas": 31,
+   "nota": "marcador de otro partido en pantalla (se ignoro)"
+  }
+ ],
+ "calidad": {
+  "lecturas": 2983,
+  "con_marcador": 2868,
+  "con_reloj": 2890,
+  "saltos_de_reloj": 0,
+  "conf_marcador_min": 0.87,
+  "conf_reloj_min": 0.887,
+  "marcador_dudosas": 0,
+  "marcador_ajeno": 31
+ }
+}

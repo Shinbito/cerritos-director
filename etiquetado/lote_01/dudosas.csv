@@ -1,0 +1,519 @@
+﻿imagen,clase,conf,caja,motivo
+deportivo_volachos_vs_don_hector_00277s.jpg,jugador_a,0.57,"[7, 592, 344, 1074]",el modelo dijo arbitro pero la camiseta no es del arbitro
+deportivo_volachos_vs_don_hector_00277s.jpg,balon,0.47,"[1567, 462, 1601, 492]",balon con poca confianza; hay mas de un balon
+deportivo_volachos_vs_don_hector_00277s.jpg,arquero_b,0.33,"[1341, 334, 1385, 467]",arquero con poca confianza: revisar si es arquero y de que equipo
+deportivo_volachos_vs_don_hector_00422s.jpg,arbitro,0.78,"[1639, 611, 1867, 1076]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_00422s.jpg,jugador_b,0.53,"[144, 709, 391, 1077]",el modelo dijo arbitro pero la camiseta no es del arbitro
+deportivo_volachos_vs_don_hector_00422s.jpg,balon,0.48,"[1609, 632, 1632, 654]",balon con poca confianza; hay mas de un balon
+deportivo_volachos_vs_don_hector_00422s.jpg,arquero_a,0.44,"[777, 556, 835, 724]",arquero con poca confianza: revisar si es arquero y de que equipo
+deportivo_volachos_vs_don_hector_00639s.jpg,arbitro,0.83,"[1415, 449, 1762, 1078]",persona grande cortada por el borde; el modelo tambien dijo jugador_b (0.27)
+deportivo_volachos_vs_don_hector_00639s.jpg,balon,0.49,"[1707, 410, 1738, 436]",balon con poca confianza; hay mas de un balon
+deportivo_volachos_vs_don_hector_00639s.jpg,jugador_b,0.41,"[1097, 323, 1205, 538]",equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_00639s.jpg,arbitro,0.4,"[1275, 411, 1561, 828]","el modelo dijo jugador_a, el color es de arbitro; el modelo tambien dijo jugador_b (0.39); hay mas de un arbitro en la imagen"
+deportivo_volachos_vs_don_hector_01147s.jpg,jugador_a,0.84,"[38, 418, 576, 1079]",el modelo dijo arbitro pero la camiseta no es del arbitro; persona grande cortada por el borde
+deportivo_volachos_vs_don_hector_01147s.jpg,arbitro,0.68,"[1775, 285, 1919, 981]","el modelo dijo jugador_b, el color es de arbitro; persona grande cortada por el borde"
+deportivo_volachos_vs_don_hector_01147s.jpg,arquero_a,0.48,"[1094, 175, 1148, 319]",arquero con poca confianza: revisar si es arquero y de que equipo
+deportivo_volachos_vs_don_hector_01147s.jpg,balon,0.33,"[1182, 296, 1200, 315]",balon con poca confianza
+deportivo_volachos_vs_don_hector_01147s.jpg,arquero_b,0.33,"[1656, 209, 1760, 491]",arquero con poca confianza: revisar si es arquero y de que equipo
+deportivo_volachos_vs_don_hector_02016s.jpg,arbitro,0.9,"[87, 309, 180, 509]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_02016s.jpg,jugador_a,0.39,"[732, 608, 1041, 1075]",el modelo dijo arbitro pero la camiseta no es del arbitro
+deportivo_volachos_vs_don_hector_02016s.jpg,jugador_b,0.37,"[348, 306, 406, 471]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+don_hector_vs_paltas_00876s.jpg,arquero_b,0.47,"[409, 400, 483, 617]",arquero con poca confianza: revisar si es arquero y de que equipo
+don_hector_vs_paltas_00876s.jpg,arquero_a,0.3,"[578, 395, 646, 580]",arquero con poca confianza: revisar si es arquero y de que equipo
+don_hector_vs_paltas_00876s.jpg,jugador_a,0.22,"[201, 392, 290, 648]",persona de primer plano con poca confianza (0.22)
+don_hector_vs_paltas_01696s.jpg,jugador_b,0.94,"[354, 413, 469, 736]",equipo dudoso (colores parecidos)
+don_hector_vs_paltas_01696s.jpg,banca,0.29,"[1866, 357, 1919, 568]",persona de primer plano con poca confianza (0.29)
+don_hector_vs_paltas_01765s.jpg,jugador_a,0.88,"[1723, 413, 1843, 731]",equipo dudoso (colores parecidos)
+don_hector_vs_paltas_01765s.jpg,jugador_a,0.64,"[694, 613, 1014, 1075]",el modelo dijo arbitro pero la camiseta no es del arbitro
+don_hector_vs_paltas_01765s.jpg,arquero_b,0.37,"[1818, 364, 1902, 577]",arquero con poca confianza: revisar si es arquero y de que equipo
+don_hector_vs_paltas_01765s.jpg,arquero_b,0.31,"[1405, 405, 1463, 539]",arquero con poca confianza: revisar si es arquero y de que equipo
+don_hector_vs_paltas_01833s.jpg,arbitro,0.71,"[1451, 468, 1579, 809]",el modelo tambien dijo jugador_b (0.45)
+don_hector_vs_paltas_01833s.jpg,arquero_b,0.43,"[924, 430, 976, 590]",arquero con poca confianza: revisar si es arquero y de que equipo
+don_hector_vs_paltas_02175s.jpg,jugador_a,0.8,"[1126, 618, 1292, 1075]",el modelo dijo arbitro pero la camiseta no es del arbitro
+don_hector_vs_paltas_02243s.jpg,arbitro,0.6,"[1583, 388, 1701, 782]",el modelo tambien dijo banca (0.39)
+don_hector_vs_paltas_02243s.jpg,arquero_b,0.47,"[1128, 300, 1203, 481]",arquero con poca confianza: revisar si es arquero y de que equipo
+don_hector_vs_paltas_02243s.jpg,arquero_b,0.36,"[1190, 319, 1265, 488]",arquero con poca confianza: revisar si es arquero y de que equipo
+don_hector_vs_paltas_02243s.jpg,balon,0.3,"[1148, 467, 1181, 495]",balon con poca confianza
+don_hector_vs_paltas_02243s.jpg,jugador_b,0.13,"[0, 542, 61, 793]",persona de primer plano con poca confianza (0.13)
+don_hector_vs_paltas_02380s.jpg,jugador_b,0.9,"[97, 442, 307, 716]",equipo dudoso (colores parecidos)
+don_hector_vs_paltas_02380s.jpg,arbitro,0.54,"[1289, 465, 1448, 907]",el modelo tambien dijo jugador_b (0.27)
+don_hector_vs_paltas_02380s.jpg,arquero_b,0.43,"[1064, 396, 1156, 527]",arquero con poca confianza: revisar si es arquero y de que equipo
+don_hector_vs_paltas_02380s.jpg,jugador_b,0.41,"[705, 348, 770, 524]",el modelo dijo arbitro pero la camiseta no es del arbitro
+don_hector_vs_paltas_02380s.jpg,arquero_b,0.36,"[1535, 401, 1597, 539]",arquero con poca confianza: revisar si es arquero y de que equipo
+don_hector_vs_paltas_02380s.jpg,banca,0.28,"[1878, 348, 1919, 561]",persona de primer plano con poca confianza (0.28)
+img_1650_00169s.jpg,jugador_a,0.9,"[83, 592, 385, 1072]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1650_00169s.jpg,jugador_a,0.88,"[807, 314, 865, 485]",equipo dudoso (colores parecidos)
+img_1650_00169s.jpg,jugador_a,0.67,"[1686, 571, 1916, 1074]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.67)
+img_1650_00169s.jpg,arbitro,0.59,"[331, 363, 437, 667]","el modelo dijo jugador_a, el color es de arbitro"
+img_1650_00449s.jpg,jugador_b,0.91,"[505, 456, 609, 747]",equipo dudoso (colores parecidos)
+img_1650_00449s.jpg,jugador_b,0.9,"[265, 444, 328, 659]",equipo dudoso (colores parecidos)
+img_1650_00449s.jpg,arbitro,0.88,"[666, 432, 750, 703]","el modelo dijo jugador_b, el color es de arbitro"
+img_1650_00449s.jpg,jugador_a,0.85,"[143, 478, 230, 700]",equipo dudoso (colores parecidos)
+img_1650_00449s.jpg,arbitro,0.51,"[381, 476, 479, 752]","el modelo dijo jugador_b, el color es de arbitro; hay mas de un arbitro en la imagen"
+img_1650_00449s.jpg,arquero_b,0.31,"[595, 483, 675, 630]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1650_00449s.jpg,jugador_a,0.18,"[0, 485, 50, 694]",persona de primer plano con poca confianza (0.18)
+img_1650_00730s.jpg,arbitro,0.89,"[615, 459, 708, 688]","el modelo dijo jugador_b, el color es de arbitro"
+img_1650_00730s.jpg,arbitro,0.8,"[1523, 462, 1652, 768]","el modelo dijo jugador_b, el color es de arbitro; hay mas de un arbitro en la imagen"
+img_1650_00730s.jpg,arquero_b,0.35,"[965, 435, 1037, 630]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1650_00730s.jpg,arquero_b,0.18,"[1886, 420, 1919, 576]",persona de primer plano con poca confianza (0.18); arquero con poca confianza: revisar si es arquero y de que equipo
+img_1650_00917s.jpg,jugador_b,0.89,"[785, 460, 874, 727]",equipo dudoso (colores parecidos)
+img_1650_00917s.jpg,arbitro,0.86,"[1119, 424, 1248, 647]","el modelo dijo jugador_b, el color es de arbitro"
+img_1650_00917s.jpg,jugador_b,0.7,"[228, 540, 401, 892]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1650_00917s.jpg,balon,0.3,"[68, 832, 112, 876]",balon con poca confianza; hay mas de un balon
+img_1650_01010s.jpg,jugador_b,0.94,"[1758, 376, 1887, 696]",equipo dudoso (colores parecidos)
+img_1650_01010s.jpg,arbitro,0.75,"[1394, 353, 1477, 568]","el modelo dijo jugador_a, el color es de arbitro; el modelo tambien dijo jugador_b (0.38)"
+img_1650_01010s.jpg,arquero_a,0.46,"[421, 432, 487, 641]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1650_01104s.jpg,jugador_a,0.89,"[811, 224, 911, 403]",equipo dudoso (colores parecidos)
+img_1650_01104s.jpg,arbitro,0.81,"[36, 245, 103, 474]","el modelo dijo jugador_b, el color es de arbitro"
+img_1650_01104s.jpg,jugador_a,0.65,"[1615, 230, 1733, 388]",equipo dudoso (colores parecidos)
+img_1650_01104s.jpg,jugador_b,0.61,"[1534, 315, 1753, 836]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1650_01104s.jpg,arquero_b,0.39,"[1352, 217, 1451, 366]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1650_01104s.jpg,jugador_a,0.36,"[1, 463, 141, 1068]",el modelo dijo arbitro pero la camiseta no es del arbitro; persona grande cortada por el borde
+img_1650_01244s.jpg,banca,0.89,"[1801, 498, 1918, 1041]",el modelo tambien dijo arbitro (0.62)
+img_1650_01244s.jpg,jugador_a,0.16,"[1620, 442, 1769, 781]",persona de primer plano con poca confianza (0.16)
+img_1658_00022s.jpg,jugador_b,0.63,"[249, 475, 332, 712]",equipo dudoso (colores parecidos)
+img_1658_00022s.jpg,arbitro,0.47,"[1385, 457, 1557, 881]","el modelo dijo jugador_b, el color es de arbitro"
+img_1658_00022s.jpg,arquero_b,0.41,"[1327, 422, 1377, 545]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1658_00239s.jpg,jugador_a,0.6,"[190, 499, 276, 644]",equipo dudoso (colores parecidos)
+img_1658_00239s.jpg,balon,0.47,"[1143, 599, 1163, 617]",balon con poca confianza
+img_1658_00239s.jpg,arquero_a,0.34,"[1609, 457, 1670, 548]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1658_00311s.jpg,banca,0.87,"[1575, 574, 1846, 1070]",el modelo tambien dijo arbitro (0.52)
+img_1658_00311s.jpg,jugador_a,0.79,"[972, 511, 1151, 948]",equipo dudoso (colores parecidos)
+img_1658_00311s.jpg,jugador_a,0.75,"[11, 573, 168, 1056]",el modelo tambien dijo arbitro (0.27)
+img_1658_00311s.jpg,arbitro,0.51,"[1748, 601, 1918, 1045]",el modelo tambien dijo banca (0.37)
+img_1658_00601s.jpg,jugador_a,0.87,"[0, 533, 81, 825]",equipo dudoso (colores parecidos)
+img_1658_00601s.jpg,jugador_a,0.75,"[1624, 542, 1914, 939]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1658_00601s.jpg,jugador_b,0.52,"[514, 517, 568, 611]",equipo dudoso (colores parecidos)
+img_1658_00601s.jpg,balon,0.34,"[1416, 530, 1453, 570]",balon con poca confianza
+img_1658_00782s.jpg,jugador_a,0.88,"[757, 445, 889, 712]",equipo dudoso (colores parecidos)
+img_1658_00782s.jpg,jugador_b,0.79,"[869, 434, 964, 640]",equipo dudoso (colores parecidos)
+img_1658_00782s.jpg,arbitro,0.73,"[289, 518, 514, 880]","el modelo dijo jugador_b, el color es de arbitro; el modelo tambien dijo jugador_b (0.28)"
+img_1664_00042s.jpg,banca,0.69,"[529, 653, 840, 1075]",el modelo tambien dijo arbitro (0.65)
+img_1664_00042s.jpg,arquero_a,0.47,"[1341, 367, 1414, 553]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1664_00042s.jpg,jugador_a,0.42,"[1192, 481, 1402, 1074]",persona grande cortada por el borde
+img_1664_00042s.jpg,arquero_a,0.34,"[410, 451, 486, 715]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1664_00042s.jpg,banca,0.28,"[1837, 459, 1919, 825]",persona de primer plano con poca confianza (0.28)
+img_1664_00236s.jpg,arbitro,0.62,"[1784, 357, 1905, 870]",el modelo tambien dijo banca (0.49); el modelo tambien dijo jugador_b (0.36)
+img_1664_00236s.jpg,arquero_a,0.32,"[702, 277, 737, 336]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1664_00320s.jpg,arbitro,0.86,"[1412, 500, 1556, 928]","el modelo dijo jugador_b, el color es de arbitro"
+img_1664_00320s.jpg,jugador_b,0.52,"[1498, 438, 1566, 612]",el modelo tambien dijo arbitro (0.38)
+img_1664_00320s.jpg,jugador_a,0.3,"[1888, 401, 1919, 584]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1664_00515s.jpg,arbitro,0.84,"[1236, 536, 1562, 1078]","el modelo dijo jugador_b, el color es de arbitro; persona grande cortada por el borde"
+img_1664_00696s.jpg,jugador_a,0.52,"[1759, 271, 1916, 809]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.36)
+img_1664_00696s.jpg,banca,0.33,"[0, 195, 204, 314]","fuera de la cancha: era jugador_a, quedo banca (o espectador?)"
+img_1664_00696s.jpg,arquero_a,0.3,"[232, 197, 287, 266]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1669_00074s.jpg,jugador_b,0.68,"[606, 356, 742, 579]",equipo dudoso (colores parecidos)
+img_1669_00074s.jpg,jugador_a,0.65,"[1105, 304, 1194, 474]",equipo dudoso (colores parecidos)
+img_1669_00074s.jpg,arbitro,0.6,"[710, 624, 912, 1077]",el modelo tambien dijo jugador_b (0.44); el modelo tambien dijo banca (0.30)
+img_1669_00074s.jpg,arquero_a,0.48,"[1539, 263, 1578, 378]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1669_00443s.jpg,banca,0.95,"[2, 546, 205, 1073]",el modelo tambien dijo arbitro (0.42)
+img_1669_00443s.jpg,arbitro,0.77,"[1615, 657, 1917, 1073]",el modelo tambien dijo banca (0.51)
+img_1669_00443s.jpg,arquero_a,0.17,"[1, 376, 40, 431]",persona de primer plano con poca confianza (0.17); arquero con poca confianza: revisar si es arquero y de que equipo
+img_1669_00443s.jpg,arbitro,0.13,"[0, 390, 62, 556]","persona de primer plano con poca confianza (0.13); el modelo dijo jugador_b, el color es de arbitro; hay mas de un arbitro en la imagen"
+img_1669_00489s.jpg,jugador_a,0.86,"[3, 682, 294, 1077]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1669_00489s.jpg,arbitro,0.77,"[827, 504, 1051, 1074]",persona grande cortada por el borde
+img_1669_00489s.jpg,jugador_b,0.51,"[293, 459, 394, 770]",el modelo tambien dijo arbitro (0.29)
+img_1669_00489s.jpg,arquero_b,0.49,"[982, 431, 1031, 521]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1669_00489s.jpg,arbitro,0.14,"[0, 437, 176, 525]","persona de primer plano con poca confianza (0.14); el modelo dijo jugador_b, el color es de arbitro; hay mas de un arbitro en la imagen"
+img_1669_00812s.jpg,arbitro,0.81,"[384, 526, 704, 1073]",persona grande cortada por el borde; el modelo tambien dijo banca (0.46)
+img_1669_00812s.jpg,arquero_a,0.41,"[23, 252, 66, 334]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1669_01274s.jpg,arbitro,0.81,"[1515, 434, 1641, 818]","el modelo dijo jugador_b, el color es de arbitro"
+img_1669_01274s.jpg,jugador_b,0.69,"[353, 413, 471, 663]",equipo dudoso (colores parecidos)
+img_1669_01274s.jpg,arquero_a,0.5,"[824, 374, 881, 516]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1672_00059s.jpg,arbitro,0.82,"[1609, 430, 1698, 708]","el modelo dijo jugador_b, el color es de arbitro"
+img_1672_00059s.jpg,jugador_b,0.78,"[204, 481, 282, 703]",equipo dudoso (colores parecidos)
+img_1672_00059s.jpg,jugador_a,0.74,"[716, 515, 828, 853]",equipo dudoso (colores parecidos)
+img_1672_00059s.jpg,jugador_b,0.48,"[1529, 481, 1640, 803]",equipo dudoso (colores parecidos); el modelo tambien dijo arbitro (0.35)
+img_1672_00059s.jpg,jugador_a,0.42,"[0, 469, 49, 640]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1672_00059s.jpg,banca,0.13,"[1847, 493, 1912, 609]",persona de primer plano con poca confianza (0.13)
+img_1672_00281s.jpg,arbitro,0.87,"[679, 475, 776, 742]","el modelo dijo jugador_b, el color es de arbitro"
+img_1672_00281s.jpg,jugador_a,0.65,"[333, 609, 539, 1076]",el modelo tambien dijo arbitro (0.51)
+img_1672_00281s.jpg,jugador_a,0.59,"[531, 637, 759, 1077]",el modelo tambien dijo arbitro (0.43)
+img_1672_00281s.jpg,arquero_a,0.35,"[245, 474, 308, 651]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1672_00281s.jpg,balon,0.32,"[1040, 622, 1077, 652]",balon con poca confianza
+img_1672_00392s.jpg,jugador_a,0.76,"[1680, 451, 1917, 1067]",el modelo dijo arbitro pero la camiseta no es del arbitro; persona grande cortada por el borde
+img_1672_00392s.jpg,jugador_b,0.64,"[1862, 175, 1919, 362]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1672_00392s.jpg,arquero_a,0.47,"[1367, 187, 1428, 358]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1672_00429s.jpg,jugador_b,0.66,"[1392, 537, 1454, 715]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1672_00429s.jpg,balon,0.32,"[818, 705, 846, 736]",balon con poca confianza
+img_1672_00429s.jpg,balon,0.3,"[821, 706, 849, 737]",balon con poca confianza; hay mas de un balon
+img_1672_01112s.jpg,arbitro,0.93,"[1235, 487, 1359, 830]","el modelo dijo jugador_b, el color es de arbitro; el modelo tambien dijo jugador_a (0.31)"
+img_1672_01112s.jpg,jugador_a,0.82,"[943, 503, 1021, 767]",equipo dudoso (colores parecidos)
+img_1672_01112s.jpg,jugador_b,0.45,"[1651, 463, 1782, 711]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1672_01112s.jpg,balon,0.37,"[467, 670, 514, 719]",balon con poca confianza
+img_1674_00203s.jpg,jugador_a,0.96,"[891, 576, 1104, 1076]",persona grande cortada por el borde
+img_1674_00203s.jpg,jugador_a,0.94,"[1361, 473, 1461, 746]",equipo dudoso (colores parecidos)
+img_1674_00203s.jpg,jugador_a,0.6,"[74, 477, 155, 664]",equipo dudoso (colores parecidos); el modelo tambien dijo arbitro (0.53)
+img_1674_00292s.jpg,jugador_a,0.95,"[803, 555, 1084, 1075]",persona grande cortada por el borde
+img_1674_00292s.jpg,balon,0.41,"[1622, 608, 1651, 626]",balon con poca confianza; hay mas de un balon
+img_1674_00557s.jpg,jugador_b,0.93,"[1460, 463, 1558, 672]",equipo dudoso (colores parecidos)
+img_1674_00557s.jpg,jugador_a,0.32,"[180, 498, 247, 691]",equipo dudoso (colores parecidos)
+img_1674_00690s.jpg,jugador_a,0.82,"[1105, 540, 1293, 1078]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.34)
+img_1674_00690s.jpg,jugador_b,0.43,"[338, 477, 417, 663]",equipo dudoso (colores parecidos)
+img_1674_00911s.jpg,jugador_b,0.92,"[945, 458, 1019, 635]",equipo dudoso (colores parecidos)
+img_1674_00911s.jpg,jugador_a,0.91,"[658, 489, 742, 743]",equipo dudoso (colores parecidos)
+img_1674_00911s.jpg,jugador_a,0.67,"[1083, 617, 1336, 993]",el modelo tambien dijo arbitro (0.31)
+img_1674_00911s.jpg,balon,0.47,"[750, 575, 767, 589]",balon con poca confianza
+img_1674_00911s.jpg,jugador_a,0.36,"[529, 478, 611, 673]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1674_01043s.jpg,jugador_b,0.92,"[1002, 469, 1068, 670]",equipo dudoso (colores parecidos)
+img_1674_01043s.jpg,jugador_a,0.87,"[1755, 545, 1918, 952]",equipo dudoso (colores parecidos)
+img_1674_01043s.jpg,jugador_a,0.42,"[375, 560, 465, 973]",el modelo tambien dijo arbitro (0.26)
+img_1674_01043s.jpg,jugador_b,0.34,"[1315, 463, 1377, 609]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1674_01043s.jpg,jugador_b,0.33,"[1232, 478, 1300, 642]",equipo dudoso (colores parecidos)
+img_1674_01043s.jpg,espectador,0.27,"[1870, 447, 1918, 597]",persona de primer plano con poca confianza (0.27)
+img_1674_01220s.jpg,jugador_a,0.95,"[445, 499, 557, 822]",equipo dudoso (colores parecidos)
+img_1674_01220s.jpg,jugador_a,0.92,"[547, 496, 641, 736]",equipo dudoso (colores parecidos)
+img_1674_01220s.jpg,jugador_a,0.72,"[941, 618, 1129, 1074]",el modelo tambien dijo arbitro (0.32)
+img_1675_00027s.jpg,jugador_a,0.92,"[241, 489, 334, 731]",equipo dudoso (colores parecidos)
+img_1675_00027s.jpg,jugador_b,0.92,"[1116, 464, 1180, 659]",equipo dudoso (colores parecidos)
+img_1675_00027s.jpg,jugador_a,0.86,"[1421, 473, 1490, 630]",equipo dudoso (colores parecidos)
+img_1675_00027s.jpg,jugador_a,0.78,"[1317, 627, 1915, 1046]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador); el modelo tambien dijo arbitro (0.41)
+img_1675_00341s.jpg,jugador_b,0.92,"[504, 492, 592, 618]",equipo dudoso (colores parecidos)
+img_1675_00341s.jpg,jugador_a,0.66,"[1154, 543, 1399, 1056]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1675_00341s.jpg,balon,0.33,"[1217, 615, 1252, 643]",balon con poca confianza
+img_1675_00341s.jpg,arquero_a,0.33,"[991, 558, 1048, 632]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1675_00431s.jpg,jugador_a,0.92,"[1821, 456, 1894, 666]",equipo dudoso (colores parecidos)
+img_1675_00431s.jpg,jugador_b,0.9,"[1722, 478, 1787, 737]",equipo dudoso (colores parecidos)
+img_1675_00431s.jpg,jugador_a,0.8,"[201, 550, 320, 857]",equipo dudoso (colores parecidos)
+img_1675_00431s.jpg,jugador_a,0.78,"[0, 644, 147, 1076]",el modelo tambien dijo arbitro (0.54)
+img_1675_00565s.jpg,banca,0.68,"[1404, 671, 1702, 1076]",el modelo tambien dijo arbitro (0.36)
+img_1675_00565s.jpg,arquero_b,0.48,"[1726, 470, 1762, 560]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1675_00969s.jpg,jugador_b,0.93,"[346, 489, 425, 700]",equipo dudoso (colores parecidos)
+img_1675_00969s.jpg,arquero_b,0.42,"[1131, 519, 1186, 643]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1675_00969s.jpg,banca,0.35,"[1759, 567, 1919, 1074]",el modelo tambien dijo arbitro (0.29)
+img_1675_00969s.jpg,jugador_a,0.33,"[608, 522, 666, 640]",equipo dudoso (colores parecidos)
+img_1675_01013s.jpg,jugador_b,0.89,"[185, 508, 357, 780]",equipo dudoso (colores parecidos)
+img_1675_01013s.jpg,jugador_b,0.87,"[1054, 497, 1148, 739]",equipo dudoso (colores parecidos)
+img_1675_01013s.jpg,jugador_b,0.86,"[114, 468, 182, 653]",equipo dudoso (colores parecidos)
+img_1675_01013s.jpg,jugador_b,0.86,"[981, 463, 1063, 672]",equipo dudoso (colores parecidos)
+img_1675_01013s.jpg,arquero_b,0.41,"[1128, 481, 1194, 662]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1675_01013s.jpg,arquero_b,0.4,"[1636, 520, 1723, 653]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1675_01013s.jpg,arquero_b,0.4,"[1703, 524, 1789, 661]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1675_01013s.jpg,jugador_a,0.19,"[1327, 599, 1564, 1070]",persona de primer plano con poca confianza (0.19)
+img_1675_01193s.jpg,jugador_a,0.92,"[1480, 514, 1630, 960]",equipo dudoso (colores parecidos)
+img_1675_01193s.jpg,arquero_b,0.46,"[1590, 515, 1661, 648]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1675_01193s.jpg,arquero_b,0.44,"[1662, 515, 1743, 656]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1680_00028s.jpg,arbitro,0.79,"[1480, 565, 1749, 1072]",persona grande cortada por el borde; el modelo tambien dijo banca (0.37)
+img_1680_00028s.jpg,jugador_b,0.7,"[444, 466, 545, 691]",equipo dudoso (colores parecidos)
+img_1680_00028s.jpg,arquero_a,0.31,"[1595, 338, 1632, 434]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1680_00393s.jpg,arbitro,0.74,"[1507, 543, 1912, 1074]",persona grande cortada por el borde; el modelo tambien dijo banca (0.63)
+img_1680_00393s.jpg,arquero_b,0.49,"[572, 389, 658, 612]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1680_00575s.jpg,arbitro,0.68,"[689, 538, 957, 1077]",persona grande cortada por el borde; el modelo tambien dijo jugador_b (0.47)
+img_1680_00575s.jpg,arquero_b,0.14,"[5, 500, 60, 653]",persona de primer plano con poca confianza (0.14); arquero con poca confianza: revisar si es arquero y de que equipo
+img_1680_00758s.jpg,banca,0.91,"[2, 621, 231, 1075]",el modelo tambien dijo arbitro (0.54)
+img_1680_00758s.jpg,arbitro,0.83,"[1091, 580, 1284, 1076]","el modelo dijo jugador_b, el color es de arbitro; persona grande cortada por el borde"
+img_1680_01123s.jpg,arquero_a,0.43,"[1233, 431, 1308, 645]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1683_00215s.jpg,arbitro,0.66,"[677, 453, 913, 1076]",persona grande cortada por el borde
+img_1683_00215s.jpg,balon,0.39,"[819, 628, 858, 670]",balon con poca confianza
+img_1683_00215s.jpg,arquero_b,0.31,"[1463, 375, 1544, 520]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1683_00215s.jpg,arquero_a,0.3,"[1823, 348, 1918, 596]",persona de primer plano con poca confianza (0.30); arquero con poca confianza: revisar si es arquero y de que equipo
+img_1683_00529s.jpg,arbitro,0.75,"[707, 470, 904, 1050]",el modelo tambien dijo jugador_b (0.27)
+img_1683_00764s.jpg,arbitro,0.83,"[123, 571, 573, 1074]",persona grande cortada por el borde; el modelo tambien dijo banca (0.35)
+img_1683_00764s.jpg,jugador_a,0.75,"[1627, 436, 1798, 1053]",el modelo tambien dijo arbitro (0.38)
+img_1683_00881s.jpg,arbitro,0.94,"[1315, 501, 1423, 875]","el modelo dijo jugador_b, el color es de arbitro"
+img_1683_00881s.jpg,jugador_a,0.85,"[1529, 583, 1790, 1054]",el modelo tambien dijo arbitro (0.35)
+img_1683_00881s.jpg,jugador_b,0.61,"[872, 495, 972, 689]",equipo dudoso (colores parecidos)
+img_1683_00921s.jpg,arbitro,0.67,"[950, 628, 1195, 1077]","el modelo dijo jugador_b, el color es de arbitro; el modelo tambien dijo banca (0.47)"
+img_1683_00921s.jpg,jugador_a,0.66,"[1120, 607, 1464, 1075]",el modelo tambien dijo arbitro (0.40)
+img_1706_00058s.jpg,banca,0.72,"[1456, 581, 1686, 1074]",el modelo tambien dijo arbitro (0.38)
+img_1706_00058s.jpg,jugador_a,0.6,"[353, 581, 641, 1075]",el modelo dijo arbitro pero la camiseta no es del arbitro; persona grande cortada por el borde
+img_1706_00058s.jpg,arquero_a,0.45,"[195, 364, 260, 506]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1706_00081s.jpg,jugador_a,0.82,"[707, 597, 797, 778]",equipo dudoso (colores parecidos)
+img_1706_00081s.jpg,jugador_a,0.66,"[21, 615, 145, 921]",el modelo tambien dijo arbitro (0.30)
+img_1706_00081s.jpg,jugador_a,0.66,"[1235, 551, 1365, 864]",equipo dudoso (colores parecidos)
+img_1706_00081s.jpg,jugador_b,0.62,"[951, 510, 1000, 654]",equipo dudoso (colores parecidos)
+img_1706_00081s.jpg,arbitro,0.58,"[549, 635, 849, 1078]","el modelo dijo jugador_b, el color es de arbitro"
+img_1706_00081s.jpg,jugador_b,0.48,"[1474, 490, 1545, 654]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1706_00104s.jpg,arbitro,0.77,"[1172, 582, 1363, 1074]",persona grande cortada por el borde; el modelo tambien dijo jugador_b (0.32)
+img_1706_00104s.jpg,jugador_a,0.74,"[181, 499, 305, 845]",equipo dudoso (colores parecidos)
+img_1706_00312s.jpg,arbitro,0.73,"[503, 456, 711, 1073]",persona grande cortada por el borde; el modelo tambien dijo jugador_b (0.32)
+img_1706_00312s.jpg,arquero_b,0.35,"[1049, 302, 1098, 458]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1706_00335s.jpg,arbitro,0.78,"[918, 464, 1300, 1055]",el modelo tambien dijo jugador_b (0.27)
+img_1706_00335s.jpg,jugador_b,0.78,"[1148, 361, 1232, 556]",equipo dudoso (colores parecidos)
+img_1706_00335s.jpg,jugador_b,0.67,"[1566, 389, 1651, 688]",equipo dudoso (colores parecidos)
+img_1706_00335s.jpg,jugador_a,0.46,"[634, 395, 712, 638]",equipo dudoso (colores parecidos)
+img_1707_00038s.jpg,jugador_b,0.68,"[1840, 390, 1919, 626]",equipo dudoso (colores parecidos); el modelo tambien dijo arbitro (0.42)
+img_1707_00038s.jpg,balon,0.34,"[257, 632, 274, 649]",balon con poca confianza
+img_1707_00038s.jpg,jugador_a,0.31,"[1494, 423, 1577, 613]",equipo dudoso (colores parecidos)
+img_1707_00038s.jpg,jugador_a,0.25,"[1558, 484, 1664, 815]",persona de primer plano con poca confianza (0.25)
+img_1707_00139s.jpg,jugador_a,0.76,"[849, 527, 1235, 1076]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador); persona grande cortada por el borde
+img_1707_00139s.jpg,jugador_b,0.71,"[590, 441, 676, 695]",equipo dudoso (colores parecidos)
+img_1707_00139s.jpg,jugador_a,0.4,"[636, 419, 696, 631]",equipo dudoso (colores parecidos)
+img_1707_00189s.jpg,jugador_a,0.93,"[483, 494, 596, 863]",equipo dudoso (colores parecidos)
+img_1707_00189s.jpg,banca,0.82,"[1335, 395, 1380, 525]","fuera de la cancha: era jugador_a, quedo banca (o espectador?)"
+img_1707_00189s.jpg,jugador_a,0.53,"[1, 576, 226, 1075]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.44)
+img_1707_00189s.jpg,arquero_b,0.4,"[1585, 389, 1636, 546]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1707_00189s.jpg,jugador_a,0.18,"[1890, 438, 1919, 638]",persona de primer plano con poca confianza (0.18)
+img_1707_00240s.jpg,jugador_a,0.9,"[831, 434, 1118, 1072]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.51)
+img_1707_00240s.jpg,jugador_a,0.74,"[24, 283, 98, 405]",equipo dudoso (colores parecidos)
+img_1707_00240s.jpg,jugador_b,0.64,"[491, 364, 643, 760]",equipo dudoso (colores parecidos)
+img_1707_00240s.jpg,jugador_a,0.37,"[248, 274, 297, 411]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1707_00240s.jpg,jugador_a,0.13,"[923, 415, 1071, 719]",persona de primer plano con poca confianza (0.13)
+img_1707_00417s.jpg,arbitro,0.92,"[1028, 441, 1118, 818]","el modelo dijo jugador_b, el color es de arbitro"
+img_1707_00417s.jpg,jugador_a,0.2,"[0, 420, 39, 667]",persona de primer plano con poca confianza (0.20)
+img_1707_00442s.jpg,jugador_a,0.92,"[129, 405, 266, 611]",equipo dudoso (colores parecidos)
+img_1707_00442s.jpg,jugador_a,0.6,"[698, 563, 962, 1075]",el modelo dijo arbitro pero la camiseta no es del arbitro; persona grande cortada por el borde
+img_1707_00594s.jpg,jugador_a,0.79,"[514, 551, 737, 1003]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1707_00594s.jpg,jugador_a,0.71,"[1716, 419, 1815, 677]",equipo dudoso (colores parecidos)
+img_1707_00594s.jpg,arquero_b,0.5,"[1659, 384, 1721, 546]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1707_00594s.jpg,banca,0.24,"[1852, 513, 1919, 1068]",persona de primer plano con poca confianza (0.24)
+img_1709_00261s.jpg,jugador_b,0.61,"[1696, 333, 1752, 497]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1709_00261s.jpg,balon,0.54,"[1229, 486, 1247, 502]",hay mas de un balon
+img_1709_00448s.jpg,jugador_b,0.86,"[761, 411, 886, 683]",equipo dudoso (colores parecidos)
+img_1709_00448s.jpg,jugador_a,0.81,"[1340, 357, 1404, 503]",equipo dudoso (colores parecidos)
+img_1709_00448s.jpg,balon,0.56,"[940, 495, 960, 513]",hay mas de un balon
+img_1709_00448s.jpg,arquero_a,0.46,"[830, 380, 892, 518]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1709_00448s.jpg,arquero_b,0.33,"[1127, 363, 1177, 502]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1709_00494s.jpg,banca,0.6,"[1465, 297, 1519, 402]","el modelo dijo arbitro pero la camiseta no es del arbitro; fuera de la cancha: era jugador_b, quedo banca (o espectador?)"
+img_1709_00634s.jpg,jugador_a,0.69,"[1189, 418, 1267, 619]",equipo dudoso (colores parecidos)
+img_1709_00634s.jpg,arquero_b,0.41,"[544, 462, 625, 643]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1709_00634s.jpg,jugador_a,0.36,"[1276, 387, 1323, 537]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1709_00960s.jpg,balon,0.45,"[867, 527, 894, 547]",balon con poca confianza
+img_1709_00960s.jpg,espectador,0.42,"[948, 404, 995, 525]",el modelo tambien dijo arbitro (0.35)
+img_1709_00960s.jpg,jugador_a,0.3,"[1593, 384, 1658, 558]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1709_01007s.jpg,arbitro,0.83,"[1366, 403, 1428, 590]","el modelo dijo jugador_b, el color es de arbitro"
+img_1709_01007s.jpg,jugador_a,0.65,"[1743, 485, 1917, 1072]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.37)
+img_1709_01007s.jpg,jugador_b,0.55,"[757, 465, 845, 659]",equipo dudoso (colores parecidos)
+img_1709_01007s.jpg,balon,0.48,"[501, 573, 519, 590]",balon con poca confianza; hay mas de un balon
+img_1709_01007s.jpg,jugador_a,0.38,"[663, 445, 708, 577]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1709_01333s.jpg,jugador_a,0.93,"[898, 457, 1047, 742]",equipo dudoso (colores parecidos)
+img_1709_01333s.jpg,arbitro,0.71,"[1176, 391, 1248, 575]","el modelo dijo jugador_b, el color es de arbitro; el modelo tambien dijo arquero_a (0.43)"
+img_1709_01333s.jpg,balon,0.7,"[1112, 529, 1129, 550]",hay mas de un balon
+img_1709_01333s.jpg,jugador_b,0.35,"[605, 412, 668, 564]",el modelo tambien dijo arbitro (0.33)
+img_1710_00044s.jpg,jugador_a,0.88,"[980, 525, 1106, 801]",equipo dudoso (colores parecidos)
+img_1710_00044s.jpg,jugador_a,0.51,"[1278, 688, 1659, 1076]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1710_00044s.jpg,arquero_b,0.44,"[769, 450, 818, 620]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1710_00155s.jpg,jugador_b,0.31,"[906, 418, 959, 571]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1710_00155s.jpg,arquero_b,0.3,"[738, 431, 806, 588]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1710_00321s.jpg,jugador_b,0.82,"[1288, 656, 1417, 1035]",equipo dudoso (colores parecidos)
+img_1710_00321s.jpg,arbitro,0.67,"[1673, 521, 1721, 671]","el modelo dijo jugador_b, el color es de arbitro"
+img_1710_00377s.jpg,jugador_b,0.63,"[1771, 272, 1840, 456]",el modelo tambien dijo arbitro (0.61)
+img_1710_00377s.jpg,jugador_a,0.52,"[1687, 455, 1916, 958]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.38)
+img_1710_00377s.jpg,jugador_b,0.47,"[379, 311, 436, 468]",el modelo tambien dijo arbitro (0.35)
+img_1710_00377s.jpg,arquero_a,0.34,"[575, 287, 618, 414]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1710_00487s.jpg,jugador_b,0.9,"[722, 457, 877, 741]",equipo dudoso (colores parecidos)
+img_1710_00487s.jpg,arbitro,0.88,"[1693, 340, 1768, 546]","el modelo dijo jugador_b, el color es de arbitro"
+img_1710_00487s.jpg,jugador_b,0.73,"[149, 428, 254, 681]",equipo dudoso (colores parecidos)
+img_1710_00487s.jpg,balon,0.42,"[1861, 498, 1883, 517]",balon con poca confianza; hay mas de un balon
+img_1710_00487s.jpg,jugador_b,0.4,"[1119, 384, 1199, 616]",equipo dudoso (colores parecidos)
+img_1710_00487s.jpg,arquero_b,0.31,"[408, 383, 466, 528]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1710_00487s.jpg,arquero_b,0.31,"[74, 412, 143, 595]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1710_00543s.jpg,arquero_a,0.37,"[1511, 397, 1572, 569]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1710_00543s.jpg,jugador_b,0.35,"[1670, 386, 1741, 555]",equipo dudoso (colores parecidos); el modelo tambien dijo arbitro (0.33)
+img_1710_00543s.jpg,banca,0.13,"[11, 552, 120, 826]",persona de primer plano con poca confianza (0.13)
+img_1710_00543s.jpg,jugador_a,0.13,"[196, 563, 264, 854]",persona de primer plano con poca confianza (0.13)
+img_1710_00543s.jpg,arbitro,0.13,"[1880, 372, 1919, 538]",persona de primer plano con poca confianza (0.13)
+img_1710_00792s.jpg,arbitro,0.85,"[1586, 486, 1653, 679]","el modelo dijo jugador_b, el color es de arbitro"
+img_1710_00792s.jpg,jugador_b,0.49,"[1464, 597, 1630, 958]",el modelo tambien dijo arbitro (0.32)
+img_1710_00792s.jpg,balon,0.35,"[654, 692, 691, 729]",balon con poca confianza
+img_1710_00792s.jpg,arbitro,0.3,"[1113, 491, 1156, 631]",hay mas de un arbitro en la imagen
+img_1710_00792s.jpg,jugador_a,0.15,"[1894, 513, 1919, 686]",persona de primer plano con poca confianza (0.15); el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1712_00085s.jpg,jugador_b,0.79,"[1548, 330, 1619, 546]",equipo dudoso (colores parecidos)
+img_1712_00085s.jpg,jugador_b,0.72,"[958, 323, 1008, 479]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1712_00085s.jpg,arbitro,0.61,"[814, 314, 870, 487]","el modelo dijo jugador_b, el color es de arbitro"
+img_1712_00116s.jpg,jugador_b,0.74,"[147, 645, 305, 986]",equipo dudoso (colores parecidos)
+img_1712_00116s.jpg,arbitro,0.51,"[1382, 504, 1432, 646]","el modelo dijo jugador_b, el color es de arbitro"
+img_1712_00116s.jpg,jugador_a,0.36,"[1258, 521, 1306, 651]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1712_00116s.jpg,jugador_b,0.17,"[771, 575, 850, 825]",persona de primer plano con poca confianza (0.17)
+img_1712_00131s.jpg,jugador_b,0.86,"[24, 426, 235, 885]",equipo dudoso (colores parecidos)
+img_1712_00131s.jpg,arbitro,0.86,"[1158, 296, 1227, 493]","el modelo dijo jugador_b, el color es de arbitro"
+img_1712_00131s.jpg,jugador_b,0.51,"[1771, 284, 1844, 466]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1712_00131s.jpg,jugador_b,0.5,"[1423, 292, 1517, 469]",el modelo tambien dijo arbitro (0.47)
+img_1712_00131s.jpg,arquero_a,0.33,"[24, 330, 90, 486]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1712_00193s.jpg,arbitro,0.88,"[1057, 371, 1128, 551]","el modelo dijo jugador_b, el color es de arbitro"
+img_1712_00193s.jpg,jugador_b,0.71,"[1576, 362, 1641, 531]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1712_00193s.jpg,jugador_b,0.68,"[1445, 369, 1509, 537]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1712_00193s.jpg,jugador_a,0.61,"[588, 460, 750, 723]",equipo dudoso (colores parecidos)
+img_1712_00224s.jpg,jugador_a,0.78,"[381, 644, 734, 1078]",el modelo tambien dijo arbitro (0.33)
+img_1712_00224s.jpg,arbitro,0.55,"[1233, 421, 1282, 561]","el modelo dijo jugador_a, el color es de arbitro"
+img_1712_00224s.jpg,jugador_a,0.34,"[1808, 695, 1919, 1075]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1712_00317s.jpg,jugador_b,0.59,"[1706, 490, 1768, 657]",el modelo tambien dijo arbitro (0.34)
+img_1712_00317s.jpg,jugador_a,0.27,"[0, 692, 96, 959]",persona de primer plano con poca confianza (0.27)
+img_1712_00317s.jpg,banca,0.25,"[0, 547, 53, 705]",persona de primer plano con poca confianza (0.25)
+img_1712_00333s.jpg,arbitro,0.87,"[670, 488, 731, 682]","el modelo dijo jugador_b, el color es de arbitro"
+img_1712_00333s.jpg,jugador_a,0.68,"[699, 495, 799, 687]",equipo dudoso (colores parecidos)
+img_1712_00333s.jpg,jugador_b,0.66,"[1257, 478, 1316, 636]",el modelo tambien dijo arbitro (0.55)
+img_1712_00333s.jpg,jugador_b,0.42,"[511, 571, 697, 914]",equipo dudoso (colores parecidos); el modelo tambien dijo arbitro (0.39)
+img_1712_00333s.jpg,jugador_a,0.37,"[1407, 483, 1457, 631]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1713_00126s.jpg,jugador_b,0.86,"[470, 564, 578, 839]",equipo dudoso (colores parecidos)
+img_1713_00126s.jpg,jugador_a,0.84,"[1290, 542, 1457, 900]",equipo dudoso (colores parecidos)
+img_1713_00126s.jpg,jugador_a,0.75,"[1140, 564, 1249, 754]",equipo dudoso (colores parecidos)
+img_1713_00126s.jpg,jugador_a,0.69,"[126, 794, 481, 1077]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1713_00126s.jpg,jugador_b,0.67,"[182, 523, 241, 715]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1713_00126s.jpg,jugador_b,0.56,"[275, 522, 341, 710]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1713_00126s.jpg,balon,0.49,"[1147, 688, 1176, 717]",balon con poca confianza
+img_1713_00126s.jpg,balon,0.31,"[1230, 711, 1259, 737]",balon con poca confianza; hay mas de un balon
+img_1713_00171s.jpg,jugador_a,0.56,"[1598, 638, 1917, 1075]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1713_00171s.jpg,jugador_b,0.54,"[1248, 407, 1318, 566]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1713_00171s.jpg,jugador_b,0.49,"[1198, 521, 1442, 884]",equipo dudoso (colores parecidos)
+img_1713_00216s.jpg,jugador_a,0.75,"[1150, 439, 1249, 643]",equipo dudoso (colores parecidos)
+img_1713_00216s.jpg,jugador_a,0.63,"[1793, 524, 1918, 1073]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.40)
+img_1713_00216s.jpg,arbitro,0.59,"[78, 462, 143, 636]","el modelo dijo jugador_b, el color es de arbitro; el modelo tambien dijo arquero_a (0.37)"
+img_1713_00216s.jpg,balon,0.33,"[93, 663, 121, 694]",balon con poca confianza; hay mas de un balon
+img_1713_00239s.jpg,arbitro,0.67,"[1215, 464, 1264, 617]","el modelo dijo jugador_b, el color es de arbitro; el modelo tambien dijo arquero_a (0.43)"
+img_1713_00239s.jpg,arquero_a,0.49,"[868, 474, 918, 610]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1713_00396s.jpg,jugador_b,0.66,"[36, 378, 113, 566]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1713_00396s.jpg,jugador_b,0.61,"[303, 371, 365, 533]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1713_00396s.jpg,jugador_b,0.46,"[425, 356, 503, 511]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1713_00396s.jpg,balon,0.36,"[1201, 435, 1234, 463]",balon con poca confianza
+img_1713_00464s.jpg,jugador_b,0.73,"[147, 698, 330, 1077]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1713_00464s.jpg,banca,0.72,"[931, 661, 1171, 1074]",el modelo tambien dijo arbitro (0.44)
+img_1713_00464s.jpg,jugador_a,0.47,"[573, 525, 632, 677]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1713_00599s.jpg,jugador_a,0.71,"[1189, 547, 1366, 1078]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.42)
+img_1713_00599s.jpg,jugador_a,0.69,"[1533, 475, 1710, 963]",el modelo tambien dijo arbitro (0.59)
+img_1713_00599s.jpg,arbitro,0.21,"[1879, 358, 1919, 550]",persona de primer plano con poca confianza (0.21)
+img_1715_00023s.jpg,jugador_b,0.86,"[271, 359, 329, 521]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1715_00023s.jpg,jugador_b,0.53,"[72, 488, 296, 928]",equipo dudoso (colores parecidos)
+img_1715_00101s.jpg,jugador_a,0.73,"[1003, 441, 1109, 739]",equipo dudoso (colores parecidos)
+img_1715_00101s.jpg,arbitro,0.66,"[1540, 338, 1616, 536]","el modelo dijo jugador_b, el color es de arbitro"
+img_1715_00101s.jpg,jugador_b,0.57,"[1792, 357, 1865, 531]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1715_00101s.jpg,arquero_b,0.49,"[208, 383, 269, 534]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1715_00101s.jpg,jugador_b,0.4,"[853, 578, 1139, 1075]",equipo dudoso (colores parecidos); persona grande cortada por el borde; el modelo tambien dijo arbitro (0.40)
+img_1715_00132s.jpg,arquero_a,0.45,"[1629, 310, 1690, 465]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1715_00132s.jpg,arquero_a,0.39,"[1795, 295, 1848, 451]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1715_00194s.jpg,jugador_a,0.82,"[940, 717, 1316, 1078]",el modelo tambien dijo arbitro (0.69); el modelo tambien dijo arbitro (0.31)
+img_1715_00194s.jpg,arbitro,0.66,"[1544, 344, 1616, 508]","el modelo dijo jugador_b, el color es de arbitro"
+img_1715_00194s.jpg,jugador_b,0.51,"[1636, 350, 1696, 509]",el modelo dijo arbitro pero la camiseta no es del arbitro
+img_1715_00194s.jpg,arbitro,0.42,"[1376, 363, 1426, 528]",hay mas de un arbitro en la imagen
+img_1715_00287s.jpg,jugador_a,0.79,"[220, 510, 431, 979]",el modelo tambien dijo arbitro (0.31)
+img_1715_00287s.jpg,jugador_a,0.75,"[1101, 504, 1463, 1051]",el modelo tambien dijo arbitro (0.36)
+img_1715_00287s.jpg,jugador_b,0.74,"[1415, 364, 1492, 540]",equipo dudoso (colores parecidos)
+img_1715_00287s.jpg,arquero_a,0.43,"[1522, 358, 1577, 516]",arquero con poca confianza: revisar si es arquero y de que equipo
+img_1715_00318s.jpg,arbitro,0.87,"[400, 403, 479, 587]","el modelo dijo jugador_b, el color es de arbitro"
+img_1715_00318s.jpg,jugador_a,0.84,"[13, 566, 237, 1076]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.31)
+img_1715_00318s.jpg,jugador_b,0.71,"[680, 416, 746, 571]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1715_00364s.jpg,jugador_b,0.82,"[1812, 384, 1877, 548]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+img_1715_00364s.jpg,arbitro,0.74,"[1010, 384, 1070, 562]","el modelo dijo jugador_b, el color es de arbitro; el modelo tambien dijo arquero_a (0.35)"
+img_1715_00364s.jpg,jugador_b,0.68,"[516, 420, 602, 594]",equipo dudoso (colores parecidos)
+img_1715_00364s.jpg,jugador_b,0.55,"[705, 440, 823, 670]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_00631s.jpg,jugador_a,0.9,"[1814, 406, 1896, 604]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_00631s.jpg,arbitro,0.7,"[1636, 585, 1917, 1074]",persona grande cortada por el borde; el modelo tambien dijo jugador_b (0.30)
+paltas_vs_pulmone_00631s.jpg,jugador_b,0.44,"[1864, 381, 1918, 545]",el modelo dijo arbitro pero la camiseta no es del arbitro
+paltas_vs_pulmone_00631s.jpg,jugador_a,0.36,"[1673, 393, 1730, 549]",el modelo dijo arbitro pero la camiseta no es del arbitro
+paltas_vs_pulmone_00631s.jpg,jugador_a,0.32,"[1293, 402, 1345, 542]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_00631s.jpg,espectador,0.32,"[1453, 391, 1506, 537]",el modelo tambien dijo arbitro (0.32)
+paltas_vs_pulmone_01016s.jpg,jugador_a,0.85,"[152, 439, 207, 585]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_01016s.jpg,jugador_b,0.68,"[201, 471, 288, 661]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_01016s.jpg,jugador_b,0.61,"[777, 467, 884, 780]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_01016s.jpg,jugador_a,0.6,"[251, 538, 406, 1006]",equipo dudoso (colores parecidos); el modelo tambien dijo arbitro (0.48)
+paltas_vs_pulmone_01016s.jpg,arbitro,0.51,"[982, 433, 1216, 1073]","el modelo dijo jugador_b, el color es de arbitro; persona grande cortada por el borde"
+paltas_vs_pulmone_01273s.jpg,jugador_a,0.73,"[1733, 296, 1820, 553]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_01273s.jpg,jugador_a,0.69,"[1763, 339, 1917, 715]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_01273s.jpg,balon,0.34,"[1170, 417, 1193, 434]",balon con poca confianza
+paltas_vs_pulmone_01466s.jpg,jugador_a,0.88,"[765, 461, 882, 752]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_01466s.jpg,jugador_a,0.76,"[590, 538, 820, 1074]",el modelo dijo arbitro pero la camiseta no es del arbitro; persona grande cortada por el borde
+paltas_vs_pulmone_01466s.jpg,jugador_a,0.6,"[977, 503, 1155, 863]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_01466s.jpg,jugador_b,0.44,"[727, 401, 774, 549]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_01531s.jpg,jugador_a,0.69,"[1270, 456, 1695, 1075]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.33)
+paltas_vs_pulmone_01531s.jpg,banca,0.57,"[1327, 337, 1375, 470]","fuera de la cancha: era jugador_a, quedo banca (o espectador?)"
+paltas_vs_pulmone_01788s.jpg,jugador_a,0.84,"[643, 420, 836, 764]",equipo dudoso (colores parecidos)
+paltas_vs_pulmone_01788s.jpg,arquero_a,0.46,"[674, 326, 728, 472]",arquero con poca confianza: revisar si es arquero y de que equipo
+paltas_vs_pulmone_01788s.jpg,balon,0.44,"[1111, 454, 1137, 478]",balon con poca confianza
+primitos_vs_pulpos_00301s.jpg,jugador_a,0.9,"[756, 637, 1042, 1074]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+primitos_vs_pulpos_00677s.jpg,arquero_a,0.46,"[705, 419, 764, 556]",arquero con poca confianza: revisar si es arquero y de que equipo
+primitos_vs_pulpos_00677s.jpg,jugador_a,0.38,"[1022, 563, 1220, 1074]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.38)
+primitos_vs_pulpos_00677s.jpg,arbitro,0.37,"[1019, 456, 1163, 805]","el modelo dijo jugador_b, el color es de arbitro"
+primitos_vs_pulpos_00802s.jpg,banca,0.51,"[197, 335, 250, 483]","fuera de la cancha: era jugador_a, quedo banca (o espectador?)"
+primitos_vs_pulpos_00865s.jpg,jugador_a,0.91,"[175, 557, 413, 1071]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo (puede ser banca/espectador)
+primitos_vs_pulpos_00865s.jpg,balon,0.4,"[1511, 485, 1541, 511]",balon con poca confianza
+primitos_vs_pulpos_00865s.jpg,arquero_b,0.36,"[1524, 353, 1587, 504]",arquero con poca confianza: revisar si es arquero y de que equipo
+primitos_vs_pulpos_02117s.jpg,balon,0.49,"[1051, 271, 1083, 305]",balon con poca confianza
+primitos_vs_pulpos_02117s.jpg,jugador_a,0.38,"[1026, 294, 1120, 421]",equipo dudoso (colores parecidos)
+primitos_vs_pulpos_02242s.jpg,arbitro,0.51,"[699, 451, 877, 794]",el modelo tambien dijo jugador_b (0.31)
+primitos_vs_pulpos_02242s.jpg,balon,0.38,"[966, 501, 992, 524]",balon con poca confianza
+primitos_vs_pulpos_02242s.jpg,jugador_a,0.17,"[1846, 448, 1919, 879]",persona de primer plano con poca confianza (0.17)
+primitos_vs_pulpos_02242s.jpg,jugador_a,0.12,"[0, 685, 241, 1076]",persona de primer plano con poca confianza (0.12); el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_vs_3leches_00206s.jpg,arbitro,0.89,"[1410, 426, 1515, 669]","el modelo dijo jugador_b, el color es de arbitro"
+pulmone_vs_3leches_00206s.jpg,arbitro,0.8,"[406, 432, 478, 558]","el modelo dijo jugador_b, el color es de arbitro; hay mas de un arbitro en la imagen"
+pulmone_vs_3leches_00206s.jpg,arbitro,0.41,"[1844, 391, 1919, 615]",hay mas de un arbitro en la imagen
+pulmone_vs_3leches_00718s.jpg,arbitro,0.95,"[498, 473, 614, 787]","el modelo dijo jugador_b, el color es de arbitro"
+pulmone_vs_3leches_00718s.jpg,jugador_a,0.89,"[1379, 707, 1598, 1070]",equipo dudoso (colores parecidos)
+pulmone_vs_3leches_00718s.jpg,arbitro,0.86,"[1101, 559, 1337, 1074]",persona grande cortada por el borde; hay mas de un arbitro en la imagen
+pulmone_vs_3leches_01668s.jpg,jugador_b,0.92,"[1314, 425, 1381, 630]",equipo dudoso (colores parecidos)
+pulmone_vs_3leches_01668s.jpg,jugador_a,0.91,"[998, 448, 1120, 699]",equipo dudoso (colores parecidos)
+pulmone_vs_3leches_01668s.jpg,jugador_a,0.56,"[371, 442, 456, 653]",equipo dudoso (colores parecidos)
+pulmone_vs_3leches_01668s.jpg,arquero_b,0.35,"[287, 470, 359, 678]",arquero con poca confianza: revisar si es arquero y de que equipo
+pulmone_vs_3leches_02034s.jpg,jugador_b,0.86,"[848, 415, 910, 586]",equipo dudoso (colores parecidos)
+pulmone_vs_3leches_02034s.jpg,jugador_a,0.75,"[773, 405, 830, 544]",equipo dudoso (colores parecidos)
+pulmone_vs_3leches_02034s.jpg,jugador_a,0.41,"[1507, 394, 1573, 543]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_vs_3leches_02327s.jpg,arbitro,0.83,"[1156, 285, 1209, 466]","el modelo dijo jugador_b, el color es de arbitro"
+pulmone_vs_3leches_02327s.jpg,arbitro,0.55,"[1481, 331, 1651, 725]",el modelo tambien dijo jugador_b (0.46); hay mas de un arbitro en la imagen
+pulmone_vs_3leches_02327s.jpg,arquero_b,0.46,"[1290, 280, 1333, 395]",arquero con poca confianza: revisar si es arquero y de que equipo
+pulmone_vs_3leches_02327s.jpg,jugador_a,0.15,"[728, 379, 1056, 1072]",persona de primer plano con poca confianza (0.15); persona grande cortada por el borde
+pulmone_vs_3leches_02619s.jpg,jugador_b,0.85,"[1161, 290, 1220, 435]",equipo dudoso (colores parecidos)
+pulmone_vs_3leches_02619s.jpg,jugador_b,0.65,"[1511, 352, 1695, 808]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_vs_3leches_02619s.jpg,jugador_b,0.37,"[1319, 312, 1376, 407]",equipo dudoso (colores parecidos)
+pulmone_vs_3leches_02619s.jpg,arquero_b,0.35,"[689, 262, 740, 381]",arquero con poca confianza: revisar si es arquero y de que equipo
+pulmone_vs_3leches_02765s.jpg,jugador_b,0.87,"[1383, 478, 1488, 753]",equipo dudoso (colores parecidos)
+pulmone_vs_3leches_02765s.jpg,jugador_a,0.82,"[960, 410, 1042, 599]",equipo dudoso (colores parecidos)
+pulmone_vs_3leches_02765s.jpg,jugador_a,0.8,"[1179, 502, 1372, 997]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_vs_3leches_02765s.jpg,arquero_b,0.4,"[1381, 427, 1435, 554]",arquero con poca confianza: revisar si es arquero y de que equipo
+pulpos_vs_cuervos_00317s.jpg,jugador_b,0.69,"[1315, 378, 1389, 534]",el modelo tambien dijo arbitro (0.48)
+pulpos_vs_cuervos_00317s.jpg,jugador_a,0.53,"[1858, 355, 1919, 548]",equipo dudoso (colores parecidos)
+pulpos_vs_cuervos_00317s.jpg,banca,0.16,"[1856, 781, 1919, 1078]",persona de primer plano con poca confianza (0.16)
+pulpos_vs_cuervos_00843s.jpg,jugador_a,0.84,"[918, 544, 1028, 758]",equipo dudoso (colores parecidos)
+pulpos_vs_cuervos_00843s.jpg,jugador_b,0.8,"[1, 676, 264, 1077]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulpos_vs_cuervos_00843s.jpg,jugador_b,0.39,"[573, 500, 636, 671]",el modelo tambien dijo arbitro (0.38)
+pulpos_vs_cuervos_00843s.jpg,arquero_b,0.32,"[1582, 494, 1630, 606]",arquero con poca confianza: revisar si es arquero y de que equipo
+pulpos_vs_cuervos_00975s.jpg,jugador_b,0.8,"[297, 614, 430, 1026]",equipo dudoso (colores parecidos); el modelo tambien dijo arbitro (0.48)
+pulpos_vs_cuervos_00975s.jpg,jugador_b,0.6,"[110, 559, 170, 729]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulpos_vs_cuervos_00975s.jpg,arquero_b,0.4,"[648, 565, 679, 631]",arquero con poca confianza: revisar si es arquero y de que equipo
+pulpos_vs_cuervos_01435s.jpg,jugador_a,0.76,"[1344, 356, 1440, 627]",equipo dudoso (colores parecidos)
+pulpos_vs_cuervos_01435s.jpg,jugador_b,0.6,"[1858, 326, 1919, 516]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulpos_vs_cuervos_01435s.jpg,jugador_b,0.5,"[1785, 323, 1851, 511]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulpos_vs_cuervos_01435s.jpg,balon,0.45,"[610, 540, 646, 572]",balon con poca confianza
+pulpos_vs_cuervos_01435s.jpg,arquero_b,0.43,"[408, 365, 474, 507]",arquero con poca confianza: revisar si es arquero y de que equipo
+pulpos_vs_cuervos_01962s.jpg,arquero_a,0.41,"[631, 367, 692, 532]",arquero con poca confianza: revisar si es arquero y de que equipo
+pulpos_vs_cuervos_01962s.jpg,jugador_b,0.4,"[1422, 374, 1487, 512]",el modelo tambien dijo arbitro (0.30)
+pulpos_vs_cuervos_01962s.jpg,jugador_a,0.28,"[1870, 342, 1919, 528]",persona de primer plano con poca confianza (0.28); el modelo dijo arbitro pero la camiseta no es del arbitro
+pulpos_vs_cuervos_02159s.jpg,jugador_a,0.93,"[53, 479, 232, 820]",equipo dudoso (colores parecidos)
+pulpos_vs_cuervos_02159s.jpg,jugador_b,0.72,"[541, 400, 624, 616]",equipo dudoso (colores parecidos)
+pulpos_vs_cuervos_02159s.jpg,arquero_b,0.41,"[458, 401, 513, 540]",arquero con poca confianza: revisar si es arquero y de que equipo
+pulpos_vs_cuervos_02159s.jpg,jugador_b,0.39,"[230, 387, 291, 559]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulpos_vs_cuervos_02159s.jpg,balon,0.36,"[1769, 626, 1815, 665]",balon con poca confianza; hay mas de un balon
+pulpos_vs_cuervos_02554s.jpg,arbitro,0.68,"[1702, 362, 1782, 563]","el modelo dijo jugador_b, el color es de arbitro"
+pulpos_vs_cuervos_02554s.jpg,jugador_b,0.51,"[907, 382, 984, 571]",el modelo tambien dijo arbitro (0.34)
+pulpos_vs_cuervos_02554s.jpg,arquero_a,0.46,"[534, 393, 598, 534]",arquero con poca confianza: revisar si es arquero y de que equipo
+tresleches_vs_beibilacticos_00181s.jpg,jugador_b,0.53,"[0, 517, 38, 747]",equipo dudoso (colores parecidos)
+tresleches_vs_beibilacticos_00437s.jpg,arbitro,0.79,"[1066, 476, 1363, 1078]",persona grande cortada por el borde
+tresleches_vs_beibilacticos_00437s.jpg,arquero_a,0.46,"[1109, 388, 1202, 581]",arquero con poca confianza: revisar si es arquero y de que equipo
+tresleches_vs_beibilacticos_00950s.jpg,arbitro,0.71,"[307, 555, 535, 1076]","el modelo dijo jugador_b, el color es de arbitro; persona grande cortada por el borde"
+tresleches_vs_beibilacticos_00950s.jpg,arquero_a,0.48,"[480, 482, 565, 716]",arquero con poca confianza: revisar si es arquero y de que equipo
+tresleches_vs_beibilacticos_00950s.jpg,arquero_a,0.3,"[1088, 377, 1114, 425]",arquero con poca confianza: revisar si es arquero y de que equipo
+tresleches_vs_beibilacticos_01207s.jpg,banca,0.72,"[1094, 530, 1324, 1070]",el modelo tambien dijo arbitro (0.49)
+tresleches_vs_beibilacticos_01207s.jpg,banca,0.57,"[1514, 275, 1623, 387]","fuera de la cancha: era jugador_b, quedo banca (o espectador?)"
+tresleches_vs_beibilacticos_01207s.jpg,arquero_a,0.37,"[818, 269, 850, 324]",arquero con poca confianza: revisar si es arquero y de que equipo
+tresleches_vs_beibilacticos_01335s.jpg,arbitro,0.83,"[254, 489, 464, 1072]","el modelo dijo jugador_b, el color es de arbitro; persona grande cortada por el borde"
+tresleches_vs_beibilacticos_01335s.jpg,arquero_a,0.47,"[4, 470, 120, 669]",arquero con poca confianza: revisar si es arquero y de que equipo
+tresleches_vs_beibilacticos_01335s.jpg,arquero_a,0.42,"[79, 493, 180, 666]",arquero con poca confianza: revisar si es arquero y de que equipo
+tresleches_vs_beibilacticos_01335s.jpg,jugador_b,0.36,"[711, 446, 892, 962]",el modelo tambien dijo arbitro (0.31)
+tresleches_vs_beibilacticos_01335s.jpg,arquero_a,0.35,"[1584, 269, 1619, 328]",arquero con poca confianza: revisar si es arquero y de que equipo
+vid_20260712_191524_00004s.jpg,arquero_b,0.48,"[482, 335, 529, 489]",arquero con poca confianza: revisar si es arquero y de que equipo
+vid_20260712_191524_00004s.jpg,balon,0.31,"[782, 542, 813, 572]",balon con poca confianza
+vid_20260712_191524_00014s.jpg,banca,0.65,"[787, 353, 868, 483]","fuera de la cancha: era jugador_a, quedo banca (o espectador?)"
+vid_20260712_191524_00014s.jpg,arquero_a,0.4,"[343, 362, 415, 492]",arquero con poca confianza: revisar si es arquero y de que equipo
+vid_20260712_191524_00014s.jpg,jugador_a,0.18,"[1885, 301, 1919, 565]",persona de primer plano con poca confianza (0.18)
+vid_20260712_191524_00114s.jpg,jugador_a,0.74,"[356, 519, 615, 1069]",el modelo dijo arbitro pero la camiseta no es del arbitro
+vid_20260712_191524_00114s.jpg,jugador_b,0.26,"[678, 466, 810, 767]",persona de primer plano con poca confianza (0.26); equipo dudoso (colores parecidos)
+vid_20260712_191524_00124s.jpg,jugador_a,0.48,"[696, 364, 1059, 1074]",el modelo dijo arbitro pero la camiseta no es del arbitro; persona grande cortada por el borde
+vid_20260712_191524_00124s.jpg,arquero_a,0.31,"[989, 321, 1047, 398]",arquero con poca confianza: revisar si es arquero y de que equipo
+vid_20260712_191524_00134s.jpg,arbitro,0.43,"[1725, 444, 1847, 734]","el modelo dijo jugador_b, el color es de arbitro"
+vid_20260712_191524_00134s.jpg,balon,0.31,"[1362, 490, 1399, 528]",balon con poca confianza
+vid_20260712_191524_00200s.jpg,jugador_b,0.67,"[1355, 396, 1419, 567]",equipo dudoso (colores parecidos)
+vid_20260712_191524_00200s.jpg,jugador_a,0.62,"[1665, 430, 1915, 1047]",el modelo dijo arbitro pero la camiseta no es del arbitro; persona grande cortada por el borde
+vid_20260712_191524_00200s.jpg,arbitro,0.49,"[1021, 438, 1237, 868]",el modelo tambien dijo jugador_a (0.29)
+whisky_vs_union_la_villa_00223s.jpg,jugador_a,0.87,"[327, 578, 490, 914]",equipo dudoso (colores parecidos)
+whisky_vs_union_la_villa_00223s.jpg,arbitro,0.64,"[1, 743, 207, 1076]",el modelo tambien dijo jugador_b (0.32); el modelo tambien dijo jugador_b (0.27)
+whisky_vs_union_la_villa_00291s.jpg,arbitro,0.76,"[1600, 509, 1822, 1075]",persona grande cortada por el borde; el modelo tambien dijo jugador_b (0.63)
+whisky_vs_union_la_villa_00291s.jpg,arquero_b,0.34,"[1439, 448, 1491, 549]",arquero con poca confianza: revisar si es arquero y de que equipo
+whisky_vs_union_la_villa_00493s.jpg,jugador_b,0.56,"[701, 565, 1050, 1074]",el modelo dijo arbitro pero la camiseta no es del arbitro; persona grande cortada por el borde
+whisky_vs_union_la_villa_00493s.jpg,banca,0.42,"[929, 265, 971, 395]","fuera de la cancha: era jugador_a, quedo banca (o espectador?)"
+whisky_vs_union_la_villa_00493s.jpg,jugador_a,0.41,"[3, 544, 236, 1075]",persona grande cortada por el borde; el modelo tambien dijo arbitro (0.40)
+whisky_vs_union_la_villa_00493s.jpg,arquero_b,0.36,"[877, 269, 931, 407]",arquero con poca confianza: revisar si es arquero y de que equipo
+whisky_vs_union_la_villa_01066s.jpg,arbitro,0.83,"[1409, 542, 1622, 1077]",persona grande cortada por el borde; el modelo tambien dijo jugador_b (0.26)
+whisky_vs_union_la_villa_01066s.jpg,jugador_a,0.55,"[268, 503, 382, 729]",equipo dudoso (colores parecidos)
+whisky_vs_union_la_villa_01066s.jpg,arquero_b,0.42,"[1411, 451, 1490, 626]",arquero con poca confianza: revisar si es arquero y de que equipo
+whisky_vs_union_la_villa_01066s.jpg,balon,0.33,"[1163, 436, 1207, 497]",balon con poca confianza
+whisky_vs_union_la_villa_01369s.jpg,jugador_a,0.65,"[91, 678, 561, 1077]",el modelo dijo arbitro pero la camiseta no es del arbitro
+whisky_vs_union_la_villa_01369s.jpg,jugador_a,0.56,"[1069, 515, 1262, 1075]",persona grande cortada por el borde
+whisky_vs_union_la_villa_01369s.jpg,arquero_a,0.46,"[925, 378, 991, 477]",arquero con poca confianza: revisar si es arquero y de que equipo

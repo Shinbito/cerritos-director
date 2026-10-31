@@ -1,0 +1,784 @@
+﻿imagen,partido,clase,conf,caja,motivo
+beibilactivos_vs_union_la_villa_00026s.jpg,beibilactivos_vs_union_la_villa,banca,0.59,"[3, 592, 137, 792]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00026s.jpg,beibilactivos_vs_union_la_villa,balon,0.82,"[284, 683, 319, 716]",hay mas de un balon
+beibilactivos_vs_union_la_villa_00060s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.34,"[523, 461, 732, 624]","poca confianza (0.34), la vieron dos pasadas; el modelo dijo jugador_b, el color es de arbitro"
+beibilactivos_vs_union_la_villa_00108s.jpg,beibilactivos_vs_union_la_villa,balon,0.83,"[496, 671, 524, 696]",hay mas de un balon
+beibilactivos_vs_union_la_villa_00108s.jpg,beibilactivos_vs_union_la_villa,banca,0.81,"[922, 533, 1031, 663]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00132s.jpg,beibilactivos_vs_union_la_villa,jugador_b,0.2,"[1212, 467, 1390, 818]",persona grande/en el borde con poca confianza (0.20)
+beibilactivos_vs_union_la_villa_00132s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.42,"[1868, 524, 1919, 656]",persona grande/en el borde con poca confianza (0.23)
+beibilactivos_vs_union_la_villa_00158s.jpg,beibilactivos_vs_union_la_villa,jugador_b,0.59,"[966, 439, 1042, 613]",el modelo dijo arquero (0.48) pero viste como jugador_b
+beibilactivos_vs_union_la_villa_00256s.jpg,beibilactivos_vs_union_la_villa,banca,0.55,"[613, 450, 673, 653]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00256s.jpg,beibilactivos_vs_union_la_villa,banca,0.91,"[689, 440, 765, 623]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00256s.jpg,beibilactivos_vs_union_la_villa,banca,0.39,"[1176, 376, 1217, 464]","poca confianza (0.39), la vieron dos pasadas"
+beibilactivos_vs_union_la_villa_00270s.jpg,beibilactivos_vs_union_la_villa,banca,0.51,"[895, 385, 928, 467]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+beibilactivos_vs_union_la_villa_00270s.jpg,beibilactivos_vs_union_la_villa,banca,0.52,"[929, 375, 963, 468]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+beibilactivos_vs_union_la_villa_00312s.jpg,beibilactivos_vs_union_la_villa,banca,0.39,"[281, 461, 346, 619]","poca confianza (0.39), la vieron dos pasadas"
+beibilactivos_vs_union_la_villa_00312s.jpg,beibilactivos_vs_union_la_villa,banca,0.92,"[538, 479, 640, 638]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00312s.jpg,beibilactivos_vs_union_la_villa,banca,0.83,"[726, 484, 794, 722]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+beibilactivos_vs_union_la_villa_00312s.jpg,beibilactivos_vs_union_la_villa,jugador_b,0.69,"[887, 468, 968, 685]",el modelo dijo arquero (0.49) pero viste como jugador_b
+beibilactivos_vs_union_la_villa_00312s.jpg,beibilactivos_vs_union_la_villa,balon,0.72,"[938, 356, 980, 397]",balon sin cancha alrededor (en el aire o fuera?)
+beibilactivos_vs_union_la_villa_00312s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.69,"[1142, 391, 1213, 566]",color ambiguo (jugador_a o jugador_b); equipo dudoso (colores parecidos)
+beibilactivos_vs_union_la_villa_00368s.jpg,beibilactivos_vs_union_la_villa,jugador_b,0.63,"[883, 486, 974, 721]",el modelo dijo arquero (0.63) pero viste como jugador_b
+beibilactivos_vs_union_la_villa_00368s.jpg,beibilactivos_vs_union_la_villa,banca,0.33,"[1026, 414, 1058, 469]","poca confianza (0.33), la vieron dos pasadas"
+beibilactivos_vs_union_la_villa_00368s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.87,"[1768, 532, 1918, 847]",color ambiguo (jugador_a o jugador_b)
+beibilactivos_vs_union_la_villa_00398s.jpg,beibilactivos_vs_union_la_villa,banca,0.58,"[732, 517, 829, 670]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00398s.jpg,beibilactivos_vs_union_la_villa,jugador_b,0.48,"[1089, 473, 1175, 651]",agregada al mirar la mitad agrandada (0.48)
+beibilactivos_vs_union_la_villa_00398s.jpg,beibilactivos_vs_union_la_villa,banca,0.77,"[1192, 487, 1289, 682]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00398s.jpg,beibilactivos_vs_union_la_villa,banca,0.53,"[1529, 451, 1605, 561]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00398s.jpg,beibilactivos_vs_union_la_villa,banca,0.56,"[1694, 429, 1759, 531]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00398s.jpg,beibilactivos_vs_union_la_villa,banca,0.66,"[1696, 431, 1727, 528]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00436s.jpg,beibilactivos_vs_union_la_villa,balon,0.53,"[824, 432, 850, 462]",balon sin cancha alrededor (en el aire o fuera?)
+beibilactivos_vs_union_la_villa_00436s.jpg,beibilactivos_vs_union_la_villa,banca,0.88,"[826, 445, 884, 601]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00436s.jpg,beibilactivos_vs_union_la_villa,banca,0.52,"[1314, 429, 1347, 531]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+beibilactivos_vs_union_la_villa_00464s.jpg,beibilactivos_vs_union_la_villa,jugador_b,0.72,"[303, 518, 463, 737]",color ambiguo (jugador_a o jugador_b)
+beibilactivos_vs_union_la_villa_00464s.jpg,beibilactivos_vs_union_la_villa,banca,0.39,"[534, 437, 690, 520]","poca confianza (0.39), la vieron dos pasadas; color ambiguo (jugador_a o jugador_b)"
+beibilactivos_vs_union_la_villa_00490s.jpg,beibilactivos_vs_union_la_villa,banca,0.93,"[62, 452, 151, 665]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00490s.jpg,beibilactivos_vs_union_la_villa,balon,0.47,"[1135, 563, 1169, 590]",balon con confianza media (0.47)
+beibilactivos_vs_union_la_villa_00490s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.86,"[1416, 470, 1562, 747]",equipo dudoso (colores parecidos)
+beibilactivos_vs_union_la_villa_00628s.jpg,beibilactivos_vs_union_la_villa,banca,0.41,"[1572, 480, 1650, 618]",agregada al mirar la mitad agrandada (0.41)
+beibilactivos_vs_union_la_villa_00656s.jpg,beibilactivos_vs_union_la_villa,banca,0.28,"[0, 599, 101, 693]",persona grande/en el borde con poca confianza (0.23); color ambiguo (jugador_a o jugador_b)
+beibilactivos_vs_union_la_villa_00656s.jpg,beibilactivos_vs_union_la_villa,banca,0.38,"[45, 564, 106, 637]","poca confianza (0.38), la vieron dos pasadas; color ambiguo (jugador_a o jugador_b)"
+beibilactivos_vs_union_la_villa_00656s.jpg,beibilactivos_vs_union_la_villa,banca,0.42,"[998, 592, 1038, 714]",agregada al mirar la mitad agrandada (0.42)
+beibilactivos_vs_union_la_villa_00656s.jpg,beibilactivos_vs_union_la_villa,banca,0.81,"[1217, 603, 1321, 738]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00656s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.85,"[1235, 660, 1369, 1079]","el modelo dijo jugador_b, el color es de arbitro"
+beibilactivos_vs_union_la_villa_00656s.jpg,beibilactivos_vs_union_la_villa,banca,0.82,"[1537, 623, 1642, 764]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00656s.jpg,beibilactivos_vs_union_la_villa,banca,0.61,"[1562, 576, 1632, 758]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00656s.jpg,beibilactivos_vs_union_la_villa,banca,0.8,"[1614, 577, 1682, 759]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00656s.jpg,beibilactivos_vs_union_la_villa,banca,0.72,"[1760, 568, 1815, 748]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00656s.jpg,beibilactivos_vs_union_la_villa,banca,0.24,"[1844, 642, 1919, 793]",persona grande/en el borde con poca confianza (0.24)
+beibilactivos_vs_union_la_villa_00678s.jpg,beibilactivos_vs_union_la_villa,jugador_b,0.58,"[0, 471, 64, 810]",color ambiguo (jugador_a o jugador_b); equipo dudoso (colores parecidos)
+beibilactivos_vs_union_la_villa_00678s.jpg,beibilactivos_vs_union_la_villa,banca,0.81,"[1, 425, 66, 573]",persona grande/en el borde con poca confianza (0.25); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00678s.jpg,beibilactivos_vs_union_la_villa,jugador_b,0.62,"[766, 402, 872, 604]",el modelo dijo arquero (0.47) pero viste como jugador_b
+beibilactivos_vs_union_la_villa_00720s.jpg,beibilactivos_vs_union_la_villa,banca,0.94,"[3, 427, 129, 673]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00820s.jpg,beibilactivos_vs_union_la_villa,banca,0.43,"[274, 479, 338, 632]",agregada al mirar la mitad agrandada (0.43)
+beibilactivos_vs_union_la_villa_00820s.jpg,beibilactivos_vs_union_la_villa,banca,0.92,"[755, 478, 859, 703]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00840s.jpg,beibilactivos_vs_union_la_villa,banca,0.51,"[111, 543, 221, 824]",color ambiguo (jugador_a o jugador_b)
+beibilactivos_vs_union_la_villa_00840s.jpg,beibilactivos_vs_union_la_villa,banca,0.33,"[247, 516, 383, 815]",persona grande/en el borde con poca confianza (0.26)
+beibilactivos_vs_union_la_villa_00840s.jpg,beibilactivos_vs_union_la_villa,banca,0.41,"[992, 445, 1049, 588]",agregada al mirar la mitad agrandada (0.41)
+beibilactivos_vs_union_la_villa_00840s.jpg,beibilactivos_vs_union_la_villa,balon,0.6,"[1305, 592, 1328, 619]",hay mas de un balon
+beibilactivos_vs_union_la_villa_00872s.jpg,beibilactivos_vs_union_la_villa,banca,0.78,"[424, 447, 496, 665]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_00872s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.74,"[919, 554, 1227, 1080]",el modelo dijo arbitro pero la camiseta no es del arbitro
+beibilactivos_vs_union_la_villa_00872s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.71,"[1881, 456, 1918, 701]",color ambiguo (jugador_a o jugador_b)
+beibilactivos_vs_union_la_villa_00896s.jpg,beibilactivos_vs_union_la_villa,jugador_b,0.7,"[927, 486, 989, 624]",el modelo dijo arquero (0.61) pero viste como jugador_b
+beibilactivos_vs_union_la_villa_00896s.jpg,beibilactivos_vs_union_la_villa,balon,0.49,"[931, 605, 954, 623]",balon con confianza media (0.49)
+beibilactivos_vs_union_la_villa_00962s.jpg,beibilactivos_vs_union_la_villa,banca,0.57,"[1571, 378, 1611, 491]",agregada al mirar la mitad agrandada (0.57); pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+beibilactivos_vs_union_la_villa_00982s.jpg,beibilactivos_vs_union_la_villa,banca,0.27,"[0, 493, 122, 623]",persona grande/en el borde con poca confianza (0.27)
+beibilactivos_vs_union_la_villa_00982s.jpg,beibilactivos_vs_union_la_villa,banca,0.31,"[1018, 415, 1088, 535]",color ambiguo (jugador_a o jugador_b)
+beibilactivos_vs_union_la_villa_00982s.jpg,beibilactivos_vs_union_la_villa,banca,0.31,"[1070, 376, 1103, 430]","poca confianza (0.31), la vieron dos pasadas; color ambiguo (jugador_a o jugador_b)"
+beibilactivos_vs_union_la_villa_00982s.jpg,beibilactivos_vs_union_la_villa,arquero_a,0.76,"[1360, 411, 1384, 478]",color ambiguo (jugador_a o jugador_b)
+beibilactivos_vs_union_la_villa_01002s.jpg,beibilactivos_vs_union_la_villa,banca,0.54,"[0, 450, 77, 616]",agregada al mirar la mitad agrandada (0.54)
+beibilactivos_vs_union_la_villa_01002s.jpg,beibilactivos_vs_union_la_villa,banca,0.94,"[287, 463, 384, 644]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_01002s.jpg,beibilactivos_vs_union_la_villa,banca,0.9,"[461, 454, 566, 690]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_01002s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.91,"[1032, 399, 1089, 566]","el modelo dijo jugador_b, el color es de arbitro"
+beibilactivos_vs_union_la_villa_01002s.jpg,beibilactivos_vs_union_la_villa,banca,0.53,"[1097, 342, 1131, 487]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+beibilactivos_vs_union_la_villa_01222s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.34,"[1385, 380, 1552, 469]","poca confianza (0.34), la vieron dos pasadas; el modelo dijo jugador_b, el color es de arbitro; color de arbitro parecido al de otro grupo"
+beibilactivos_vs_union_la_villa_01242s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.31,"[120, 403, 292, 498]","poca confianza (0.31), la vieron dos pasadas; el modelo dijo jugador_b, el color es de arbitro; color de arbitro parecido al de otro grupo; hay mas de un arbitro en la imagen"
+beibilactivos_vs_union_la_villa_01242s.jpg,beibilactivos_vs_union_la_villa,banca,0.43,"[1242, 405, 1306, 531]",agregada al mirar la mitad agrandada (0.43)
+beibilactivos_vs_union_la_villa_01242s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.55,"[1549, 374, 1596, 479]","agregada al mirar la mitad agrandada (0.55); el modelo dijo arquero_a, el color es de arbitro; color de arbitro parecido al de otro grupo"
+beibilactivos_vs_union_la_villa_01242s.jpg,beibilactivos_vs_union_la_villa,espectador,0.48,"[1664, 382, 1707, 493]",agregada al mirar la mitad agrandada (0.48)
+beibilactivos_vs_union_la_villa_01258s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.57,"[813, 447, 860, 555]","agregada al mirar la mitad agrandada (0.57); el modelo dijo arquero_a, el color es de arbitro"
+beibilactivos_vs_union_la_villa_01258s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.73,"[1103, 459, 1159, 600]",equipo dudoso (colores parecidos)
+beibilactivos_vs_union_la_villa_01258s.jpg,beibilactivos_vs_union_la_villa,arquero_a,0.91,"[1118, 458, 1196, 639]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+beibilactivos_vs_union_la_villa_01258s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.66,"[1762, 568, 1919, 1075]",el modelo dijo arbitro pero la camiseta no es del arbitro
+beibilactivos_vs_union_la_villa_01436s.jpg,beibilactivos_vs_union_la_villa,arquero_a,0.9,"[137, 449, 244, 666]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+beibilactivos_vs_union_la_villa_01436s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.9,"[464, 479, 569, 745]",equipo dudoso (colores parecidos)
+beibilactivos_vs_union_la_villa_01474s.jpg,beibilactivos_vs_union_la_villa,arquero_a,0.6,"[277, 716, 545, 1077]",el modelo dijo arbitro pero la camiseta no es del arbitro; arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo arbitro
+beibilactivos_vs_union_la_villa_01474s.jpg,beibilactivos_vs_union_la_villa,espectador,0.86,"[685, 586, 767, 787]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+beibilactivos_vs_union_la_villa_01474s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.9,"[980, 589, 1051, 818]","el modelo dijo jugador_b, el color es de arbitro"
+beibilactivos_vs_union_la_villa_01474s.jpg,beibilactivos_vs_union_la_villa,banca,0.48,"[1218, 545, 1244, 605]",agregada al mirar la mitad agrandada (0.48)
+beibilactivos_vs_union_la_villa_01498s.jpg,beibilactivos_vs_union_la_villa,arquero_a,0.84,"[350, 460, 488, 643]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+beibilactivos_vs_union_la_villa_01498s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.84,"[466, 498, 584, 862]",equipo dudoso (colores parecidos)
+beibilactivos_vs_union_la_villa_01562s.jpg,beibilactivos_vs_union_la_villa,arquero_a,0.93,"[181, 456, 281, 688]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+beibilactivos_vs_union_la_villa_01562s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.32,"[1340, 385, 1516, 479]","poca confianza (0.32), la vieron dos pasadas; el modelo dijo jugador_b, el color es de arbitro"
+beibilactivos_vs_union_la_villa_01582s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.33,"[537, 406, 698, 489]","poca confianza (0.33), la vieron dos pasadas; el modelo dijo jugador_b, el color es de arbitro; hay mas de un arbitro en la imagen"
+beibilactivos_vs_union_la_villa_01634s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.59,"[1733, 368, 1776, 481]","el modelo dijo banca, el color es de arbitro; color de arbitro parecido al de otro grupo; hay mas de un arbitro en la imagen"
+beibilactivos_vs_union_la_villa_01634s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.8,"[1787, 374, 1827, 487]","el modelo dijo arquero_a, el color es de arbitro; color de arbitro parecido al de otro grupo"
+beibilactivos_vs_union_la_villa_01634s.jpg,beibilactivos_vs_union_la_villa,banca,0.72,"[1828, 374, 1873, 494]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+beibilactivos_vs_union_la_villa_01820s.jpg,beibilactivos_vs_union_la_villa,espectador,0.85,"[394, 425, 484, 611]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+beibilactivos_vs_union_la_villa_01820s.jpg,beibilactivos_vs_union_la_villa,banca,0.88,"[525, 444, 627, 673]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_01820s.jpg,beibilactivos_vs_union_la_villa,banca,0.68,"[618, 439, 725, 671]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_01820s.jpg,beibilactivos_vs_union_la_villa,banca,0.9,"[817, 426, 892, 638]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+beibilactivos_vs_union_la_villa_01820s.jpg,beibilactivos_vs_union_la_villa,jugador_b,0.61,"[969, 363, 1031, 537]",el modelo dijo arquero (0.61) pero viste como jugador_b
+beibilactivos_vs_union_la_villa_01928s.jpg,beibilactivos_vs_union_la_villa,arbitro,0.53,"[25, 468, 135, 632]","agregada al mirar la mitad agrandada (0.53); el modelo dijo banca, el color es de arbitro; hay mas de un arbitro en la imagen"
+beibilactivos_vs_union_la_villa_01928s.jpg,beibilactivos_vs_union_la_villa,arquero_a,0.85,"[197, 679, 515, 1076]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a; hay mas de un arquero_a
+beibilactivos_vs_union_la_villa_01928s.jpg,beibilactivos_vs_union_la_villa,banca,0.63,"[220, 501, 359, 732]",color ambiguo (jugador_a o jugador_b); pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+beibilactivos_vs_union_la_villa_01928s.jpg,beibilactivos_vs_union_la_villa,arquero_a,0.91,"[374, 501, 485, 773]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+beibilactivos_vs_union_la_villa_01928s.jpg,beibilactivos_vs_union_la_villa,espectador,0.84,"[444, 479, 521, 666]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+beibilactivos_vs_union_la_villa_01928s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.55,"[1410, 571, 1567, 849]",color ambiguo (jugador_a o jugador_b)
+beibilactivos_vs_union_la_villa_01928s.jpg,beibilactivos_vs_union_la_villa,banca,0.56,"[1744, 406, 1839, 578]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+beibilactivos_vs_union_la_villa_02000s.jpg,beibilactivos_vs_union_la_villa,arquero_a,0.94,"[923, 545, 1026, 793]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+beibilactivos_vs_union_la_villa_02160s.jpg,beibilactivos_vs_union_la_villa,balon,0.3,"[1063, 613, 1100, 642]",balon con confianza media (0.30)
+beibilactivos_vs_union_la_villa_02160s.jpg,beibilactivos_vs_union_la_villa,banca,0.55,"[1785, 365, 1831, 486]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+beibilactivos_vs_union_la_villa_02276s.jpg,beibilactivos_vs_union_la_villa,banca,0.62,"[918, 494, 986, 614]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+beibilactivos_vs_union_la_villa_02276s.jpg,beibilactivos_vs_union_la_villa,balon,0.35,"[942, 778, 987, 818]",balon con confianza media (0.35)
+beibilactivos_vs_union_la_villa_02276s.jpg,beibilactivos_vs_union_la_villa,jugador_a,0.34,"[1858, 782, 1920, 1078]","poca confianza (0.34), la vieron dos pasadas; no se pudo medir el color"
+deportivo_volachos_vs_don_hector_00004s.jpg,deportivo_volachos_vs_don_hector,espectador,0.51,"[220, 461, 270, 619]",agregada al mirar la mitad agrandada (0.51); pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+deportivo_volachos_vs_don_hector_00004s.jpg,deportivo_volachos_vs_don_hector,espectador,0.64,"[321, 469, 364, 544]",pies fuera de la cancha pero el modelo dijo arquero_b: quedo espectador
+deportivo_volachos_vs_don_hector_00004s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.87,"[1048, 411, 1102, 573]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_00004s.jpg,deportivo_volachos_vs_don_hector,banca,0.51,"[1237, 395, 1281, 501]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+deportivo_volachos_vs_don_hector_00004s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.68,"[1510, 657, 1775, 1076]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_00320s.jpg,deportivo_volachos_vs_don_hector,balon,0.71,"[732, 747, 753, 763]",hay mas de un balon
+deportivo_volachos_vs_don_hector_00320s.jpg,deportivo_volachos_vs_don_hector,espectador,0.34,"[881, 635, 932, 757]","poca confianza (0.34), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_00320s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.96,"[1132, 605, 1259, 845]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_00320s.jpg,deportivo_volachos_vs_don_hector,banca,0.95,"[1389, 603, 1473, 779]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_00370s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.84,"[8, 542, 77, 734]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_00370s.jpg,deportivo_volachos_vs_don_hector,banca,0.68,"[308, 533, 373, 660]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_00370s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.73,"[637, 562, 779, 802]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_00370s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.45,"[1406, 461, 1446, 588]",el modelo dijo arquero (0.45) pero viste como jugador_a
+deportivo_volachos_vs_don_hector_00370s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.4,"[1458, 476, 1504, 586]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos); pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_00370s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.41,"[1494, 479, 1543, 591]",agregada al mirar la mitad agrandada (0.41)
+deportivo_volachos_vs_don_hector_00370s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.55,"[1542, 454, 1599, 594]",agregada al mirar la mitad agrandada (0.55)
+deportivo_volachos_vs_don_hector_00404s.jpg,deportivo_volachos_vs_don_hector,balon,0.54,"[97, 739, 115, 755]",balon sin cancha alrededor (en el aire o fuera?)
+deportivo_volachos_vs_don_hector_00404s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.84,"[519, 529, 615, 787]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_00404s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.82,"[861, 505, 944, 747]",equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_00404s.jpg,deportivo_volachos_vs_don_hector,banca,0.38,"[921, 514, 965, 634]","poca confianza (0.38), la vieron dos pasadas; color ambiguo (jugador_b o otro)"
+deportivo_volachos_vs_don_hector_00404s.jpg,deportivo_volachos_vs_don_hector,banca,0.42,"[943, 513, 1005, 626]",agregada al mirar la mitad agrandada (0.42); color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_00404s.jpg,deportivo_volachos_vs_don_hector,banca,0.34,"[1020, 514, 1085, 613]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_00404s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.61,"[1147, 663, 1372, 1078]",el modelo dijo arbitro pero la camiseta no es del arbitro
+deportivo_volachos_vs_don_hector_00404s.jpg,deportivo_volachos_vs_don_hector,banca,0.76,"[1210, 470, 1281, 655]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_00404s.jpg,deportivo_volachos_vs_don_hector,espectador,0.53,"[1757, 408, 1794, 510]",agregada al mirar la mitad agrandada (0.53); pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+deportivo_volachos_vs_don_hector_00486s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.94,"[0, 598, 177, 983]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_00486s.jpg,deportivo_volachos_vs_don_hector,arquero_a,0.71,"[850, 473, 905, 632]",arquero: el color no dice de que equipo es
+deportivo_volachos_vs_don_hector_00486s.jpg,deportivo_volachos_vs_don_hector,banca,0.53,"[1788, 408, 1855, 566]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_00698s.jpg,deportivo_volachos_vs_don_hector,banca,0.84,"[446, 541, 612, 906]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_00698s.jpg,deportivo_volachos_vs_don_hector,banca,0.75,"[536, 535, 634, 773]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_00698s.jpg,deportivo_volachos_vs_don_hector,espectador,0.59,"[755, 473, 817, 632]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+deportivo_volachos_vs_don_hector_00698s.jpg,deportivo_volachos_vs_don_hector,banca,0.46,"[1000, 471, 1066, 572]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_00746s.jpg,deportivo_volachos_vs_don_hector,banca,0.52,"[0, 670, 48, 967]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_00746s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.89,"[34, 653, 94, 812]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_00746s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.46,"[162, 640, 222, 795]",el modelo dijo arquero (0.46) pero viste como jugador_a
+deportivo_volachos_vs_don_hector_00746s.jpg,deportivo_volachos_vs_don_hector,banca,0.8,"[271, 673, 319, 783]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_00746s.jpg,deportivo_volachos_vs_don_hector,banca,0.64,"[513, 644, 573, 791]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_00746s.jpg,deportivo_volachos_vs_don_hector,balon,0.42,"[542, 772, 565, 793]",balon con confianza media (0.42)
+deportivo_volachos_vs_don_hector_00784s.jpg,deportivo_volachos_vs_don_hector,banca,0.68,"[0, 576, 46, 808]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_00784s.jpg,deportivo_volachos_vs_don_hector,banca,0.38,"[227, 533, 271, 604]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_00784s.jpg,deportivo_volachos_vs_don_hector,espectador,0.55,"[316, 528, 358, 598]",pies fuera de la cancha pero el modelo dijo arquero_b: quedo espectador
+deportivo_volachos_vs_don_hector_00784s.jpg,deportivo_volachos_vs_don_hector,arquero_a,0.9,"[1014, 464, 1081, 624]",arquero: el color no dice de que equipo es
+deportivo_volachos_vs_don_hector_00784s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.56,"[1814, 681, 1919, 963]",el modelo dijo arbitro pero la camiseta no es del arbitro
+deportivo_volachos_vs_don_hector_00974s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.53,"[119, 559, 170, 705]",el modelo dijo arquero (0.53) pero viste como jugador_a
+deportivo_volachos_vs_don_hector_00974s.jpg,deportivo_volachos_vs_don_hector,balon,0.69,"[240, 427, 275, 464]",balon sin cancha alrededor (en el aire o fuera?)
+deportivo_volachos_vs_don_hector_00974s.jpg,deportivo_volachos_vs_don_hector,banca,0.47,"[248, 582, 304, 687]",agregada al mirar la mitad agrandada (0.47)
+deportivo_volachos_vs_don_hector_00974s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.88,"[330, 579, 442, 808]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_00974s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.68,"[404, 542, 458, 694]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_00974s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.95,"[1320, 519, 1406, 848]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_00974s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.92,"[1471, 502, 1579, 728]",equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_01016s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.84,"[532, 396, 601, 603]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_01016s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.93,"[1100, 346, 1161, 504]",equipo dudoso (colores parecidos); pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_01016s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.89,"[1263, 333, 1331, 507]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_01016s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.65,"[1535, 338, 1615, 559]",pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_01016s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.89,"[1847, 343, 1919, 572]",pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_01034s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.9,"[540, 407, 683, 636]",equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_01034s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.74,"[915, 336, 976, 488]",color no calza con ningun equipo; pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_01034s.jpg,deportivo_volachos_vs_don_hector,banca,0.52,"[976, 310, 1018, 444]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo arquero_b: quedo banca
+deportivo_volachos_vs_don_hector_01034s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.31,"[1225, 315, 1271, 378]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_01034s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.65,"[1366, 313, 1419, 450]",el modelo dijo arquero (0.65) pero viste como jugador_a
+deportivo_volachos_vs_don_hector_01034s.jpg,deportivo_volachos_vs_don_hector,espectador,0.31,"[1484, 340, 1528, 445]","poca confianza (0.31), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_01034s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.9,"[1502, 463, 1796, 1078]",color de arbitro parecido al de otro grupo
+deportivo_volachos_vs_don_hector_01034s.jpg,deportivo_volachos_vs_don_hector,banca,0.56,"[1618, 331, 1722, 568]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_01084s.jpg,deportivo_volachos_vs_don_hector,banca,0.51,"[81, 617, 142, 724]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_01084s.jpg,deportivo_volachos_vs_don_hector,banca,0.49,"[122, 632, 163, 725]",agregada al mirar la mitad agrandada (0.49)
+deportivo_volachos_vs_don_hector_01084s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.82,"[1621, 462, 1706, 647]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_01102s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.95,"[342, 413, 457, 709]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_01102s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.81,"[601, 357, 665, 522]",color ambiguo (jugador_b o otro); pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_01102s.jpg,deportivo_volachos_vs_don_hector,banca,0.52,"[1099, 334, 1170, 489]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_01142s.jpg,deportivo_volachos_vs_don_hector,banca,0.91,"[357, 592, 432, 801]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_01142s.jpg,deportivo_volachos_vs_don_hector,balon,0.89,"[431, 769, 458, 794]",balon sin cancha alrededor (en el aire o fuera?)
+deportivo_volachos_vs_don_hector_01142s.jpg,deportivo_volachos_vs_don_hector,banca,0.92,"[1333, 534, 1470, 873]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_01142s.jpg,deportivo_volachos_vs_don_hector,banca,0.73,"[1389, 520, 1465, 708]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_01142s.jpg,deportivo_volachos_vs_don_hector,banca,0.9,"[1837, 543, 1919, 835]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_01310s.jpg,deportivo_volachos_vs_don_hector,banca,0.88,"[383, 491, 488, 684]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_01310s.jpg,deportivo_volachos_vs_don_hector,banca,0.52,"[611, 490, 676, 606]",agregada al mirar la mitad agrandada (0.52); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_01310s.jpg,deportivo_volachos_vs_don_hector,banca,0.53,"[666, 480, 730, 595]",agregada al mirar la mitad agrandada (0.53); color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_01310s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.9,"[887, 457, 985, 675]",equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_01310s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.34,"[936, 431, 983, 578]","poca confianza (0.34), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_01310s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.81,"[1522, 395, 1581, 560]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_01398s.jpg,deportivo_volachos_vs_don_hector,banca,0.9,"[46, 444, 110, 662]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_01398s.jpg,deportivo_volachos_vs_don_hector,banca,0.3,"[207, 460, 271, 580]","poca confianza (0.30), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_01398s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.91,"[944, 414, 1052, 653]",equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_01398s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.75,"[1077, 368, 1138, 519]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_01398s.jpg,deportivo_volachos_vs_don_hector,banca,0.85,"[1370, 409, 1470, 510]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_01422s.jpg,deportivo_volachos_vs_don_hector,banca,0.68,"[47, 577, 109, 732]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_01422s.jpg,deportivo_volachos_vs_don_hector,balon,0.38,"[54, 715, 77, 733]",balon con confianza media (0.38)
+deportivo_volachos_vs_don_hector_01422s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.79,"[67, 611, 196, 874]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_01422s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.36,"[132, 572, 193, 721]","poca confianza (0.36), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_01422s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.95,"[1290, 521, 1458, 1077]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_01422s.jpg,deportivo_volachos_vs_don_hector,banca,0.92,"[1533, 556, 1676, 885]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_01642s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.78,"[0, 606, 53, 876]",equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_01642s.jpg,deportivo_volachos_vs_don_hector,banca,0.44,"[972, 536, 1106, 652]",agregada al mirar la mitad agrandada (0.44)
+deportivo_volachos_vs_don_hector_01642s.jpg,deportivo_volachos_vs_don_hector,espectador,0.51,"[1111, 490, 1172, 647]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+deportivo_volachos_vs_don_hector_01784s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.39,"[846, 529, 920, 668]","poca confianza (0.39), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_01784s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.91,"[867, 542, 1031, 772]",equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_02002s.jpg,deportivo_volachos_vs_don_hector,espectador,0.56,"[5, 569, 178, 930]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+deportivo_volachos_vs_don_hector_02002s.jpg,deportivo_volachos_vs_don_hector,balon,0.82,"[142, 663, 190, 712]",balon sin cancha alrededor (en el aire o fuera?)
+deportivo_volachos_vs_don_hector_02002s.jpg,deportivo_volachos_vs_don_hector,espectador,0.56,"[1048, 419, 1100, 535]",agregada al mirar la mitad agrandada (0.56); pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+deportivo_volachos_vs_don_hector_02002s.jpg,deportivo_volachos_vs_don_hector,banca,0.31,"[1096, 418, 1150, 521]","poca confianza (0.31), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_02002s.jpg,deportivo_volachos_vs_don_hector,banca,0.88,"[1226, 380, 1278, 509]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02054s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.9,"[236, 414, 326, 598]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_02054s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.76,"[677, 449, 793, 654]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_02054s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.77,"[828, 382, 894, 547]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02054s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.64,"[1080, 368, 1154, 518]",pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_02054s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.3,"[1673, 360, 1722, 478]",color no calza con ningun equipo; pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_02054s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.36,"[1702, 368, 1764, 481]",color ambiguo (jugador_b o otro); pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_02054s.jpg,deportivo_volachos_vs_don_hector,balon,0.73,"[1741, 464, 1759, 481]",hay mas de un balon
+deportivo_volachos_vs_don_hector_02054s.jpg,deportivo_volachos_vs_don_hector,banca,0.36,"[1885, 353, 1919, 596]",persona grande/en el borde con poca confianza (0.27); color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_02072s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.88,"[3, 415, 67, 582]",equipo dudoso (colores parecidos); pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_02072s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.94,"[204, 403, 278, 578]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02072s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.92,"[340, 391, 399, 563]",equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_02072s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.35,"[769, 704, 1076, 1077]","poca confianza (0.35), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_02072s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.82,"[796, 375, 851, 537]",pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_02072s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.78,"[887, 361, 946, 547]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_02072s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.83,"[1481, 333, 1563, 511]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02072s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.84,"[1884, 343, 1919, 598]",equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_02104s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.93,"[154, 381, 259, 635]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02104s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.9,"[387, 333, 462, 510]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02104s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.54,"[708, 300, 763, 397]","el modelo dijo jugador_b, el color es de arbitro; color de arbitro parecido al de otro grupo"
+deportivo_volachos_vs_don_hector_02104s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.8,"[995, 299, 1047, 459]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02104s.jpg,deportivo_volachos_vs_don_hector,banca,0.83,"[1668, 253, 1726, 394]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+deportivo_volachos_vs_don_hector_02104s.jpg,deportivo_volachos_vs_don_hector,banca,0.7,"[1873, 278, 1919, 395]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02236s.jpg,deportivo_volachos_vs_don_hector,banca,0.82,"[219, 380, 348, 620]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_02236s.jpg,deportivo_volachos_vs_don_hector,espectador,0.45,"[467, 346, 513, 411]",agregada al mirar la mitad agrandada (0.45)
+deportivo_volachos_vs_don_hector_02236s.jpg,deportivo_volachos_vs_don_hector,espectador,0.78,"[648, 325, 706, 496]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+deportivo_volachos_vs_don_hector_02236s.jpg,deportivo_volachos_vs_don_hector,balon,0.92,"[664, 657, 703, 697]",balon sin cancha alrededor (en el aire o fuera?)
+deportivo_volachos_vs_don_hector_02236s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.87,"[837, 306, 901, 501]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_02236s.jpg,deportivo_volachos_vs_don_hector,banca,0.66,"[865, 355, 975, 608]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02236s.jpg,deportivo_volachos_vs_don_hector,banca,0.79,"[937, 390, 1064, 762]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_02236s.jpg,deportivo_volachos_vs_don_hector,banca,0.74,"[1193, 440, 1407, 944]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_02236s.jpg,deportivo_volachos_vs_don_hector,espectador,0.71,"[1700, 260, 1766, 420]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+deportivo_volachos_vs_don_hector_02270s.jpg,deportivo_volachos_vs_don_hector,banca,0.74,"[267, 411, 367, 600]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_02270s.jpg,deportivo_volachos_vs_don_hector,banca,0.89,"[610, 348, 706, 549]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_02270s.jpg,deportivo_volachos_vs_don_hector,espectador,0.57,"[752, 316, 819, 486]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+deportivo_volachos_vs_don_hector_02270s.jpg,deportivo_volachos_vs_don_hector,banca,0.91,"[815, 412, 918, 657]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02270s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.79,"[850, 299, 907, 447]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_02270s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.72,"[893, 340, 980, 576]",pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_02270s.jpg,deportivo_volachos_vs_don_hector,banca,0.92,"[950, 491, 1099, 784]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02270s.jpg,deportivo_volachos_vs_don_hector,banca,0.61,"[1383, 283, 1436, 443]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02270s.jpg,deportivo_volachos_vs_don_hector,espectador,0.78,"[1417, 272, 1472, 434]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+deportivo_volachos_vs_don_hector_02270s.jpg,deportivo_volachos_vs_don_hector,banca,0.91,"[1833, 280, 1916, 532]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02296s.jpg,deportivo_volachos_vs_don_hector,banca,0.92,"[535, 460, 613, 656]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02296s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.45,"[1854, 419, 1919, 695]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_02336s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.91,"[8, 505, 100, 728]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_02336s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.49,"[1019, 438, 1057, 573]",agregada al mirar la mitad agrandada (0.49); color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02336s.jpg,deportivo_volachos_vs_don_hector,banca,0.36,"[1173, 444, 1210, 555]","poca confianza (0.36), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_02336s.jpg,deportivo_volachos_vs_don_hector,balon,0.38,"[1236, 545, 1253, 561]",balon con confianza media (0.38)
+deportivo_volachos_vs_don_hector_02336s.jpg,deportivo_volachos_vs_don_hector,banca,0.52,"[1293, 429, 1350, 566]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_02336s.jpg,deportivo_volachos_vs_don_hector,banca,0.76,"[1404, 428, 1458, 574]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02336s.jpg,deportivo_volachos_vs_don_hector,banca,0.85,"[1638, 430, 1737, 658]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_02354s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.58,"[0, 470, 32, 681]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02354s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.53,"[187, 456, 266, 636]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02354s.jpg,deportivo_volachos_vs_don_hector,espectador,0.62,"[1104, 406, 1168, 556]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+deportivo_volachos_vs_don_hector_02354s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.53,"[1509, 384, 1584, 524]",pies casi fuera de la cancha (jugador o banca?)
+deportivo_volachos_vs_don_hector_02354s.jpg,deportivo_volachos_vs_don_hector,banca,0.72,"[1706, 393, 1791, 515]",pies fuera de la cancha pero el modelo dijo arquero_b: quedo banca
+deportivo_volachos_vs_don_hector_02420s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.57,"[208, 497, 276, 606]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_02420s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.95,"[352, 557, 502, 887]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_02420s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.65,"[709, 476, 782, 642]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02420s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.66,"[1289, 437, 1344, 602]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02420s.jpg,deportivo_volachos_vs_don_hector,banca,0.49,"[1782, 466, 1839, 555]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_02522s.jpg,deportivo_volachos_vs_don_hector,espectador,0.64,"[128, 600, 205, 720]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+deportivo_volachos_vs_don_hector_02522s.jpg,deportivo_volachos_vs_don_hector,banca,0.57,"[265, 578, 326, 721]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02522s.jpg,deportivo_volachos_vs_don_hector,banca,0.93,"[429, 575, 513, 763]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02522s.jpg,deportivo_volachos_vs_don_hector,banca,0.85,"[666, 558, 733, 772]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02522s.jpg,deportivo_volachos_vs_don_hector,banca,0.94,"[820, 564, 900, 841]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02522s.jpg,deportivo_volachos_vs_don_hector,banca,0.9,"[877, 535, 940, 704]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02522s.jpg,deportivo_volachos_vs_don_hector,banca,0.88,"[939, 562, 1026, 720]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+deportivo_volachos_vs_don_hector_02522s.jpg,deportivo_volachos_vs_don_hector,banca,0.62,"[1039, 517, 1095, 687]",pies fuera de la cancha pero el modelo dijo arquero_b: quedo banca
+deportivo_volachos_vs_don_hector_02522s.jpg,deportivo_volachos_vs_don_hector,banca,0.89,"[1064, 570, 1157, 831]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02544s.jpg,deportivo_volachos_vs_don_hector,banca,0.95,"[255, 363, 313, 596]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02544s.jpg,deportivo_volachos_vs_don_hector,espectador,0.88,"[638, 309, 694, 462]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+deportivo_volachos_vs_don_hector_02544s.jpg,deportivo_volachos_vs_don_hector,banca,0.75,"[663, 403, 783, 811]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02544s.jpg,deportivo_volachos_vs_don_hector,banca,0.85,"[771, 329, 834, 475]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02544s.jpg,deportivo_volachos_vs_don_hector,banca,0.74,"[847, 330, 965, 504]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02544s.jpg,deportivo_volachos_vs_don_hector,banca,0.85,"[1136, 312, 1225, 513]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02544s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.87,"[1260, 274, 1332, 448]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_02544s.jpg,deportivo_volachos_vs_don_hector,banca,0.94,"[1400, 299, 1475, 468]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02630s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.93,"[337, 582, 435, 814]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_02630s.jpg,deportivo_volachos_vs_don_hector,balon,0.54,"[357, 570, 399, 607]",balon sin cancha alrededor (en el aire o fuera?)
+deportivo_volachos_vs_don_hector_02630s.jpg,deportivo_volachos_vs_don_hector,espectador,0.78,"[1275, 530, 1335, 666]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+deportivo_volachos_vs_don_hector_02630s.jpg,deportivo_volachos_vs_don_hector,banca,0.8,"[1334, 515, 1410, 747]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02630s.jpg,deportivo_volachos_vs_don_hector,banca,0.4,"[1378, 519, 1439, 636]",agregada al mirar la mitad agrandada (0.40)
+deportivo_volachos_vs_don_hector_02630s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.96,"[1663, 472, 1781, 740]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_02630s.jpg,deportivo_volachos_vs_don_hector,espectador,0.35,"[1716, 445, 1773, 585]","poca confianza (0.35), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_02630s.jpg,deportivo_volachos_vs_don_hector,espectador,0.86,"[1756, 487, 1828, 712]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+deportivo_volachos_vs_don_hector_02672s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.7,"[195, 595, 249, 698]","el modelo dijo banca, el color es de arbitro; color de arbitro parecido al de otro grupo"
+deportivo_volachos_vs_don_hector_02672s.jpg,deportivo_volachos_vs_don_hector,banca,0.42,"[234, 598, 275, 690]",agregada al mirar la mitad agrandada (0.42)
+deportivo_volachos_vs_don_hector_02672s.jpg,deportivo_volachos_vs_don_hector,banca,0.46,"[269, 599, 310, 693]",agregada al mirar la mitad agrandada (0.46); color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_02672s.jpg,deportivo_volachos_vs_don_hector,banca,0.81,"[429, 547, 488, 701]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02672s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.86,"[569, 578, 686, 795]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02672s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.93,"[688, 584, 781, 801]",equipo dudoso (colores parecidos)
+deportivo_volachos_vs_don_hector_02672s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.45,"[798, 561, 871, 730]",el modelo dijo arquero (0.45) pero viste como jugador_b
+deportivo_volachos_vs_don_hector_02692s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.89,"[309, 549, 374, 738]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_02692s.jpg,deportivo_volachos_vs_don_hector,banca,0.83,"[584, 534, 653, 707]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02692s.jpg,deportivo_volachos_vs_don_hector,espectador,0.39,"[1028, 561, 1075, 641]","poca confianza (0.39), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_02692s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.8,"[1064, 532, 1152, 687]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02692s.jpg,deportivo_volachos_vs_don_hector,banca,0.76,"[1229, 514, 1293, 700]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02692s.jpg,deportivo_volachos_vs_don_hector,banca,0.87,"[1254, 532, 1341, 773]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02692s.jpg,deportivo_volachos_vs_don_hector,banca,0.3,"[1330, 527, 1386, 631]","poca confianza (0.30), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_02692s.jpg,deportivo_volachos_vs_don_hector,banca,0.92,"[1349, 532, 1532, 815]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02692s.jpg,deportivo_volachos_vs_don_hector,banca,0.82,"[1503, 483, 1564, 634]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02692s.jpg,deportivo_volachos_vs_don_hector,banca,0.86,"[1581, 499, 1635, 684]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02724s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.86,"[160, 558, 230, 739]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02724s.jpg,deportivo_volachos_vs_don_hector,banca,0.41,"[909, 559, 969, 644]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_02724s.jpg,deportivo_volachos_vs_don_hector,banca,0.57,"[1062, 544, 1118, 634]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo arquero_b: quedo banca
+deportivo_volachos_vs_don_hector_02724s.jpg,deportivo_volachos_vs_don_hector,espectador,0.37,"[1167, 529, 1213, 623]","poca confianza (0.37), la vieron dos pasadas"
+deportivo_volachos_vs_don_hector_02724s.jpg,deportivo_volachos_vs_don_hector,balon,0.48,"[1209, 617, 1223, 631]",balon con confianza media (0.48)
+deportivo_volachos_vs_don_hector_02848s.jpg,deportivo_volachos_vs_don_hector,espectador,0.54,"[331, 585, 376, 650]",agregada al mirar la mitad agrandada (0.54); pies fuera de la cancha pero el modelo dijo arquero_b: quedo espectador
+deportivo_volachos_vs_don_hector_02848s.jpg,deportivo_volachos_vs_don_hector,arquero_a,0.86,"[436, 582, 510, 747]",arquero: el color no dice de que equipo es
+deportivo_volachos_vs_don_hector_02848s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.89,"[775, 574, 844, 761]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_02848s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.85,"[1361, 600, 1416, 764]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02848s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.96,"[1719, 680, 1897, 1036]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_02848s.jpg,deportivo_volachos_vs_don_hector,banca,0.77,"[1861, 619, 1919, 772]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02848s.jpg,deportivo_volachos_vs_don_hector,banca,0.27,"[1897, 617, 1919, 771]",persona grande/en el borde con poca confianza (0.27); color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_02860s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.93,"[238, 572, 307, 744]",color no calza con ningun equipo
+deportivo_volachos_vs_don_hector_02860s.jpg,deportivo_volachos_vs_don_hector,balon,0.5,"[407, 701, 434, 724]",hay mas de un balon
+deportivo_volachos_vs_don_hector_02860s.jpg,deportivo_volachos_vs_don_hector,jugador_a,0.75,"[622, 682, 821, 1079]",el modelo dijo arbitro pero la camiseta no es del arbitro
+deportivo_volachos_vs_don_hector_02860s.jpg,deportivo_volachos_vs_don_hector,arbitro,0.86,"[670, 575, 738, 752]","el modelo dijo jugador_b, el color es de arbitro"
+deportivo_volachos_vs_don_hector_02860s.jpg,deportivo_volachos_vs_don_hector,jugador_b,0.94,"[1348, 704, 1510, 1037]",color ambiguo (jugador_b o otro)
+deportivo_volachos_vs_don_hector_02860s.jpg,deportivo_volachos_vs_don_hector,espectador,0.69,"[1370, 602, 1432, 748]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+deportivo_volachos_vs_don_hector_02860s.jpg,deportivo_volachos_vs_don_hector,banca,0.59,"[1711, 677, 1785, 762]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+deportivo_volachos_vs_don_hector_02860s.jpg,deportivo_volachos_vs_don_hector,banca,0.53,"[1855, 621, 1918, 772]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00038s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.74,"[515, 499, 594, 717]",equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_00038s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.81,"[879, 444, 927, 587]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_00038s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.3,"[1112, 571, 1136, 588]",balon con confianza media (0.30)
+pulmone_sucio_vs_deportivo_volachos_00038s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.61,"[1482, 430, 1544, 594]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_00052s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.84,"[643, 634, 837, 983]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_00052s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.33,"[1199, 720, 1222, 738]",balon con confianza media (0.33)
+pulmone_sucio_vs_deportivo_volachos_00052s.jpg,pulmone_sucio_vs_deportivo_volachos,arbitro,0.47,"[1352, 585, 1469, 999]","el modelo dijo jugador_b, el color es de arbitro"
+pulmone_sucio_vs_deportivo_volachos_00052s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.76,"[1625, 559, 1737, 697]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_00104s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.42,"[407, 424, 441, 472]",agregada al mirar la mitad agrandada (0.42); color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_00104s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.82,"[706, 430, 826, 701]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_b
+pulmone_sucio_vs_deportivo_volachos_00104s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.78,"[837, 475, 1121, 1074]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_sucio_vs_deportivo_volachos_00104s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.84,"[913, 387, 963, 539]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00162s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.33,"[113, 433, 179, 587]","poca confianza (0.33), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_00162s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.36,"[1185, 448, 1236, 526]","poca confianza (0.36), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_00192s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.47,"[0, 451, 60, 682]",persona grande/en el borde con poca confianza (0.27)
+pulmone_sucio_vs_deportivo_volachos_00192s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.81,"[1254, 370, 1311, 507]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00192s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.31,"[1335, 370, 1502, 456]","poca confianza (0.31), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_00232s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.83,"[29, 460, 97, 615]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00232s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.68,"[549, 428, 581, 459]",balon sin cancha alrededor (en el aire o fuera?)
+pulmone_sucio_vs_deportivo_volachos_00272s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.78,"[260, 491, 380, 736]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_b
+pulmone_sucio_vs_deportivo_volachos_00272s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.87,"[965, 419, 1039, 573]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00272s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.47,"[1434, 455, 1506, 546]",agregada al mirar la mitad agrandada (0.47); color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_00282s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.38,"[651, 755, 674, 774]",balon con confianza media (0.38)
+pulmone_sucio_vs_deportivo_volachos_00282s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.94,"[654, 658, 790, 1000]",equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_00282s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.7,"[941, 596, 1002, 733]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00318s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.38,"[382, 473, 520, 700]","poca confianza (0.38), la vieron dos pasadas; arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_b"
+pulmone_sucio_vs_deportivo_volachos_00318s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.69,"[663, 452, 717, 663]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00318s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.82,"[1156, 436, 1224, 580]",pies casi fuera de la cancha (jugador o banca?)
+pulmone_sucio_vs_deportivo_volachos_00318s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.37,"[1160, 459, 1187, 490]",balon con confianza media (0.37)
+pulmone_sucio_vs_deportivo_volachos_00318s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.72,"[1364, 407, 1425, 544]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00318s.jpg,pulmone_sucio_vs_deportivo_volachos,arbitro,0.92,"[1662, 563, 1852, 1074]","el modelo dijo banca, el color es de arbitro"
+pulmone_sucio_vs_deportivo_volachos_00360s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.57,"[26, 496, 167, 740]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_00360s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.83,"[493, 514, 621, 732]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00360s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.66,"[523, 550, 840, 1076]",color ambiguo (jugador_b o otro); el modelo dijo arbitro pero la camiseta no es del arbitro; equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_00360s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.35,"[1202, 399, 1261, 575]","poca confianza (0.35), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_00360s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.82,"[1771, 398, 1891, 621]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_00414s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.53,"[251, 599, 298, 702]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00414s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.86,"[308, 569, 360, 704]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_00414s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.65,"[925, 562, 969, 656]",equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_00414s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.61,"[1172, 523, 1225, 681]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_00414s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.91,"[1359, 521, 1436, 711]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_00448s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.53,"[125, 607, 192, 687]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00448s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.39,"[175, 660, 276, 1037]",persona grande/en el borde con poca confianza (0.20)
+pulmone_sucio_vs_deportivo_volachos_00448s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.69,"[203, 598, 277, 712]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00448s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.67,"[246, 673, 422, 1079]",equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_00448s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.92,"[566, 558, 649, 792]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_00448s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_b,0.82,"[696, 567, 777, 786]",arquero: el color no dice de que equipo es
+pulmone_sucio_vs_deportivo_volachos_00448s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.41,"[1614, 491, 1652, 602]",agregada al mirar la mitad agrandada (0.41)
+pulmone_sucio_vs_deportivo_volachos_00448s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.2,"[1787, 513, 1820, 551]",balon con poca confianza (0.20)
+pulmone_sucio_vs_deportivo_volachos_00464s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.95,"[988, 538, 1061, 726]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_00464s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.47,"[1198, 684, 1222, 703]",balon con confianza media (0.47)
+pulmone_sucio_vs_deportivo_volachos_00464s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.75,"[1261, 579, 1334, 705]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00464s.jpg,pulmone_sucio_vs_deportivo_volachos,arbitro,0.68,"[1454, 523, 1592, 727]","el modelo dijo jugador_b, el color es de arbitro"
+pulmone_sucio_vs_deportivo_volachos_00464s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.63,"[1653, 536, 1721, 641]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00464s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.5,"[1719, 537, 1781, 719]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00484s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.41,"[628, 387, 671, 497]",agregada al mirar la mitad agrandada (0.41)
+pulmone_sucio_vs_deportivo_volachos_00484s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.74,"[774, 401, 870, 603]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_b
+pulmone_sucio_vs_deportivo_volachos_00574s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.84,"[0, 493, 78, 761]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00574s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.61,"[122, 492, 177, 638]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00574s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.54,"[1427, 457, 1496, 549]",agregada al mirar la mitad agrandada (0.54); color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00600s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.39,"[111, 499, 158, 539]","poca confianza (0.39), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_00600s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.79,"[909, 465, 980, 634]",arquero: el color no dice de que equipo es
+pulmone_sucio_vs_deportivo_volachos_00600s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.89,"[1037, 519, 1186, 795]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_00600s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.89,"[1038, 452, 1104, 668]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00600s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.22,"[1069, 661, 1099, 692]",balon con poca confianza (0.22)
+pulmone_sucio_vs_deportivo_volachos_00600s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.39,"[1104, 464, 1163, 577]","poca confianza (0.39), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_00626s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_b,0.45,"[348, 491, 433, 723]",arquero: el color no dice de que equipo es
+pulmone_sucio_vs_deportivo_volachos_00626s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.53,"[789, 472, 864, 688]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00626s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.32,"[910, 564, 919, 577]",balon con confianza media (0.32)
+pulmone_sucio_vs_deportivo_volachos_00626s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.88,"[1006, 451, 1090, 666]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00676s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.59,"[260, 660, 374, 824]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00676s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.37,"[271, 880, 305, 909]",balon con confianza media (0.37)
+pulmone_sucio_vs_deportivo_volachos_00676s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.85,"[356, 581, 449, 819]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_00676s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.42,"[579, 561, 627, 618]",agregada al mirar la mitad agrandada (0.42); color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_00676s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.88,"[723, 583, 868, 957]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00676s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.62,"[893, 560, 972, 793]",arquero: el color no dice de que equipo es
+pulmone_sucio_vs_deportivo_volachos_00676s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.36,"[1470, 494, 1508, 569]","poca confianza (0.36), la vieron dos pasadas; color ambiguo (jugador_b o otro)"
+pulmone_sucio_vs_deportivo_volachos_00676s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.38,"[1558, 484, 1592, 567]","poca confianza (0.38), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_00790s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.67,"[695, 445, 793, 742]",el modelo dijo arquero (0.67) pero viste como jugador_a
+pulmone_sucio_vs_deportivo_volachos_00790s.jpg,pulmone_sucio_vs_deportivo_volachos,arbitro,0.79,"[858, 464, 994, 905]","el modelo dijo jugador_b, el color es de arbitro"
+pulmone_sucio_vs_deportivo_volachos_00790s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.45,"[866, 725, 889, 756]",balon con confianza media (0.45)
+pulmone_sucio_vs_deportivo_volachos_00806s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.55,"[796, 437, 913, 741]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_00806s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.89,"[1040, 472, 1337, 1077]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_sucio_vs_deportivo_volachos_00844s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.33,"[0, 572, 35, 735]",persona grande/en el borde con poca confianza (0.27)
+pulmone_sucio_vs_deportivo_volachos_00844s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.62,"[705, 520, 732, 554]",balon sin cancha alrededor (en el aire o fuera?)
+pulmone_sucio_vs_deportivo_volachos_00844s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.65,"[819, 533, 883, 662]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_00844s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.82,"[1057, 536, 1155, 748]",equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_00844s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.86,"[1221, 520, 1284, 706]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_00844s.jpg,pulmone_sucio_vs_deportivo_volachos,arbitro,0.63,"[1709, 543, 1857, 854]","el modelo dijo jugador_b, el color es de arbitro"
+pulmone_sucio_vs_deportivo_volachos_00844s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.7,"[1839, 552, 1919, 708]",persona grande/en el borde con poca confianza (0.23); color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_00900s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.28,"[0, 430, 103, 574]",persona grande/en el borde con poca confianza (0.28)
+pulmone_sucio_vs_deportivo_volachos_00900s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.57,"[397, 420, 525, 698]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_00940s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.44,"[1, 638, 103, 1077]",agregada al mirar la mitad agrandada (0.44)
+pulmone_sucio_vs_deportivo_volachos_00940s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.9,"[209, 518, 310, 765]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_00940s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_b,0.45,"[438, 516, 524, 753]",arquero: el color no dice de que equipo es
+pulmone_sucio_vs_deportivo_volachos_00940s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.91,"[1056, 486, 1134, 728]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_00988s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.95,"[1094, 500, 1426, 955]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_00988s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.96,"[1684, 469, 1901, 937]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_01002s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.74,"[705, 419, 747, 553]",pies fuera de la cancha pero el modelo dijo arquero_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01064s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.71,"[82, 528, 132, 583]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_01064s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.91,"[864, 495, 936, 745]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01064s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.76,"[984, 493, 1039, 710]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01064s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.73,"[1000, 496, 1095, 726]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01098s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.91,"[60, 535, 180, 856]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_01098s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.37,"[677, 492, 872, 592]","poca confianza (0.37), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_01098s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.65,"[944, 493, 983, 623]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a; hay mas de un arquero_a
+pulmone_sucio_vs_deportivo_volachos_01098s.jpg,pulmone_sucio_vs_deportivo_volachos,arbitro,0.84,"[951, 492, 1050, 729]","el modelo dijo jugador_a, el color es de arbitro"
+pulmone_sucio_vs_deportivo_volachos_01098s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.49,"[1078, 474, 1120, 598]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_01098s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.94,"[1328, 468, 1421, 691]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_01098s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.65,"[1410, 513, 1505, 677]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_b
+pulmone_sucio_vs_deportivo_volachos_01114s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.39,"[683, 491, 884, 622]","poca confianza (0.39), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_01114s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.73,"[898, 471, 956, 624]",el modelo dijo arquero (0.73) pero viste como jugador_a
+pulmone_sucio_vs_deportivo_volachos_01140s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.68,"[1196, 472, 1276, 651]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_01184s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.74,"[617, 351, 684, 466]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01184s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.56,"[838, 368, 917, 560]",arquero: el color no dice de que equipo es
+pulmone_sucio_vs_deportivo_volachos_01184s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.81,"[1139, 378, 1270, 686]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_01218s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.95,"[513, 621, 886, 1076]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_01218s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.64,"[877, 455, 986, 604]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01218s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.59,"[987, 458, 1085, 606]",el modelo dijo arquero (0.59) pero viste como jugador_a
+pulmone_sucio_vs_deportivo_volachos_01264s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.97,"[402, 609, 555, 917]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_01264s.jpg,pulmone_sucio_vs_deportivo_volachos,arbitro,0.88,"[861, 626, 1136, 1075]",color de arbitro parecido al de otro grupo
+pulmone_sucio_vs_deportivo_volachos_01264s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.86,"[1192, 510, 1293, 701]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_01264s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.21,"[1272, 685, 1299, 704]",balon con poca confianza (0.21)
+pulmone_sucio_vs_deportivo_volachos_01290s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.9,"[706, 511, 850, 839]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_01290s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.9,"[759, 529, 924, 843]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_01290s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.46,"[835, 782, 885, 831]",balon con confianza media (0.46)
+pulmone_sucio_vs_deportivo_volachos_01290s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.48,"[922, 406, 983, 531]",espectador con color de un equipo
+pulmone_sucio_vs_deportivo_volachos_01290s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.7,"[1543, 496, 1843, 1037]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_sucio_vs_deportivo_volachos_01290s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.51,"[1685, 413, 1790, 635]",agregada al mirar la mitad agrandada (0.51)
+pulmone_sucio_vs_deportivo_volachos_01336s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.67,"[180, 584, 353, 1076]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_01336s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.89,"[317, 531, 404, 766]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_01336s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.65,"[546, 514, 589, 571]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01336s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.69,"[881, 510, 945, 692]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01336s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.5,"[958, 607, 1061, 718]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01336s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.85,"[1073, 498, 1159, 722]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01344s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.86,"[1456, 721, 1622, 924]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_01376s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.71,"[1, 814, 56, 932]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_01376s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.49,"[7, 789, 174, 977]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_01376s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.58,"[106, 801, 185, 973]",agregada al mirar la mitad agrandada (0.58)
+pulmone_sucio_vs_deportivo_volachos_01376s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.92,"[179, 725, 301, 979]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_01376s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.5,"[444, 707, 476, 757]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01376s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.56,"[528, 713, 614, 958]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_b
+pulmone_sucio_vs_deportivo_volachos_01376s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.97,"[822, 696, 916, 1017]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01376s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.5,"[960, 665, 1019, 884]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01376s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.37,"[1422, 598, 1470, 708]","poca confianza (0.37), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_01460s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.51,"[1036, 622, 1229, 1038]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_01460s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.67,"[1177, 501, 1227, 641]",el modelo dijo arquero (0.67) pero viste como jugador_a
+pulmone_sucio_vs_deportivo_volachos_01460s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.9,"[1486, 518, 1594, 756]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_01460s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.76,"[1658, 691, 1882, 1077]",el modelo dijo arbitro pero la camiseta no es del arbitro; arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo arbitro
+pulmone_sucio_vs_deportivo_volachos_01478s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.94,"[696, 597, 801, 873]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_01478s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.89,"[860, 535, 927, 692]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01478s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.72,"[1182, 843, 1427, 1078]",el modelo dijo arbitro pero la camiseta no es del arbitro; arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo arbitro
+pulmone_sucio_vs_deportivo_volachos_01478s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.66,"[1433, 555, 1520, 852]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_b; hay mas de un arquero_a
+pulmone_sucio_vs_deportivo_volachos_01540s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.85,"[1184, 496, 1312, 676]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_01560s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.68,"[1245, 484, 1306, 654]",arquero: el color no dice de que equipo es; hay mas de un arquero_a
+pulmone_sucio_vs_deportivo_volachos_01560s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.86,"[1361, 730, 1540, 1076]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo banca
+pulmone_sucio_vs_deportivo_volachos_01630s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.54,"[371, 734, 414, 800]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01630s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.79,"[829, 745, 909, 1010]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01630s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.91,"[898, 702, 974, 936]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01630s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.95,"[1016, 720, 1095, 949]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_01684s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.4,"[976, 786, 1049, 926]",espectador con color de un equipo
+pulmone_sucio_vs_deportivo_volachos_01684s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.86,"[1576, 824, 1723, 1079]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_01742s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.64,"[194, 582, 277, 838]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01742s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.34,"[375, 764, 395, 794]",balon con confianza media (0.34)
+pulmone_sucio_vs_deportivo_volachos_01742s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.79,"[458, 553, 503, 630]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01742s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.93,"[647, 561, 725, 789]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_01742s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.87,"[920, 563, 1055, 827]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01742s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.55,"[1719, 668, 1913, 1077]",color ambiguo (jugador_b o otro); el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_sucio_vs_deportivo_volachos_01762s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.6,"[27, 622, 123, 884]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01762s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.42,"[231, 590, 274, 629]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_01762s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.88,"[313, 659, 401, 861]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_01762s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.47,"[316, 765, 359, 797]",balon con confianza media (0.47)
+pulmone_sucio_vs_deportivo_volachos_01762s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.63,"[1190, 570, 1276, 776]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01762s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.66,"[1276, 515, 1316, 596]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01762s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.43,"[1327, 512, 1349, 588]",agregada al mirar la mitad agrandada (0.43)
+pulmone_sucio_vs_deportivo_volachos_01798s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.76,"[429, 600, 547, 860]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_01798s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.74,"[480, 558, 554, 756]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01798s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.4,"[1328, 686, 1352, 706]",balon con confianza media (0.40)
+pulmone_sucio_vs_deportivo_volachos_01798s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.78,"[1452, 582, 1602, 933]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01798s.jpg,pulmone_sucio_vs_deportivo_volachos,arbitro,0.51,"[1548, 574, 1648, 864]","el modelo dijo jugador_b, el color es de arbitro"
+pulmone_sucio_vs_deportivo_volachos_01798s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.6,"[1816, 525, 1894, 724]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01820s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.85,"[130, 484, 307, 720]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_01820s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.81,"[603, 477, 671, 708]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_01820s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.32,"[839, 563, 917, 659]","poca confianza (0.32), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_01874s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.59,"[0, 778, 140, 1078]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo banca; hay mas de un arquero_a
+pulmone_sucio_vs_deportivo_volachos_01874s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.61,"[476, 517, 517, 586]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_01874s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.86,"[1256, 478, 1304, 622]",arquero: el color no dice de que equipo es; hay mas de un arquero_a
+pulmone_sucio_vs_deportivo_volachos_01874s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.89,"[1425, 637, 1529, 785]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_b
+pulmone_sucio_vs_deportivo_volachos_01910s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.46,"[403, 845, 645, 1078]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo banca; hay mas de un arquero_a
+pulmone_sucio_vs_deportivo_volachos_01910s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.65,"[1162, 518, 1290, 804]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+pulmone_sucio_vs_deportivo_volachos_01952s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.9,"[757, 515, 884, 752]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_01952s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.96,"[1363, 534, 1558, 949]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_01980s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.52,"[520, 533, 642, 797]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_02000s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.55,"[137, 692, 172, 722]",hay mas de un balon
+pulmone_sucio_vs_deportivo_volachos_02000s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.94,"[477, 520, 588, 726]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02000s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.62,"[565, 685, 598, 716]",balon sin cancha alrededor (en el aire o fuera?)
+pulmone_sucio_vs_deportivo_volachos_02000s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.76,"[837, 459, 888, 568]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02054s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.42,"[0, 830, 96, 1077]",persona grande/en el borde con poca confianza (0.27); arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo banca; hay mas de un arquero_a
+pulmone_sucio_vs_deportivo_volachos_02054s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.71,"[382, 483, 449, 628]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02054s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.89,"[468, 514, 564, 757]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_02054s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.5,"[828, 507, 886, 605]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02054s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.83,"[1435, 488, 1583, 758]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_b
+pulmone_sucio_vs_deportivo_volachos_02070s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.85,"[1536, 445, 1607, 618]",el modelo dijo arquero (0.58) pero viste como jugador_b
+pulmone_sucio_vs_deportivo_volachos_02070s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.59,"[1700, 448, 1767, 622]",arquero: el color no dice de que equipo es
+pulmone_sucio_vs_deportivo_volachos_02070s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.57,"[1827, 474, 1904, 687]",el modelo dijo arquero (0.53) pero viste como jugador_a
+pulmone_sucio_vs_deportivo_volachos_02120s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.71,"[72, 621, 225, 1009]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02120s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.62,"[195, 528, 287, 779]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02120s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.3,"[748, 646, 774, 674]",balon con confianza media (0.30)
+pulmone_sucio_vs_deportivo_volachos_02120s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.75,"[840, 503, 934, 733]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02120s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.78,"[1317, 456, 1387, 646]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_02156s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.89,"[73, 574, 259, 939]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_02156s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.8,"[935, 490, 1025, 662]",equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_02156s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.69,"[1649, 455, 1701, 643]",pies fuera de la cancha pero el modelo dijo arquero_b: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02254s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.88,"[99, 640, 308, 1076]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_sucio_vs_deportivo_volachos_02254s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.89,"[466, 481, 573, 730]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02254s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.64,"[535, 477, 598, 688]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02254s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.69,"[806, 459, 886, 656]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02254s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.82,"[892, 458, 998, 674]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02254s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.52,"[1216, 777, 1482, 1078]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_b
+pulmone_sucio_vs_deportivo_volachos_02254s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.82,"[1414, 428, 1489, 575]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.31,"[0, 613, 47, 667]","poca confianza (0.31), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.35,"[31, 525, 109, 649]","poca confianza (0.35), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.32,"[36, 630, 173, 973]",persona grande/en el borde con poca confianza (0.27)
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.84,"[148, 704, 338, 1072]",equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.59,"[177, 514, 270, 742]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.8,"[702, 466, 789, 683]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.49,"[1076, 927, 1265, 1079]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo banca
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.5,"[1111, 624, 1312, 1075]",persona grande/en el borde con poca confianza (0.28); el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.53,"[1265, 412, 1304, 514]",agregada al mirar la mitad agrandada (0.53); pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.29,"[1386, 374, 1417, 419]",balon con poca confianza (0.29)
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.7,"[1458, 663, 1733, 1078]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_sucio_vs_deportivo_volachos_02268s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.33,"[1891, 418, 1919, 576]",persona grande/en el borde con poca confianza (0.22)
+pulmone_sucio_vs_deportivo_volachos_02298s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.49,"[773, 883, 1015, 1078]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo espectador
+pulmone_sucio_vs_deportivo_volachos_02298s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.64,"[974, 472, 1050, 593]",color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02298s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.88,"[1239, 569, 1391, 773]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_02350s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_a,0.83,"[73, 606, 318, 1074]",el modelo dijo arbitro pero la camiseta no es del arbitro
+pulmone_sucio_vs_deportivo_volachos_02350s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.58,"[996, 408, 1026, 440]",balon sin cancha alrededor (en el aire o fuera?)
+pulmone_sucio_vs_deportivo_volachos_02368s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.91,"[824, 465, 930, 643]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_02426s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.96,"[220, 447, 311, 660]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02426s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.58,"[471, 413, 552, 625]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02426s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.3,"[547, 383, 591, 482]","poca confianza (0.30), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_02446s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.8,"[1, 772, 94, 1077]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_02446s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.94,"[643, 504, 722, 730]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02446s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.95,"[1056, 472, 1156, 689]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02446s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.74,"[1153, 439, 1201, 562]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02534s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.92,"[230, 446, 301, 690]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02534s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.79,"[370, 414, 411, 549]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02534s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.66,"[612, 407, 657, 502]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02534s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.85,"[1065, 421, 1181, 576]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_02534s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.75,"[1277, 385, 1322, 512]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02534s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.92,"[1426, 454, 1586, 781]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_02534s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.81,"[1872, 407, 1919, 734]",color ambiguo (jugador_b o otro); equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_02562s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.75,"[2, 742, 138, 1072]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo banca
+pulmone_sucio_vs_deportivo_volachos_02562s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.87,"[714, 588, 821, 809]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02562s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.81,"[846, 601, 964, 831]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02562s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.52,"[1155, 571, 1245, 668]",agregada al mirar la mitad agrandada (0.52); color ambiguo (jugador_b o otro); pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02562s.jpg,pulmone_sucio_vs_deportivo_volachos,arbitro,0.58,"[1198, 829, 1396, 1078]",color de arbitro parecido al de otro grupo
+pulmone_sucio_vs_deportivo_volachos_02562s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.54,"[1262, 536, 1313, 624]",agregada al mirar la mitad agrandada (0.54); pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+pulmone_sucio_vs_deportivo_volachos_02562s.jpg,pulmone_sucio_vs_deportivo_volachos,balon,0.29,"[1469, 655, 1495, 671]",balon con poca confianza (0.29)
+pulmone_sucio_vs_deportivo_volachos_02582s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.24,"[0, 631, 62, 868]",persona grande/en el borde con poca confianza (0.23); color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_02582s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_a,0.74,"[193, 682, 382, 1076]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo banca
+pulmone_sucio_vs_deportivo_volachos_02582s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.44,"[665, 664, 801, 774]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_02582s.jpg,pulmone_sucio_vs_deportivo_volachos,banca,0.61,"[1095, 504, 1137, 640]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+pulmone_sucio_vs_deportivo_volachos_02582s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.83,"[1197, 543, 1273, 769]",equipo dudoso (colores parecidos)
+pulmone_sucio_vs_deportivo_volachos_02582s.jpg,pulmone_sucio_vs_deportivo_volachos,espectador,0.34,"[1242, 502, 1293, 594]","poca confianza (0.34), la vieron dos pasadas"
+pulmone_sucio_vs_deportivo_volachos_02736s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.63,"[642, 512, 770, 668]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_02736s.jpg,pulmone_sucio_vs_deportivo_volachos,jugador_b,0.85,"[1160, 504, 1280, 744]",color ambiguo (jugador_b o otro)
+pulmone_sucio_vs_deportivo_volachos_02736s.jpg,pulmone_sucio_vs_deportivo_volachos,arquero_b,0.74,"[1854, 456, 1919, 657]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_00022s.jpg,tresleches_vs_beibilacticos,jugador_a,0.9,"[565, 700, 676, 907]",equipo dudoso (colores parecidos)
+tresleches_vs_beibilacticos_00022s.jpg,tresleches_vs_beibilacticos,jugador_a,0.71,"[569, 840, 773, 1079]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_00022s.jpg,tresleches_vs_beibilacticos,espectador,0.65,"[820, 632, 877, 779]",pies fuera de la cancha pero el modelo dijo arquero_b: quedo espectador
+tresleches_vs_beibilacticos_00056s.jpg,tresleches_vs_beibilacticos,arbitro,0.7,"[700, 730, 885, 1077]","color ambiguo (jugador_a o arbitro); el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_00056s.jpg,tresleches_vs_beibilacticos,jugador_b,0.38,"[1417, 733, 1504, 848]","poca confianza (0.38), la vieron dos pasadas"
+tresleches_vs_beibilacticos_00056s.jpg,tresleches_vs_beibilacticos,jugador_b,0.82,"[1476, 688, 1669, 1076]",color no calza con ningun equipo
+tresleches_vs_beibilacticos_00056s.jpg,tresleches_vs_beibilacticos,espectador,0.59,"[1628, 727, 1743, 844]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+tresleches_vs_beibilacticos_00056s.jpg,tresleches_vs_beibilacticos,banca,0.77,"[1841, 665, 1914, 767]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_00100s.jpg,tresleches_vs_beibilacticos,banca,0.34,"[463, 407, 498, 461]","poca confianza (0.34), la vieron dos pasadas"
+tresleches_vs_beibilacticos_00134s.jpg,tresleches_vs_beibilacticos,banca,0.52,"[685, 489, 758, 601]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_00166s.jpg,tresleches_vs_beibilacticos,banca,0.37,"[493, 421, 522, 478]","poca confianza (0.37), la vieron dos pasadas"
+tresleches_vs_beibilacticos_00166s.jpg,tresleches_vs_beibilacticos,arbitro,0.68,"[678, 654, 876, 1077]",color de arbitro parecido al de otro grupo
+tresleches_vs_beibilacticos_00166s.jpg,tresleches_vs_beibilacticos,jugador_a,0.34,"[1023, 446, 1080, 600]","poca confianza (0.34), la vieron dos pasadas"
+tresleches_vs_beibilacticos_00210s.jpg,tresleches_vs_beibilacticos,balon,0.65,"[917, 396, 938, 418]",balon sin cancha alrededor (en el aire o fuera?)
+tresleches_vs_beibilacticos_00262s.jpg,tresleches_vs_beibilacticos,banca,0.65,"[0, 515, 61, 736]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_00280s.jpg,tresleches_vs_beibilacticos,arquero_a,0.8,"[527, 499, 651, 783]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_00280s.jpg,tresleches_vs_beibilacticos,jugador_b,0.3,"[1749, 488, 1919, 935]",persona grande/en el borde con poca confianza (0.26)
+tresleches_vs_beibilacticos_00280s.jpg,tresleches_vs_beibilacticos,jugador_a,0.48,"[1788, 408, 1870, 598]",el modelo dijo arquero (0.46) pero viste como jugador_a
+tresleches_vs_beibilacticos_00316s.jpg,tresleches_vs_beibilacticos,espectador,0.45,"[1719, 343, 1783, 475]",espectador con color de un equipo
+tresleches_vs_beibilacticos_00560s.jpg,tresleches_vs_beibilacticos,espectador,0.79,"[179, 465, 252, 672]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+tresleches_vs_beibilacticos_00560s.jpg,tresleches_vs_beibilacticos,jugador_a,0.82,"[449, 474, 546, 738]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_00560s.jpg,tresleches_vs_beibilacticos,banca,0.33,"[760, 348, 811, 464]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_00612s.jpg,tresleches_vs_beibilacticos,arquero_a,0.79,"[86, 473, 178, 694]",arquero: el color no dice de que equipo es
+tresleches_vs_beibilacticos_00612s.jpg,tresleches_vs_beibilacticos,jugador_a,0.55,"[596, 454, 714, 656]",el modelo dijo arquero (0.55) pero viste como jugador_a
+tresleches_vs_beibilacticos_00612s.jpg,tresleches_vs_beibilacticos,banca,0.64,"[1371, 394, 1414, 465]",color ambiguo (jugador_a o arbitro); pies fuera de la cancha pero el modelo dijo arquero_b: quedo banca
+tresleches_vs_beibilacticos_00612s.jpg,tresleches_vs_beibilacticos,banca,0.76,"[1860, 396, 1919, 687]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_00648s.jpg,tresleches_vs_beibilacticos,banca,0.25,"[0, 615, 66, 708]",persona grande/en el borde con poca confianza (0.25)
+tresleches_vs_beibilacticos_00648s.jpg,tresleches_vs_beibilacticos,banca,0.66,"[312, 572, 411, 740]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_00648s.jpg,tresleches_vs_beibilacticos,jugador_a,0.89,"[628, 539, 702, 748]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_00648s.jpg,tresleches_vs_beibilacticos,jugador_a,0.69,"[770, 529, 914, 706]",color ambiguo (jugador_a o arbitro); el modelo dijo arquero (0.57) pero viste como jugador_a
+tresleches_vs_beibilacticos_00662s.jpg,tresleches_vs_beibilacticos,arquero_a,0.61,"[787, 499, 851, 667]",arquero: el color no dice de que equipo es; hay mas de un arquero_a
+tresleches_vs_beibilacticos_00662s.jpg,tresleches_vs_beibilacticos,balon,0.45,"[919, 558, 943, 586]",balon con confianza media (0.45)
+tresleches_vs_beibilacticos_00662s.jpg,tresleches_vs_beibilacticos,banca,0.3,"[1147, 430, 1183, 521]","poca confianza (0.30), la vieron dos pasadas; color ambiguo (jugador_a o arbitro)"
+tresleches_vs_beibilacticos_00662s.jpg,tresleches_vs_beibilacticos,banca,0.51,"[1791, 460, 1837, 534]",agregada al mirar la mitad agrandada (0.51); pies fuera de la cancha pero el modelo dijo arquero_b: quedo banca
+tresleches_vs_beibilacticos_00724s.jpg,tresleches_vs_beibilacticos,jugador_a,0.6,"[0, 524, 45, 793]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_00724s.jpg,tresleches_vs_beibilacticos,balon,0.91,"[495, 645, 520, 667]",balon sin cancha alrededor (en el aire o fuera?)
+tresleches_vs_beibilacticos_00724s.jpg,tresleches_vs_beibilacticos,banca,0.52,"[563, 526, 688, 647]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+tresleches_vs_beibilacticos_00724s.jpg,tresleches_vs_beibilacticos,jugador_a,0.73,"[916, 541, 1109, 1072]",el modelo dijo arbitro pero la camiseta no es del arbitro
+tresleches_vs_beibilacticos_00724s.jpg,tresleches_vs_beibilacticos,banca,0.34,"[968, 391, 995, 442]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_00746s.jpg,tresleches_vs_beibilacticos,banca,0.89,"[530, 656, 622, 906]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_00746s.jpg,tresleches_vs_beibilacticos,arbitro,0.82,"[1354, 619, 1472, 1013]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_00746s.jpg,tresleches_vs_beibilacticos,jugador_b,0.66,"[1549, 630, 1659, 897]",color no calza con ningun equipo
+tresleches_vs_beibilacticos_00746s.jpg,tresleches_vs_beibilacticos,banca,0.47,"[1595, 631, 1704, 808]",agregada al mirar la mitad agrandada (0.47)
+tresleches_vs_beibilacticos_00746s.jpg,tresleches_vs_beibilacticos,banca,0.92,"[1688, 592, 1765, 773]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_00794s.jpg,tresleches_vs_beibilacticos,banca,0.68,"[387, 639, 488, 812]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_00794s.jpg,tresleches_vs_beibilacticos,banca,0.72,"[1001, 552, 1063, 737]",color ambiguo (jugador_a o arbitro); pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_00794s.jpg,tresleches_vs_beibilacticos,banca,0.41,"[1746, 436, 1791, 548]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_00794s.jpg,tresleches_vs_beibilacticos,arbitro,0.26,"[1841, 954, 1920, 1079]","persona grande/en el borde con poca confianza (0.26); el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_00834s.jpg,tresleches_vs_beibilacticos,banca,0.79,"[530, 505, 658, 700]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_00834s.jpg,tresleches_vs_beibilacticos,banca,0.87,"[1158, 431, 1201, 554]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_00862s.jpg,tresleches_vs_beibilacticos,banca,0.47,"[0, 552, 32, 712]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_00862s.jpg,tresleches_vs_beibilacticos,balon,0.25,"[566, 884, 613, 925]",balon con poca confianza (0.25)
+tresleches_vs_beibilacticos_00862s.jpg,tresleches_vs_beibilacticos,arbitro,0.72,"[799, 624, 1128, 1077]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_00906s.jpg,tresleches_vs_beibilacticos,banca,0.93,"[883, 582, 942, 765]",color ambiguo (jugador_a o arbitro); pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_00906s.jpg,tresleches_vs_beibilacticos,arbitro,0.59,"[1708, 671, 1918, 1075]","el modelo dijo banca, el color es de arbitro; color de arbitro parecido al de otro grupo"
+tresleches_vs_beibilacticos_00906s.jpg,tresleches_vs_beibilacticos,jugador_b,0.32,"[1797, 577, 1918, 819]",persona grande/en el borde con poca confianza (0.24)
+tresleches_vs_beibilacticos_00930s.jpg,tresleches_vs_beibilacticos,arquero_a,0.81,"[1666, 525, 1746, 737]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_00968s.jpg,tresleches_vs_beibilacticos,espectador,0.52,"[801, 435, 850, 572]",el modelo dijo arbitro pero la camiseta no es del arbitro; pies fuera de la cancha pero el modelo dijo arbitro: quedo espectador
+tresleches_vs_beibilacticos_00984s.jpg,tresleches_vs_beibilacticos,jugador_a,0.65,"[798, 599, 865, 804]",el modelo dijo arquero (0.64) pero viste como jugador_a
+tresleches_vs_beibilacticos_00984s.jpg,tresleches_vs_beibilacticos,jugador_a,0.39,"[1152, 552, 1218, 773]","poca confianza (0.39), la vieron dos pasadas; color ambiguo (jugador_a o arbitro)"
+tresleches_vs_beibilacticos_00984s.jpg,tresleches_vs_beibilacticos,jugador_a,0.68,"[1850, 671, 1918, 903]",el modelo dijo arquero (0.68) pero viste como jugador_a
+tresleches_vs_beibilacticos_01004s.jpg,tresleches_vs_beibilacticos,jugador_a,0.57,"[423, 697, 515, 865]",equipo dudoso (colores parecidos)
+tresleches_vs_beibilacticos_01004s.jpg,tresleches_vs_beibilacticos,arbitro,0.84,"[829, 719, 1054, 1078]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_01004s.jpg,tresleches_vs_beibilacticos,espectador,0.86,"[922, 672, 1036, 832]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo espectador
+tresleches_vs_beibilacticos_01004s.jpg,tresleches_vs_beibilacticos,espectador,0.74,"[1726, 609, 1818, 815]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo espectador
+tresleches_vs_beibilacticos_01040s.jpg,tresleches_vs_beibilacticos,jugador_a,0.7,"[1777, 440, 1864, 604]",color ambiguo (jugador_a o arbitro); equipo dudoso (colores parecidos)
+tresleches_vs_beibilacticos_01098s.jpg,tresleches_vs_beibilacticos,arbitro,0.34,"[171, 672, 400, 1078]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_01098s.jpg,tresleches_vs_beibilacticos,jugador_a,0.5,"[1031, 514, 1105, 707]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_01160s.jpg,tresleches_vs_beibilacticos,banca,0.85,"[167, 462, 281, 678]",color ambiguo (jugador_a o arbitro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_01160s.jpg,tresleches_vs_beibilacticos,balon,0.85,"[261, 655, 287, 680]",balon sin cancha alrededor (en el aire o fuera?)
+tresleches_vs_beibilacticos_01160s.jpg,tresleches_vs_beibilacticos,jugador_a,0.82,"[401, 567, 708, 1077]",el modelo dijo arbitro pero la camiseta no es del arbitro
+tresleches_vs_beibilacticos_01216s.jpg,tresleches_vs_beibilacticos,banca,0.36,"[326, 611, 391, 749]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_01216s.jpg,tresleches_vs_beibilacticos,jugador_a,0.78,"[749, 570, 828, 724]",el modelo dijo arquero (0.62) pero viste como jugador_a
+tresleches_vs_beibilacticos_01216s.jpg,tresleches_vs_beibilacticos,arquero_a,0.63,"[1252, 531, 1308, 701]",arquero: el color no dice de que equipo es
+tresleches_vs_beibilacticos_01216s.jpg,tresleches_vs_beibilacticos,arbitro,0.95,"[1496, 556, 1673, 1080]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_01234s.jpg,tresleches_vs_beibilacticos,banca,0.78,"[96, 707, 188, 876]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_01234s.jpg,tresleches_vs_beibilacticos,arquero_a,0.77,"[861, 583, 933, 804]",arquero: el color no dice de que equipo es
+tresleches_vs_beibilacticos_01300s.jpg,tresleches_vs_beibilacticos,banca,0.34,"[387, 579, 453, 736]","poca confianza (0.34), la vieron dos pasadas; color ambiguo (jugador_a o arbitro)"
+tresleches_vs_beibilacticos_01300s.jpg,tresleches_vs_beibilacticos,jugador_a,0.74,"[934, 569, 998, 773]",el modelo dijo arquero (0.74) pero viste como jugador_a
+tresleches_vs_beibilacticos_01300s.jpg,tresleches_vs_beibilacticos,espectador,0.63,"[1511, 546, 1565, 654]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo espectador
+tresleches_vs_beibilacticos_01672s.jpg,tresleches_vs_beibilacticos,espectador,0.3,"[746, 439, 796, 570]",espectador con color de un equipo
+tresleches_vs_beibilacticos_01672s.jpg,tresleches_vs_beibilacticos,banca,0.42,"[1082, 441, 1132, 566]",agregada al mirar la mitad agrandada (0.42)
+tresleches_vs_beibilacticos_01672s.jpg,tresleches_vs_beibilacticos,arbitro,0.94,"[1490, 471, 1663, 851]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_01688s.jpg,tresleches_vs_beibilacticos,espectador,0.92,"[258, 519, 365, 731]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+tresleches_vs_beibilacticos_01688s.jpg,tresleches_vs_beibilacticos,banca,0.57,"[697, 456, 749, 570]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_01768s.jpg,tresleches_vs_beibilacticos,banca,0.25,"[0, 541, 86, 771]",persona grande/en el borde con poca confianza (0.25); color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_01768s.jpg,tresleches_vs_beibilacticos,banca,0.53,"[188, 537, 258, 742]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_01768s.jpg,tresleches_vs_beibilacticos,arbitro,0.93,"[545, 535, 729, 1008]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_01768s.jpg,tresleches_vs_beibilacticos,jugador_b,0.76,"[688, 690, 965, 1075]",el modelo dijo arbitro pero la camiseta no es del arbitro
+tresleches_vs_beibilacticos_01768s.jpg,tresleches_vs_beibilacticos,balon,0.59,"[866, 296, 900, 337]",balon sin cancha alrededor (en el aire o fuera?)
+tresleches_vs_beibilacticos_01768s.jpg,tresleches_vs_beibilacticos,jugador_a,0.62,"[902, 466, 1015, 672]",equipo dudoso (colores parecidos)
+tresleches_vs_beibilacticos_01768s.jpg,tresleches_vs_beibilacticos,banca,0.74,"[1187, 478, 1263, 637]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_01768s.jpg,tresleches_vs_beibilacticos,banca,0.66,"[1220, 472, 1320, 652]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+tresleches_vs_beibilacticos_01768s.jpg,tresleches_vs_beibilacticos,banca,0.41,"[1557, 404, 1599, 505]",agregada al mirar la mitad agrandada (0.41)
+tresleches_vs_beibilacticos_01784s.jpg,tresleches_vs_beibilacticos,banca,0.83,"[0, 644, 51, 863]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_01784s.jpg,tresleches_vs_beibilacticos,jugador_a,0.43,"[714, 604, 780, 802]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_01784s.jpg,tresleches_vs_beibilacticos,arbitro,0.94,"[794, 634, 955, 1080]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_01784s.jpg,tresleches_vs_beibilacticos,banca,0.83,"[1420, 561, 1507, 706]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_01824s.jpg,tresleches_vs_beibilacticos,banca,0.68,"[919, 517, 990, 671]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_01848s.jpg,tresleches_vs_beibilacticos,espectador,0.54,"[803, 474, 851, 607]",color ambiguo (jugador_a o arbitro); pies fuera de la cancha pero el modelo dijo jugador_b: quedo espectador
+tresleches_vs_beibilacticos_01924s.jpg,tresleches_vs_beibilacticos,banca,0.68,"[321, 716, 491, 1003]",el modelo dijo arbitro pero la camiseta no es del arbitro; pies fuera de la cancha pero el modelo dijo arbitro: quedo banca
+tresleches_vs_beibilacticos_01924s.jpg,tresleches_vs_beibilacticos,espectador,0.85,"[847, 491, 918, 692]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+tresleches_vs_beibilacticos_01924s.jpg,tresleches_vs_beibilacticos,banca,0.33,"[1421, 392, 1457, 452]","poca confianza (0.33), la vieron dos pasadas"
+tresleches_vs_beibilacticos_01962s.jpg,tresleches_vs_beibilacticos,banca,0.72,"[489, 626, 585, 841]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+tresleches_vs_beibilacticos_01962s.jpg,tresleches_vs_beibilacticos,banca,0.5,"[574, 738, 715, 907]",color ambiguo (jugador_a o arbitro); pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+tresleches_vs_beibilacticos_01962s.jpg,tresleches_vs_beibilacticos,banca,0.75,"[618, 618, 694, 778]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_01962s.jpg,tresleches_vs_beibilacticos,arbitro,0.66,"[710, 661, 916, 1001]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_01962s.jpg,tresleches_vs_beibilacticos,banca,0.94,"[1666, 544, 1752, 745]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+tresleches_vs_beibilacticos_01962s.jpg,tresleches_vs_beibilacticos,banca,0.57,"[1838, 547, 1919, 771]",color ambiguo (jugador_a o arbitro); pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_01976s.jpg,tresleches_vs_beibilacticos,banca,0.54,"[189, 589, 309, 781]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+tresleches_vs_beibilacticos_01976s.jpg,tresleches_vs_beibilacticos,banca,0.79,"[336, 552, 420, 760]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_01976s.jpg,tresleches_vs_beibilacticos,balon,0.23,"[628, 688, 657, 713]",balon con poca confianza (0.23)
+tresleches_vs_beibilacticos_01976s.jpg,tresleches_vs_beibilacticos,espectador,0.89,"[966, 501, 1044, 693]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+tresleches_vs_beibilacticos_01976s.jpg,tresleches_vs_beibilacticos,banca,0.9,"[1009, 511, 1079, 689]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_01976s.jpg,tresleches_vs_beibilacticos,banca,0.74,"[1074, 513, 1156, 710]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+tresleches_vs_beibilacticos_01976s.jpg,tresleches_vs_beibilacticos,banca,0.47,"[1778, 395, 1831, 540]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_02018s.jpg,tresleches_vs_beibilacticos,banca,0.64,"[339, 634, 438, 848]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_02018s.jpg,tresleches_vs_beibilacticos,balon,0.83,"[364, 595, 400, 632]",balon sin cancha alrededor (en el aire o fuera?)
+tresleches_vs_beibilacticos_02018s.jpg,tresleches_vs_beibilacticos,arbitro,0.89,"[473, 580, 634, 941]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_02018s.jpg,tresleches_vs_beibilacticos,arquero_a,0.92,"[1125, 593, 1222, 790]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_02018s.jpg,tresleches_vs_beibilacticos,banca,0.39,"[1611, 524, 1674, 641]","poca confianza (0.39), la vieron dos pasadas"
+tresleches_vs_beibilacticos_02042s.jpg,tresleches_vs_beibilacticos,arquero_a,0.89,"[838, 596, 952, 743]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_02042s.jpg,tresleches_vs_beibilacticos,banca,0.57,"[1283, 551, 1328, 656]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_02070s.jpg,tresleches_vs_beibilacticos,arquero_a,0.86,"[505, 557, 605, 774]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_02070s.jpg,tresleches_vs_beibilacticos,banca,0.35,"[975, 477, 1003, 544]","poca confianza (0.35), la vieron dos pasadas"
+tresleches_vs_beibilacticos_02070s.jpg,tresleches_vs_beibilacticos,banca,0.48,"[1044, 450, 1080, 516]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_02070s.jpg,tresleches_vs_beibilacticos,banca,0.35,"[1113, 452, 1141, 501]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_02070s.jpg,tresleches_vs_beibilacticos,banca,0.6,"[1164, 478, 1217, 585]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_02104s.jpg,tresleches_vs_beibilacticos,banca,0.86,"[949, 546, 999, 674]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_02104s.jpg,tresleches_vs_beibilacticos,banca,0.79,"[1325, 509, 1386, 721]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+tresleches_vs_beibilacticos_02104s.jpg,tresleches_vs_beibilacticos,arquero_a,0.55,"[1788, 493, 1852, 696]",arquero: el color no dice de que equipo es
+tresleches_vs_beibilacticos_02142s.jpg,tresleches_vs_beibilacticos,arquero_a,0.93,"[304, 530, 386, 752]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_02142s.jpg,tresleches_vs_beibilacticos,banca,0.42,"[813, 471, 869, 592]",agregada al mirar la mitad agrandada (0.42)
+tresleches_vs_beibilacticos_02142s.jpg,tresleches_vs_beibilacticos,jugador_a,0.54,"[1182, 495, 1301, 812]",equipo dudoso (colores parecidos)
+tresleches_vs_beibilacticos_02142s.jpg,tresleches_vs_beibilacticos,jugador_b,0.4,"[1195, 482, 1278, 654]",agregada al mirar la mitad agrandada (0.40)
+tresleches_vs_beibilacticos_02142s.jpg,tresleches_vs_beibilacticos,banca,0.51,"[1365, 463, 1405, 530]",agregada al mirar la mitad agrandada (0.51); color ambiguo (jugador_a o arbitro); pies fuera de la cancha pero el modelo dijo arquero_b: quedo banca
+tresleches_vs_beibilacticos_02196s.jpg,tresleches_vs_beibilacticos,arbitro,0.79,"[236, 799, 530, 1079]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_02196s.jpg,tresleches_vs_beibilacticos,arquero_a,0.79,"[1022, 639, 1112, 830]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_02196s.jpg,tresleches_vs_beibilacticos,jugador_b,0.55,"[1345, 643, 1477, 1068]",color no calza con ningun equipo
+tresleches_vs_beibilacticos_02196s.jpg,tresleches_vs_beibilacticos,jugador_a,0.32,"[1379, 604, 1482, 862]","poca confianza (0.32), la vieron dos pasadas"
+tresleches_vs_beibilacticos_02196s.jpg,tresleches_vs_beibilacticos,banca,0.92,"[1534, 586, 1624, 794]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_02196s.jpg,tresleches_vs_beibilacticos,banca,0.9,"[1812, 587, 1909, 758]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_02236s.jpg,tresleches_vs_beibilacticos,arbitro,0.92,"[407, 523, 579, 925]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_02236s.jpg,tresleches_vs_beibilacticos,jugador_a,0.89,"[819, 535, 951, 755]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_02236s.jpg,tresleches_vs_beibilacticos,balon,0.36,"[869, 717, 913, 751]",balon con confianza media (0.36)
+tresleches_vs_beibilacticos_02316s.jpg,tresleches_vs_beibilacticos,arquero_a,0.91,"[490, 576, 557, 774]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_02316s.jpg,tresleches_vs_beibilacticos,arbitro,0.92,"[1126, 516, 1193, 715]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_02330s.jpg,tresleches_vs_beibilacticos,banca,0.66,"[0, 635, 59, 855]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_02330s.jpg,tresleches_vs_beibilacticos,balon,0.71,"[602, 346, 638, 386]",balon sin cancha alrededor (en el aire o fuera?)
+tresleches_vs_beibilacticos_02330s.jpg,tresleches_vs_beibilacticos,espectador,0.87,"[823, 573, 906, 757]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador
+tresleches_vs_beibilacticos_02330s.jpg,tresleches_vs_beibilacticos,banca,0.93,"[1107, 574, 1182, 772]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_02330s.jpg,tresleches_vs_beibilacticos,jugador_a,0.84,"[1165, 557, 1302, 770]",equipo dudoso (colores parecidos)
+tresleches_vs_beibilacticos_02330s.jpg,tresleches_vs_beibilacticos,banca,0.47,"[1231, 542, 1298, 724]",agregada al mirar la mitad agrandada (0.47)
+tresleches_vs_beibilacticos_02330s.jpg,tresleches_vs_beibilacticos,banca,0.46,"[1233, 543, 1293, 642]",agregada al mirar la mitad agrandada (0.46)
+tresleches_vs_beibilacticos_02330s.jpg,tresleches_vs_beibilacticos,arbitro,0.92,"[1352, 498, 1438, 673]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_02372s.jpg,tresleches_vs_beibilacticos,arquero_a,0.84,"[377, 544, 470, 745]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_02416s.jpg,tresleches_vs_beibilacticos,banca,0.56,"[0, 563, 71, 833]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+tresleches_vs_beibilacticos_02416s.jpg,tresleches_vs_beibilacticos,banca,0.7,"[131, 591, 237, 772]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_02416s.jpg,tresleches_vs_beibilacticos,arquero_a,0.84,"[929, 504, 1026, 680]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_02416s.jpg,tresleches_vs_beibilacticos,banca,0.93,"[1105, 509, 1183, 724]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_02416s.jpg,tresleches_vs_beibilacticos,balon,0.58,"[1228, 333, 1267, 375]",balon sin cancha alrededor (en el aire o fuera?)
+tresleches_vs_beibilacticos_02416s.jpg,tresleches_vs_beibilacticos,banca,0.75,"[1511, 403, 1539, 473]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_02476s.jpg,tresleches_vs_beibilacticos,jugador_a,0.66,"[401, 605, 489, 799]",color ambiguo (jugador_a o arbitro); el modelo dijo arquero (0.66) pero viste como jugador_a; equipo dudoso (colores parecidos)
+tresleches_vs_beibilacticos_02476s.jpg,tresleches_vs_beibilacticos,jugador_a,0.85,"[769, 700, 1023, 1076]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo
+tresleches_vs_beibilacticos_02476s.jpg,tresleches_vs_beibilacticos,banca,0.42,"[1461, 602, 1489, 721]",agregada al mirar la mitad agrandada (0.42)
+tresleches_vs_beibilacticos_02476s.jpg,tresleches_vs_beibilacticos,banca,0.82,"[1463, 598, 1518, 720]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_02476s.jpg,tresleches_vs_beibilacticos,banca,0.6,"[1765, 521, 1836, 719]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo banca
+tresleches_vs_beibilacticos_02476s.jpg,tresleches_vs_beibilacticos,banca,0.66,"[1773, 625, 1853, 785]",pies fuera de la cancha pero el modelo dijo arquero_b: quedo banca
+tresleches_vs_beibilacticos_02490s.jpg,tresleches_vs_beibilacticos,arbitro,0.91,"[0, 595, 82, 814]","el modelo dijo jugador_b, el color es de arbitro"
+tresleches_vs_beibilacticos_02490s.jpg,tresleches_vs_beibilacticos,jugador_a,0.64,"[524, 643, 694, 885]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_02490s.jpg,tresleches_vs_beibilacticos,banca,0.41,"[1339, 527, 1379, 637]",agregada al mirar la mitad agrandada (0.41)
+tresleches_vs_beibilacticos_02490s.jpg,tresleches_vs_beibilacticos,arquero_a,0.75,"[1803, 519, 1890, 753]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_02518s.jpg,tresleches_vs_beibilacticos,banca,0.78,"[385, 540, 485, 755]",pies fuera de la cancha pero el modelo dijo arquero_a: quedo banca
+tresleches_vs_beibilacticos_02518s.jpg,tresleches_vs_beibilacticos,arquero_a,0.51,"[1147, 480, 1232, 677]",arquero: el color no dice de que equipo es; color de arquero pero el modelo dijo jugador_a
+tresleches_vs_beibilacticos_02518s.jpg,tresleches_vs_beibilacticos,banca,0.94,"[1482, 449, 1571, 673]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+tresleches_vs_beibilacticos_02574s.jpg,tresleches_vs_beibilacticos,banca,0.71,"[107, 540, 204, 770]",pies fuera de la cancha pero el modelo dijo jugador_b: quedo banca
+tresleches_vs_beibilacticos_02574s.jpg,tresleches_vs_beibilacticos,banca,0.3,"[836, 502, 913, 626]",color ambiguo (jugador_a o arbitro)
+tresleches_vs_beibilacticos_02574s.jpg,tresleches_vs_beibilacticos,jugador_a,0.74,"[1010, 646, 1335, 1074]",el modelo dijo arbitro pero la camiseta no es del arbitro; color no calza con ningun equipo
+tresleches_vs_beibilacticos_02574s.jpg,tresleches_vs_beibilacticos,espectador,0.61,"[1074, 452, 1143, 629]",pies fuera de la cancha pero el modelo dijo jugador_a: quedo espectador

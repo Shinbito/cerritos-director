@@ -1,0 +1,24 @@
+{
+ "pulpos_vs_cuervos": [
+  {"cuadro": 9288, "q": [14.37, 17.08, 2.59, -39.78, 12.51, 3.17, 1701.06], "nota": "arco izq, camara aceptada por C2 (anotaciones de cancha_01)"},
+  {"cuadro": 32544, "q": [13.65, 17.2, 2.58, -59.91, 12.64, 3.27, 1569.59], "nota": "arco izq, C2"},
+  {"cuadro": 56352, "q": [14.17, 16.94, 2.59, -37.92, 7.86, 3.26, 1672.32], "nota": "arco izq, C2"},
+  {"cuadro": 3600, "der": true, "mundo": [[22.202, 9.881, 1023, 885], [28.0, 9.881, 1442, 781], [22.202, 5.121, 500, 834]],
+   "nota": "arco der, marcado a ojo con ver.py: esquinas de la llave gris (34, 26, 33). NO calza (lineas muy debiles)", "ok": false},
+  {"cuadro": 6600, "der": true, "q": [12.48, 18.31, 2.56, 42.40, 9.57, 1.38, 1983.2],
+   "nota": "arco der: camara adivinada (arco de 3 m) -> probar_q.py --local; revisada con la vista desde arriba (probar_armar.py)"}
+ ],
+ "don_hector_vs_pulpos": [
+  {"cuadro": 20160, "q": [13.95, 19.04, 2.6, -38.15, 6.61, 4.01, 2100.0], "nota": "arco izq, de buscar.py; revisada con la vista desde arriba"},
+  {"cuadro": 4320, "der": true, "q": [11.67, 18.14, 2.53, 41.54, 8.0, 0.91, 1840.2], "nota": "arco der, probar_q.py --local; revisada con la vista desde arriba"}
+ ],
+ "primitos_vs_pulpos": [
+  {"cuadro": 23400, "q": [14.24, 17.48, 2.24, -33.78, 12.61, 1.38, 1253.0], "nota": "edicion 8, arco izq, probar_q.py --local; revisada con la vista desde arriba"},
+  {"cuadro": 14850, "der": true, "q": [13.24, 17.3, 2.36, 34.93, 11.99, 1.34, 1431.6], "nota": "edicion 8, arco der, probar_q.py --local; vista desde arriba calza (llave, circulo, voleibol)"}
+ ],
+ "paltas_vs_whisky": [
+  {"cuadro": 8640, "q": [11.89, 18.09, 2.5, -13.85, 5.56, -0.02, 1719.3], "nota": "centro-izq, probar_q.py --local; vista desde arriba aceptable (err_pts 6)"},
+  {"cuadro": 27360, "der": true, "q": [10.53, 19.63, 2.46, 44.55, 4.08, 0.39, 2184.3], "nota": "arco der, probar_q.py --local; revisada con la vista desde arriba"},
+  {"cuadro": 20160, "q": [14.48, 19.28, 2.59, -45.93, 5.01, 2.27, 2024.9], "nota": "arco izq detras de la reja: NO calza (llave corta en la vista desde arriba)", "ok": false}
+ ]
+}

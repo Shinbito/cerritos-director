@@ -1,0 +1,49 @@
+# Entornos
+venv/
+venv_etiquetar/
+__pycache__/
+*.pyc
+
+# Datos pesados (viven solo en el disco; ver CLAUDE.md)
+cache/
+videos/
+*.mp4
+*.MOV
+*.mov
+*.avi
+dataset/
+dataset_v2/
+resultados/
+resultados_v2/
+*.pth
+*.ckpt
+*.onnx
+*.pt
+*.parquet
+
+# Imagenes de etiquetado (se guardan solo los json de anotaciones y correcciones)
+etiquetado/**/*.jpg
+etiquetado/**/*.png
+etiquetado/_trabajo_noche/mini/
+etiquetado/_trabajo_noche/paquetes/
+etiquetado/_trabajo_noche/cuadros/
+etiquetado/_trabajo_noche/detecciones/
+etiquetado/_trabajo_dia/mini/
+etiquetado/_trabajo_dia/paquetes/
+etiquetado/_trabajo_dia/cuadros/
+etiquetado/_trabajo_dia/detecciones/
+etiquetado/cancha_02_noche/_trabajo/
+etiquetado/label_studio.*
+pipeline/**/trabajo/
+pipeline/**/revision/
+pipeline/cancha/puntos/pesos/
+
+# Logs y salidas sueltas
+*.log
+*.err
+prueba.jpg
+
+# Imagenes generadas dentro de pipeline (sinteticas, revisiones, previas)
+pipeline/**/*.jpg
+pipeline/**/*.png
+

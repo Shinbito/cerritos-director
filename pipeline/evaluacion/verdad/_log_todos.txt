@@ -1,0 +1,41 @@
+﻿  deportivo_volachos_vs_don_hector: 599 s
+  deportivo_volachos_vs_don_hector: 1199 s
+  deportivo_volachos_vs_don_hector: 1799 s
+  deportivo_volachos_vs_don_hector: 2399 s
+deportivo_volachos_vs_don_hector: final [2, 8], 10 goles, avisos 1, calidad {'lecturas': 2983, 'con_marcador': 2868, 'con_reloj': 2890, 'saltos_de_reloj': 0, 'conf_marcador_min': 0.87, 'conf_reloj_min': 0.887, 'marcador_dudosas': 0, 'marcador_ajeno': 31}
+  paltas_vs_pulmone: 599 s
+  paltas_vs_pulmone: 1199 s
+  paltas_vs_pulmone: 1799 s
+  paltas_vs_pulmone: 2399 s
+paltas_vs_pulmone: final [8, 5], 13 goles, avisos 0, calidad {'lecturas': 2645, 'con_marcador': 2592, 'con_reloj': 2618, 'saltos_de_reloj': 0, 'conf_marcador_min': 0.826, 'conf_reloj_min': 0.926, 'marcador_dudosas': 0, 'marcador_ajeno': 0}
+  pulpos_vs_cuervos: 599 s
+  pulpos_vs_cuervos: 1199 s
+  pulpos_vs_cuervos: 1799 s
+  pulpos_vs_cuervos: 2399 s
+pulpos_vs_cuervos: final [2, 6], 8 goles, avisos 0, calidad {'lecturas': 2708, 'con_marcador': 2684, 'con_reloj': 2700, 'saltos_de_reloj': 0, 'conf_marcador_min': 0.837, 'conf_reloj_min': 0.948, 'marcador_dudosas': 0, 'marcador_ajeno': 0}
+  tresleches_vs_beibilacticos: 599 s
+  tresleches_vs_beibilacticos: 1199 s
+  tresleches_vs_beibilacticos: 1799 s
+  tresleches_vs_beibilacticos: 2399 s
+tresleches_vs_beibilacticos: final [3, 4], 7 goles, avisos 0, calidad {'lecturas': 2640, 'con_marcador': 2554, 'con_reloj': 2552, 'saltos_de_reloj': 1, 'conf_marcador_min': 0.86, 'conf_reloj_min': 0.879, 'marcador_dudosas': 0, 'marcador_ajeno': 0}
+  whisky_vs_union_la_villa: 599 s
+  whisky_vs_union_la_villa: 1199 s
+  whisky_vs_union_la_villa: 1799 s
+  whisky_vs_union_la_villa: 2399 s
+whisky_vs_union_la_villa: final [6, 5], 11 goles, avisos 1, calidad {'lecturas': 2773, 'con_marcador': 2738, 'con_reloj': 2762, 'saltos_de_reloj': 0, 'conf_marcador_min': 0.745, 'conf_reloj_min': 0.826, 'marcador_dudosas': 1, 'marcador_ajeno': 31}
+  don_hector_vs_paltas: 599 s
+  don_hector_vs_paltas: 1199 s
+  don_hector_vs_paltas: 1799 s
+  don_hector_vs_paltas: 2399 s
+don_hector_vs_paltas: final None, 0 goles, avisos 0, calidad {'lecturas': 2813, 'con_marcador': 0, 'con_reloj': 0, 'saltos_de_reloj': 0, 'conf_marcador_min': None, 'conf_reloj_min': None, 'marcador_dudosas': 0, 'marcador_ajeno': 0}
+  primitos_vs_pulpos: 599 s
+  primitos_vs_pulpos: 1199 s
+  primitos_vs_pulpos: 1799 s
+  primitos_vs_pulpos: 2399 s
+primitos_vs_pulpos: final None, 0 goles, avisos 0, calidad {'lecturas': 2576, 'con_marcador': 0, 'con_reloj': 0, 'saltos_de_reloj': 0, 'conf_marcador_min': None, 'conf_reloj_min': None, 'marcador_dudosas': 0, 'marcador_ajeno': 0}
+  pulmone_vs_3leches: 599 s
+  pulmone_vs_3leches: 1199 s
+  pulmone_vs_3leches: 1799 s
+  pulmone_vs_3leches: 2399 s
+  pulmone_vs_3leches: 2999 s
+pulmone_vs_3leches: final None, 0 goles, avisos 0, calidad {'lecturas': 3009, 'con_marcador': 0, 'con_reloj': 0, 'saltos_de_reloj': 0, 'conf_marcador_min': None, 'conf_reloj_min': None, 'marcador_dudosas': 0, 'marcador_ajeno': 0}

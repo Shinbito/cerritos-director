@@ -1,0 +1,5 @@
+# Frente C2 (anotacion automatica de la cancha). No se instalo nada nuevo: todo ya estaba en el venv.
+opencv-python   # 5.0.0
+numpy
+scipy           # optimizacion de la camara (Powell, least_squares)
+scikit-image    # 0.26: esqueleto de la mascara de lineas (skeletonize)

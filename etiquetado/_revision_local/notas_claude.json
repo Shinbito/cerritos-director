@@ -1,0 +1,28 @@
+{
+  "dataset_valid": {
+    "_descartar": ["VID_20260712_202737_mp4-0037_jpg.rf.aef6fa865bae0df0a744fae8d931fbdb.jpg"]
+  },
+  "dataset_train": {
+    "_descartar": ["VID_20260712_202737_mp4-0001_jpg.rf.840170446b094ec5eddfdff53d6c9bd8.jpg",
+                   "VID_20260712_202737_mp4-0038_jpg.rf.946a1aedab7a0694c33305726375aef2.jpg",
+                   "VID_20260712_202737_mp4-0052_jpg.rf.50e5c42cc3580861068fc793807cab1b.jpg",
+                   "VID_20260712_202737_mp4-0096_jpg.rf.9085539aba02437ea76751c85d5dd202.jpg"]
+  },
+  "lote_02_noche": {
+    "_descartar": ["don_hector_vs_paltas_00002s.jpg", "primitos_vs_pulpos_00002s.jpg", "pulmone_vs_3leches_01480s.jpg"],
+    "pulpos_vs_cuervos_00020s.jpg": ["Claude: la persona grande en primer plano (polera celeste) es el ARBITRO, no jugador_a",
+                                     "Claude: los dos de amarillo/morado del centro estan encimados: revisar que cada uno tenga su caja y su equipo"],
+    "don_hector_vs_pulpos_02738s.jpg": ["Claude: abajo al centro el arbitro (TCL) y un jugador azul marino estan encimados: una caja arbitro y una jugador_a",
+                                        "Claude: los 2 'a' de arriba a la derecha (detras de la reja) parecen gente de afuera: banca o espectador"],
+    "don_hector_vs_paltas_00444s.jpg": ["Claude: FALTA caja: hombre de chaqueta oscura en primer plano a la derecha (espectador o banca)",
+                                        "Claude: la pelota esta en la mano de alguien junto al arbitro: si esta fuera de juego igual se marca balon"],
+    "don_hector_vs_pulpos_02218s.jpg": ["Claude: el de peto amarillo abajo a la izquierda esta como ARBITRO: es jugador_b (Pulpos)"],
+    "paltas_vs_pulmone_01716s.jpg": ["Claude: el hombre de celeste en primer plano esta como jugador_b: es el ARBITRO"],
+    "paltas_vs_pulmone_02564s.jpg": ["Claude: el jugador verde/negro en primer plano (abajo al centro) esta como jugador_b: es jugador_a (Paltas)"],
+    "don_hector_vs_paltas_02332s.jpg": ["Claude: hay 2 balones junto al arco del fondo: dejar solo el que esta en juego (o ambos si los dos son pelotas reales)"],
+    "don_hector_vs_paltas_02384s.jpg": ["Claude: a la derecha el arbitro (fluor) y un jugador 'a' estan encimados: ver que el 'a' sea una persona real detras"],
+    "don_hector_vs_pulpos_00438s.jpg": ["Claude: el 'balon' arriba en el cielo es un FOCO: borrar esa caja"],
+    "don_hector_vs_pulpos_02084s.jpg": ["Claude: la persona sentada a la izquierda (caja roja) es BANCA, no jugador_a"],
+    "don_hector_vs_pulpos_02484s.jpg": ["Claude: el de azul marino a la derecha esta como ARBITRO: es jugador_a (Don Hector). El arbitro es el de TCL abajo"]
+  }
+}

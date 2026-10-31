@@ -1,0 +1,41 @@
+t_s,frame,reloj,tipo,equipo,de,a,resultado,parte,nota
+600.1,14403,10:17,pase,equipo1,j17,j1,completo,pie,un rival se cruza por delante y tapa al receptor (no es perdida)
+602.9,14475,10:20,posesion,equipo1,,,,,j1 la mantiene tapado por el #23 rojo
+603.9,14499,10:21,pase,equipo1,j1,j17,completo,pie,
+604.9,14523,10:22,pase,equipo1,j17,j8,completo,pie,
+606.9,14571,10:24,pase,equipo1,j8,j60,completo,pie,j60 = arquero Whisky
+608.9,14619,10:26,pase,equipo1,j60,j52,fallido,pie,pase largo a las manos del arquero de UdV
+609.9,14643,10:27,recuperacion,equipo2,j60,j52,intercepcion,,arquero UdV la toma con las manos
+612.9,14715,10:30,pase,equipo2,j52,j65,completo,mano,saque del arquero
+616.9,14811,10:34,pase,equipo2,j65,j7,completo,pie,etiquetas del video leidas por el usuario
+617.9,14835,10:35,pase,equipo2,j7,33,completo,pie,
+619.9,14883,10:37,pase,equipo2,33,j11,completo,pie,el receptor queda pegado al arquero amarillo
+621.9,14931,10:39,remate,equipo2,j11,,desviado,pie,lo tapa un DEFENSA (no el arquero) y sale al corner: UdV mantiene la posesion
+626.9,15051,10:44,pase,equipo2,,,fallido,pie,corner que no llega a destino; UdV pierde la posesion
+627.4,15063,10:44,recuperacion,equipo1,,,pelota_fuera,,lateral para Whisky
+656.9,15771,11:14,pase,equipo1,,,completo,mano,saque de banda con la mano del #10
+658.9,15819,11:16,pase,equipo1,,,completo,pie,la mantiene Whisky
+659.9,15843,11:17,remate,equipo1,,,desviado,pie,remate al arco fallido
+660.9,15867,11:18,recuperacion,equipo2,,,robo,,la recupera un defensa de UdV
+662.9,15915,11:20,pase,equipo2,,,completo,pie,
+666.9,16011,11:24,drible,equipo2,,,,,
+667.9,16035,11:25,pase,equipo2,,,completo,pie,sigue UdV
+668.9,16059,11:26,pase,equipo2,,,desviado_lateral,pie,lo toca un jugador de Whisky y sale al lateral: saque para UdV (no hay recuperacion)
+672.9,16155,11:30,toque,equipo1,,,afuera,pie,punteo de Whisky al lateral: NO es pase; la posesion sigue con UdV
+674.9,16203,11:32,pase,equipo2,,,completo,mano,saque de banda
+676.9,16251,11:34,disputa,equipo2,,,,,disputa UdV vs Whisky
+678.9,16299,11:36,remate,equipo2,,,atajado,pie,ataja el arquero de Whisky
+691.9,16611,11:49,reanudacion,equipo1,,,,,lateral mal sacado (dentro del area): las dos jugadas anteriores se anulan
+692.9,16635,11:50,pase,equipo1,,,completo,mano,lateral al arquero de Whisky
+695.9,16707,11:53,pase,equipo1,,,completo,pie,
+697.9,16755,11:55,pase,equipo1,,,completo,pie,
+702.9,16875,12:00,pase,equipo1,,,completo,pie,
+703.9,16899,12:01,pase,equipo1,,,completo,pie,la pelota se va de la camara 12:01-12:03 y vuelve con Whisky: pase bueno
+707.9,16995,12:05,pase,equipo1,,,completo,pie,
+708.9,17019,12:06,pase,equipo1,,,completo,pie,
+709.9,17043,12:07,pase,equipo1,,,completo,pie,
+710.9,17067,12:08,pase,equipo1,,,completo,pie,pase bien de Whisky (el bot decia robo de UdV)
+711.9,17091,12:09,remate,equipo1,,,desviado,pie,remate al arco de Whisky (el bot decia pase de UdV)
+717.9,17235,12:15,pase,equipo2,,,completo,pie,
+718.9,17259,12:16,pase,equipo2,,,fallido,pie,
+719.4,17271,12:16,recuperacion,equipo1,,,intercepcion,,intercepta un jugador de Whisky

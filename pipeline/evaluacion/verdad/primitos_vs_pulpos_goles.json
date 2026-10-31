@@ -1,0 +1,25 @@
+{
+ "partido": "primitos_vs_pulpos",
+ "video": "D:\\User\\Shinbo\\\\escritorio nuevo\\cerritosleague\\edicion 8\\final\\Primitos vs Pulpos.mp4",
+ "fps": 30.0,
+ "cuadros": 77279,
+ "paso_s": 1.0,
+ "equipos": {
+  "izq": "Primitos",
+  "der": "Pulpos"
+ },
+ "goles": [],
+ "marcador_final": null,
+ "periodos": {},
+ "avisos": [],
+ "calidad": {
+  "lecturas": 2576,
+  "con_marcador": 0,
+  "con_reloj": 0,
+  "saltos_de_reloj": 0,
+  "conf_marcador_min": null,
+  "conf_reloj_min": null,
+  "marcador_dudosas": 0,
+  "marcador_ajeno": 0
+ }
+}

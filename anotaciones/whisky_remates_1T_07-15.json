@@ -1,0 +1,134 @@
+[
+ {
+  "reloj":"07:34",
+  "video_s":437.0,
+  "equipo":"Whisky",
+  "jugador":"Arquero Whisky",
+  "que_fue":"asistencia",
+  "tipo":"pase",
+  "notas":"Pase largo a delantero",
+  "fuera_area":false,
+  "anulado":false
+ },
+ {
+  "reloj":"07:36",
+  "video_s":439.0,
+  "equipo":"Whisky",
+  "jugador":"8  de Whisky",
+  "que_fue":"gol",
+  "tipo":"gol",
+  "notas":"Remarte dentro del area",
+  "fuera_area":false,
+  "anulado":false
+ },
+ {
+  "reloj":"08:22",
+  "video_s":485.0,
+  "equipo":"Union la villa",
+  "jugador":"jugador sin número",
+  "que_fue":"Remate",
+  "tipo":"remate",
+  "notas":"Remate dentro del area",
+  "fuera_area":false,
+  "anulado":false
+ },
+ {
+  "reloj":"08:54",
+  "video_s":517.0,
+  "equipo":"Whisky",
+  "jugador":"8 de Whisky",
+  "que_fue":"asistencia",
+  "tipo":"pase",
+  "notas":"pase dentro del area",
+  "fuera_area":false,
+  "anulado":false
+ },
+ {
+  "reloj":"08:55",
+  "video_s":518.0,
+  "equipo":"Whisky",
+  "jugador":"10 de whisky",
+  "que_fue":"gol",
+  "tipo":"gol",
+  "notas":"remate dentro del area",
+  "fuera_area":false,
+  "anulado":false
+ },
+ {
+  "reloj":"10:40",
+  "video_s":623.0,
+  "equipo":"Unon la villa",
+  "jugador":"6 de Union la villa",
+  "que_fue":"remate al arco",
+  "tipo":"remate",
+  "notas":"remate dentro del arco tapado por el defensa",
+  "fuera_area":false,
+  "anulado":false
+ },
+ {
+  "reloj":"11:17",
+  "video_s":660.0,
+  "equipo":"Whisky",
+  "jugador":"21 de whisky",
+  "que_fue":"remate al arco",
+  "tipo":"remate",
+  "notas":"remate fuera del area (error de jugador)",
+  "fuera_area":true,
+  "anulado":false
+ },
+ {
+  "reloj":"11:37",
+  "video_s":680.0,
+  "equipo":"Union la villa",
+  "jugador":"duda",
+  "que_fue":"remate al arco",
+  "tipo":"remate",
+  "notas":"anulado por arbitro por una falta previa",
+  "fuera_area":false,
+  "anulado":true
+ },
+ {
+  "reloj":"12:08",
+  "video_s":711.0,
+  "equipo":"Whisky",
+  "jugador":"8 de whisky",
+  "que_fue":"remate al arco",
+  "tipo":"remate",
+  "notas":"remate dentro del area pega por fuera del arco",
+  "fuera_area":true,
+  "anulado":false
+ },
+ {
+  "reloj":"13:36",
+  "video_s":799.0,
+  "equipo":"Union la villa",
+  "jugador":"6 de Union la villa",
+  "que_fue":"asistencia",
+  "tipo":"pase",
+  "notas":"pase desde fuera del area",
+  "fuera_area":true,
+  "anulado":false
+ },
+ {
+  "reloj":"13:37",
+  "video_s":800.0,
+  "equipo":"union la villa",
+  "jugador":"23 de union la villa",
+  "que_fue":"gol",
+  "tipo":"gol",
+  "notas":"remate dentro del area",
+  "fuera_area":false,
+  "anulado":false
+ },
+ {
+  "reloj":"14:52",
+  "video_s":875.0,
+  "equipo":"union la villa",
+  "jugador":"duda",
+  "que_fue":"remate al arco",
+  "tipo":"remate",
+  "notas":"remate dentro del area pega por fuera del arco",
+  "fuera_area":true,
+  "anulado":false
+ }
+]

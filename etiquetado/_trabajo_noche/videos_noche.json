@@ -1,0 +1,12 @@
+{
+  "_nota": "Videos de noche para lote_02_noche. tramos en segundos (null = todo el video). Decidido mirando mosaicos de cuadros cada 2 s (explorar.py). marcador: true si el partido editado tiene marcador (cuando no se ve el marcador es repeticion/cortina y se salta). cupo: imagenes a elegir. Fuera: IMG_1679 y Whisky vs Union la Villa (evaluacion), y los partidos de dia/atardecer (Volachos vs Don Hector, TresLeches vs Beibilacticos, Beibilactivos vs Union la Villa, Cuervos vs 3 Leches, Pulmone Sucio vs Deportivo Volachos, fecha 1 Img 16xx).",
+  "videos": [
+    {"video": "edicion 8/final/Primitos vs Pulpos.mp4", "partido": "primitos_vs_pulpos", "cupo": 65},
+    {"video": "edicion 8/final/Pulmone vs 3Leches.mp4", "partido": "pulmone_vs_3leches", "cupo": 70},
+    {"video": "edicion 8/final/Don Hector Vs Paltas.mp4", "partido": "don_hector_vs_paltas", "cupo": 65},
+    {"video": "edicion 9/fecha 2/Pulpos vs Cuervos.mp4", "partido": "pulpos_vs_cuervos", "cupo": 65, "marcador": true, "tramos": [[0, 2690]]},
+    {"video": "edicion 9/fecha 2/Paltas vs Pulmone.mp4", "partido": "paltas_vs_pulmone", "cupo": 45, "marcador": true, "tramos": [[1300, 2644]]},
+    {"video": "edicion 9/Don Héctor vs Pulpos.mp4", "partido": "don_hector_vs_pulpos", "cupo": 65, "tramos": [[300, 2758]]},
+    {"video": "edicion 9/Paltas vs Whisky.mp4", "partido": "paltas_vs_whisky", "cupo": 65}
+  ]
+}

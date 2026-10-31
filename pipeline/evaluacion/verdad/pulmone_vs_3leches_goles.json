@@ -1,0 +1,25 @@
+{
+ "partido": "pulmone_vs_3leches",
+ "video": "D:\\User\\Shinbo\\\\escritorio nuevo\\cerritosleague\\edicion 8\\final\\Pulmone vs 3Leches.mp4",
+ "fps": 30.0,
+ "cuadros": 90262,
+ "paso_s": 1.0,
+ "equipos": {
+  "izq": "Pulmone",
+  "der": "3Leches"
+ },
+ "goles": [],
+ "marcador_final": null,
+ "periodos": {},
+ "avisos": [],
+ "calidad": {
+  "lecturas": 3009,
+  "con_marcador": 0,
+  "con_reloj": 0,
+  "saltos_de_reloj": 0,
+  "conf_marcador_min": null,
+  "conf_reloj_min": null,
+  "marcador_dudosas": 0,
+  "marcador_ajeno": 0
+ }
+}

@@ -1,0 +1,4 @@
+﻿{"nota": "puntos [x_m, y_m, u, v] (u,v en pixeles del video original) o [nombre_punto_clave, u, v]",
+ "referencias": [
+  {"frame": 0, "puntos": [[14,0,833,833],[14,5.7,862,932],[12.2,7.5,567,1003],[15.8,7.5,1240,977],[17,3,1267,843]]}
+ ]}

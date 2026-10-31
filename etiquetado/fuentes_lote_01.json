@@ -1,0 +1,33 @@
+{
+  "_nota": "Videos para lote_01. 'video' es relativo a la carpeta cerritosleague. arbitro: color de camiseta del arbitro (celeste en edicion 9, fluor en edicion 8). marcador: true si el video tiene el marcador arriba a la izquierda. excluir: tramos en segundos que NO se usan (reservados para evaluacion). Se dejaron fuera los clips crudos rojo vs franjas (IMG_1689, 1691, 1694, 1695, 1697, 1698) porque pueden ser el mismo partido Whisky vs Union la Villa que se usa para evaluar.",
+  "_nota2": "arbitro puede ser celeste, fluor o auto (lo aprende de las detecciones 'arbitro' del modelo; en Img 1658 el arbitro viste morado). descartar: cuadros malos vistos a mano.",
+  "descartar": ["pulmone_vs_3leches_01449s.jpg"],
+  "fuentes": [
+    {"video": "edicion 9/fecha 2/Deportivo Volachos vs Don Héctor.mp4", "arbitro": "celeste", "marcador": true, "candidatos": 40},
+    {"video": "edicion 9/fecha 2/Paltas vs Pulmone.mp4", "arbitro": "celeste", "marcador": true, "candidatos": 40},
+    {"video": "edicion 9/fecha 2/Pulpos vs Cuervos.mp4", "arbitro": "celeste", "marcador": true, "candidatos": 40},
+    {"video": "edicion 9/fecha 2/TresLeches vs Beibilacticos.mp4", "arbitro": "celeste", "marcador": true, "candidatos": 40},
+    {"video": "edicion 9/fecha 2/Whisky vs Unión la Villa.mp4", "arbitro": "celeste", "marcador": true, "candidatos": 40, "excluir": [[560, 760]]},
+    {"video": "edicion 9/fecha 2/IMG_1680.MOV", "arbitro": "celeste", "candidatos": 30},
+    {"video": "edicion 9/fecha 2/IMG_1683.MOV", "arbitro": "celeste", "candidatos": 25},
+    {"video": "edicion 9/fecha 2/IMG_1706.MOV", "arbitro": "celeste", "candidatos": 25},
+    {"video": "edicion 9/fecha 2/IMG_1707.MOV", "arbitro": "celeste", "candidatos": 25},
+    {"video": "edicion 9/fecha 2/IMG_1709.MOV", "arbitro": "celeste", "candidatos": 30},
+    {"video": "edicion 9/fecha 2/IMG_1710.MOV", "arbitro": "celeste", "candidatos": 30},
+    {"video": "edicion 9/fecha 2/IMG_1712.MOV", "arbitro": "celeste", "candidatos": 25},
+    {"video": "edicion 9/fecha 2/IMG_1713.MOV", "arbitro": "celeste", "candidatos": 30},
+    {"video": "edicion 9/fecha 2/IMG_1715.MOV", "arbitro": "celeste", "candidatos": 25},
+    {"video": "edicion 9/fecha 1/Img 1658.mp4", "arbitro": "auto", "candidatos": 30},
+    {"video": "edicion 9/fecha 1/Img 1664.mp4", "arbitro": "auto", "candidatos": 25},
+    {"video": "edicion 9/fecha 1/Img 1669.mp4", "arbitro": "auto", "candidatos": 30},
+    {"video": "edicion 9/fecha 1/Img 1672.mp4", "arbitro": "celeste", "candidatos": 30},
+    {"video": "edicion 9/fecha 1/Img 1674.mp4", "arbitro": "celeste", "candidatos": 30},
+    {"video": "edicion 9/fecha 1/Img 1675.mp4", "arbitro": "celeste", "candidatos": 30},
+    {"video": "edicion 8/final/Primitos vs Pulpos.mp4", "arbitro": "fluor", "candidatos": 40},
+    {"video": "edicion 8/final/Pulmone vs 3Leches.mp4", "arbitro": "fluor", "candidatos": 40},
+    {"video": "edicion 8/final/Don Hector Vs Paltas.mp4", "arbitro": "fluor", "candidatos": 40},
+    {"video": "edicion 8/final/IMG_1650.MOV", "arbitro": "fluor", "candidatos": 30},
+    {"video": "edicion 8/final/VID_20260712_191524.mp4", "arbitro": "fluor", "candidatos": 20}
+  ]
+}
+

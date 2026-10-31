@@ -1,0 +1,7 @@
+# Frente C (cancha). No se instalo nada nuevo: todo esto ya estaba en el venv.
+opencv-python   # 5.0.0 en el venv
+numpy
+pandas
+pyarrow
+scipy           # solo para busqueda_inicial (Nelder-Mead)
+matplotlib      # solo para dibujar_modelo.py

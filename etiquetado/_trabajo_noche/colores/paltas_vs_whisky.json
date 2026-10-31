@@ -1,0 +1,135 @@
+[
+ {
+  "grupo": 0,
+  "centro": [
+   132.7,
+   115.3,
+   133.9
+  ],
+  "n": 58,
+  "modelo": {
+   "jugador_b": 52,
+   "jugador_a": 6
+  }
+ },
+ {
+  "grupo": 1,
+  "centro": [
+   47.5,
+   121.1,
+   125.5
+  ],
+  "n": 61,
+  "modelo": {
+   "jugador_a": 32,
+   "jugador_b": 13,
+   "banca": 11
+  }
+ },
+ {
+  "grupo": 2,
+  "centro": [
+   213.5,
+   117.7,
+   134.8
+  ],
+  "n": 32,
+  "modelo": {
+   "jugador_b": 25,
+   "jugador_a": 7
+  }
+ },
+ {
+  "grupo": 3,
+  "centro": [
+   192.3,
+   111.4,
+   192.7
+  ],
+  "n": 19,
+  "modelo": {
+   "jugador_b": 13,
+   "arbitro": 4,
+   "jugador_a": 2
+  }
+ },
+ {
+  "grupo": 4,
+  "centro": [
+   106.3,
+   118.3,
+   133.3
+  ],
+  "n": 56,
+  "modelo": {
+   "jugador_b": 34,
+   "jugador_a": 18,
+   "banca": 4
+  }
+ },
+ {
+  "grupo": 5,
+  "centro": [
+   76.8,
+   117.0,
+   134.2
+  ],
+  "n": 60,
+  "modelo": {
+   "jugador_b": 37,
+   "jugador_a": 21,
+   "banca": 2
+  }
+ },
+ {
+  "grupo": 6,
+  "centro": [
+   145.2,
+   105.2,
+   142.9
+  ],
+  "n": 74,
+  "modelo": {
+   "jugador_b": 74
+  }
+ },
+ {
+  "grupo": 7,
+  "centro": [
+   175.5,
+   117.9,
+   135.2
+  ],
+  "n": 25,
+  "modelo": {
+   "jugador_b": 18,
+   "jugador_a": 7
+  }
+ },
+ {
+  "grupo": 8,
+  "centro": [
+   110.6,
+   109.0,
+   142.7
+  ],
+  "n": 50,
+  "modelo": {
+   "jugador_b": 48,
+   "jugador_a": 1,
+   "arquero_b": 1
+  }
+ },
+ {
+  "grupo": 9,
+  "centro": [
+   116.0,
+   184.0,
+   160.0
+  ],
+  "n": 1,
+  "modelo": {
+   "arquero_a": 1
+  }
+ }
+]

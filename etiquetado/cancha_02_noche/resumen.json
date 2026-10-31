@@ -1,0 +1,31 @@
+{
+ "por_partido": {
+  "don_hector_vs_pulpos": 244,
+  "paltas_vs_whisky": 280,
+  "primitos_vs_pulpos": 15,
+  "pulpos_vs_cuervos": 400
+ },
+ "por_particion": {
+  "train": 795,
+  "valid": 144
+ },
+ "descartadas": [],
+ "por_lado": {
+  "train": {
+   "izq": 649,
+   "der": 127,
+   "centro": 19
+  },
+  "valid": {
+   "izq": 124,
+   "centro": 4,
+   "der": 16
+  }
+ },
+ "total": 939,
+ "err_reproy_medio_px": 3.74,
+ "err_reproy_mediana_px": 3.91,
+ "frac_puntos_visibles_v2": 0.22,
+ "frac_puntos_en_imagen": 0.303,
+ "puntos_medidos_medio": 3.7
+}

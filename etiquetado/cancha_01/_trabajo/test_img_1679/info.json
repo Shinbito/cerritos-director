@@ -1,0 +1,15 @@
+{
+ "video": "D:\\futbol-bot\\IMG_1679.MOV",
+ "ruta": "D:\\futbol-bot\\IMG_1679.MOV",
+ "nombre": "test_img_1679",
+ "fps": 59.9951223477766,
+ "ancho": 1920,
+ "alto": 1080,
+ "total": 2460,
+ "paso_chico": 10,
+ "paso_grande": 60,
+ "marcador": false,
+ "excluir": [],
+ "completo": true,
+ "ultimo_cuadro": 2459
+}

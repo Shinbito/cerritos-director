@@ -1,0 +1,49 @@
+{
+ "carpeta": "D:\\futbol-bot\\dataset\\test",
+ "imagenes": 36,
+ "mAP": 0.7468,
+ "mAP50": 0.7468,
+ "AR100": 0.7501,
+ "por_clase": {
+  "arbitro": {
+   "AP": 0.6634,
+   "AP50": 0.6634,
+   "cajas_verdad": 30
+  },
+  "arquero_a": {
+   "AP": 0.8416,
+   "AP50": 0.8416,
+   "cajas_verdad": 26
+  },
+  "arquero_b": {
+   "AP": 0.6139,
+   "AP50": 0.6139,
+   "cajas_verdad": 13
+  },
+  "balon": {
+   "AP": 0.7723,
+   "AP50": 0.7723,
+   "cajas_verdad": 18
+  },
+  "banca": {
+   "AP": null,
+   "AP50": null,
+   "cajas_verdad": 0
+  },
+  "espectador": {
+   "AP": 0.8416,
+   "AP50": 0.8416,
+   "cajas_verdad": 13
+  },
+  "jugador_a": {
+   "AP": 0.7822,
+   "AP50": 0.7822,
+   "cajas_verdad": 88
+  },
+  "jugador_b": {
+   "AP": 0.7129,
+   "AP50": 0.7129,
+   "cajas_verdad": 98
+  }
+ }
+}

@@ -1,0 +1,4 @@
+# Paquetes nuevos instalados en el venv por el frente de equipos
+umap-learn==0.5.12
+# (trae pynndescent 0.7.0; numba ya estaba)
+# Modelo SigLIP: google/siglip-base-patch16-224 (se descarga solo la primera vez, ~800 MB, en cache/huggingface)

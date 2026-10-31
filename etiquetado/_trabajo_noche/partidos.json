@@ -1,0 +1,51 @@
+{
+  "_nota": "Por partido: que color es jugador_a y jugador_b (a = SIEMPRE el mismo equipo en todo el partido; en los partidos con marcador, a = el de la izquierda del marcador), color del arbitro y de los arqueros, y el nombre de cada grupo de color de colores/<partido>.json (decidido mirando colores/<partido>.jpg). 'x|y' = grupo mezclado, decide el modelo entre x e y. 'otro' = gente con ropa que no es de ningun equipo (chaquetas, publico). 'arquero' = arquero sin equipo conocido. arqueros_dudosos: el equipo de cada arquero se decidio por su color, sin confirmar.",
+  "primitos_vs_pulpos": {
+    "marcador": false, "a": "rojo (camiseta roja con franjas negras)", "b": "negro",
+    "arbitro": "fluor (verde limon)", "arquero_a": "camiseta a franjas azules/negras", "arquero_b": "gris con guantes",
+    "arqueros_dudosos": true,
+    "grupos_nombres": {"g0": "jugador_b", "g1": "jugador_a", "g2": "arbitro", "g3": "arquero_b", "g4": "arbitro",
+                       "g5": "jugador_a", "g6": "jugador_b", "g7": "otro|arbitro", "g8": "jugador_a", "g9": "arquero_a"}
+  },
+  "pulmone_vs_3leches": {
+    "marcador": false, "a": "Pulmone: verde camuflado", "b": "3Leches: negro (algunos con franja blanca)",
+    "arbitro": "fluor (verde limon, parecido al verde de Pulmone)", "arquero_a": "morado/azul", "arquero_b": "naranjo",
+    "arqueros_dudosos": true,
+    "grupos_nombres": {"g0": "jugador_b", "g1": "jugador_a", "g2": "jugador_a|arbitro", "g3": "arquero_b", "g4": "arquero_a",
+                       "g5": "jugador_a", "g6": "jugador_a", "g7": "jugador_b", "g8": "jugador_b", "g9": "arbitro"}
+  },
+  "don_hector_vs_paltas": {
+    "marcador": false, "a": "Don Hector: azul marino", "b": "Paltas: blanco/gris claro",
+    "arbitro": "fluor (verde limon)", "arquero_a": "?", "arquero_b": "?",
+    "grupos_nombres": {"g0": "jugador_b", "g1": "arquero", "g2": "jugador_a", "g3": "otro", "g4": "jugador_a|otro",
+                       "g5": "arbitro", "g6": "arbitro", "g7": "jugador_a", "g8": "jugador_b", "g9": "otro"}
+  },
+  "pulpos_vs_cuervos": {
+    "marcador": true, "a": "Pulpos (izquierda del marcador): petos amarillos sobre morado", "b": "Cuervos: morado",
+    "arbitro": "celeste", "arquero_a": "rosado", "arquero_b": "?",
+    "arqueros_dudosos": true,
+    "grupos_nombres": {"g0": "arquero_a", "g1": "jugador_b", "g2": "jugador_a", "g3": "jugador_a", "g4": "jugador_a",
+                       "g5": "otro", "g6": "arbitro", "g7": "jugador_b", "g8": "otro", "g9": "jugador_b|otro"}
+  },
+  "paltas_vs_pulmone": {
+    "marcador": true, "a": "Paltas (izquierda del marcador): verde con negro (FIAT)", "b": "Pulmone: gris/blanco",
+    "arbitro": "celeste", "arquero_a": "?", "arquero_b": "?",
+    "grupos_nombres": {"g0": "jugador_a", "g1": "jugador_b", "g2": "otro", "g3": "arbitro", "g4": "jugador_a",
+                       "g5": "jugador_b", "g6": "otro|arbitro", "g7": "jugador_b", "g8": "otro", "g9": "jugador_b|otro"}
+  },
+  "don_hector_vs_pulpos": {
+    "marcador": false, "a": "Don Hector: azul marino", "b": "Pulpos: petos amarillos (y camisetas amarillo/negro)",
+    "arbitro": "celeste (de noche se ve gris azulado, parecido al azul marino)", "arquero_a": "?", "arquero_b": "?",
+    "grupos_nombres": {"g0": "jugador_a", "g1": "jugador_b", "g2": "jugador_b", "g3": "jugador_a|arbitro", "g4": "jugador_b",
+                       "g5": "jugador_a|arbitro", "g6": "jugador_b", "g7": "jugador_b", "g8": "arbitro", "g9": "arquero"},
+    "grupos_extra": [{"centro": [174, 113, 100], "nombre": "arbitro"}]
+  },
+  "paltas_vs_whisky": {
+    "marcador": false, "a": "Paltas: verde con negro (FIAT)", "b": "Whisky: franjas verticales verde/blanco",
+    "arbitro": "celeste", "arquero_a": "?", "arquero_b": "?",
+    "grupos_nombres": {"g0": "jugador_b", "g1": "otro|arbitro", "g2": "jugador_b", "g3": "arquero", "g4": "jugador_b",
+                       "g5": "jugador_a|jugador_b", "g6": "jugador_a", "g7": "jugador_b", "g8": "jugador_a", "g9": "otro"},
+    "grupos_extra": [{"centro": [174, 113, 100], "nombre": "arbitro"}]
+  }
+}
+

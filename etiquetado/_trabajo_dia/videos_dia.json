@@ -1,0 +1,9 @@
+{
+  "_nota": "Videos de DIA para lote_03_dia (31-10-2026). Fuera: Cuervos vs 3 Leches (se usa para comparar modelos), Whisky vs Union la Villa (evaluacion), Paltas vs Pulmone (su 2o tiempo es el test de noche) e IMG_1679. Solo cuadros con cielo claro (elegir.es_noche invertido).",
+  "videos": [
+    {"video": "edicion 9/Beibilactivos vs Unión la Villa.mp4", "partido": "beibilactivos_vs_union_la_villa", "cupo": 80},
+    {"video": "edicion 9/Pulmone Sucio vs Deportivo Volachos.mp4", "partido": "pulmone_sucio_vs_deportivo_volachos", "cupo": 80},
+    {"video": "edicion 9/fecha 2/Deportivo Volachos vs Don Héctor.mp4", "partido": "deportivo_volachos_vs_don_hector", "cupo": 80, "marcador": true},
+    {"video": "edicion 9/fecha 2/TresLeches vs Beibilacticos.mp4", "partido": "tresleches_vs_beibilacticos", "cupo": 80, "marcador": true}
+  ]
+}

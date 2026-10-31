@@ -1,0 +1,25 @@
+{
+ "partido": "don_hector_vs_paltas",
+ "video": "D:\\User\\Shinbo\\\\escritorio nuevo\\cerritosleague\\edicion 8\\final\\Don Hector Vs Paltas.mp4",
+ "fps": 30.0,
+ "cuadros": 84379,
+ "paso_s": 1.0,
+ "equipos": {
+  "izq": "Don Hector",
+  "der": "Paltas"
+ },
+ "goles": [],
+ "marcador_final": null,
+ "periodos": {},
+ "avisos": [],
+ "calidad": {
+  "lecturas": 2813,
+  "con_marcador": 0,
+  "con_reloj": 0,
+  "saltos_de_reloj": 0,
+  "conf_marcador_min": null,
+  "conf_reloj_min": null,
+  "marcador_dudosas": 0,
+  "marcador_ajeno": 0
+ }
+}

@@ -1,0 +1,9 @@
+{
+  "_nota": "Color (a,b de Lab) de la camiseta del equipo LOCAL (izquierda del marcador), revisado a mano. roles.py marca es_local con el equipo de camiseta mas parecida. Clave = nombre del partido sin el tramo (ej. whisky_vs_union_la_villa).",
+  "whisky_vs_union_la_villa": {"local": "Whisky", "camiseta": "franjas blanco/negro (arquero amarillo)", "ab": [128, 128],
+                               "como_se_vio": "lo confirmo el usuario el 29-10-2026: rayas = Whisky, rojo = Union la Villa (antes decia roja por error)"},
+  "pulpos_vs_cuervos": {"local": "Pulpos", "camiseta": "pecheras amarillas (Cuervos = morado)", "ab": [115, 195],
+                        "como_se_vio": "lo dijo el usuario el 30-10-2026: Cuervos es el de morado; ab = amarillo aproximado (morado ~ [155, 95])"},
+  "cuervos_vs_3_leches": {"local": "Cuervos", "camiseta": "morado (3Leches = blanco, arquero rosado)", "ab": [155, 95],
+                          "como_se_vio": "31-10-2026: el video no tiene marcador; 'local' = el nombrado primero (Cuervos, morado, lo dijo el usuario)"}
+}

@@ -1,0 +1,153 @@
+# Bitacora de trabajo (lo mas nuevo arriba)
+
+Para retomar en un chat nuevo: leer `ESTADO.md` (foto general), `pipeline/CONTRATO.md` (reglas) y esta bitacora
+(que se estaba haciendo y como seguir). Cada entrada: que se hizo, resultado medido y el siguiente paso.
+
+---
+
+## EN CURSO (actualizar al empezar/terminar algo)
+- 31-10 ~01:30 (se corto por limite de uso): lote_01 revisado por Claude 145/155 (531 cambios), faltan las
+  hojas 144-154: `cd etiquetado\_revision_local; python numerar.py lote_01 144 12`, `listar.py lote_01 "#N"`,
+  anotar en correcciones.json, `aplicar.py lote_01`. Despues: dataset/ train/valid/test (lotes dataset_train,
+  dataset_valid, dataset_test; imagenes 512x512) igual. Luego `subir_ls.py lote_01` para que el usuario lo vea.
+  Label Studio: proyecto 3 = lote_02_noche corregido.
+- 31-10: **cancha_02_noche TERMINADO** (939 imagenes). Entrenar dia+noche cuando la GPU quede libre (tras el analisis base).
+- 31-10: **lote_02_noche_revisado TERMINADO** (Claude reviso las 367; 438 cambios de clase, ver su LEEME.md).
+  Siguiente: armar carpeta de entrenamiento (dataset/ + lote_01 + lote_02_noche_revisado) y entrenar RF-DETR en local
+  cuando la GPU quede libre. OJO: lote_01 tiene ~20% de errores de clase sin revisar.
+- **Puntos de la cancha de noche** (agente C3): scripts en `pipeline/cancha/anotar_noche/`, salida en
+  `etiquetado/cancha_02_noche/`. Si el chat se corta: revisar que hay en esas dos carpetas (LEEME.md, NOTAS.md);
+  si no hay LEEME.md, no termino. Para seguir: adaptar `pipeline/cancha/anotar_auto/` (metodo de C2: lineas ->
+  semillas -> homografia -> propagar) con umbrales para luz artificial. Solo CPU.
+
+  30-10 23:00: las propagaciones terminaron (PvC 2a pasada: 3083 buenos, antes 1039; primitos: solo 38 de 5152).
+  `armar.py` CORRIENDO para pulpos_vs_cuervos y primitos_vs_pulpos (logs `_trabajo/armar_*.log`). Despues:
+  `revisar.py previas`, `coco.py` (ver NOTAS.md de anotar_noche).
+- **Analisis completo de Pulpos vs Cuervos** (pedido del usuario): `pipeline\analizar.py` arranca solo cuando termina
+  la 2a pasada de don_hector (~00:15, falta RAM antes). Log: `cache\analizar_pulpos_vs_cuervos.log` / `.err`.
+  Si se corta: volver a correr `analizar.py "<ruta>\edicion 9\fecha 2\Pulpos vs Cuervos.mp4"` (retoma).
+  Despues: `armar.py` de don_hector y paltas_vs_whisky (cuando termine paltas, ~01:10) y `coco.py`.
+  (31-10 00:01: arranco; 00:25 DETENIDO a pedido del usuario al ~5%: prefirio Cuervos vs 3 Leches.)
+- **Analisis de Cuervos vs 3 Leches** (ed9 fecha 1, DIA, sin marcador; el usuario lo pidio desde YouTube pero ya
+  estaba en disco): `analizar.py` corriendo desde 00:25, log `cache\analizar_cuervos_vs_3_leches.log`.
+  locales.json: Cuervos = morado (local = nombrado primero), 3Leches = blanco.
+- **ORDEN ACORDADO (31-10 00:45, manda sobre el plan de abajo):**
+  1. Dataset perfecto: Claude revisa lote_02_noche (HECHO), lote_01 (155) y dataset/ train+valid+test (360).
+  2. Optimizado sobre Cuervos vs 3Leches (`--variante rapido --rapido`) y comparar con la base.
+  3. Entrenar el detector (local) con todo lo revisado (+ cancha dia+noche).
+  4. Cuervos vs 3Leches con modelo nuevo: normal 2.0 vs optimizado 2.0; comparar mejoras.
+  5. Un partido de NOCHE normal vs optimizado (ver si el optimizado falla de noche; usar uno que no este
+     en el entrenamiento si se puede).
+- **PLAN DE 4 VIDEOS (acordado con el usuario):** Cuervos vs 3 Leches x {modelo actual, reentrenado} x {lento, rapido}:
+  1. base (corriendo): `cache/cuervos_vs_3_leches`
+  2. `analizar.py VIDEO --variante rapido --rapido`  (deteccion --fp16 --lote 4; probar antes en 1-2 min)
+  3. `analizar.py VIDEO --variante nuevo --detector <pesos reentrenados>`
+  4. `analizar.py VIDEO --variante nuevo_rapido --rapido --detector <pesos reentrenados>`
+  Comparar: `pipeline/evaluacion/comparar_variantes.py cuervos_vs_3_leches cuervos_vs_3_leches__rapido ...`
+  Cambios para esto: detectar.py (--fp16 --lote --compilar), comun.PESOS acepta env DETECTOR_PESOS,
+  roles.py/reporte.py ignoran "__variante" al buscar el partido en locales.json.
+- **TODO LOCAL, sin Roboflow** (lo pidio el usuario). El detector ya se entreno en este PC (resultados/, 28-10,
+  dataset/ = export de Roboflow 360 imgs). Revision del lote de noche en Label Studio local: ver
+  `etiquetado/_revision_local/LEEME.md` (proyecto 2, 367 imagenes; el usuario corrige, Claude revisa en paralelo con
+  `hojas.py` y sube notas con `notas_a_ls.py`; revisadas por Claude: 0-11). Despues: exportar a COCO, juntar con
+  dataset/ + lote_01 y entrenar RF-DETR en local (OJO: pulpos_vs_cuervos esta en el lote: no sirve para medir).
+
+## SIGUIENTE PASO
+1. Cuando exista `etiquetado/cancha_02_noche/` completo: entrenar la cancha con dia + noche en UNA corrida de GPU
+   (`--datos` ya acepta varias carpetas separadas por coma):
+   `venv\Scripts\python.exe -u pipeline\cancha\puntos\entrenar.py --datos etiquetado\cancha_01,etiquetado\cancha_02_noche --desde pipeline\cancha\puntos\pesos\mejor.pth --entrada 960x544 --epocas 20 --lr 5e-4 --inferir whisky_vs_union_la_villa_600s-720s,img_1679`
+   Antes copiar `pesos/mejor.pth` a `pesos/dia_1.pth` (entrenar lo sobrescribe).
+   Despues: `pipeline\cancha\puntos\error_metros.py --split test` y `--split valid` (error en metros), y
+   `--datos etiquetado\cancha_02_noche --split valid` (error de noche aparte).
+2. Remates (1 de 4): la pelota en el aire se proyecta mal. Idea: usar solo los 2-4 cuadros justo despues del
+   pateo (pelota todavia baja), o estimar altura por el tamano de la pelota. Medir con `pipeline\eventos\comparar.py`.
+
+---
+
+## 2026-10-31 16:20
+- Detector v2 (noche) ENTRENADO: `resultados_v2/checkpoint_best_total.pth` (71 min; valid mAP50:95 0.60).
+  Falta medir viejo vs nuevo en dataset_v2/test. Casi todo el dataset es de NOCHE (626/725): se esta armando
+  lote de dia `etiquetado/_trabajo_dia/` (204 cuadros pre-etiquetados con ONNX en CPU; falta armar.py colores ->
+  partidos.json -> armar.py armar -> revision Claude) para reentrenar dia+noche (decision del usuario).
+- Reglas nuevas en eventos: arqueros por ARCO (no color); remate dentro del AREA = franja de 4.04 m (linea blanca
+  que cruza el ancho, la dijo el usuario); desde fuera = "remate de fuera del area" o pase largo si lo recibe un
+  companero. Interactivo: pestanas por version, planillas/<partido>.json (nombres), jugadas con video, "#N?".
+- Anotacion de remates del usuario: `anotaciones/whisky_remates_1T_07-15.xlsx` (+ .json en segundos de video,
+  `pipeline/evaluacion/remates_verdad.py`). El MARCADOR cambia 5-27 s DESPUES del gol.
+  Corriendo: `analizar.py Whisky --inicio 400 --fin 890 --rapido` -> cache/whisky_vs_union_la_villa_400s-890s.
+  Al terminar: `venv_etiquetar\Scripts\python.exe pipeline\evaluacion\remates_verdad.py anotaciones\whisky_remates_1T_07-15.xlsx --partido whisky_vs_union_la_villa --nombre whisky_vs_union_la_villa_400s-890s`
+
+## 2026-10-31 14:20 - ENTRENANDO DETECTOR v2 (local)
+- Primer tiempo Cuervos vs 3Leches, 3 variantes TERMINADAS: `cache/comparacion_cuervos_vs_3_leches_0s-1315s.txt`.
+  Posesion igual (57/43); deteccion optimizada = misma salida que normal; 12 c/s deteccion 3x mas rapida;
+  pases normal ~15% menos (uso roles del partido entero). Tracking (OCR dorsales) = cuello de botella (4-7 h).
+- `etiquetado/_revision_local/armar_dataset.py` -> `dataset_v2/` (hardlinks): train 725, valid 134, test 88
+  (test incluye paltas_vs_pulmone noche ENTERO: nunca visto en entrenamiento).
+- `pipeline/entrenar_detector.py` (afina desde resultados/checkpoint_best_total.pth, 30 epocas, ~3.5 min/epoca)
+  corriendo desde 14:17 -> `resultados_v2/`. Log `entrenar_detector.log/.err`. Epoca 0: valid mAP50:95 0.48.
+- Despues: medir modelo viejo vs nuevo en dataset_v2/test; luego paso 4 (Cuervos vs 3Leches 2.0 normal vs optimizado).
+
+## 2026-10-31 05:30 - DATASET DE DETECCION COMPLETO REVISADO POR CLAUDE
+Todo en `etiquetado/<lote>_revisado/_annotations.coco.json` (las imagenes no se copian; file_name relativo):
+| lote | imagenes | cajas | cambios |
+|---|---|---|---|
+| dataset_train (Roboflow) | 248 (3 fuera: solo pelota) | 2124 | 25 clase, 3 borradas, 20 agregadas, 35 duplicadas |
+| dataset_valid | 71 (1 fuera) | 539 | 4 clase, 6 agregadas, 9 duplicadas |
+| dataset_test | 36 | 282 | 1 clase, 3 agregadas, 7 duplicadas |
+| lote_01 | 155 | 1656 | 547 clase, 6 borradas |
+| lote_02_noche | 437 | 4671 | 438 clase, 3 borradas, 9 agregadas |
+Roboflow venia bastante bien (errores: duplicadas, arbitro sin caja al fondo, algun arquero/banca).
+Las de dataset/ son 512x512 aplastadas (Roboflow); las demas 1920x1080. Siguiente: armar carpeta de entrenamiento
+rfdetr (train = dataset_train + lote_01 + lote_02_noche; valid = dataset_valid + ~15% de los lotes; test = dataset_test).
+
+## 2026-10-31 05:20 - COMPARACION SOLO PRIMER TIEMPO (pedido del usuario), 0-1315 s (mitad del video; sin marcador)
+- Deteccion partido entero: normal 126 min (8.3 c/s), optimizada 75.2 min (14.0 c/s) -> 40% mas rapida.
+- `pipeline/recortar_cache.py NOMBRE 0 1315` arma el tramo desde la deteccion entera (sin redetectar).
+- Corriendo (logs `cache/analizar_cuervos_vs_3_leches_0s-1315s*.log`):
+  base `cuervos_vs_3_leches_0s-1315s`, optimizado `..__rapido`, 12 c/s `..__12fps` (video
+  `videos/12fps/Cuervos vs 3 Leches.mp4`, deteccion --rapido). Ojo: los 3 comparten CPU/GPU, tiempos aproximados.
+- Al terminar: `pipeline/evaluacion/comparar_variantes.py cuervos_vs_3_leches_0s-1315s cuervos_vs_3_leches_0s-1315s__rapido cuervos_vs_3_leches_0s-1315s__12fps`
+- Los analisis del partido entero quedaron detenidos (base en tracking paso 3; rapido tras la deteccion).
+
+## 2026-10-31 (madrugada)
+- lote_01 revisado COMPLETO por Claude (155; 547 cambios de clase) -> `etiquetado/lote_01_revisado/`, en Label
+  Studio proyecto 4. Falta revisar dataset/ (train 252, valid 72, test 36).
+- Base Cuervos vs 3 Leches: deteccion 126 min (sola, GPU). detectar.py quedo pegado al cerrar (ROCm) 1.5 h;
+  analizar.py ahora mata la etapa si el resultado esta y el proceso no termina en 2 min.
+  Tracking estimado ~10-13 h (OCR de dorsales; Whisky 120 s tardaba ~35 min). El usuario eligio dejarlo correr.
+- Optimizado (`--variante rapido --rapido`) corriendo en paralelo desde 03:58.
+- Conducciones agregadas (con_cancha.conduccion, eventos tipo "conduccion", reporte). Regates: despues.
+- Velocidad de deteccion (pruebas, `pipeline/evaluacion/prueba_preparar.py`): CPU < 0.2 cuadros/s (> 87 h el partido);
+  GPU 8 cuadros/s. Decodificar en GPU (d3d11va/d3d12va/dxva2) MAS LENTO que CPU (~690 cuadros/s, no es cuello);
+  convertir en GPU +1-3%; TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=1 +2-3%; ffmpeg achicando a 576x576 +16% pero
+  cambia 10% de las cajas. El modelo mismo (~120 ms/cuadro) es el limite. Siguiente a probar: 12 cuadros/s.
+
+## 2026-10-30 (noche, 23:00-)
+- Cancha de noche: PvC 400 aceptadas (2a pasada), primitos 15. 2as pasadas COB_MIN=0.28 de DHvP y PW corriendo.
+- `entrenar.py --datos` acepta varias carpetas (dia,noche).
+- REPORTE de partido: `pipeline/analizar.py VIDEO [--inicio --fin]` corre las 8 etapas en orden (retoma si se
+  corta) y deja `cache/NOMBRE/reporte.txt`: posesion total y por bloques de 5 min, pases acertados/errados,
+  remates (al arco/atajados/bloqueados/desviados), recuperaciones. `pipeline/eventos/reporte.py NOMBRE` lo rehace.
+  Probado solo en Whisky 600-720 (mismos numeros que antes). NUNCA se corrio el pipeline en un partido entero.
+- Partidos de noche en disco: edicion 9 solo los 3 ya usados (+ 2o tiempo de Paltas vs Pulmone). Sin usar:
+  `final/Don Hector Vs Paltas.mp4` (noche, ed8) y 2o tiempo de `final/Pulmone vs 3Leches.mp4`. El resto
+  (Cuervos vs 3 Leches, Beibilactivos vs UlV, Pulmone Sucio vs Volachos, Volachos vs DH, TresLeches vs Beibi) es de dia.
+
+## 2026-10-30
+- Lote de deteccion de NOCHE terminado: `etiquetado/lote_02_noche/` (440 imagenes, 7 partidos, 4670 cajas,
+  126 revisadas a mano). El usuario debe revisarlo y subirlo a Roboflow. Detalle y como retomar:
+  `etiquetado/_trabajo_noche/NOTAS.md`. Truco: el modelo exportado a ONNX corre 30x mas rapido en CPU.
+- Cancha 960x544 entrenada con 709 imagenes reales (sin volteo, lado derecho con sus propias medidas, vistas del
+  arco derecho x3). Pesos: `pipeline/cancha/puntos/pesos/mejor.pth` (copias anteriores: parcial_1.pth, parcial_2.pth).
+  Error medido en metros: test 0.34 m, valid 0.25 m. Ya sabe que arco defiende cada equipo.
+- `cancha_suave.parquet` (suavizado temporal) y `pipeline/eventos/con_cancha.py` (remates). Remates: 1 de 4.
+- Conversaciones con el usuario sobre grabacion (ver ESTADO.md, pendiente 4): iPhone 12 sigue la pelota,
+  camara fija alta (SE o Nikon D3500 con capturadora + OBS; truco: grabar en la tarjeta para que la Nikon no
+  se apague ~60 min).
+
+## 2026-10-29
+- Arreglado el "cuelgue" de la deteccion: era KeyError por class_id 9 + procesos de ROCm que no terminan.
+- Frentes en paralelo (agentes): equipos (B), tracking (D), pelota (E), cancha (C/C2), evaluacion (G), etiquetado.
+- Eventos (frente F, `pipeline/eventos/`): posesion, pases, recuperaciones, pase con la mano, pelota muerta.
+  Ajustado con la anotacion del usuario de Whisky 10:17-12:16 -> 22 de 27 pases (81%).
+- Nombres corregidos: en Whisky vs Union la Villa, rayas = Whisky (local).

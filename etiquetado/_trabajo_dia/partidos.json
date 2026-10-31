@@ -1,0 +1,27 @@
+{
+  "_nota": "Lote de DIA (31-10-2026, Claude mirando colores/<partido>.jpg). a = el equipo nombrado primero en el archivo del partido. 'x|y' = grupo mezclado (decide el modelo). 'arquero' = arquero sin equipo seguro (se decide por color/posicion en armar.py).",
+  "beibilactivos_vs_union_la_villa": {
+    "marcador": false, "a": "Beibilactivos: negro con dorado", "b": "Union la Villa: rojo",
+    "arbitro": "celeste TCL", "arquero_a": "?", "arquero_b": "?", "arqueros_dudosos": true,
+    "grupos_nombres": {"g0": "jugador_a", "g1": "jugador_b", "g2": "arbitro", "g3": "jugador_a", "g4": "jugador_a",
+                       "g5": "arbitro", "g6": "arquero", "g7": "jugador_b", "g8": "jugador_b", "g9": "jugador_a|jugador_b"}
+  },
+  "deportivo_volachos_vs_don_hector": {
+    "marcador": true, "a": "Deportivo Volachos: rojo y negro", "b": "Don Hector: azul marino",
+    "arbitro": "celeste", "arquero_a": "?", "arquero_b": "?", "arqueros_dudosos": true,
+    "grupos_nombres": {"g0": "jugador_a", "g1": "jugador_b", "g2": "jugador_b|otro", "g3": "arbitro", "g4": "jugador_a",
+                       "g5": "otro", "g6": "jugador_b", "g7": "otro", "g8": "jugador_a", "g9": "jugador_a"}
+  },
+  "pulmone_sucio_vs_deportivo_volachos": {
+    "marcador": false, "a": "Pulmone Sucio: gris/blanco", "b": "Deportivo Volachos: rojo y negro",
+    "arbitro": "morado", "arquero_a": "?", "arquero_b": "?", "arqueros_dudosos": true,
+    "grupos_nombres": {"g0": "jugador_a", "g1": "jugador_b", "g2": "jugador_b|otro", "g3": "arbitro", "g4": "jugador_b",
+                       "g5": "jugador_a", "g6": "jugador_a", "g7": "arquero", "g8": "arquero", "g9": "jugador_b"}
+  },
+  "tresleches_vs_beibilacticos": {
+    "marcador": true, "a": "TresLeches: blanco", "b": "Beibilacticos: negro con dorado",
+    "arbitro": "celeste", "arquero_a": "?", "arquero_b": "?", "arqueros_dudosos": true,
+    "grupos_nombres": {"g0": "jugador_b", "g1": "jugador_a", "g2": "arbitro", "g3": "otro", "g4": "jugador_a|arbitro",
+                       "g5": "arquero", "g6": "jugador_a", "g7": "jugador_b", "g8": "jugador_b", "g9": "jugador_a"}
+  }
+}

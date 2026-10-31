@@ -1,0 +1,20 @@
+{
+ "video": "edicion 9/fecha 2/Whisky vs Unión la Villa.mp4",
+ "ruta": "D:/User/Shinbo\\\\escritorio nuevo\\cerritosleague\\edicion 9/fecha 2/Whisky vs Unión la Villa.mp4",
+ "nombre": "whisky_vs_union_la_villa",
+ "fps": 24.0,
+ "ancho": 1920,
+ "alto": 1080,
+ "total": 66529,
+ "paso_chico": 4,
+ "paso_grande": 24,
+ "marcador": true,
+ "excluir": [
+  [
+   560.0,
+   760.0
+  ]
+ ],
+ "completo": true,
+ "ultimo_cuadro": 66528
+}

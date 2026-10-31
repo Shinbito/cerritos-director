@@ -1,0 +1,3479 @@
+{
+"don_hector_vs_paltas_00116s.jpg": [
+{
+"n": 0,
+"clase": "espectador"
+},
+{
+"n": 8,
+"clase": "arquero_a"
+},
+{
+"n": 8,
+"duda": "arquero rojo/negro: equipo no confirmado"
+},
+{
+"n": 14,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_00276s.jpg": [
+{
+"n": 0,
+"duda": "camiseta Argentina: jugador de Paltas?"
+},
+{
+"n": 4,
+"clase": "arquero_a"
+},
+{
+"n": 4,
+"duda": "arquero: equipo no confirmado"
+},
+{
+"n": 7,
+"clase": "espectador"
+},
+{
+"n": 8,
+"clase": "espectador"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "arbitro"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 14,
+"clase": "jugador_b"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_00330s.jpg": [
+{
+"n": 4,
+"clase": "espectador"
+},
+{
+"n": 5,
+"clase": "espectador"
+},
+{
+"n": 7,
+"clase": "arbitro"
+},
+{
+"n": 8,
+"clase": "espectador"
+},
+{
+"n": 9,
+"borrar": true
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_00432s.jpg": [
+{
+"n": 0,
+"duda": "persona cortada por el borde"
+},
+{
+"n": 6,
+"clase": "arquero_a"
+},
+{
+"n": 6,
+"duda": "arquero: equipo no confirmado"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "espectador"
+},
+{
+"agregar": [
+1085.0,
+436.0,
+1150.0,
+562.0
+],
+"clase": "banca"
+},
+{
+"agregar": [
+940.0,
+376.0,
+990.0,
+460.0
+],
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_00478s.jpg": [
+{
+"n": 2,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_00564s.jpg": [
+{
+"n": 2,
+"clase": "arquero_a"
+},
+{
+"n": 6,
+"clase": "arbitro"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "espectador"
+},
+{
+"n": 12,
+"clase": "espectador"
+},
+{
+"agregar": [
+930.0,
+285.0,
+975.0,
+410.0
+],
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_00636s.jpg": [
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_01020s.jpg": [
+{
+"n": 5,
+"clase": "arquero_a"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "espectador"
+},
+{
+"n": 11,
+"clase": "espectador"
+},
+{
+"n": 12,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "espectador"
+},
+{
+"n": 15,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_01192s.jpg": [
+{
+"n": 0,
+"clase": "banca"
+},
+{
+"n": 10,
+"duda": "persona cortada por el borde"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_01272s.jpg": [
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "arbitro"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "espectador"
+},
+{
+"n": 12,
+"clase": "espectador"
+},
+{
+"n": 13,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_01376s.jpg": [
+{
+"n": 6,
+"clase": "arbitro"
+},
+{
+"n": 7,
+"clase": "arquero_b"
+},
+{
+"n": 7,
+"duda": "arquero blanco de Paltas?"
+},
+{
+"n": 9,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_01968s.jpg": [
+{
+"n": 5,
+"clase": "arquero_a"
+},
+{
+"n": 7,
+"borrar": true
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_02108s.jpg": [
+{
+"n": 17,
+"clase": "arbitro"
+},
+{
+"n": 14,
+"clase": "espectador"
+},
+{
+"n": 9,
+"clase": "espectador"
+}
+],
+"don_hector_vs_paltas_02148s.jpg": [
+{
+"n": 4,
+"clase": "arquero_a"
+},
+{
+"n": 4,
+"duda": "arquero: equipo no confirmado"
+},
+{
+"n": 5,
+"clase": "jugador_a"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "arbitro"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_02258s.jpg": [
+{
+"n": 2,
+"clase": "espectador"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_02478s.jpg": [
+{
+"n": 0,
+"clase": "espectador"
+},
+{
+"n": 1,
+"clase": "espectador"
+},
+{
+"n": 3,
+"clase": "espectador"
+},
+{
+"n": 6,
+"duda": "jugador caido o arquero?"
+},
+{
+"n": 7,
+"clase": "arquero_a"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_02652s.jpg": [
+{
+"n": 4,
+"clase": "jugador_a"
+},
+{
+"agregar": [
+862.0,
+890.0,
+912.0,
+940.0
+],
+"clase": "balon"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_paltas_02762s.jpg": [
+{
+"n": 5,
+"clase": "arquero_a"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "espectador"
+},
+{
+"n": 11,
+"clase": "espectador"
+},
+{
+"n": 12,
+"duda": "jugador o banca?"
+},
+{
+"agregar": [
+1378.0,
+440.0,
+1442.0,
+568.0
+],
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_00390s.jpg": [
+{
+"n": 7,
+"clase": "jugador_b"
+},
+{
+"n": 8,
+"duda": "jugador b o banca?"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_00578s.jpg": [
+{
+"n": 6,
+"clase": "arquero_a"
+},
+{
+"n": 10,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_00762s.jpg": [
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_00900s.jpg": [
+{
+"n": 3,
+"clase": "espectador"
+},
+{
+"n": 4,
+"clase": "espectador"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "espectador"
+},
+{
+"n": 12,
+"clase": "arquero_b"
+},
+{
+"agregar": [
+508.0,
+625.0,
+556.0,
+670.0
+],
+"clase": "balon"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_00962s.jpg": [
+{
+"n": 1,
+"clase": "espectador"
+},
+{
+"n": 2,
+"clase": "espectador"
+},
+{
+"n": 3,
+"clase": "espectador"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "espectador"
+},
+{
+"n": 13,
+"clase": "arquero_b"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_01004s.jpg": [
+{
+"n": 3,
+"clase": "arquero_a"
+},
+{
+"n": 5,
+"duda": "otro jugador tapado detras del 6?"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_01158s.jpg": [
+{
+"n": 3,
+"borrar": true
+},
+{
+"n": 12,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_01300s.jpg": [
+{
+"n": 11,
+"clase": "arquero_a"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_01322s.jpg": [
+{
+"n": 2,
+"clase": "arquero_a"
+},
+{
+"n": 6,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_01360s.jpg": [
+{
+"n": 0,
+"clase": "espectador"
+},
+{
+"n": 2,
+"clase": "espectador"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "arbitro"
+},
+{
+"n": 13,
+"clase": "banca"
+},
+{
+"n": 14,
+"clase": "banca"
+},
+{
+"n": 6,
+"duda": "arquero o suplente (azul)"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_01512s.jpg": [
+{
+"n": 0,
+"clase": "arbitro"
+},
+{
+"n": 1,
+"clase": "jugador_a"
+},
+{
+"n": 3,
+"clase": "arquero_b"
+},
+{
+"n": 3,
+"duda": "arquero gris/azul: equipo no confirmado"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_01562s.jpg": [
+{
+"n": 0,
+"borrar": true
+},
+{
+"n": 5,
+"clase": "arbitro"
+},
+{
+"n": 13,
+"clase": "jugador_a"
+},
+{
+"n": 15,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_01644s.jpg": [
+{
+"n": 7,
+"clase": "arbitro"
+},
+{
+"n": 6,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_02070s.jpg": [
+{
+"n": 3,
+"clase": "arbitro"
+},
+{
+"n": 2,
+"clase": "arquero_b"
+},
+{
+"n": 2,
+"duda": "arquero n1: equipo no confirmado"
+},
+{
+"n": 7,
+"clase": "jugador_a"
+},
+{
+"n": 7,
+"duda": "numero amarillo: Don Hector?"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_02366s.jpg": [
+{
+"n": 7,
+"clase": "arbitro"
+},
+{
+"n": 18,
+"clase": "arquero_a"
+},
+{
+"n": 18,
+"duda": "arquero con guantes: equipo no confirmado"
+},
+{
+"n": 10,
+"clase": "espectador"
+},
+{
+"n": 4,
+"clase": "espectador"
+},
+{
+"n": 12,
+"clase": "espectador"
+},
+{
+"n": 14,
+"clase": "espectador"
+},
+{
+"n": 19,
+"clase": "espectador"
+},
+{
+"n": 3,
+"clase": "espectador"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "banca"
+},
+{
+"n": 15,
+"clase": "banca"
+},
+{
+"n": 16,
+"clase": "banca"
+},
+{
+"n": 16,
+"duda": "suplentes parados al fondo (penales?)"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_02380s.jpg": [
+{
+"n": 8,
+"clase": "arbitro"
+},
+{
+"n": 1,
+"clase": "espectador"
+},
+{
+"n": 2,
+"clase": "espectador"
+},
+{
+"n": 4,
+"clase": "espectador"
+},
+{
+"n": 7,
+"clase": "espectador"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"n": 6,
+"duda": "suplentes parados al fondo (penales?)"
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_02526s.jpg": [
+{
+"n": 3,
+"clase": "arquero_b"
+},
+{
+"n": 10,
+"clase": "arbitro"
+},
+{
+"n": 12,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "jugador_b"
+},
+{
+"n": 6,
+"duda": "jugador tapado"
+},
+{
+"n": 4,
+"borrar": true
+},
+{
+"revisada": true
+}
+],
+"don_hector_vs_pulpos_02624s.jpg": [
+{
+"n": 3,
+"clase": "arquero_b"
+},
+{
+"n": 6,
+"clase": "arbitro"
+},
+{
+"n": 14,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "jugador_b"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01324s.jpg": [
+{
+"n": 0,
+"clase": "jugador_b"
+},
+{
+"n": 2,
+"clase": "arbitro"
+},
+{
+"n": 3,
+"clase": "jugador_a"
+},
+{
+"n": 4,
+"clase": "jugador_a"
+},
+{
+"n": 4,
+"duda": "persona tapada"
+},
+{
+"n": 1,
+"clase": "arquero_a"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01354s.jpg": [
+{
+"n": 0,
+"clase": "arquero_b"
+},
+{
+"n": 0,
+"duda": "arquero negro: equipo no confirmado"
+},
+{
+"n": 2,
+"clase": "jugador_a"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "espectador"
+},
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01476s.jpg": [
+{
+"n": 0,
+"clase": "banca"
+},
+{
+"n": 1,
+"clase": "arquero_b"
+},
+{
+"n": 1,
+"duda": "blanco parado en el arco: arquero de Pulmone?"
+},
+{
+"n": 2,
+"clase": "jugador_b"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01574s.jpg": [
+{
+"n": 1,
+"clase": "arquero_a"
+},
+{
+"n": 2,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "espectador"
+},
+{
+"n": 6,
+"clase": "espectador"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 5,
+"duda": "segundo balon fuera de la cancha?"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01650s.jpg": [
+{
+"n": 15,
+"clase": "arbitro"
+},
+{
+"n": 0,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "espectador"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 12,
+"clase": "espectador"
+},
+{
+"n": 13,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01740s.jpg": [
+{
+"n": 3,
+"clase": "arbitro"
+},
+{
+"n": 0,
+"clase": "banca"
+},
+{
+"n": 2,
+"clase": "espectador"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 13,
+"duda": "cortado por el borde: equipo?"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01804s.jpg": [
+{
+"n": 15,
+"clase": "arbitro"
+},
+{
+"n": 0,
+"clase": "banca"
+},
+{
+"n": 1,
+"clase": "banca"
+},
+{
+"n": 2,
+"clase": "banca"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 12,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "banca"
+},
+{
+"n": 16,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01818s.jpg": [
+{
+"n": 14,
+"clase": "arbitro"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 12,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01864s.jpg": [
+{
+"n": 1,
+"clase": "espectador"
+},
+{
+"n": 3,
+"clase": "arbitro"
+},
+{
+"n": 6,
+"clase": "arquero_a"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 14,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01886s.jpg": [
+{
+"n": 0,
+"clase": "banca"
+},
+{
+"n": 0,
+"duda": "hombre de poleron negro en la cancha (delegado?)"
+},
+{
+"n": 1,
+"clase": "jugador_a"
+},
+{
+"n": 2,
+"clase": "arquero_a"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "espectador"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "banca"
+},
+{
+"n": 15,
+"clase": "arbitro"
+},
+{
+"n": 16,
+"clase": "espectador"
+},
+{
+"n": 12,
+"clase": "jugador_b"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01924s.jpg": [
+{
+"n": 6,
+"clase": "jugador_a"
+},
+{
+"n": 0,
+"clase": "arquero_a"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "espectador"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 12,
+"clase": "espectador"
+},
+{
+"n": 13,
+"clase": "jugador_a"
+},
+{
+"n": 14,
+"clase": "arbitro"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_01954s.jpg": [
+{
+"n": 1,
+"clase": "espectador"
+},
+{
+"n": 4,
+"clase": "jugador_a"
+},
+{
+"n": 5,
+"clase": "jugador_a"
+},
+{
+"n": 6,
+"clase": "jugador_a"
+},
+{
+"n": 7,
+"clase": "jugador_a"
+},
+{
+"n": 10,
+"clase": "arquero_b"
+},
+{
+"n": 10,
+"duda": "arquero blanco: sin confirmar"
+},
+{
+"n": 0,
+"clase": "jugador_a"
+},
+{
+"n": 0,
+"duda": "cortado por el borde"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_02106s.jpg": [
+{
+"n": 0,
+"clase": "arquero_a"
+},
+{
+"n": 2,
+"clase": "jugador_a"
+},
+{
+"n": 2,
+"duda": "tapado"
+},
+{
+"n": 5,
+"clase": "espectador"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "banca"
+},
+{
+"n": 14,
+"clase": "banca"
+},
+{
+"n": 15,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_02286s.jpg": [
+{
+"n": 1,
+"clase": "jugador_a"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "espectador"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_02330s.jpg": [
+{
+"n": 1,
+"clase": "arbitro"
+},
+{
+"n": 4,
+"duda": "balon en la mano fuera de la cancha"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_02454s.jpg": [
+{
+"n": 0,
+"clase": "arquero_a"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 7,
+"clase": "espectador"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "espectador"
+},
+{
+"n": 16,
+"clase": "arbitro"
+},
+{
+"n": 12,
+"clase": "jugador_b"
+},
+{
+"n": 9,
+"borrar": true
+},
+{
+"n": 15,
+"duda": "persona tapada"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_02464s.jpg": [
+{
+"n": 1,
+"clase": "arquero_a"
+},
+{
+"n": 2,
+"clase": "banca"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "espectador"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "espectador"
+},
+{
+"agregar": [
+228.0,
+903.0,
+275.0,
+955.0
+],
+"clase": "balon"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_pulmone_02600s.jpg": [
+{
+"n": 1,
+"clase": "banca"
+},
+{
+"n": 2,
+"clase": "banca"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "jugador_b"
+},
+{
+"n": 5,
+"clase": "jugador_b"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_00080s.jpg": [
+{
+"n": 2,
+"clase": "arquero_b"
+},
+{
+"n": 2,
+"duda": "arquero amarillo: equipo no confirmado"
+},
+{
+"n": 4,
+"clase": "jugador_a"
+},
+{
+"n": 6,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_00238s.jpg": [
+{
+"n": 7,
+"clase": "arquero_b"
+},
+{
+"n": 7,
+"duda": "arquero amarillo: equipo no confirmado"
+},
+{
+"n": 8,
+"clase": "jugador_b"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_00452s.jpg": [
+{
+"n": 7,
+"clase": "arbitro"
+},
+{
+"n": 8,
+"clase": "arquero_b"
+},
+{
+"n": 8,
+"duda": "arquero amarillo: equipo no confirmado"
+},
+{
+"n": 13,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_00490s.jpg": [
+{
+"n": 8,
+"clase": "arquero_b"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 10,
+"borrar": true
+},
+{
+"n": 12,
+"clase": "jugador_a"
+},
+{
+"n": 11,
+"clase": "jugador_b"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_00646s.jpg": [
+{
+"n": 8,
+"clase": "arquero_b"
+},
+{
+"n": 5,
+"clase": "jugador_a"
+},
+{
+"n": 7,
+"clase": "jugador_b"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_00682s.jpg": [
+{
+"n": 8,
+"clase": "arbitro"
+},
+{
+"n": 7,
+"clase": "arquero_b"
+},
+{
+"n": 1,
+"clase": "banca"
+},
+{
+"n": 0,
+"clase": "espectador"
+},
+{
+"n": 11,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_00798s.jpg": [
+{
+"n": 8,
+"clase": "arquero_b"
+},
+{
+"n": 5,
+"borrar": true
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_00806s.jpg": [
+{
+"n": 10,
+"clase": "arbitro"
+},
+{
+"n": 11,
+"clase": "arquero_b"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_00942s.jpg": [
+{
+"n": 10,
+"clase": "arbitro"
+},
+{
+"n": 7,
+"clase": "arquero_b"
+},
+{
+"n": 2,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "jugador_a"
+},
+{
+"n": 6,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_01242s.jpg": [
+{
+"n": 8,
+"clase": "arquero_b"
+},
+{
+"n": 12,
+"clase": "arbitro"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_01546s.jpg": [
+{
+"n": 9,
+"clase": "arbitro"
+},
+{
+"n": 6,
+"clase": "arquero_a"
+},
+{
+"n": 3,
+"clase": "jugador_a"
+},
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"n": 8,
+"borrar": true
+},
+{
+"agregar": [
+280.0,
+833.0,
+322.0,
+875.0
+],
+"clase": "balon"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_01742s.jpg": [
+{
+"n": 4,
+"clase": "jugador_b"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"n": 6,
+"duda": "arquero amarillo sentado al costado"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "arbitro"
+},
+{
+"n": 9,
+"borrar": true
+},
+{
+"n": 1,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_01814s.jpg": [
+{
+"n": 8,
+"clase": "arbitro"
+},
+{
+"n": 7,
+"clase": "arquero_a"
+},
+{
+"n": 2,
+"clase": "espectador"
+},
+{
+"n": 1,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "jugador_a"
+},
+{
+"n": 11,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_01894s.jpg": [
+{
+"n": 0,
+"clase": "espectador"
+},
+{
+"n": 9,
+"clase": "jugador_a"
+},
+{
+"n": 10,
+"clase": "arquero_a"
+},
+{
+"n": 11,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_01984s.jpg": [
+{
+"n": 3,
+"clase": "jugador_a"
+},
+{
+"n": 4,
+"clase": "arquero_b"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "jugador_a"
+},
+{
+"n": 8,
+"duda": "jugador o banca"
+},
+{
+"n": 9,
+"clase": "arbitro"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_02320s.jpg": [
+{
+"n": 0,
+"clase": "jugador_a"
+},
+{
+"n": 4,
+"clase": "arquero_b"
+},
+{
+"n": 5,
+"clase": "espectador"
+},
+{
+"n": 9,
+"clase": "arbitro"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 12,
+"clase": "jugador_a"
+},
+{
+"n": 12,
+"duda": "con el balon en la mano junto a la reja"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_02368s.jpg": [
+{
+"n": 2,
+"clase": "jugador_a"
+},
+{
+"n": 6,
+"clase": "arquero_b"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"agregar": [
+1600.0,
+670.0,
+1870.0,
+1080.0
+],
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"paltas_vs_whisky_02630s.jpg": [
+{
+"n": 1,
+"clase": "jugador_a"
+},
+{
+"n": 2,
+"duda": "dos personas en una caja (arquero Paltas y jugador Whisky)"
+},
+{
+"n": 4,
+"clase": "jugador_a"
+},
+{
+"n": 5,
+"clase": "arbitro"
+},
+{
+"n": 8,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_00066s.jpg": [
+{
+"n": 3,
+"clase": "arquero_a"
+},
+{
+"n": 3,
+"duda": "arquero azul oscuro: equipo no confirmado"
+},
+{
+"n": 6,
+"clase": "arbitro"
+},
+{
+"n": 7,
+"clase": "arquero_b"
+},
+{
+"n": 8,
+"duda": "balon en la mano del arquero"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_00104s.jpg": [
+{
+"n": 6,
+"clase": "arbitro"
+},
+{
+"n": 4,
+"clase": "arquero_b"
+},
+{
+"n": 8,
+"clase": "jugador_b"
+},
+{
+"n": 8,
+"duda": "recoge el balon en la orilla"
+},
+{
+"n": 5,
+"borrar": true
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_00124s.jpg": [
+{
+"n": 3,
+"clase": "jugador_a"
+},
+{
+"n": 4,
+"clase": "jugador_b"
+},
+{
+"n": 4,
+"duda": "borroso"
+},
+{
+"n": 9,
+"clase": "arquero_b"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_00224s.jpg": [
+{
+"n": 7,
+"clase": "arbitro"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_00612s.jpg": [
+{
+"n": 1,
+"clase": "jugador_a"
+},
+{
+"n": 1,
+"duda": "cortado por el borde"
+},
+{
+"n": 0,
+"duda": "persona cortada por el borde"
+},
+{
+"n": 4,
+"duda": "gris: arquero o jugador?"
+},
+{
+"n": 5,
+"clase": "jugador_a"
+},
+{
+"n": 9,
+"clase": "arquero_b"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_00726s.jpg": [
+{
+"n": 0,
+"clase": "jugador_a"
+},
+{
+"n": 0,
+"duda": "cortado por el borde"
+},
+{
+"n": 2,
+"clase": "jugador_b"
+},
+{
+"n": 2,
+"duda": "camiseta gris n7: jugador de Pulpos?"
+},
+{
+"n": 5,
+"clase": "arbitro"
+},
+{
+"n": 6,
+"clase": "arquero_b"
+},
+{
+"n": 7,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_00828s.jpg": [
+{
+"n": 0,
+"clase": "jugador_b"
+},
+{
+"n": 0,
+"duda": "camiseta gris n7: jugador de Pulpos?"
+},
+{
+"n": 1,
+"clase": "jugador_a"
+},
+{
+"n": 3,
+"clase": "arquero_b"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_00942s.jpg": [
+{
+"n": 3,
+"clase": "jugador_b"
+},
+{
+"n": 3,
+"duda": "camiseta gris n7: jugador de Pulpos?"
+},
+{
+"n": 6,
+"clase": "jugador_a"
+},
+{
+"n": 7,
+"clase": "espectador"
+},
+{
+"n": 9,
+"clase": "espectador"
+},
+{
+"n": 11,
+"clase": "arquero_b"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_00976s.jpg": [
+{
+"n": 0,
+"clase": "espectador"
+},
+{
+"n": 1,
+"clase": "jugador_b"
+},
+{
+"n": 2,
+"clase": "arquero_b"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_01018s.jpg": [
+{
+"n": 0,
+"clase": "jugador_b"
+},
+{
+"n": 2,
+"clase": "jugador_b"
+},
+{
+"n": 3,
+"clase": "jugador_b"
+},
+{
+"n": 9,
+"clase": "arbitro"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 8,
+"duda": "rojo junto a la banca"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_01176s.jpg": [
+{
+"n": 7,
+"clase": "arquero_a"
+},
+{
+"n": 2,
+"clase": "arquero_b"
+},
+{
+"n": 0,
+"clase": "jugador_a"
+},
+{
+"n": 8,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_01258s.jpg": [
+{
+"n": 1,
+"clase": "jugador_a"
+},
+{
+"n": 3,
+"clase": "jugador_a"
+},
+{
+"n": 8,
+"clase": "arquero_a"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_01592s.jpg": [
+{
+"n": 0,
+"clase": "jugador_a"
+},
+{
+"n": 1,
+"clase": "jugador_b"
+},
+{
+"n": 1,
+"duda": "camina por la orilla: jugador o banca"
+},
+{
+"n": 5,
+"clase": "arbitro"
+},
+{
+"n": 2,
+"duda": "arquero con balon?"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_01698s.jpg": [
+{
+"n": 1,
+"clase": "jugador_b"
+},
+{
+"n": 4,
+"clase": "jugador_b"
+},
+{
+"n": 4,
+"duda": "tapado detras del rojo"
+},
+{
+"n": 8,
+"clase": "arquero_a"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_02246s.jpg": [
+{
+"n": 3,
+"clase": "arbitro"
+},
+{
+"n": 4,
+"clase": "jugador_a"
+},
+{
+"n": 5,
+"clase": "jugador_b"
+},
+{
+"n": 5,
+"duda": "camiseta gris n7: jugador de Pulpos?"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_02272s.jpg": [
+{
+"n": 9,
+"clase": "jugador_a"
+},
+{
+"n": 7,
+"duda": "arquero gris tapado"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_02418s.jpg": [
+{
+"n": 0,
+"clase": "jugador_a"
+},
+{
+"n": 3,
+"clase": "jugador_a"
+},
+{
+"n": 9,
+"clase": "jugador_a"
+},
+{
+"n": 5,
+"clase": "arquero_a"
+},
+{
+"revisada": true
+}
+],
+"primitos_vs_pulpos_02544s.jpg": [
+{
+"n": 2,
+"clase": "jugador_a"
+},
+{
+"n": 2,
+"duda": "rojo junto al arco: jugador o arquero"
+},
+{
+"n": 5,
+"clase": "jugador_b"
+},
+{
+"n": 5,
+"duda": "gris"
+},
+{
+"n": 8,
+"clase": "arbitro"
+},
+{
+"n": 9,
+"borrar": true
+},
+{
+"n": 3,
+"clase": "jugador_a"
+},
+{
+"n": 4,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_00234s.jpg": [
+{
+"n": 5,
+"clase": "jugador_b"
+},
+{
+"n": 8,
+"clase": "arquero_a"
+},
+{
+"n": 8,
+"duda": "azul junto al arco: arquero de Pulmone?"
+},
+{
+"n": 10,
+"clase": "arbitro"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_00328s.jpg": [
+{
+"n": 9,
+"clase": "arquero_b"
+},
+{
+"n": 9,
+"duda": "naranjo junto al arco: arquero de 3Leches?"
+},
+{
+"n": 12,
+"clase": "jugador_a"
+},
+{
+"n": 10,
+"clase": "jugador_a"
+},
+{
+"n": 6,
+"clase": "jugador_a"
+},
+{
+"agregar": [
+290.0,
+130.0,
+365.0,
+310.0
+],
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_00348s.jpg": [
+{
+"n": 10,
+"clase": "arbitro"
+},
+{
+"n": 5,
+"clase": "arquero_a"
+},
+{
+"n": 8,
+"clase": "jugador_a"
+},
+{
+"n": 0,
+"duda": "cortado por el borde"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_00464s.jpg": [
+{
+"n": 6,
+"clase": "arquero_b"
+},
+{
+"n": 9,
+"clase": "jugador_a"
+},
+{
+"n": 10,
+"clase": "jugador_a"
+},
+{
+"n": 7,
+"clase": "arbitro"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_00630s.jpg": [
+{
+"n": 9,
+"clase": "arbitro"
+},
+{
+"n": 1,
+"clase": "arquero_a"
+},
+{
+"n": 1,
+"duda": "azul: arquero de Pulmone jugando afuera?"
+},
+{
+"n": 8,
+"duda": "verde oscuro: equipo?"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_00726s.jpg": [
+{
+"n": 9,
+"clase": "arbitro"
+},
+{
+"n": 3,
+"clase": "arquero_a"
+},
+{
+"n": 13,
+"borrar": true
+},
+{
+"n": 4,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_00814s.jpg": [
+{
+"n": 0,
+"clase": "espectador"
+},
+{
+"n": 4,
+"clase": "jugador_b"
+},
+{
+"n": 7,
+"clase": "arquero_b"
+},
+{
+"n": 12,
+"clase": "arbitro"
+},
+{
+"n": 10,
+"clase": "jugador_a"
+},
+{
+"n": 11,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_00912s.jpg": [
+{
+"n": 5,
+"clase": "arbitro"
+},
+{
+"n": 6,
+"clase": "jugador_a"
+},
+{
+"n": 7,
+"clase": "jugador_a"
+},
+{
+"n": 8,
+"clase": "arquero_b"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_00958s.jpg": [
+{
+"n": 4,
+"clase": "arbitro"
+},
+{
+"n": 3,
+"clase": "arquero_a"
+},
+{
+"n": 2,
+"duda": "azul: jugador o arquero suplente?"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "espectador"
+},
+{
+"n": 10,
+"borrar": true
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_01158s.jpg": [
+{
+"n": 6,
+"clase": "arquero_b"
+},
+{
+"n": 9,
+"clase": "arbitro"
+},
+{
+"n": 5,
+"clase": "jugador_a"
+},
+{
+"n": 8,
+"clase": "jugador_a"
+},
+{
+"n": 4,
+"duda": "azul: de que equipo?"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_01246s.jpg": [
+{
+"n": 1,
+"clase": "arbitro"
+},
+{
+"n": 9,
+"clase": "jugador_a"
+},
+{
+"n": 10,
+"borrar": true
+},
+{
+"n": 11,
+"borrar": true
+},
+{
+"n": 12,
+"clase": "espectador"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 6,
+"duda": "azul: de que equipo?"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_01726s.jpg": [
+{
+"n": 10,
+"clase": "arbitro"
+},
+{
+"n": 9,
+"clase": "arquero_a"
+},
+{
+"n": 2,
+"clase": "espectador"
+},
+{
+"n": 4,
+"clase": "espectador"
+},
+{
+"n": 8,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_02126s.jpg": [
+{
+"n": 3,
+"clase": "arbitro"
+},
+{
+"n": 4,
+"clase": "arquero_b"
+},
+{
+"n": 8,
+"clase": "jugador_a"
+},
+{
+"n": 8,
+"duda": "saque lateral con el balon en las manos"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_02464s.jpg": [
+{
+"n": 11,
+"clase": "arbitro"
+},
+{
+"n": 4,
+"clase": "arquero_b"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 3,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_02536s.jpg": [
+{
+"n": 0,
+"clase": "arquero_a"
+},
+{
+"n": 0,
+"duda": "azul jugando en cancha: arquero jugador de Pulmone?"
+},
+{
+"n": 10,
+"clase": "arquero_b"
+},
+{
+"n": 8,
+"clase": "jugador_a"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_02712s.jpg": [
+{
+"n": 9,
+"clase": "arbitro"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 6,
+"duda": "persona junto al arco"
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_02880s.jpg": [
+{
+"n": 1,
+"clase": "arbitro"
+},
+{
+"n": 3,
+"clase": "arquero_a"
+},
+{
+"n": 4,
+"clase": "arquero_b"
+},
+{
+"n": 2,
+"borrar": true
+},
+{
+"revisada": true
+}
+],
+"pulmone_vs_3leches_03000s.jpg": [
+{
+"n": 2,
+"clase": "arbitro"
+},
+{
+"n": 3,
+"clase": "arquero_b"
+},
+{
+"n": 0,
+"clase": "arquero_a"
+},
+{
+"n": 0,
+"duda": "azul jugando en cancha: arquero jugador de Pulmone?"
+},
+{
+"n": 8,
+"duda": "cortado por el borde"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_00064s.jpg": [
+{
+"n": 7,
+"clase": "arbitro"
+},
+{
+"n": 2,
+"clase": "jugador_b"
+},
+{
+"n": 4,
+"clase": "jugador_a"
+},
+{
+"n": 4,
+"duda": "peto parado al fondo: jugador o banca"
+},
+{
+"n": 8,
+"duda": "chaqueta negra: entrenador/banca?"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_00290s.jpg": [
+{
+"n": 0,
+"clase": "banca"
+},
+{
+"n": 1,
+"clase": "arquero_a"
+},
+{
+"n": 12,
+"clase": "espectador"
+},
+{
+"n": 12,
+"duda": "chaqueta negra: delegado/banca?"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_00548s.jpg": [
+{
+"n": 0,
+"clase": "espectador"
+},
+{
+"n": 1,
+"clase": "espectador"
+},
+{
+"n": 2,
+"clase": "jugador_a"
+},
+{
+"n": 4,
+"clase": "arquero_a"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_00684s.jpg": [
+{
+"n": 1,
+"clase": "jugador_a"
+},
+{
+"n": 10,
+"clase": "arquero_b"
+},
+{
+"n": 10,
+"duda": "buzo negro junto al arco: arquero de Cuervos?"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_00980s.jpg": [
+{
+"n": 1,
+"clase": "arbitro"
+},
+{
+"n": 3,
+"clase": "jugador_b"
+},
+{
+"n": 5,
+"clase": "jugador_a"
+},
+{
+"n": 10,
+"clase": "arquero_b"
+},
+{
+"n": 10,
+"duda": "buzo negro en el arco: arquero de Cuervos?"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_01078s.jpg": [
+{
+"n": 0,
+"clase": "banca"
+},
+{
+"n": 0,
+"duda": "peto fuera de la cancha: buscando el balon?"
+},
+{
+"n": 1,
+"clase": "arquero_a"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 12,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_01136s.jpg": [
+{
+"n": 4,
+"clase": "arquero_a"
+},
+{
+"n": 0,
+"clase": "espectador"
+},
+{
+"n": 3,
+"clase": "espectador"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 12,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_01398s.jpg": [
+{
+"n": 0,
+"clase": "arquero_b"
+},
+{
+"n": 0,
+"duda": "buzo negro cortado: arquero de Cuervos?"
+},
+{
+"n": 2,
+"clase": "espectador"
+},
+{
+"n": 3,
+"clase": "espectador"
+},
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "espectador"
+},
+{
+"n": 9,
+"clase": "espectador"
+},
+{
+"n": 11,
+"clase": "espectador"
+},
+{
+"n": 12,
+"clase": "jugador_b"
+},
+{
+"n": 10,
+"clase": "jugador_b"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_01526s.jpg": [
+{
+"n": 4,
+"clase": "arquero_b"
+},
+{
+"n": 4,
+"duda": "buzo negro: arquero de Cuervos?"
+},
+{
+"n": 9,
+"clase": "espectador"
+},
+{
+"n": 12,
+"duda": "grupo de jugadores tapados"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_01686s.jpg": [
+{
+"n": 2,
+"clase": "arquero_b"
+},
+{
+"n": 2,
+"duda": "buzo negro en el arco: arquero de Cuervos?"
+},
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "banca"
+},
+{
+"n": 6,
+"duda": "jugador o banca"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_01826s.jpg": [
+{
+"n": 1,
+"clase": "banca"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "espectador"
+},
+{
+"n": 9,
+"clase": "jugador_a"
+},
+{
+"n": 0,
+"duda": "cortado por el borde"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_01910s.jpg": [
+{
+"n": 4,
+"clase": "espectador"
+},
+{
+"n": 8,
+"clase": "arquero_a"
+},
+{
+"n": 8,
+"duda": "arquero rosado parado en la orilla"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_02180s.jpg": [
+{
+"n": 0,
+"clase": "arbitro"
+},
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 7,
+"clase": "espectador"
+},
+{
+"n": 8,
+"clase": "espectador"
+},
+{
+"n": 11,
+"clase": "jugador_a"
+},
+{
+"n": 12,
+"clase": "arquero_a"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_02226s.jpg": [
+{
+"n": 3,
+"clase": "arquero_b"
+},
+{
+"n": 7,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 12,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_02272s.jpg": [
+{
+"n": 7,
+"clase": "arquero_b"
+},
+{
+"n": 6,
+"duda": "balon en la mano de un suplente"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "banca"
+},
+{
+"n": 12,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "espectador"
+},
+{
+"n": 15,
+"clase": "banca"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_02452s.jpg": [
+{
+"n": 0,
+"clase": "arquero_b"
+},
+{
+"n": 2,
+"clase": "banca"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 8,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 11,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_02588s.jpg": [
+{
+"n": 0,
+"clase": "arquero_b"
+},
+{
+"n": 1,
+"clase": "banca"
+},
+{
+"n": 2,
+"clase": "banca"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 9,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 12,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "espectador"
+},
+{
+"n": 14,
+"clase": "jugador_b"
+},
+{
+"revisada": true
+}
+],
+"pulpos_vs_cuervos_02686s.jpg": [
+{
+"n": 1,
+"clase": "banca"
+},
+{
+"n": 2,
+"clase": "arquero_b"
+},
+{
+"n": 2,
+"duda": "buzo negro: arquero de Cuervos?"
+},
+{
+"n": 3,
+"clase": "banca"
+},
+{
+"n": 4,
+"clase": "banca"
+},
+{
+"n": 5,
+"clase": "banca"
+},
+{
+"n": 6,
+"clase": "banca"
+},
+{
+"n": 10,
+"clase": "banca"
+},
+{
+"n": 12,
+"clase": "banca"
+},
+{
+"n": 13,
+"clase": "espectador"
+},
+{
+"revisada": true
+}
+]
+}

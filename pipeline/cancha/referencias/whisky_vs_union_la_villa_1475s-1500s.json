@@ -1,0 +1,19 @@
+{
+ "nota": "H = mundo->imagen (1920x1080), calibrada a mano con las esquinas de la llave izquierda + ajuste a lineas",
+ "referencias": [
+  {
+   "frame": 35472,
+   "H": [
+    0.018624592209,
+    -0.060388680671,
+    0.934074283767,
+    -0.010066900902,
+    -0.001487526743,
+    0.351293978159,
+    -2.4301277e-05,
+    -1.8776018e-05,
+    0.00074091344
+   ]
+  }
+ ]
+}

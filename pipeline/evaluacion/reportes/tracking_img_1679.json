@@ -1,0 +1,22 @@
+{
+ "video": "img_1679",
+ "sin_verdad": {
+  "track_id": {
+   "ids": 62,
+   "largo_medio_s": 4.11,
+   "largo_mediano_s": 2.18,
+   "ids_menos_de_1s": 14,
+   "cobertura_filas": 1.0
+  },
+  "jugador_id": {
+   "ids": 25,
+   "largo_medio_s": 12.82,
+   "largo_mediano_s": 5.12,
+   "ids_menos_de_1s": 0,
+   "cobertura_filas": 0.985
+  },
+  "tracks_por_jugador_medio": 2.24,
+  "cambios_de_track_por_jugador": 31
+ },
+ "nota": "sin D:\\futbol-bot\\pipeline\\evaluacion\\verdad\\img_1679_mot.csv: solo numeros sin verdad"
+}

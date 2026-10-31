@@ -1,0 +1,138 @@
+{
+ "partido": "pulpos_vs_cuervos",
+ "video": "D:\\User\\Shinbo\\\\escritorio nuevo\\cerritosleague\\edicion 9\\fecha 2\\Pulpos vs Cuervos.mp4",
+ "fps": 24.0,
+ "cuadros": 64973,
+ "paso_s": 1.0,
+ "equipos": {
+  "izq": "Pulpos",
+  "der": "Cuervos"
+ },
+ "goles": [
+  {
+   "s": 725.0,
+   "frame": 17400,
+   "lado": "der",
+   "equipo": "Cuervos",
+   "marcador": [
+    0,
+    1
+   ],
+   "periodo": 1,
+   "reloj": "1T 12:01"
+  },
+  {
+   "s": 1275.0,
+   "frame": 30600,
+   "lado": "der",
+   "equipo": "Cuervos",
+   "marcador": [
+    0,
+    2
+   ],
+   "periodo": 1,
+   "reloj": "1T 21:11"
+  },
+  {
+   "s": 1992.0,
+   "frame": 47808,
+   "lado": "izq",
+   "equipo": "Pulpos",
+   "marcador": [
+    1,
+    2
+   ],
+   "periodo": 2,
+   "reloj": "2T 11:15"
+  },
+  {
+   "s": 2054.0,
+   "frame": 49296,
+   "lado": "der",
+   "equipo": "Cuervos",
+   "marcador": [
+    1,
+    3
+   ],
+   "periodo": 2,
+   "reloj": "2T 12:17"
+  },
+  {
+   "s": 2341.0,
+   "frame": 56184,
+   "lado": "izq",
+   "equipo": "Pulpos",
+   "marcador": [
+    2,
+    3
+   ],
+   "periodo": 2,
+   "reloj": "2T 17:04"
+  },
+  {
+   "s": 2381.0,
+   "frame": 57144,
+   "lado": "der",
+   "equipo": "Cuervos",
+   "marcador": [
+    2,
+    4
+   ],
+   "periodo": 2,
+   "reloj": "2T 17:44"
+  },
+  {
+   "s": 2546.0,
+   "frame": 61104,
+   "lado": "der",
+   "equipo": "Cuervos",
+   "marcador": [
+    2,
+    5
+   ],
+   "periodo": 2,
+   "reloj": "2T 20:29"
+  },
+  {
+   "s": 2677.0,
+   "frame": 64248,
+   "lado": "der",
+   "equipo": "Cuervos",
+   "marcador": [
+    2,
+    6
+   ],
+   "periodo": 2,
+   "reloj": "2T 22:40"
+  }
+ ],
+ "marcador_final": [
+  2,
+  6
+ ],
+ "periodos": {
+  "1": {
+   "inicio_s": 4.0,
+   "fin_s": 1359.0,
+   "reloj_inicio": 0,
+   "reloj_fin": 1355
+  },
+  "2": {
+   "inicio_s": 1360.0,
+   "fin_s": 2703.0,
+   "reloj_inicio": 43,
+   "reloj_fin": 1386
+  }
+ },
+ "avisos": [],
+ "calidad": {
+  "lecturas": 2708,
+  "con_marcador": 2684,
+  "con_reloj": 2700,
+  "saltos_de_reloj": 0,
+  "conf_marcador_min": 0.837,
+  "conf_reloj_min": 0.948,
+  "marcador_dudosas": 0,
+  "marcador_ajeno": 0
+ }
+}

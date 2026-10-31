@@ -1,0 +1,136 @@
+# Correcciones vistas a mano en mosaicos/ (numeros fijos de numeracion_fija.json). Ver corregir.py
+# GK rojo/negro de Don Hector vs Paltas = arquero_a (sin confirmar el equipo)
+don_hector_vs_paltas_00116s.jpg 0=es 8=Pa 8=?arquero_rojo/negro:_equipo_no_confirmado 14=es ok
+don_hector_vs_paltas_00276s.jpg 0=?camiseta_Argentina:_jugador_de_Paltas? 4=Pa 4=?arquero:_equipo_no_confirmado 7=es 8=es 10=bn 9=R 11=bn 14=b ok
+don_hector_vs_paltas_00330s.jpg 4=es 5=es 7=R 8=es 9=x ok
+don_hector_vs_paltas_00432s.jpg 0=?persona_cortada_por_el_borde 6=Pa 6=?arquero:_equipo_no_confirmado 7=bn 8=bn 13=es +bn:1085,436,1150,562 +es:940,376,990,460 ok
+don_hector_vs_paltas_00478s.jpg 2=es ok
+don_hector_vs_paltas_00564s.jpg 2=Pa 6=R 7=bn 10=es 12=es +es:930,285,975,410 ok
+don_hector_vs_paltas_00636s.jpg 3=bn 4=bn 6=bn 8=bn ok
+don_hector_vs_paltas_01020s.jpg 5=Pa 8=bn 9=bn 10=es 11=es 12=bn 13=es 15=es ok
+don_hector_vs_paltas_01192s.jpg 0=bn 10=?persona_cortada_por_el_borde ok
+don_hector_vs_paltas_01272s.jpg 4=bn 6=R 8=bn 9=es 12=es 13=es ok
+don_hector_vs_paltas_01376s.jpg 6=R 7=Pb 7=?arquero_blanco_de_Paltas? 9=a ok
+don_hector_vs_paltas_01968s.jpg 5=Pa 7=x ok
+don_hector_vs_paltas_02108s.jpg 17=R 14=es 9=es
+don_hector_vs_paltas_02148s.jpg 4=Pa 4=?arquero:_equipo_no_confirmado 5=a 8=bn 9=R 11=bn ok
+don_hector_vs_paltas_02258s.jpg 2=es 3=bn 4=es ok
+don_hector_vs_paltas_02478s.jpg 0=es 1=es 3=es 6=?jugador_caido_o_arquero? 7=Pa ok
+don_hector_vs_paltas_02652s.jpg 4=a +o:862,890,912,940 ok
+don_hector_vs_paltas_02762s.jpg 5=Pa 7=bn 9=es 11=es 12=?jugador_o_banca? +bn:1378,440,1442,568 ok
+# Don Hector vs Pulpos: arquero rojo/negro = Don Hector (arquero_a), igual que en la final ed8
+don_hector_vs_pulpos_00390s.jpg 7=b 8=?jugador_b_o_banca? ok
+don_hector_vs_pulpos_00578s.jpg 6=Pa 10=es ok
+don_hector_vs_pulpos_00762s.jpg 3=bn 6=bn ok
+don_hector_vs_pulpos_00900s.jpg 3=es 4=es 8=bn 9=bn 11=es 12=Pb +o:508,625,556,670 ok
+don_hector_vs_pulpos_00962s.jpg 1=es 2=es 3=es 6=bn 9=bn 10=es 13=Pb ok
+don_hector_vs_pulpos_01004s.jpg 3=Pa 5=?otro_jugador_tapado_detras_del_6? ok
+don_hector_vs_pulpos_01158s.jpg 3=x 12=a ok
+don_hector_vs_pulpos_01300s.jpg 11=Pa 6=bn ok
+don_hector_vs_pulpos_01322s.jpg 2=Pa 6=es ok
+don_hector_vs_pulpos_01360s.jpg 0=es 2=es 3=bn 10=R 13=bn 14=bn 6=?arquero_o_suplente_(azul) ok
+don_hector_vs_pulpos_01512s.jpg 0=R 1=a 3=Pb 3=?arquero_gris/azul:_equipo_no_confirmado 6=bn 5=bn 7=bn 4=bn 8=es ok
+don_hector_vs_pulpos_01562s.jpg 0=x 5=R 13=a 15=a ok
+don_hector_vs_pulpos_01644s.jpg 7=R 6=a ok
+don_hector_vs_pulpos_02070s.jpg 3=R 2=Pb 2=?arquero_n1:_equipo_no_confirmado 7=a 7=?numero_amarillo:_Don_Hector? ok
+# 02366/02380: tanda de penales? gente parada al fondo junto a la reja = banca (petos) o espectador
+don_hector_vs_pulpos_02366s.jpg 7=R 18=Pa 18=?arquero_con_guantes:_equipo_no_confirmado 10=es 4=es 12=es 14=es 19=es 3=es 9=bn 13=bn 15=bn 16=bn 16=?suplentes_parados_al_fondo_(penales?) ok
+don_hector_vs_pulpos_02380s.jpg 8=R 1=es 2=es 4=es 7=es 3=bn 5=bn 6=bn 6=?suplentes_parados_al_fondo_(penales?) ok
+# Don Hector vs Pulpos: arquero de Pulpos = camiseta oscura con dibujo amarillo (serpiente) = arquero_b
+don_hector_vs_pulpos_02526s.jpg 3=Pb 10=R 12=bn 13=bn 6=b 6=?jugador_tapado 4=x ok
+don_hector_vs_pulpos_02624s.jpg 3=Pb 6=R 14=bn 5=b ok
+paltas_vs_pulmone_01324s.jpg 0=b 2=R 3=a 4=a 4=?persona_tapada 1=Pa 5=bn 6=bn 7=bn 8=bn 10=es ok
+paltas_vs_pulmone_01354s.jpg 0=Pb 0=?arquero_negro:_equipo_no_confirmado 2=a 5=bn 7=bn 8=bn 9=bn 10=bn 11=es 4=bn ok
+paltas_vs_pulmone_01476s.jpg 0=bn 1=Pb 1=?blanco_parado_en_el_arco:_arquero_de_Pulmone? 2=b ok
+paltas_vs_pulmone_01574s.jpg 1=Pa 2=bn 4=es 6=es 7=bn 8=bn 9=bn 5=?segundo_balon_fuera_de_la_cancha? ok
+paltas_vs_pulmone_01650s.jpg 15=R 0=bn 6=es 7=bn 8=bn 10=bn 11=bn 12=es 13=bn ok
+paltas_vs_pulmone_01740s.jpg 3=R 0=bn 2=es 7=bn 8=bn 9=bn 10=bn 13=?cortado_por_el_borde:_equipo? ok
+paltas_vs_pulmone_01804s.jpg 15=R 0=bn 1=bn 2=bn 7=bn 8=bn 9=bn 10=bn 11=bn 12=bn 13=bn 16=es ok
+paltas_vs_pulmone_01818s.jpg 14=R 3=bn 4=bn 6=bn 7=bn 8=bn 9=bn 10=bn 11=bn 12=es ok
+paltas_vs_pulmone_01864s.jpg 1=es 3=R 6=Pa 8=bn 10=bn 11=bn 14=bn ok
+paltas_vs_pulmone_01886s.jpg 0=bn 0=?hombre_de_poleron_negro_en_la_cancha_(delegado?) 1=a 2=Pa 3=bn 5=bn 6=es 8=bn 10=bn 11=bn 13=bn 15=R 16=es 12=b ok
+# Paltas vs Pulmone: arquero de Paltas = camiseta oscura FIAT (arquero_a); arquero de Pulmone = blanco (arquero_b, sin confirmar)
+paltas_vs_pulmone_01924s.jpg 6=a 0=Pa 3=bn 4=es 8=bn 9=bn 11=bn 12=es 13=a 14=R ok
+paltas_vs_pulmone_01954s.jpg 1=es 4=a 5=a 6=a 7=a 10=Pb 10=?arquero_blanco:_sin_confirmar 0=a 0=?cortado_por_el_borde ok
+paltas_vs_pulmone_02106s.jpg 0=Pa 2=a 2=?tapado 5=es 8=bn 9=bn 11=bn 13=bn 14=bn 15=es ok
+paltas_vs_pulmone_02286s.jpg 1=a 3=bn 4=es 6=bn 8=bn ok
+paltas_vs_pulmone_02330s.jpg 1=R 4=?balon_en_la_mano_fuera_de_la_cancha ok
+paltas_vs_pulmone_02454s.jpg 0=Pa 3=bn 4=bn 5=bn 7=es 10=bn 11=bn 13=es 16=R 12=b 9=x 15=?persona_tapada ok
+paltas_vs_pulmone_02464s.jpg 1=Pa 2=bn 3=bn 5=bn 6=es 7=bn 8=bn 9=bn 11=es +o:228,903,275,955 ok
+paltas_vs_pulmone_02600s.jpg 1=bn 2=bn 3=bn 4=b 5=b ok
+# Paltas vs Whisky: arquero amarillo = arquero_b (Whisky)? sin confirmar
+paltas_vs_whisky_00080s.jpg 2=Pb 2=?arquero_amarillo:_equipo_no_confirmado 4=a 6=a ok
+paltas_vs_whisky_00238s.jpg 7=Pb 7=?arquero_amarillo:_equipo_no_confirmado 8=b ok
+paltas_vs_whisky_00452s.jpg 7=R 8=Pb 8=?arquero_amarillo:_equipo_no_confirmado 13=a ok
+paltas_vs_whisky_00490s.jpg 8=Pb 3=bn 10=x 12=a 11=b ok
+paltas_vs_whisky_00646s.jpg 8=Pb 5=a 7=b ok
+paltas_vs_whisky_00682s.jpg 8=R 7=Pb 1=bn 0=es 11=a ok
+paltas_vs_whisky_00798s.jpg 8=Pb 5=x ok
+paltas_vs_whisky_00806s.jpg 10=R 11=Pb 3=bn ok
+paltas_vs_whisky_00942s.jpg 10=R 7=Pb 2=bn 8=a 6=a ok
+# Paltas vs Whisky: arquero oscuro FIAT = Paltas (arquero_a), arquero amarillo = Whisky (arquero_b)
+paltas_vs_whisky_01242s.jpg 8=Pb 12=R 7=bn ok
+paltas_vs_whisky_01546s.jpg 9=R 6=Pa 3=a 4=bn 8=x +o:280,833,322,875 ok
+paltas_vs_whisky_01742s.jpg 4=b 6=bn 6=?arquero_amarillo_sentado_al_costado 7=bn 8=R 9=x 1=a ok
+paltas_vs_whisky_01814s.jpg 8=R 7=Pa 2=es 1=bn 10=a 11=a ok
+paltas_vs_whisky_01894s.jpg 0=es 9=a 10=Pa 11=es ok
+paltas_vs_whisky_01984s.jpg 3=a 4=Pb 7=bn 8=a 8=?jugador_o_banca 9=R ok
+paltas_vs_whisky_02320s.jpg 0=a 4=Pb 5=es 9=R 11=bn 12=a 12=?con_el_balon_en_la_mano_junto_a_la_reja ok
+paltas_vs_whisky_02368s.jpg 2=a 6=Pb 8=bn +es:1600,670,1870,1080 ok
+paltas_vs_whisky_02630s.jpg 1=a 2=?dos_personas_en_una_caja_(arquero_Paltas_y_jugador_Whisky) 4=a 5=R 8=a ok
+# Primitos vs Pulpos: arquero gris con guantes = arquero_b (Pulpos, negro); arquero de Primitos (rojo) = azul oscuro
+primitos_vs_pulpos_00066s.jpg 3=Pa 3=?arquero_azul_oscuro:_equipo_no_confirmado 6=R 7=Pb 8=?balon_en_la_mano_del_arquero ok
+primitos_vs_pulpos_00104s.jpg 6=R 4=Pb 8=b 8=?recoge_el_balon_en_la_orilla 5=x ok
+primitos_vs_pulpos_00124s.jpg 3=a 4=b 4=?borroso 9=Pb ok
+primitos_vs_pulpos_00224s.jpg 7=R ok
+primitos_vs_pulpos_00612s.jpg 1=a 1=?cortado_por_el_borde 0=?persona_cortada_por_el_borde 4=?gris:_arquero_o_jugador? 5=a 9=Pb ok
+primitos_vs_pulpos_00726s.jpg 0=a 0=?cortado_por_el_borde 2=b 2=?camiseta_gris_n7:_jugador_de_Pulpos? 5=R 6=Pb 7=a ok
+primitos_vs_pulpos_00828s.jpg 0=b 0=?camiseta_gris_n7:_jugador_de_Pulpos? 1=a 3=Pb 7=bn 10=bn ok
+primitos_vs_pulpos_00942s.jpg 3=b 3=?camiseta_gris_n7:_jugador_de_Pulpos? 6=a 7=es 9=es 11=Pb ok
+primitos_vs_pulpos_00976s.jpg 0=es 1=b 2=Pb 3=bn 4=a ok
+primitos_vs_pulpos_01018s.jpg 0=b 2=b 3=b 9=R 8=bn 8=?rojo_junto_a_la_banca ok
+primitos_vs_pulpos_01176s.jpg 7=Pa 2=Pb 0=a 8=a ok
+primitos_vs_pulpos_01258s.jpg 1=a 3=a 8=Pa ok
+primitos_vs_pulpos_01592s.jpg 0=a 1=b 1=?camina_por_la_orilla:_jugador_o_banca 5=R 2=?arquero_con_balon? ok
+primitos_vs_pulpos_01698s.jpg 1=b 4=b 4=?tapado_detras_del_rojo 8=Pa ok
+primitos_vs_pulpos_02246s.jpg 3=R 4=a 5=b 5=?camiseta_gris_n7:_jugador_de_Pulpos? ok
+primitos_vs_pulpos_02272s.jpg 9=a 7=?arquero_gris_tapado ok
+primitos_vs_pulpos_02418s.jpg 0=a 3=a 9=a 5=Pa ok
+primitos_vs_pulpos_02544s.jpg 2=a 2=?rojo_junto_al_arco:_jugador_o_arquero 5=b 5=?gris 8=R 9=x 3=a 4=a ok
+pulmone_vs_3leches_00234s.jpg 5=b 8=Pa 8=?azul_junto_al_arco:_arquero_de_Pulmone? 10=R ok
+pulmone_vs_3leches_00328s.jpg 9=Pb 9=?naranjo_junto_al_arco:_arquero_de_3Leches? 12=a 10=a 6=a +bn:290,130,365,310 ok
+pulmone_vs_3leches_00348s.jpg 10=R 5=Pa 8=a 0=?cortado_por_el_borde ok
+pulmone_vs_3leches_00464s.jpg 6=Pb 9=a 10=a 7=R ok
+pulmone_vs_3leches_00630s.jpg 9=R 1=Pa 1=?azul:_arquero_de_Pulmone_jugando_afuera? 8=?verde_oscuro:_equipo? ok
+pulmone_vs_3leches_00726s.jpg 9=R 3=Pa 13=x 4=a ok
+pulmone_vs_3leches_00814s.jpg 0=es 4=b 7=Pb 12=R 10=a 11=a ok
+pulmone_vs_3leches_00912s.jpg 5=R 6=a 7=a 8=Pb ok
+pulmone_vs_3leches_00958s.jpg 4=R 3=Pa 2=?azul:_jugador_o_arquero_suplente? 5=bn 6=bn 9=es 10=x ok
+pulmone_vs_3leches_01158s.jpg 6=Pb 9=R 5=a 8=a 4=?azul:_de_que_equipo? ok
+pulmone_vs_3leches_01246s.jpg 1=R 9=a 10=x 11=x 12=es 5=bn 6=?azul:_de_que_equipo? ok
+pulmone_vs_3leches_01726s.jpg 10=R 9=Pa 2=es 4=es 8=a ok
+pulmone_vs_3leches_02126s.jpg 3=R 4=Pb 8=a 8=?saque_lateral_con_el_balon_en_las_manos ok
+pulmone_vs_3leches_02464s.jpg 11=R 4=Pb 8=bn 9=bn 10=bn 3=a ok
+pulmone_vs_3leches_02536s.jpg 0=Pa 0=?azul_jugando_en_cancha:_arquero_jugador_de_Pulmone? 10=Pb 8=a ok
+pulmone_vs_3leches_02712s.jpg 9=R 7=bn 8=bn 6=?persona_junto_al_arco ok
+pulmone_vs_3leches_02880s.jpg 1=R 3=Pa 4=Pb 2=x ok
+pulmone_vs_3leches_03000s.jpg 2=R 3=Pb 0=Pa 0=?azul_jugando_en_cancha:_arquero_jugador_de_Pulmone? 8=?cortado_por_el_borde ok
+pulpos_vs_cuervos_00064s.jpg 7=R 2=b 4=a 4=?peto_parado_al_fondo:_jugador_o_banca 8=?chaqueta_negra:_entrenador/banca? ok
+pulpos_vs_cuervos_00290s.jpg 0=bn 1=Pa 12=es 12=?chaqueta_negra:_delegado/banca? ok
+pulpos_vs_cuervos_00548s.jpg 0=es 1=es 2=a 4=Pa ok
+# Pulpos vs Cuervos: arquero de Cuervos parece ser el de buzo negro (arquero_b, sin confirmar)
+pulpos_vs_cuervos_00684s.jpg 1=a 10=Pb 10=?buzo_negro_junto_al_arco:_arquero_de_Cuervos? ok
+pulpos_vs_cuervos_00980s.jpg 1=R 3=b 5=a 10=Pb 10=?buzo_negro_en_el_arco:_arquero_de_Cuervos? ok
+pulpos_vs_cuervos_01078s.jpg 0=bn 0=?peto_fuera_de_la_cancha:_buscando_el_balon? 1=Pa 11=bn 12=bn 13=es ok
+pulpos_vs_cuervos_01136s.jpg 4=Pa 0=es 3=es 10=bn 11=bn 12=bn ok
+pulpos_vs_cuervos_01398s.jpg 0=Pb 0=?buzo_negro_cortado:_arquero_de_Cuervos? 2=es 3=es 4=bn 5=bn 6=es 9=es 11=es 12=b 10=b ok
+pulpos_vs_cuervos_01526s.jpg 4=Pb 4=?buzo_negro:_arquero_de_Cuervos? 9=es 12=?grupo_de_jugadores_tapados ok
+pulpos_vs_cuervos_01686s.jpg 2=Pb 2=?buzo_negro_en_el_arco:_arquero_de_Cuervos? 4=bn 5=bn 7=bn 8=bn 9=bn 10=bn 11=bn 13=bn 6=?jugador_o_banca ok
+pulpos_vs_cuervos_01826s.jpg 1=bn 3=bn 4=es 9=a 0=?cortado_por_el_borde ok
+pulpos_vs_cuervos_01910s.jpg 4=es 8=Pa 8=?arquero_rosado_parado_en_la_orilla ok
+pulpos_vs_cuervos_02180s.jpg 0=R 4=bn 5=bn 7=es 8=es 11=a 12=Pa ok
+pulpos_vs_cuervos_02226s.jpg 3=Pb 7=bn 8=bn 10=bn 12=bn 13=es ok
+pulpos_vs_cuervos_02272s.jpg 7=Pb 6=?balon_en_la_mano_de_un_suplente 8=bn 9=bn 10=bn 11=bn 12=bn 13=es 15=bn ok
+pulpos_vs_cuervos_02452s.jpg 0=Pb 2=bn 3=bn 4=bn 5=bn 8=bn 9=bn 11=es ok
+pulpos_vs_cuervos_02588s.jpg 0=Pb 1=bn 2=bn 3=bn 5=bn 9=bn 10=bn 12=bn 13=es 14=b ok
+pulpos_vs_cuervos_02686s.jpg 1=bn 2=Pb 2=?buzo_negro:_arquero_de_Cuervos? 3=bn 4=bn 5=bn 6=bn 10=bn 12=bn 13=es ok
