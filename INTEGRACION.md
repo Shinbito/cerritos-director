@@ -98,3 +98,6 @@ aqui (anotar en este archivo) y Claude local lo agrega.
 - [ ] Worker en este PC: `pipeline/worker.py` que hace el PULL y corre `analizar.py` (Claude local)
 - Precision actual: posesion y pases confiables a nivel equipo; remates poco confiables (se esta calibrando con
   anotacion del usuario); estadisticas por jugador parciales (dependen de leer el dorsal).
+
+- Regla del usuario: equipo sin numeros en su planilla = sin estadisticas por jugador (`analisis.json.sin_numeros`); solo las de equipo.
+

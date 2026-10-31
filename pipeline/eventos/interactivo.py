@@ -366,11 +366,25 @@ def construir(nombre, ruta_planilla=None):
                                 detalle=("Le quito la pelota " if e.resultado == "robo" else "Corto el pase ")
                                 + quien_txt(e.a, e.equipo) + f" ({eq_nombre.get(e.equipo, e.equipo)})"))
     dt = analisis_dt(ev, lados, eq_nombre, quien_txt, pos, clave, etiqueta_de, meta, fps)
+    # Regla del usuario: equipo sin numeros en su planilla = sin estadisticas por jugador (no se puede saber quien
+    # es quien). Se entregan solo las del equipo. Solo aplica si hay planilla (en el sitio siempre la hay).
+    sin_numeros = [eq for eq in ("equipo1", "equipo2") if planilla and not planilla.get(eq)]
+    for eq in sin_numeros:
+        lista = [x for x in lista if x["equipo"] != eq]
+        jugadas = [dict(x, quien="-") if x["equipo"] == eq_nombre.get(eq, eq) else x for x in jugadas]
+        if eq in dt:
+            r = dt[eq]
+            r.update(red=[], nodos={}, mas_buscados=[], conectores=[], salida_arquero=None)
+            for k in ("perdidas", "contragolpes_recibidos"):
+                r[k] = [dict(p, quien="-") for p in r[k]]
+            r["remates"] = [dict(x, quien="-", cadena=[dict(c, quien="-") for c in x["cadena"]]) for x in r["remates"]]
+            r["conclusiones"] = [t for t in r["conclusiones"] if not t.startswith(("Sociedad", "Mas pelotas", "Salida"))] \
+                + ["Sin numeros de camiseta en la planilla: no hay estadisticas por jugador."]
     from pathlib import Path
     datos_video = Path(meta["video"]).resolve().as_uri()  # codifica tildes y los caracteres raros de la carpeta
     datos = dict(partido=a.nombre, jugadas=jugadas, video=datos_video, inicio_video=meta["cuadro_inicio"] / fps, minutos=round((meta["cuadro_fin"] - meta["cuadro_inicio"]) / fps / 60),
                  reporte=open(os.path.join(d, "reporte.txt"), encoding="utf-8").read(),
-                 equipos=equipos, jugadores=lista, con_planilla=bool(planilla), dt=dt)
+                 equipos=equipos, jugadores=lista, con_planilla=bool(planilla), dt=dt, sin_numeros=sin_numeros)
     tiempos = os.path.join(d, "tiempos.json")
     if os.path.exists(tiempos):
         datos["tiempos"] = json.load(open(tiempos, encoding="utf-8"))
