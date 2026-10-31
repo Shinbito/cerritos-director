@@ -37,3 +37,8 @@ de arriba de `BITACORA.md` (en curso y siguiente paso). Cada subproyecto tiene s
 - Python: `venv\Scripts\python.exe` (bot) y `venv_etiquetar\Scripts\python.exe` (Label Studio, openpyxl).
 - Reservados para evaluar (no entrenar): IMG_1679, Whisky vs Union la Villa (1T), Cuervos vs 3 Leches,
   Paltas vs Pulmone 2o tiempo (test de noche).
+
+## Mapa del codigo (Graphify)
+- `graphify-out/GRAPH_REPORT.md` (resumen) y `graph.html` (mapa clickeable). Para preguntas de arquitectura usar el skill /graphify.
+- Despues de cambiar codigo: `venv_graphify\Scripts\graphify.exe update .` (local, sin gastar tokens).
+

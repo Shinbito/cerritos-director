@@ -47,3 +47,8 @@ prueba.jpg
 pipeline/**/*.jpg
 pipeline/**/*.png
 
+venv_graphify/
+.codex*
+
+graphify-out/cache/
+
