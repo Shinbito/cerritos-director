@@ -23,6 +23,19 @@ este PC (worker) -> cada 1 min pregunta al VPS si hay trabajo (PULL) -> baja el 
 ```
 El PC sale hacia el VPS (como un navegador); nadie entra desde internet al PC.
 
+## API publica que el VPS expone para la APP (la usa la app de GPT; la implementa Claude del VPS)
+Usuario autenticado de cerritos.pro (la sesion la maneja la pagina). JSON salvo la subida.
+| Metodo | Ruta | Que hace |
+|---|---|---|
+| POST | `/api/partidos` | multipart: `video` (archivo) + `datos` (JSON, ver abajo) -> `{id}`; el video queda en cola |
+| GET | `/api/partidos` | partidos del usuario: `[{id, titulo, creado, estado, etapa, avance_0_1, posicion_cola}]` |
+| GET | `/api/partidos/{id}` | lo mismo para uno, + `mensaje` si hubo error |
+| GET | `/api/partidos/{id}/resultado` | `{estadisticas, eventos, reporte_html_url, calor_urls: {equipo1, equipo2}}` (cuando estado = listo) |
+| DELETE | `/api/partidos/{id}` | lo saca de la cola (si no empezo) |
+`estado` en {`en_cola`, `analizando`, `listo`, `error`}; `etapa` = texto corto ("deteccion", "seguimiento de
+jugadores", "pelota", "cancha", "jugadas", "reporte"). Videos de hasta ~4 GB (partido de 45 min en 1080p):
+la subida tiene que aguantar archivos grandes (subida por partes o reanudable).
+
 ## API que el VPS expone para el worker (propuesta: HTTPS + token secreto del worker)
 | Metodo | Ruta | Que hace |
 |---|---|---|
