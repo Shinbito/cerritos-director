@@ -424,6 +424,22 @@ def detectar_eventos(tramos, pelota, fps, cand=None, geo=None):
             agregar(tramos[-1]["fin"], "remate", tramos[-1]["equipo"], r["resultado"], tramos[-1]["quien"])
             ev[-1]["zona"] = r["zona"]
         agregar(tramos[-1]["fin"], "salida", tramos[-1]["equipo"], de=tramos[-1]["quien"])
+    # Remates vistos solo por la trayectoria de la pelota (el bot suele perder al que patea): se agregan si no hay
+    # ya un remate a menos de 2 s; el que remato = ultimo de ese equipo que tuvo la pelota (hasta 4 s antes)
+    if geo:
+        ya = [e["frame"] for e in ev if e["tipo"] == "remate"]
+        for r in CC.remates_trayectoria(geo["pel_m"], geo["lados"], fps):
+            if any(abs(r["frame"] - f) < 2 * fps for f in ya):
+                continue
+            previos = [t for t in tramos if t["equipo"] == r["ataca"] and r["frame"] - 4 * fps <= t["fin"] <= r["frame"] + fps]
+            quien = previos[-1]["quien"] if previos else None
+            if r["zona"] == "fuera":
+                sig = [t for t in tramos if t["inicio"] > r["frame"]]
+                if sig and sig[0]["equipo"] == r["ataca"] and sig[0]["inicio"] - r["frame"] < 3 * fps:
+                    continue  # desde fuera del area y lo recibe un companero: pase largo
+            agregar(r["frame"], "remate", r["ataca"], r["resultado"], quien)
+            ev[-1]["zona"] = r["zona"]
+            ya.append(r["frame"])
     # Conducciones (necesitan la cancha para medir metros): progresiva = gana CONDUCCION_AVANCE hacia el arco rival
     for t in tramos if geo else []:
         c = CC.conduccion(t, geo["pel_m"], geo["lados"], fps)

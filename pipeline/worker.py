@@ -1,4 +1,4 @@
-"""Worker: toma partidos de la cola del VPS (Liga Cerritos), los analiza en este PC y sube los resultados.
+﻿r"""Worker: toma partidos de la cola del VPS (Liga Cerritos), los analiza en este PC y sube los resultados.
 
 Uso:  venv\Scripts\python.exe pipeline\worker.py [--una-vez] [--sin-12fps]
 Token: variable de entorno FUTBOL_TOKEN_WORKER (setx). API: FUTBOL_API (por defecto la de prueba).
@@ -265,3 +265,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

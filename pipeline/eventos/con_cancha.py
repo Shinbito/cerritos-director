@@ -148,6 +148,64 @@ def conduccion(t, pel_m, lados, fps):
     return {"metros": metros, "avance": avance, "x": float(p0[0]), "y": float(p0[1])}
 
 
+TRAY_VENTANA_S = 0.6      # la pelota tiene que avanzar hacia el arco en esta ventana
+TRAY_AVANCE_M = 2.5       # ... al menos esto (metros hacia el arco)
+TRAY_DIST_MAX = 12.0      # y terminar a menos de esto de la linea de fondo
+TRAY_SALTO_M = 2.5        # salto entre cuadros vecinos mas grande que esto = pelota mal ubicada (se ignora)
+
+
+def remates_trayectoria(pel_m, lados, fps):
+    """Remates mirando SOLO la pelota (validado con la anotacion del usuario en Whisky 1T: el bot pierde al que
+    patea y corta la posesion antes del tiro, asi que mirar el fin de la posesion encontraba 1 de 9).
+    Pelota que en TRAY_VENTANA_S avanza TRAY_AVANCE_M hacia un arco, termina cerca de la linea y apunta al arco (con
+    margen). Devuelve [{frame, ataca (equipo), arco, resultado, zona, x, y}]."""
+    if len(lados) != 2:
+        return []
+    fr = sorted(pel_m)
+    # sacar puntos sueltos que saltan (pelota mal proyectada, por ejemplo en el aire)
+    limpio = []
+    for i, f in enumerate(fr):
+        p = pel_m[f]
+        vecinos = [pel_m[g] for g in fr[max(0, i - 2):i + 3] if g != f and abs(g - f) <= 3]
+        if vecinos and min(np.hypot(*(p - q)) for q in vecinos) > TRAY_SALTO_M:
+            continue
+        limpio.append((f, p))
+    equipo_ataca = {("izq" if l == "der" else "der"): e for e, l in lados.items()}  # arco -> equipo que lo ataca
+    w = int(round(TRAY_VENTANA_S * fps))
+    salida, ultimo = [], -10 ** 9
+    for i, (f0, p0) in enumerate(limpio):
+        if f0 - ultimo < 2 * fps:
+            continue
+        tramo = [(f, p) for f, p in limpio[i:i + 3 * w] if f - f0 <= w]
+        if len(tramo) < 3:
+            continue
+        p1 = np.median([p for _, p in tramo[-2:]], axis=0)
+        for arco, x_arco in (("izq", 0.0), ("der", LARGO)):
+            sentido = -1 if arco == "izq" else 1
+            avance = (p1[0] - p0[0]) * sentido
+            dist_fin = abs(x_arco - p1[0])
+            if avance < TRAY_AVANCE_M or dist_fin > TRAY_DIST_MAX or abs(x_arco - p0[0]) > DIST_REMATE:
+                continue
+            # todos los puntos van hacia el arco (no un ida y vuelta)
+            xs = [p[0] * sentido for _, p in tramo]
+            if any(b < a - 0.5 for a, b in zip(xs, xs[1:])):
+                continue
+            v = (p1 - p0)
+            t = (x_arco - p0[0]) / v[0] if abs(v[0]) > 1e-6 else np.inf
+            y_cruce = p0[1] + v[1] * t
+            if not np.isfinite(y_cruce) or abs(y_cruce - ANCHO / 2) > ARCO / 2 + MARGEN_ARCO:
+                continue
+            despues = [p for f, p in limpio if f0 < f <= f0 + int(1.5 * fps)]
+            cruzo = [p for p in despues if (p[0] - x_arco) * sentido > -0.3]
+            resultado = "al_arco" if cruzo and abs(cruzo[0][1] - ANCHO / 2) <= ARCO / 2 + 0.3 else "desviado"
+            zona = "area" if abs(x_arco - p0[0]) <= AREA_M + MARGEN_AREA else "fuera"
+            salida.append(dict(frame=int(f0), ataca=equipo_ataca[arco], arco=arco, resultado=resultado, zona=zona,
+                               x=float(p0[0]), y=float(p0[1])))
+            ultimo = f0
+            break
+    return salida
+
+
 def tipo_saque(cancha, t):
     """Donde se saca: 'lateral', 'corner' (o saque de arco) segun la posicion del que saca."""
     m = cancha.metros(t["inicio"], t["x_ini"], t["y_ini"])
