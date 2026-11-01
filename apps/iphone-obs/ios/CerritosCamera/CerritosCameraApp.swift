@@ -36,6 +36,18 @@ struct CameraPreview: UIViewRepresentable {
     final class PreviewView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
         var preview: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+        /// La vista previa gira con la pantalla (layoutSubviews se llama en cada rotación).
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard let connection = preview.connection, connection.isVideoOrientationSupported,
+                  let interfaz = window?.windowScene?.interfaceOrientation else { return }
+            switch interfaz {
+            case .portrait: connection.videoOrientation = .portrait
+            case .portraitUpsideDown: connection.videoOrientation = .portraitUpsideDown
+            case .landscapeLeft: connection.videoOrientation = .landscapeLeft
+            default: connection.videoOrientation = .landscapeRight
+            }
+        }
     }
     func makeUIView(context: Context) -> PreviewView {
         let view = PreviewView()
