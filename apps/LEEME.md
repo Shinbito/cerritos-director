@@ -31,3 +31,11 @@ Comprobado: las 13 pruebas del director (`gimbal-director/live`) y las 14 del pr
   en modo P, S, A o M. Aparece en OBS como "Dispositivo de captura de video".
 - **iPhones en un Mac:** macOS usa el iPhone por cable como cámara (Continuity). Para varios iPhones a la vez, la
   opción probada es una app NDI en cada iPhone + plugin NDI de OBS con un router local.
+
+## Probar en Windows (01-11-2026)
+- **Cámara iPhone:** `iphone-obs/windows-python/recibir_iphone.py` hace lo mismo que el plugin C++ pero sin compilar
+  (Python, sirve con OBS 25). Probado: habla con el servicio de Apple y ve el iPhone por USB; la recepción CCAM + ACK +
+  MJPEG se probó con un iPhone simulado. Falta: instalar la app `ios/` en el iPhone (Xcode en el Mac) y probar video real.
+- **Director:** `gimbal-director/simulation/abrir.html` ahora usa el MP4, que se reproduce en Chrome/Edge de Windows.
+- **Gimbal:** este PC no tiene Bluetooth; el gimbal M0X es Bluetooth (no USB), se prueba en el Mac o con un adaptador
+  Bluetooth USB.
