@@ -1,4 +1,4 @@
-# Lanzador de Cerritos Transmision (lo llaman "Cerritos Gimbal.exe" y "Cerritos Director.exe").
+﻿# Lanzador de Cerritos Transmision (lo llaman "Cerritos Gimbal.exe" y "Cerritos Director.exe").
 #   -Modo gimbal   : receptores de los iPhones + panel del gimbal con botones de grabacion (http://127.0.0.1:8095/)
 #   -Modo director : receptores + director de camaras de OBS (http://127.0.0.1:8096/)
 # Cerrar esta ventana (o Enter) apaga todo lo que se abrio aqui.
@@ -30,8 +30,12 @@ for ($i = 0; $i -lt $udids.Count; $i++) {
 }
 Start-Sleep 3
 
-# 2) panel del gimbal o director
+# 2) panel del gimbal (con control del gimbal por Bluetooth) o director
 if ($Modo -eq 'gimbal') {
+    if (Libre 8766) {
+        $procesos += Start-Process $py -ArgumentList '-u', "$raiz\apps\gimbal-director\windows\gimbal_ble.py" -WindowStyle Hidden -PassThru `
+            -RedirectStandardOutput "$logs\gimbal_ble.log" -RedirectStandardError "$logs\gimbal_ble.err"
+    }
     if (Libre 8095) {
         $procesos += Start-Process node -ArgumentList 'prueba_gimbal.mjs', '--fuente', "http://127.0.0.1:$($puertos[0])", '--camaras', ($puertos -join ','), '--puerto', 8095 `
             -WorkingDirectory $live -WindowStyle Hidden -PassThru -RedirectStandardOutput "$logs\gimbal.log" -RedirectStandardError "$logs\gimbal.err"
@@ -50,8 +54,12 @@ if ($Modo -eq 'gimbal') {
     $url = 'http://127.0.0.1:8096/'
 }
 Start-Sleep 5
-Start-Process $url
-Write-Host "`nListo: $url (se abrio en el navegador)." -ForegroundColor Green
+# ventana propia (sin barra del navegador), como una aplicacion de Windows
+$edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+$perfil = "$env:LOCALAPPDATA\CerritosPanel\$Modo"
+if (Test-Path $edge) { $procesos += Start-Process $edge -ArgumentList "--app=$url", "--user-data-dir=$perfil", '--window-size=1400,950', '--no-first-run' -PassThru }
+else { Start-Process $url }
+Write-Host "`nListo: se abrio la ventana de Cerritos $Modo ($url)." -ForegroundColor Green
 Write-Host "Registros en $logs"
 Read-Host "`nEnter (o cerrar esta ventana) para APAGAR todo"
 $procesos | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }

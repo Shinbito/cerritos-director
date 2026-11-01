@@ -1,6 +1,6 @@
 {
   "obsUrl": "ws://127.0.0.1:4455",
-  "model": "../models/rfdetr-medium.onnx",
+  "model": "../models/v3/rfdetr-medium.onnx",
   "captureWidth": 960,
   "captureIntervalMs": 120,
   "maxFrameAge": 0.65,

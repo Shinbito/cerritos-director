@@ -1,13 +1,32 @@
 {
   "obsUrl": "ws://127.0.0.1:4455",
-  "model": "../models/rfdetr-medium.onnx",
+  "model": "../models/v3/rfdetr-medium.onnx",
   "captureWidth": 960,
   "captureIntervalMs": 120,
   "maxFrameAge": 0.65,
   "cameras": [
-    {"id": "izquierda", "source": "Cam Izquierda", "scene": "Área izquierda"},
-    {"id": "derecha", "source": "Cam Derecha", "scene": "Área derecha"},
-    {"id": "central", "source": "Cam Gimbal", "scene": "Central", "gimbal": true}
+    {
+      "id": "izquierda",
+      "source": "Cam Izquierda",
+      "scene": "Área izquierda"
+    },
+    {
+      "id": "derecha",
+      "source": "Cam Derecha",
+      "scene": "Área derecha"
+    },
+    {
+      "id": "central",
+      "source": "Cam Gimbal",
+      "scene": "Central",
+      "gimbal": true
+    }
   ],
-  "director": {"minHold": 3, "margin": 18, "confirm": 0.6, "lossGrace": 0.3, "maxAge": 0.65}
+  "director": {
+    "minHold": 3,
+    "margin": 18,
+    "confirm": 0.6,
+    "lossGrace": 0.3,
+    "maxAge": 0.65
+  }
 }

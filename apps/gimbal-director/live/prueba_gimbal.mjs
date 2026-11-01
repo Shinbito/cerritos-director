@@ -3,7 +3,7 @@
 // Ademas trae el panel de GRABACION de los iPhones (cada uno graba su copia 1080p 60 fps en Fotos).
 // Uso: node prueba_gimbal.mjs [--fuente http://127.0.0.1:8090] [--camaras 8090,8091] [--puerto 8095]
 //      y abrir http://127.0.0.1:8095/   (Windows y Mac)
-import fs from 'node:fs/promises';import http from 'node:http';import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
+import fs from 'node:fs/promises';import http from 'node:http';import net from 'node:net';import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
 import sharp from 'sharp';import * as ort from 'onnxruntime-node';
 import {BallTracker,Seguidor} from './engine.mjs';
 const here=dirname(fileURLToPath(import.meta.url));const cfg=JSON.parse(await fs.readFile(resolve(here,'config.json'),'utf8'));
@@ -17,18 +17,27 @@ async function ordenar(orden,puertos){return Promise.all(puertos.map(async p=>{t
  return {puerto:p,...await r.json()};}catch(e){return {puerto:p,ok:false,error:e.message};}}));}
 const PROVEEDORES=process.platform==='win32'?['dml','cpu']:process.platform==='darwin'?['coreml','cpu']:['cpu'];
 const CLASES={balon:[3],personas:[1,2,7,8],...cfg.clases},LADO=cfg.entrada||576;
-const model=await ort.InferenceSession.create(resolve(here,cfg.model),{executionProviders:cfg.proveedores||PROVEEDORES,intraOpNumThreads:6});
+// Modelo: --modelo v3 (dia, por defecto) o --modelo v2 (noche). Medido 01-11 en imagenes nunca vistas (mAP50-95):
+// v3 dia 0.75 / noche 0.52; v2 dia 0.43 / noche 0.59; v1 0.25 / 0.26 (el de GPT, descartado).
+const iMod=process.argv.indexOf('--modelo');const RUTA_MODELO=iMod>0?`../models/${process.argv[iMod+1]}/rfdetr-medium.onnx`:cfg.model;
+// Imagen vertical (iPhone parado): se lleva a 16:9 con bordes negros antes de detectar, porque el modelo aprendio con
+// imagenes horizontales y al estirar una vertical a cuadrado la pelota se deforma. Devuelve como volver a la imagen original.
+async function a169(image){const m=await sharp(image).metadata();const w=m.width,h=m.height;if(!w||!h||w*9>=h*16)return {image,fx:x=>x,fw:v=>v};
+ const W=Math.round(h*16/9),off=(W-w)/2;const pad=await sharp(image).extend({left:Math.floor(off),right:Math.ceil(off),background:'#000'}).jpeg({quality:90}).toBuffer();
+ return {image:pad,fx:x=>(x*W-off)/w,fw:v=>v*W/w};}
+const model=await ort.InferenceSession.create(resolve(here,RUTA_MODELO),{executionProviders:cfg.proveedores||PROVEEDORES,intraOpNumThreads:6});
 const now=()=>performance.now()/1000,sig=v=>1/(1+Math.exp(-v));
 const tracker=new BallTracker(),seguidor=new Seguidor(cfg.seguidor);
 let estado={pan:0,tilt:0,kind:'quieto',ms:0,fps:0,balon:null,personas:[],objetivo:null},ultimaFoto=null,cuenta=0;
-async function detectar(jpeg){
+async function detectar(original){
+ const {image:jpeg,fx,fw}=await a169(original);
  const rgb=await sharp(jpeg).resize(LADO,LADO,{fit:'fill'}).removeAlpha().raw().toBuffer();const n=LADO*LADO,x=new Float32Array(n*3);
  const m=[.485,.456,.406],s=[.229,.224,.225];for(let k=0;k<n;k++)for(let c=0;c<3;c++)x[c*n+k]=(rgb[k*3+c]/255-m[c])/s[c];
  const out=await model.run({[model.inputNames[0]]:new ort.Tensor('float32',x,[1,3,LADO,LADO])});
  const L=out[model.outputNames.find(n=>n.includes('labels'))],B=out[model.outputNames.find(n=>n.includes('dets'))],nc=L.dims[2];
  const balones=[],personas=[];
  for(let q=0;q<B.dims[1];q++){let best=-1,p=0;for(const c of [...CLASES.balon,...CLASES.personas]){const v=sig(L.data[q*nc+c]);if(v>p){p=v;best=c;}}
-  const [cx,cy,w,h]=Array.from(B.data.slice(q*4,q*4+4));
+  const [cx0,cy,w0,h]=Array.from(B.data.slice(q*4,q*4+4));const cx=fx(cx0),w=fw(w0);if(cx<0||cx>1)continue;
   if(CLASES.balon.includes(best)&&p>.45)balones.push({x:cx,y:cy,conf:p,w,h});
   else if(CLASES.personas.includes(best)&&p>.5)personas.push({x:cx,y:Math.min(1,cy+h/2),w,h,cy});}
  return {balones,personas};}
@@ -38,17 +47,33 @@ async function cicloDeteccion(){while(true){try{
   const balon=tracker.update(d.balones,t);seguidor.observe(balon,d.personas,t);
   ultimaFoto=jpeg;cuenta++;Object.assign(estado,{ms:Math.round((now()-t)*1000),balon,personas:d.personas.map(p=>({x:p.x,y:p.cy,w:p.w,h:p.h}))});
  }catch(e){estado.error=e.message;await new Promise(r=>setTimeout(r,500));}}}
+// ---- Control del gimbal real: puente en 127.0.0.1:8766 (Windows: windows/gimbal_ble.py; Mac: app TOKQI) ----
+let puente=null,puenteListo=false,intentoPuente=-9,seguirAuto=false,manual={pan:0,tilt:0,t:-9};
+function conectarPuente(){if(puente||now()-intentoPuente<2)return;intentoPuente=now();puente=net.createConnection({host:'127.0.0.1',port:8766});
+ puente.on('connect',()=>puenteListo=true);puente.on('error',()=>{});puente.on('close',()=>{puenteListo=false;puente=null;});}
+async function estadoGimbal(){try{return await (await fetch('http://127.0.0.1:8767/estado',{signal:AbortSignal.timeout(800)})).json();}
+ catch{return {bluetooth:puenteListo?'conectado al control (Mac/TOKQI)':'control del gimbal apagado',listo:puenteListo};}}
 // el giro se calcula 20 veces por segundo, igual que con el gimbal real
-setInterval(()=>{const g=seguidor.step(now());Object.assign(estado,g,{zona:{dz:seguidor.c.deadzone,ty:seguidor.c.tiltTarget},objetivo:seguidor.target,error:estado.error&&cuenta?null:estado.error});},50);
+setInterval(()=>{conectarPuente();const g=seguidor.step(now());
+ // manual manda mientras se mantenga apretado (la pagina repite cada 100 ms); si no, el automatico si esta activo
+ const man=now()-manual.t<0.35;const orden=man?{pan:manual.pan,tilt:manual.tilt}:seguirAuto?{pan:g.pan,tilt:g.tilt}:{pan:0,tilt:0};
+ if(puenteListo)puente.write(JSON.stringify(orden)+'\n');estado.control=man?'manual':seguirAuto?'automático':'quieto';estado.seguirAuto=seguirAuto;estado.orden=orden;
+ Object.assign(estado,g,{zona:{dz:seguidor.c.deadzone,ty:seguidor.c.tiltTarget},objetivo:seguidor.target,error:estado.error&&cuenta?null:estado.error});},50);
 setInterval(()=>{estado.fps=cuenta;cuenta=0;},1000);
-const PAGINA=`<!doctype html><html lang="es"><meta charset="utf-8"><title>Gimbal de prueba</title>
+const PAGINA=`<!doctype html><html lang="es"><meta charset="utf-8"><title>Cerritos Gimbal</title>
 <style>body{margin:0;background:#111315;color:#F7F5EF;font:16px Arial}#w{position:relative;max-width:1280px;margin:auto}
 canvas{width:100%;display:block}#f{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:bold 140px Arial;color:#D2B273;text-shadow:0 0 18px #000}
 #i{padding:10px 16px;font:15px monospace;background:#1F2328}
 #g{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;background:#181B1F;border-top:1px solid #3A4047}
 #g h3{margin:0 12px 0 0;font:700 13px monospace;letter-spacing:.12em;color:#D2B273}.cam{display:flex;gap:8px;align-items:center;background:#1F2328;border:1px solid #3A4047;border-radius:10px;padding:6px 10px}
 button{font:600 14px Arial;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:#B08A2E;color:#111315}button.parar{background:#9B4545;color:#F7F5EF}button:disabled{opacity:.4;cursor:default}
-.rec{color:#ff453a;font-weight:700}</style><div id="w"><canvas id="c"></canvas><div id="f"></div></div><div id="i"></div>
+.rec{color:#ff453a;font-weight:700}
+#ctl{display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:12px 16px;background:#1F2328;border-top:1px solid #3A4047}#ctl h3{margin:0;font:700 13px monospace;letter-spacing:.12em;color:#D2B273}
+.pad{display:grid;grid-template-columns:repeat(3,52px);gap:6px}.pad button{height:46px;font-size:20px;background:#292E34;color:#F7F5EF}.pad button:active,.pad button.dn{background:#B08A2E;color:#111315}
+#auto{font-size:13px}#auto.on{background:#39705A;color:#F7F5EF}.est{font:13px monospace;color:#8D9295}.ayuda{font-size:12px;color:#8D9295}</style><div id="w"><canvas id="c"></canvas><div id="f"></div></div><div id="i"></div>
+<div id="ctl"><h3>GIMBAL</h3><span id="ble" class="est">…</span>
+ <div class="pad"><span></span><button data-d="0,-1">▲</button><span></span><button data-d="-1,0">◀</button><button id="auto">AUTO</button><button data-d="1,0">▶</button><span></span><button data-d="0,1">▼</button><span></span></div>
+ <label>Velocidad <input id="vel" type="range" min="0.1" max="1" step="0.05" value="0.5"></label><span class="ayuda">También con las flechas del teclado. AUTO = sigue la pelota solo.</span></div>
 <div id="g"><h3>GRABACIÓN EN LOS IPHONES</h3><span id="cams"></span><button onclick="orden('grabar')">● Grabar todos</button><button class="parar" onclick="orden('detener')">■ Detener todos</button></div>
 <script>
 async function orden(o,p){await fetch('/'+o+(p?'?p='+p:''),{method:'POST',headers:{'X-Cerritos':'1'}});camaras();}
@@ -58,6 +83,19 @@ async function camaras(){try{const l=await (await fetch('/camaras')).json();docu
   const b=document.createElement('button');b.textContent=k.grabando?'■ Detener':'● Grabar';if(k.grabando)b.className='parar';b.disabled=!k.conectado;
   b.onclick=()=>orden(k.grabando?'detener':'grabar',k.puerto);d.append(t,b);document.getElementById('cams').append(d);}}catch(e){}}
 camaras();setInterval(camaras,1000);
+// control manual: mientras se mantiene apretado se repite la orden cada 100 ms (al soltar, el gimbal frena)
+const vel=()=>+document.getElementById('vel').value;let dir=null;
+async function mover(){if(!dir)return;await fetch('/mover?pan='+dir[0]*vel()+'&tilt='+dir[1]*vel(),{method:'POST',headers:{'X-Cerritos':'1'}});}
+setInterval(mover,100);
+document.querySelectorAll('.pad [data-d]').forEach(b=>{const d=b.dataset.d.split(',').map(Number);
+ b.onpointerdown=e=>{dir=d;b.classList.add('dn');mover();};b.onpointerup=b.onpointerleave=()=>{dir=null;b.classList.remove('dn');};});
+const teclas={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+onkeydown=e=>{if(teclas[e.key]){dir=teclas[e.key];e.preventDefault();}};onkeyup=e=>{if(teclas[e.key])dir=null;};
+document.getElementById('auto').onclick=async()=>{const on=!document.getElementById('auto').classList.contains('on');
+ await fetch('/seguir?on='+on,{method:'POST',headers:{'X-Cerritos':'1'}});};
+setInterval(async()=>{try{const g=await (await fetch('/gimbal')).json();const e=await (await fetch('/estado')).json();
+ document.getElementById('ble').textContent='Bluetooth: '+g.bluetooth+(g.gimbal?' ('+g.gimbal+')':'')+' · control: '+(e.control||'quieto');
+ document.getElementById('auto').classList.toggle('on',!!e.seguirAuto);}catch(err){}},700);
 const c=document.getElementById('c'),x=c.getContext('2d'),im=new Image();
 async function tick(){try{const e=await (await fetch('/estado')).json();await new Promise(r=>{im.onload=r;im.onerror=r;im.src='/foto.jpg?'+Date.now();});
  c.width=im.naturalWidth||1280;c.height=im.naturalHeight||720;x.drawImage(im,0,0);const W=c.width,H=c.height;x.lineWidth=3;
@@ -70,6 +108,13 @@ async function tick(){try{const e=await (await fetch('/estado')).json();await ne
   ' | detecciones/s '+e.fps+' | ms '+e.ms+(e.error?' | ERROR: '+e.error:'');}catch(err){}setTimeout(tick,100);}tick();</script>`;
 http.createServer(async (q,r)=>{const json=(d,code=200)=>{r.writeHead(code,{'Content-Type':'application/json'});r.end(JSON.stringify(d));};
  if(q.url.startsWith('/camaras'))return json(await estadoCamaras());
+ if(q.url.startsWith('/gimbal'))return json(await estadoGimbal());
+ if(q.method==='POST'&&/^\/(mover|seguir)/.test(q.url)){
+  if(q.headers['x-cerritos']!=='1')return json({ok:false},403);
+  const u=new URL(q.url,'http://x');const lim=v=>Math.max(-1,Math.min(1,+v||0));
+  if(u.pathname==='/mover')manual={pan:lim(u.searchParams.get('pan')),tilt:lim(u.searchParams.get('tilt')),t:now()};
+  else seguirAuto=u.searchParams.get('on')==='true';
+  return json({ok:true,seguirAuto});}
  if(q.method==='POST'&&/^\/(grabar|detener)/.test(q.url)){
   // encabezado propio: otra pagina web no puede mandar ordenes
   if(q.headers['x-cerritos']!=='1')return json({ok:false},403);

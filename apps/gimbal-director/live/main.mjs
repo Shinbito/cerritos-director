@@ -27,7 +27,15 @@ class OBS {
  request(type,data={}){return new Promise((resolve,reject)=>{const id=String(++this.serial);const timer=setTimeout(()=>{this.pending.delete(id);reject(Error('OBS: tiempo agotado '+type));},4000);this.pending.set(id,{resolve:x=>{clearTimeout(timer);resolve(x)},reject:e=>{clearTimeout(timer);reject(e)}});this.ws.send(JSON.stringify({op:6,d:{requestType:type,requestId:id,requestData:data}}));});}
 }
 const obs=new OBS();await obs.connect();
-const model=await ort.InferenceSession.create(resolve(here,cfg.model),{executionProviders:cfg.proveedores||PROVEEDORES,intraOpNumThreads:cfg.hilos||6});
+// Modelo: --modelo v3 (dia, por defecto) o --modelo v2 (noche). Medido 01-11 en imagenes nunca vistas (mAP50-95):
+// v3 dia 0.75 / noche 0.52; v2 dia 0.43 / noche 0.59; v1 0.25 / 0.26 (el de GPT, descartado).
+const iMod=process.argv.indexOf('--modelo');const RUTA_MODELO=iMod>0?`../models/${process.argv[iMod+1]}/rfdetr-medium.onnx`:cfg.model;
+// Imagen vertical (iPhone parado): se lleva a 16:9 con bordes negros antes de detectar, porque el modelo aprendio con
+// imagenes horizontales y al estirar una vertical a cuadrado la pelota se deforma. Devuelve como volver a la imagen original.
+async function a169(image){const m=await sharp(image).metadata();const w=m.width,h=m.height;if(!w||!h||w*9>=h*16)return {image,fx:x=>x,fw:v=>v};
+ const W=Math.round(h*16/9),off=(W-w)/2;const pad=await sharp(image).extend({left:Math.floor(off),right:Math.ceil(off),background:'#000'}).jpeg({quality:90}).toBuffer();
+ return {image:pad,fx:x=>(x*W-off)/w,fw:v=>v*W/w};}
+const model=await ort.InferenceSession.create(resolve(here,RUTA_MODELO),{executionProviders:cfg.proveedores||PROVEEDORES,intraOpNumThreads:cfg.hilos||6});
 const detectorInput=model.inputNames[0],LADO=cfg.entrada||576;const director=new Director(cfg.director);
 const cameras=cfg.cameras.map(c=>({...c,tracker:new BallTracker(),latest:null,lastUsed:-1,observation:null,hash:null,unchangedSince:now()}));
 // la camara del gimbal ("gimbal": true en config.json, o la de id "central") tiene prioridad en la deteccion
@@ -41,7 +49,8 @@ function stop(){stopped=true;sendTarget(0,0);bridge?.end();obs.ws.close();}
 process.on('SIGINT',stop);process.on('SIGTERM',stop);
 function iou(a,b){const w=Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0])),h=Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));const n=w*h;return n/((a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-n||1);}
 const sig=v=>1/(1+Math.exp(-Math.max(-88,Math.min(88,v))));
-async function detect(image){
+async function detect(original){
+ const {image,fx,fw}=await a169(original);
  const rgb=await sharp(image).resize(LADO,LADO,{fit:'fill',kernel:'linear'}).removeAlpha().toColourspace('srgb').raw().toBuffer();
  const count=LADO*LADO,x=new Float32Array(count*3),means=[.485,.456,.406],std=[.229,.224,.225];
  for(let k=0;k<count;k++)for(let c=0;c<3;c++)x[c*count+k]=(rgb[k*3+c]/255-means[c])/std[c];
@@ -54,7 +63,8 @@ async function detect(image){
   const esBalon=CLASES.balon.includes(cl);if(conf<(esBalon?.45:.5))continue;
   const [cx,cy,w,h]=Array.from(boxes.data.slice(q*4,q*4+4));if(![cx,cy,w,h].every(Number.isFinite)||w<=0||h<=0||cx<0||cx>1||cy<0||cy>1)continue;
   // personas: se usa el punto de los pies (abajo de la caja), que es donde esta la jugada en la cancha
-  found.push({x:cx,y:esBalon?cy:Math.min(1,cy+h/2),conf,esBalon,box:[cx-w/2,cy-h/2,cx+w/2,cy+h/2]});}
+  const X=fx(cx),Wd=fw(w);if(X<0||X>1)continue;
+  found.push({x:X,y:esBalon?cy:Math.min(1,cy+h/2),conf,esBalon,box:[X-Wd/2,cy-h/2,X+Wd/2,cy+h/2]});}
  const kept=[];for(const d of found.sort((a,b)=>b.conf-a.conf))if(!kept.some(k=>k.esBalon===d.esBalon&&iou(k.box,d.box)>.5))kept.push(d);
  return {balls:kept.filter(d=>d.esBalon),players:kept.filter(d=>!d.esBalon)};
 }
