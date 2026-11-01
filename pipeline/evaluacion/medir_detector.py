@@ -8,7 +8,7 @@ y el json queda {carpeta: {pesos: metricas}} (evaluacion/detector_<split>_grupos
 import argparse, json, os, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from comun import RAIZ, salir
+from comun import RAIZ, clases_pesos, salir
 
 p = argparse.ArgumentParser()
 p.add_argument("pesos", nargs="+")
@@ -21,7 +21,7 @@ from rfdetr import RFDETRMedium
 carpetas = a.datos.split(",")
 res = {}
 for ruta in a.pesos:
-    m = RFDETRMedium(pretrain_weights=ruta, num_classes=9)
+    m = RFDETRMedium(pretrain_weights=ruta, num_classes=clases_pesos(ruta))
     for datos in carpetas:
         t0 = time.time()
         met = m.evaluate(split=a.split, dataset_dir=datos, batch_size=4, num_workers=0,

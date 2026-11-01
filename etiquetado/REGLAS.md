@@ -4,6 +4,10 @@ Acordadas el 01-11-2026 despues de medir: el detector v3 (con el lote de dia rev
 (mAP 0.43 -> 0.75) y empeoro de noche (0.59 -> 0.52): los lotes tenian criterios distintos. Toda revision usa ESTAS reglas.
 
 ## Clases
+Desde el detector v4 (01-11-2026) el modelo entrena con **jugador** y **arquero** sin equipo: `armar_dataset.py --juntar_equipos`
+junta jugador_a/jugador_b y arquero_a/arquero_b (el equipo lo decide el pipeline por el color de la camiseta). Al revisar,
+NO hace falta corregir la letra a/b: basta con que sea jugador o arquero.
+
 | clase | quien es |
 |---|---|
 | jugador_a / jugador_b | jugador de campo DENTRO de la cancha (a = equipo nombrado primero en el nombre del partido) |

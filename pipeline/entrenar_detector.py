@@ -20,7 +20,10 @@ a = p.parse_args()
 from rfdetr import RFDETRMedium
 
 t0 = time.time()
-modelo = RFDETRMedium(pretrain_weights=a.desde, num_classes=9)
+import json
+cats = json.load(open(os.path.join(a.datos, "train", "_annotations.coco.json"), encoding="utf-8"))["categories"]
+n_clases = max(k["id"] for k in cats)  # como Roboflow: la categoria 0 es la supercategoria (v3: 9; v4 juntas: 6)
+modelo = RFDETRMedium(pretrain_weights=a.desde, num_classes=n_clases)
 modelo.train(dataset_dir=a.datos, output_dir=a.salida, epochs=a.epocas, batch_size=4, grad_accum_steps=4,
              lr=1e-4, num_workers=0, checkpoint_interval=10, tensorboard=False, run_test=True)
 print(f"Listo en {(time.time() - t0) / 60:.0f} min -> {a.salida}", flush=True)

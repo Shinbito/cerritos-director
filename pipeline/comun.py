@@ -111,6 +111,21 @@ import sys as _sys
 _sys.excepthook = _error_y_salir
 
 
+def clases_pesos(ruta):
+    """num_classes guardado en unos pesos de RF-DETR (9 en v2/v3 con jugador_a/b; menos desde v4, que junta los
+    equipos en 'jugador' y 'arquero'). Si no se puede leer, 9."""
+    try:
+        import torch
+        ck = torch.load(ruta, map_location="cpu", weights_only=False)
+        return int((ck.get("model_config") or {}).get("num_classes") or (ck.get("args") or {}).get("num_classes") or 9)
+    except Exception:
+        return 9
+
+
+# Clases de PERSONA que devuelve el detector: con equipo (v2/v3) o juntas (v4+). El equipo lo decide roles.py por color.
+PERSONAS_DET = ["jugador", "arquero", "jugador_a", "jugador_b", "arquero_a", "arquero_b", "arbitro", "banca", "espectador"]
+
+
 def cargar_modelo():
     from rfdetr import RFDETRMedium
-    return RFDETRMedium(pretrain_weights=PESOS, num_classes=9)
+    return RFDETRMedium(pretrain_weights=PESOS, num_classes=clases_pesos(PESOS))

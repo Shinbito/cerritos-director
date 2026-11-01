@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(AQUI))
 from comun import CACHE, leer_meta, leer_detecciones, leer_cuadros, salir  # noqa: E402,F401
 
 # Clases que son personas (la banca se incluye: el rol lo decide la etapa 4)
-PERSONAS = ["jugador_a", "jugador_b", "arbitro", "arquero_a", "arquero_b", "banca"]
+PERSONAS = ["jugador", "arquero", "jugador_a", "jugador_b", "arbitro", "arquero_a", "arquero_b", "banca"]  # v4 junta los equipos
 
 
 def trabajo(nombre):
@@ -20,8 +20,8 @@ def trabajo(nombre):
 
 def personas(nombre, umbral=0.1):
     d = leer_detecciones(nombre)
-    # class_id 9 no es ninguna clase (el modelo a veces lo entrega): fuera
-    d = d[(d.class_id < 9) & d.clase.isin(PERSONAS) & (d.conf >= umbral)].reset_index(drop=True)
+    # ids sin nombre (el modelo a veces entrega uno de mas, ej. 9 en v3) quedan con clase vacia: isin los saca
+    d = d[d.clase.isin(PERSONAS) & (d.conf >= umbral)].reset_index(drop=True)
     return d
 
 

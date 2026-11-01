@@ -18,7 +18,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from comun import CACHE, leer_cuadros, leer_detecciones, leer_meta
 
-PERSONAS = ["jugador_a", "jugador_b", "arquero_a", "arquero_b", "arbitro", "banca", "espectador"]
+PERSONAS = ["jugador", "arquero", "jugador_a", "jugador_b", "arquero_a", "arquero_b", "arbitro", "banca", "espectador"]
 ANCHO_MASCARA = 480   # la mascara se calcula achicada, basta para esto
 DIST_COLOR = 22       # distancia Lab (con L a 1/3 de peso) para ser "color cancha"
 MIN_FRAC = 0.35       # fraccion minima de cancha bajo los pies
