@@ -29,8 +29,10 @@ export class BallTracker {
 // Seguimiento en vivo del gimbal: decide A DONDE apuntar y con que velocidad, separado de la deteccion.
 // Objetivo: la pelota (adelantada por su velocidad y el retraso medido); si no hay pelota, el centro de los jugadores;
 // si no hay nada reciente, se queda quieto (no vuelve al centro: la jugada suele seguir donde estaba).
-// tiltTarget 0.58: la pelota un poco bajo el centro (se ve mas cancha delante de la jugada)
-export const seguidorDefaults={tiltTarget:0.58,deadzone:0.07,gain:2.2,tiltGain:1.4,maxSpeed:1,slew:3,smooth:0.35,ballHold:0.6,playersHold:1.2,maxLead:0.4};
+// Ajuste del usuario (01-11): pelota SIEMPRE al centro y reaccion rapida: zona muerta chica (3 %), ganancia alta,
+// aceleracion rapida (slew 8/s) y poco suavizado. Si con el gimbal real oscila (se pasa de un lado a otro), bajar gain o
+// slew en config.json -> "seguidor": {...}.
+export const seguidorDefaults={tiltTarget:0.5,deadzone:0.03,gain:3.5,tiltGain:2.5,maxSpeed:1,slew:8,smooth:0.6,ballHold:0.6,playersHold:1.2,maxLead:0.5};
 export class Seguidor {
  constructor(o={}){this.c={...seguidorDefaults,...o};this.ball=null;this.players=null;this.target=null;this.pan=0;this.tilt=0;this.last=null;}
  // ball: {x,y,vx,vy} confirmado por BallTracker o null; players: [{x,y}]; t: hora de la IMAGEN (no de la deteccion)

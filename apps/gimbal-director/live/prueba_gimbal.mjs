@@ -31,7 +31,7 @@ async function cicloDeteccion(){while(true){try{
   ultimaFoto=jpeg;cuenta++;Object.assign(estado,{ms:Math.round((now()-t)*1000),balon,personas:d.personas.map(p=>({x:p.x,y:p.cy,w:p.w,h:p.h}))});
  }catch(e){estado.error=e.message;await new Promise(r=>setTimeout(r,500));}}}
 // el giro se calcula 20 veces por segundo, igual que con el gimbal real
-setInterval(()=>{const g=seguidor.step(now());Object.assign(estado,g,{objetivo:seguidor.target,error:estado.error&&cuenta?null:estado.error});},50);
+setInterval(()=>{const g=seguidor.step(now());Object.assign(estado,g,{zona:{dz:seguidor.c.deadzone,ty:seguidor.c.tiltTarget},objetivo:seguidor.target,error:estado.error&&cuenta?null:estado.error});},50);
 setInterval(()=>{estado.fps=cuenta;cuenta=0;},1000);
 const PAGINA=`<!doctype html><html lang="es"><meta charset="utf-8"><title>Gimbal de prueba</title>
 <style>body{margin:0;background:#111315;color:#F7F5EF;font:16px Arial}#w{position:relative;max-width:1280px;margin:auto}
@@ -42,7 +42,7 @@ async function tick(){try{const e=await (await fetch('/estado')).json();await ne
  c.width=im.naturalWidth||1280;c.height=im.naturalHeight||720;x.drawImage(im,0,0);const W=c.width,H=c.height;x.lineWidth=3;
  x.strokeStyle='#8D9295';(e.personas||[]).forEach(p=>x.strokeRect((p.x-p.w/2)*W,(p.y-p.h/2)*H,p.w*W,p.h*H));
  if(e.balon){x.strokeStyle='#ff3b30';x.lineWidth=5;x.beginPath();x.arc(e.balon.x*W,e.balon.y*H,22,0,7);x.stroke();}
- x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=2;x.strokeRect(W*.43,H*.51,W*.14,H*.14);
+ x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=2;const z=e.zona||{dz:.03,ty:.5};x.strokeRect(W*(.5-z.dz),H*(z.ty-z.dz),W*2*z.dz,H*2*z.dz);
  if(e.objetivo){x.fillStyle='#D2B273';x.beginPath();x.arc(e.objetivo.x*W,e.objetivo.y*H,12,0,7);x.fill();}
  const fl=(e.pan>0.05?'→':e.pan<-0.05?'←':'')+(e.tilt>0.05?'↓':e.tilt<-0.05?'↑':'');document.getElementById('f').textContent=fl||'●';
  document.getElementById('i').textContent='Sigue: '+e.kind+' | gira '+(e.pan>0.05?'DERECHA':e.pan<-0.05?'IZQUIERDA':'—')+' '+Math.round(Math.abs(e.pan)*100)+'%  '+(e.tilt>0.05?'ABAJO':e.tilt<-0.05?'ARRIBA':'')+

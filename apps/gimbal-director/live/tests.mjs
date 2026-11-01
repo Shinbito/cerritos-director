@@ -1,7 +1,7 @@
 import {Director,BallTracker,Seguidor} from './engine.mjs';
 function seguidorTests(ok){
- let s=new Seguidor();s.observe({x:.52,y:.58,vx:0,vy:0},[],0);let r;for(let t=0;t<1;t+=.05)r=s.step(t);ok(r.pan===0&&r.tilt===0,'zona muerta: pelota casi al centro no mueve');
- s=new Seguidor();s.observe({x:.9,y:.58,vx:0,vy:0},[],0);r=s.step(0.05);ok(r.pan>0&&r.pan<=0.16,'arranca suave (limite de aceleracion)');for(let t=.1;t<.6;t+=.05)r=s.step(t);ok(r.pan>0.5,'gira hacia la pelota a la derecha');
+ let s=new Seguidor();s.observe({x:.52,y:.5,vx:0,vy:0},[],0);let r;for(let t=0;t<1;t+=.05)r=s.step(t);ok(r.pan===0&&r.tilt===0,'zona muerta: pelota casi al centro no mueve');
+ s=new Seguidor();s.observe({x:.9,y:.5,vx:0,vy:0},[],0);r=s.step(0.05);ok(r.pan>0&&r.pan<=0.45,'arranca con limite de aceleracion');for(let t=.1;t<.6;t+=.05)r=s.step(t);ok(r.pan>0.5,'gira hacia la pelota a la derecha');
  s=new Seguidor();s.observe(null,[{x:.1,y:.5},{x:.2,y:.5},{x:.15,y:.5}],0);for(let t=0;t<.8;t+=.05)r=s.step(t);ok(r.pan<0&&r.kind==='jugadores','sin pelota sigue a los jugadores');
  s=new Seguidor();s.observe({x:.9,y:.5,vx:0,vy:0},[],0);for(let t=0;t<.5;t+=.05)s.step(t);for(let t=.5;t<3;t+=.05)r=s.step(t);ok(r.pan===0&&r.kind==='quieto','sin nada reciente frena y se queda quieto');
  s=new Seguidor();const a=new Seguidor();s.observe({x:.6,y:.5,vx:.5,vy:0},[],0);a.observe({x:.6,y:.5,vx:0,vy:0},[],0);ok(s.aim(.3).x>a.aim(.3).x,'adelanta el giro segun la velocidad y el retraso');
