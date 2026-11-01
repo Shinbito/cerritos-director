@@ -6,9 +6,10 @@
 // (cambia el modelo reiniciando solo el gimbal y el director).
 // Uso: node cerritos.mjs [--abrir]   (--abrir: abre la ventana y apaga todo cuando se cierra)
 import {spawn,execFile} from 'node:child_process';import http from 'node:http';import net from 'node:net';import fs from 'node:fs';
-import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
+import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';import * as VAR from './var.mjs';
 const APPS=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const LIVE=resolve(APPS,'gimbal-director/live'),RECEPTOR=resolve(APPS,'iphone-obs/windows-python/recibir_iphone.py');
+VAR.usarWs(LIVE);let ffmpegOk=false,varOcupado=false;
 const WIN=process.platform==='win32';
 const PY=WIN&&fs.existsSync('D:/futbol-bot/venv/Scripts/python.exe')?'D:/futbol-bot/venv/Scripts/python.exe':(WIN?'python':'python3');
 // contrasena de OBS: la guardada con setx OBS_PASSWORD (si el programa se abrio sin ella en el entorno)
@@ -35,14 +36,29 @@ function limpiarViejos(){if(!WIN)return Promise.resolve();return new Promise(r=>
 async function vigilarIphones(){while(true){const ahora=await listar();
  for(const u of ahora)if(!iphones.includes(u)){iphones.push(u);}  // el orden queda fijo: iPhone 1 = primero que se vio
  iphones.forEach((u,i)=>{const n='iPhone '+(i+1);if(ahora.includes(u)&&!hijos.has(n))lanzar(n,PY,['-u',RECEPTOR,'--udid',u,'--puerto',String(8090+i)],dirname(RECEPTOR));});
+ // VAR: un ffmpeg por camara guarda los ultimos minutos (cuando su receptor ya esta sirviendo)
+ if(ffmpegOk)for(const [i] of iphones.entries()){const n='iPhone '+(i+1);
+  if(hijos.has(n)&&!hijos.has('VAR '+n)&&await abierto(8090+i))lanzar('VAR '+n,VAR.FFMPEG,VAR.argsBuffer(8090+i,VAR.carpetaCam(n)),APPS);}
  if(iphones.length&&!hijos.has('gimbal'))lanzarGimbal();
  await sleep(5000);}}
 const puertosCam=()=>iphones.map((_,i)=>8090+i).join(',');
 function lanzarGimbal(){if(!iphones.length)return;lanzar('gimbal','node',['prueba_gimbal.mjs','--modelo',modelo,'--fuente','http://127.0.0.1:8090','--camaras',puertosCam(),'--puerto','8095'],LIVE);}
 function lanzarDirector(){lanzar('director','node',['main.mjs','--modelo',modelo,'--config','config.dos.json'],LIVE);}
-async function vigilarObs(){while(true){obsListo=await abierto(4455);
+async function vigilarObs(){while(true){const antes=obsListo;obsListo=await abierto(4455);
  if(obsListo&&!hijos.has('director')&&iphones.length)lanzarDirector();
+ // al conectar OBS se enciende su bufer de repeticion (lo que sale al aire, para el VAR)
+ if(obsListo&&!antes)VAR.obsActivarRepeticion().then(log,e=>log('VAR: OBS '+e.message));
  await sleep(4000);}}
+// clip del VAR: las camaras (siempre) + lo que salio al aire (si OBS tiene el bufer de repeticion encendido)
+async function sacarVar(min){if(varOcupado)return {error:'ya se está sacando un clip'};varOcupado=true;
+ try{const camaras=[...hijos.keys()].filter(n=>n.startsWith('VAR ')).map(n=>n.slice(4));
+  if(!ffmpegOk)return {error:'falta ffmpeg (Mac: brew install ffmpeg)'};
+  const r=await VAR.sacarClip(camaras,min);r.obs=false;
+  if(obsListo){try{await VAR.obsGuardarRepeticion(r.carpeta);r.obs=true;}catch(e){r.errores.push('al aire: '+e.message);}}
+  if(!r.hechos.length&&!r.obs){fs.rmSync(r.carpeta,{recursive:true,force:true});
+   return {error:'no hay video guardado todavía'+(r.errores.length?' ('+r.errores.join('; ')+')':'')};}
+  log(`VAR ${r.momento}: ${r.hechos.length} cámara(s)${r.obs?' + al aire':''}, ${r.segundos} s`);return r;}
+ finally{varOcupado=false;}}
 function cambiarModelo(m){if(m===modelo)return;modelo=m;log('modelo '+m+(m==='v2'?' (noche)':' (día)'));
  if(hijos.has('gimbal'))lanzarGimbal();if(hijos.has('director'))lanzarDirector();}
 
@@ -65,12 +81,12 @@ h1{margin:0 14px 0 0;font:800 20px Arial;letter-spacing:.03em}button{font:600 14
 button.on{background:#B08A2E;color:#111315}.sep{width:1px;height:26px;background:#3A4047;margin:0 6px}#est{margin-left:auto;font:12px monospace;color:#8D9295;text-align:right}
 iframe{border:0;width:100%;height:calc(100% - 51px);display:none;background:#111315}iframe.on{display:block}
 #aviso{display:none;padding:40px;font-size:16px;line-height:1.6}#aviso.on{display:block}</style>
-<header><img class="escudo" src="/escudo.png" alt=""><h1>CERRITOS PRO<small>TRANSMISIÓN</small></h1><button data-t="gimbal" class="on">Gimbal</button><button data-t="director">Director</button><span class="sep"></span>
+<header><img class="escudo" src="/escudo.png" alt=""><h1>CERRITOS PRO<small>TRANSMISIÓN</small></h1><button data-t="gimbal" class="on">Gimbal</button><button data-t="director">Director</button><button data-t="var" title="Tecla V: saca un clip de los últimos minutos">⏪ VAR</button><span class="sep"></span>
 <button data-m="v3">☀ Día</button><button data-m="v2">☾ Noche</button><span id="est"></span><button id="salir" title="Apaga cámaras, gimbal y director">Salir</button></header>
-<iframe id="f_gimbal" class="on" src="about:blank"></iframe><iframe id="f_director" src="about:blank"></iframe><div id="aviso"></div>
-<script>let pest='gimbal',ultimo={};const url={gimbal:'http://127.0.0.1:8095/',director:'http://127.0.0.1:8096/'};
-function mostrar(){const e=ultimo,listo=pest==='gimbal'?e.gimbal:e.director;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===pest));
- for(const t of ['gimbal','director']){const f=document.getElementById('f_'+t);const ver=t===pest&&listo;f.classList.toggle('on',ver);
+<iframe id="f_gimbal" class="on" src="about:blank"></iframe><iframe id="f_director" src="about:blank"></iframe><iframe id="f_var" src="about:blank"></iframe><div id="aviso"></div>
+<script>let pest='gimbal',ultimo={};const url={gimbal:'http://127.0.0.1:8095/',director:'http://127.0.0.1:8096/',var:'/var'};
+function mostrar(){const e=ultimo,listo=pest==='var'?true:pest==='gimbal'?e.gimbal:e.director;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===pest));
+ for(const t of ['gimbal','director','var']){const f=document.getElementById('f_'+t);const ver=t===pest&&listo;f.classList.toggle('on',ver);
   if(ver&&f.src==='about:blank')f.src=url[t]+'?'+Date.now();if(!(t===pest?listo:true))f.src='about:blank';}
  const a=document.getElementById('aviso');a.classList.toggle('on',!listo);
  a.textContent=!e.iphones?'Esperando iPhones por USB: conéctalos, desbloquéalos y abre Cerritos Camera.':
@@ -80,7 +96,15 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{pest=b.dataset.t
 const activa=()=>document.getElementById('f_'+pest);
 function enfocar(){try{activa().contentWindow.focus();}catch(e){}}
 for(const f of document.querySelectorAll('iframe'))f.addEventListener('load',()=>{if(f.classList.contains('on'))enfocar();});
-for(const tipo of ['keydown','keyup'])addEventListener(tipo,e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();
+// VAR: tecla V en cualquier pestana (los paneles avisan con postMessage cuando el foco esta adentro)
+let varMsg='';async function sacarVar(){varMsg='VAR: sacando clip…';
+ try{const r=await (await fetch('/var/clip?min='+(localStorage.varMin||'1'),{method:'POST',headers:{'X-Cerritos':'1'}})).json();
+  varMsg=r.error?'VAR: '+r.error:'VAR listo: '+r.hechos.length+' cámara(s)'+(r.obs?' + al aire':'')+' (pestaña VAR)';
+  try{document.getElementById('f_var').contentWindow.postMessage({tipo:'var-hecho'},'*');}catch(err){}}catch(err){varMsg='VAR: '+err.message;}}
+addEventListener('message',e=>{const desde=[...document.querySelectorAll('iframe')].some(f=>f.contentWindow===e.source);
+ if(desde&&e.data&&e.data.tipo==='var')sacarVar();});
+for(const tipo of ['keydown','keyup'])addEventListener(tipo,e=>{if(e.key==='v'||e.key==='V'){if(tipo==='keydown'&&!e.repeat)sacarVar();return;}
+ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();
  try{activa().contentWindow.postMessage({tipo:'tecla',evento:tipo,key:e.key},'*');}catch(err){}});
 document.getElementById('salir').onclick=async()=>{if(!confirm('¿Apagar Cerritos? Se detienen las cámaras, el gimbal y el director.'))return;
  await fetch('/salir',{method:'POST',headers:{'X-Cerritos':'1'}}).catch(()=>{});document.body.innerHTML='<h1 style="padding:40px">Cerritos apagado. Ya puedes cerrar esta ventana.</h1>';};
@@ -90,7 +114,7 @@ async function tick(){try{const e=await (await fetch('/estado')).json();
  // al reiniciarse un panel (cambio de modelo) se recarga su pestana
  for(const t of ['gimbal','director'])if(ultimo[t]&&!e[t])document.getElementById('f_'+t).src='about:blank';ultimo=e;
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===e.modelo));
- document.getElementById('est').innerHTML='modelo '+e.modelo+(e.modelo==='v2'?' (noche)':' (día)')+' · iPhones '+e.iphones+' · OBS '+(e.obs?'conectado':'no')+'<br>'+(e.registro[0]||'');
+ document.getElementById('est').innerHTML='modelo '+e.modelo+(e.modelo==='v2'?' (noche)':' (día)')+' · iPhones '+e.iphones+' · OBS '+(e.obs?'conectado':'no')+' · VAR '+(e.var?e.var+' cám.':'no')+'<br>'+(varMsg||e.registro[0]||'');
  mostrar();}catch(err){}setTimeout(tick,1000);}tick();</script>`;
 // ventana propia (sin barra del navegador) con perfil propio: el navegador termina al cerrarla y entonces se apaga todo.
 // Windows: Edge (viene con Windows). Mac: Chrome o Edge si estan instalados; si no, el navegador normal (cerrar con Salir).
@@ -109,7 +133,16 @@ function abrirVentana(apagarAlCerrar){const url='http://127.0.0.1:'+PUERTO+'/';
 if(await abierto(PUERTO)){if(process.argv.includes('--abrir'))abrirVentana(false);console.log('Cerritos ya estaba abierto');process.exit(0);}
 http.createServer(async (q,r)=>{
  if(q.url.startsWith('/estado')){const [g,d]=await Promise.all([abierto(8095),abierto(8096)]);
-  r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),registro}));}
+  r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
+   var:[...hijos.keys()].filter(n=>n.startsWith('VAR ')).length,registro}));}
+ // VAR: pagina, lista de clips, videos (con Range), sacar clip, abrir carpeta
+ if(q.url==='/var'||q.url.startsWith('/var?')){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return r.end(VAR.PAGINA_VAR);}
+ if(q.url.startsWith('/var/lista')){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(VAR.listarClips()));}
+ if(q.url.startsWith('/var/video/')){const [m,f]=q.url.slice(11).split('?')[0].split('/').map(decodeURIComponent);return VAR.servirVideo(q,r,m,f||'');}
+ if(q.method==='POST'&&q.url.startsWith('/var/')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
+  if(q.url.startsWith('/var/carpeta')){VAR.abrirCarpeta(VAR.CLIPS);r.writeHead(200);return r.end('ok');}
+  if(q.url.startsWith('/var/clip')){const min=Number(new URL(q.url,'http://x').searchParams.get('min'))||1;
+   const res=await sacarVar(min).catch(e=>({error:e.message}));r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(res));}}
  if(q.method==='POST'&&q.url.startsWith('/salir')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
   r.writeHead(200);r.end('ok');log('Salir: apagando');pararTodo();setTimeout(()=>process.exit(0),500);return;}
  if(q.method==='POST'&&q.url.startsWith('/modelo')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
@@ -120,6 +153,8 @@ http.createServer(async (q,r)=>{
 
 await limpiarViejos();
 log('Cerritos listo: http://127.0.0.1:'+PUERTO+'/');
+VAR.limpiarBuffer();ffmpegOk=await VAR.hayFfmpeg();
+log(ffmpegOk?`VAR: guarda los últimos ${VAR.MAX_MIN} min de cada cámara; clips en ${VAR.CLIPS}`:'VAR apagado: falta ffmpeg (Mac: brew install ffmpeg)');
 if(WIN)lanzar('control gimbal (Bluetooth)',PY,['-u',resolve(APPS,'gimbal-director/windows/gimbal_ble.py')],resolve(APPS,'gimbal-director/windows'));
 vigilarIphones();vigilarObs();
 for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{pararTodo();process.exit(0);});

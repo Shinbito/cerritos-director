@@ -107,7 +107,9 @@ const teclas={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 const botonDe=k=>document.querySelector('.pad [data-d="'+teclas[k].join(',')+'"]');
 onkeydown=async e=>{if(teclas[e.key]){if(!dir||dir!==teclas[e.key]){dir=teclas[e.key];mover();}botonDe(e.key)?.classList.add('dn');e.preventDefault();return;}
  if(/^[1-9]$/.test(e.key)){const l=await (await fetch('/camaras')).json();const k=l[+e.key-1];if(k)await fetch('/fuente?p='+k.puerto,{method:'POST',headers:{'X-Cerritos':'1'}});camaras();}
- if(e.key==='a'||e.key==='A')document.getElementById('auto').click();};onkeyup=e=>{if(teclas[e.key]){dir=null;botonDe(e.key)?.classList.remove('dn');}};
+ if(e.key==='a'||e.key==='A')document.getElementById('auto').click();
+ // V = VAR: lo saca la ventana principal de Cerritos
+ if((e.key==='v'||e.key==='V')&&parent!==window)parent.postMessage({tipo:'var'},'*');};onkeyup=e=>{if(teclas[e.key]){dir=null;botonDe(e.key)?.classList.remove('dn');}};
 // si la ventana pierde el foco con una flecha apretada, el gimbal frena
 addEventListener('blur',()=>{dir=null;document.querySelectorAll('.pad .dn').forEach(b=>b.classList.remove('dn'));});
 // teclas reenviadas por la ventana principal de Cerritos (cuando el foco esta afuera de este panel)

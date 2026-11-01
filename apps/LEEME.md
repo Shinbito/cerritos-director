@@ -74,3 +74,19 @@ Cambios en `live/`:
 - `windows-python/recibir_iphone.py` ahora funciona también en el **Mac** (socket /var/run/usbmuxd).
 - SIN COMPILAR: el proyecto Xcode lo escribió GPT a mano. En el Mac: abrir `ios/CerritosCamera.xcodeproj`, elegir tu
   equipo en Signing & Capabilities y correr en el iPhone conectado.
+
+## VAR (01-11-2026): clip de los últimos minutos, desde el PC que transmite (Mac Pro)
+Viene dentro de Cerritos (`lanzador/var.mjs`). No usa la grabación del iPhone (esa queda en Fotos y se ve después).
+- **Cámaras:** por cada iPhone, un ffmpeg lee el video que ya llega al PC (`http://127.0.0.1:8090/stream.mjpg`, 8091…)
+  y guarda siempre los **últimos 10 min** en tramos de 10 s (carpeta temporal, se borra al abrir Cerritos).
+  Mac: comprime con la tarjeta (`h264_videotoolbox`). Cambiar los minutos: variable `CERRITOS_VAR_MIN`.
+- **Al aire:** si OBS tiene el **Búfer de repetición** habilitado (Ajustes > Salida > Búfer de repetición, tiempo máx.
+  ≥ 5 min), Cerritos lo enciende solo al conectar OBS y en cada VAR guarda también lo transmitido ("Al aire.mp4").
+- **Sacar clip:** tecla **V** (en cualquier pestaña) o botón en la pestaña **⏪ VAR**. Minutos: 30 s a 5 min (se
+  elige en la pestaña VAR). Tarda 1–2 s. Queda en `~/Movies/Cerritos VAR/<fecha_hora>/iPhone 1.mp4 …`.
+- **Pestaña VAR:** ángulos lado a lado sincronizados (terminan juntos), ±5 s, cámara lenta ½, cuadro a cuadro,
+  clic en el nombre para agrandar un ángulo, «Abrir carpeta».
+- **Requisito en el Mac (una vez):** `brew install ffmpeg`. Sin ffmpeg Cerritos funciona igual, pero sin VAR (lo avisa).
+- **Probado en Windows** con 2 cámaras simuladas (mismo formato que el receptor del iPhone): clip de 30 s de las dos
+  cámaras en 1,1 s, H.264 a 30 cuadros/s, sincronizadas. **Falta probar en el Mac:** `h264_videotoolbox`
+  con iPhones reales y el Búfer de repetición del OBS del Mac.
