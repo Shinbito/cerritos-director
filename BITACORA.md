@@ -156,7 +156,8 @@ rfdetr (train = dataset_train + lote_01 + lote_02_noche; valid = dataset_valid +
 - Cancha dia+noche (cancha_01 + cancha_02_noche, desde dia_1.pth, 20 epocas) -> pesos/mejor.pth (ya lo usa el pipeline).
   Error en metros (antes dia_1 -> ahora): DIA test 0.34 -> 0.37 m (93% -> 87% bajo 0.5 m);
   NOCHE valid 0.45 -> 0.36 m (69% -> 85% bajo 0.5 m, peor imagen 1.27 -> 0.81 m). Se queda el nuevo.
-  OJO: medido A MITAD del entrenamiento (seguia corriendo, mejor.pth se reescribe). Volver a medir al terminar.
+  OJO: medido A MITAD del entrenamiento. FINAL (20:53): DIA 0.35 m (93% bajo 0.5 m, peor 0.54);
+  NOCHE 0.33 m (91% bajo 0.5 m, peor 0.85). Detector v3 entrenando desde 20:55 (cache/entrenar_v3.log).
 - Lote de dia (lote_03_dia, 204 imagenes) revisado por Claude: 264 cambios de clase, 19 borradas, 11 agregadas.
   Error mas comun: jugadores en cancha marcados banca y arqueros sin clase de arquero. -> dataset_v3
   (train 905, valid 158, test 88). Entrenar detector v3 cuando se libere la GPU.

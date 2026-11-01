@@ -8,7 +8,7 @@ import sharp from 'sharp';import * as ort from 'onnxruntime-node';
 import {BallTracker,Seguidor} from './engine.mjs';
 const here=dirname(fileURLToPath(import.meta.url));const cfg=JSON.parse(await fs.readFile(resolve(here,'config.json'),'utf8'));
 const arg=(n,d)=>{const i=process.argv.indexOf(n);return i>0?process.argv[i+1]:d;};
-const FUENTE=arg('--fuente','http://127.0.0.1:8090'),PUERTO=+arg('--puerto','8095');
+let FUENTE=arg('--fuente','http://127.0.0.1:8090'),PUERTO=+arg('--puerto','8095');
 const CAMARAS=arg('--camaras','8090,8091').split(',').map(p=>+p).filter(Boolean);
 // Panel de grabacion: habla con cada receptor (recibir_iphone.py) desde este servidor.
 async function estadoCamaras(){return Promise.all(CAMARAS.map(async (p,i)=>{try{const r=await fetch(`http://127.0.0.1:${p}/estado`,{signal:AbortSignal.timeout(1500)});
@@ -27,7 +27,7 @@ async function a169(image){const m=await sharp(image).metadata();const w=m.width
  return {image:pad,fx:x=>(x*W-off)/w,fw:v=>v*W/w};}
 const model=await ort.InferenceSession.create(resolve(here,RUTA_MODELO),{executionProviders:cfg.proveedores||PROVEEDORES,intraOpNumThreads:6});
 const now=()=>performance.now()/1000,sig=v=>1/(1+Math.exp(-v));
-const tracker=new BallTracker(),seguidor=new Seguidor(cfg.seguidor);
+let tracker=new BallTracker(),seguidor=new Seguidor(cfg.seguidor);
 let estado={pan:0,tilt:0,kind:'quieto',ms:0,fps:0,balon:null,personas:[],objetivo:null},ultimaFoto=null,cuenta=0;
 async function detectar(original){
  const {image:jpeg,fx,fw}=await a169(original);
@@ -73,7 +73,7 @@ button{font:600 14px Arial;border:0;border-radius:8px;padding:8px 14px;cursor:po
 #auto{font-size:13px}#auto.on{background:#39705A;color:#F7F5EF}.est{font:13px monospace;color:#8D9295}.ayuda{font-size:12px;color:#8D9295}</style><div id="w"><canvas id="c"></canvas><div id="f"></div></div><div id="i"></div>
 <div id="ctl"><h3>GIMBAL</h3><span id="ble" class="est">…</span>
  <div class="pad"><span></span><button data-d="0,-1">▲</button><span></span><button data-d="-1,0">◀</button><button id="auto">AUTO</button><button data-d="1,0">▶</button><span></span><button data-d="0,1">▼</button><span></span></div>
- <label>Velocidad <input id="vel" type="range" min="0.1" max="1" step="0.05" value="0.5"></label><span class="ayuda">También con las flechas del teclado. AUTO = sigue la pelota solo.</span></div>
+ <label>Velocidad <input id="vel" type="range" min="0.1" max="1" step="0.05" value="0.5"></label><span class="ayuda">Teclado: flechas = mover · A = automático · 1, 2 = cambiar de cámara.</span></div>
 <div id="g"><h3>GRABACIÓN EN LOS IPHONES</h3><span id="cams"></span><button onclick="orden('grabar')">● Grabar todos</button><button class="parar" onclick="orden('detener')">■ Detener todos</button></div>
 <script>
 async function orden(o,p){await fetch('/'+o+(p?'?p='+p:''),{method:'POST',headers:{'X-Cerritos':'1'}});camaras();}
@@ -81,7 +81,10 @@ async function camaras(){try{const l=await (await fetch('/camaras')).json();docu
  for(const k of l){const d=document.createElement('span');d.className='cam';const t=document.createElement('span');
   t.textContent=k.nombre+': '+(!k.conectado?'sin imagen':k.grabando?'● GRABANDO':'listo')+(k.conectado?' · '+k.fps+' fps':'');if(k.grabando)t.className='rec';
   const b=document.createElement('button');b.textContent=k.grabando?'■ Detener':'● Grabar';if(k.grabando)b.className='parar';b.disabled=!k.conectado;
-  b.onclick=()=>orden(k.grabando?'detener':'grabar',k.puerto);d.append(t,b);document.getElementById('cams').append(d);}}catch(e){}}
+  b.onclick=()=>orden(k.grabando?'detener':'grabar',k.puerto);
+  const v=document.createElement('button');v.textContent=k.activa?'◉ En el gimbal':'Ver en el gimbal';v.disabled=k.activa||!k.conectado;
+  v.style.background=k.activa?'#39705A':'#292E34';v.style.color='#F7F5EF';
+  v.onclick=async()=>{await fetch('/fuente?p='+k.puerto,{method:'POST',headers:{'X-Cerritos':'1'}});camaras();};d.append(t,v,b);document.getElementById('cams').append(d);}}catch(e){}}
 camaras();setInterval(camaras,1000);
 // control manual: mientras se mantiene apretado se repite la orden cada 100 ms (al soltar, el gimbal frena)
 const vel=()=>+document.getElementById('vel').value;let dir=null;
@@ -90,7 +93,9 @@ setInterval(mover,100);
 document.querySelectorAll('.pad [data-d]').forEach(b=>{const d=b.dataset.d.split(',').map(Number);
  b.onpointerdown=e=>{dir=d;b.classList.add('dn');mover();};b.onpointerup=b.onpointerleave=()=>{dir=null;b.classList.remove('dn');};});
 const teclas={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-onkeydown=e=>{if(teclas[e.key]){dir=teclas[e.key];e.preventDefault();}};onkeyup=e=>{if(teclas[e.key])dir=null;};
+onkeydown=async e=>{if(teclas[e.key]){dir=teclas[e.key];e.preventDefault();return;}
+ if(/^[1-9]$/.test(e.key)){const l=await (await fetch('/camaras')).json();const k=l[+e.key-1];if(k)await fetch('/fuente?p='+k.puerto,{method:'POST',headers:{'X-Cerritos':'1'}});camaras();}
+ if(e.key==='a'||e.key==='A')document.getElementById('auto').click();};onkeyup=e=>{if(teclas[e.key])dir=null;};
 document.getElementById('auto').onclick=async()=>{const on=!document.getElementById('auto').classList.contains('on');
  await fetch('/seguir?on='+on,{method:'POST',headers:{'X-Cerritos':'1'}});};
 setInterval(async()=>{try{const g=await (await fetch('/gimbal')).json();const e=await (await fetch('/estado')).json();
@@ -107,8 +112,13 @@ async function tick(){try{const e=await (await fetch('/estado')).json();await ne
  document.getElementById('i').textContent='Sigue: '+e.kind+' | gira '+(e.pan>0.05?'DERECHA':e.pan<-0.05?'IZQUIERDA':'—')+' '+Math.round(Math.abs(e.pan)*100)+'%  '+(e.tilt>0.05?'ABAJO':e.tilt<-0.05?'ARRIBA':'')+
   ' | detecciones/s '+e.fps+' | ms '+e.ms+(e.error?' | ERROR: '+e.error:'');}catch(err){}setTimeout(tick,100);}tick();</script>`;
 http.createServer(async (q,r)=>{const json=(d,code=200)=>{r.writeHead(code,{'Content-Type':'application/json'});r.end(JSON.stringify(d));};
- if(q.url.startsWith('/camaras'))return json(await estadoCamaras());
+ if(q.url.startsWith('/camaras'))return json((await estadoCamaras()).map(k=>({...k,activa:FUENTE.endsWith(':'+k.puerto)})));
  if(q.url.startsWith('/gimbal'))return json(await estadoGimbal());
+ if(q.method==='POST'&&q.url.startsWith('/fuente')){
+  if(q.headers['x-cerritos']!=='1')return json({ok:false},403);
+  const pu=+new URL(q.url,'http://x').searchParams.get('p');if(!CAMARAS.includes(pu))return json({ok:false},400);
+  // camara nueva: se olvida la pelota y el objetivo de la anterior
+  FUENTE='http://127.0.0.1:'+pu;tracker=new BallTracker();seguidor=new Seguidor(cfg.seguidor);return json({ok:true,fuente:FUENTE});}
  if(q.method==='POST'&&/^\/(mover|seguir)/.test(q.url)){
   if(q.headers['x-cerritos']!=='1')return json({ok:false},403);
   const u=new URL(q.url,'http://x');const lim=v=>Math.max(-1,Math.min(1,+v||0));
