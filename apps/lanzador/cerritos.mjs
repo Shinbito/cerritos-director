@@ -6,7 +6,7 @@
 // (cambia el modelo reiniciando solo el gimbal y el director).
 // Uso: node cerritos.mjs [--abrir]   (--abrir: abre la ventana y apaga todo cuando se cierra)
 import {spawn,execFile} from 'node:child_process';import http from 'node:http';import net from 'node:net';import fs from 'node:fs';
-import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';import * as VAR from './var.mjs';
+import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';import * as VAR from './var.mjs';import {Partido,texto as textoPartido} from './partido.mjs';
 const APPS=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const LIVE=resolve(APPS,'gimbal-director/live'),RECEPTOR=resolve(APPS,'iphone-obs/windows-python/recibir_iphone.py');
 VAR.usarWs(LIVE);let ffmpegOk=false,varOcupado=false;
@@ -59,6 +59,22 @@ async function sacarVar(min){if(varOcupado)return {error:'ya se está sacando un
    return {error:'no hay video guardado todavía'+(r.errores.length?' ('+r.errores.join('; ')+')':'')};}
   log(`VAR ${r.momento}: ${r.hechos.length} cámara(s)${r.obs?' + al aire':''}, ${r.segundos} s`);return r;}
  finally{varOcupado=false;}}
+// --- Partido en vivo (pagina de la liga): el iPhone graba solo segun el cronometro (reglas en partido.mjs).
+const TIMER_URL=process.env.CERRITOS_TIMER_URL||'https://liga-web.srv1727399.hstgr.cloud/api/en-vivo/timer';
+const auto={grabar:true,var:true};const PARTIDO=new Partido();let partido=null,partidoErr='',varMin=1;
+async function ordenIphones(grabar){for(const [i] of iphones.entries()){const n='iPhone '+(i+1),port=8090+i;if(!hijos.has(n))continue;
+ try{const e=await (await fetch(`http://127.0.0.1:${port}/estado`,{signal:AbortSignal.timeout(2000)})).json();
+  // se repite en cada consulta hasta que el iPhone confirme (por si se reconecta o no tenia imagen todavia)
+  if(e.conectado&&e.grabando!==grabar){const r=await fetch(`http://127.0.0.1:${port}/${grabar?'grabar':'detener'}`,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});
+   if(r.ok)log(`${n}: ${grabar?'empieza a grabar':'deja de grabar'} (partido)`);}}catch{}}}
+async function vigilarPartido(){while(true){let t;
+ try{const r=await fetch(TIMER_URL,{signal:AbortSignal.timeout(4000),headers:{'Cache-Control':'no-store'}});if(!r.ok)throw Error('HTTP '+r.status);
+  t=await r.json();partido=t;partidoErr='';}
+ catch(e){partidoErr=e.message;await sleep(2000);continue;} // sin respuesta de la pagina: no se cambia nada
+ const d=PARTIDO.paso(t,Date.now(),{autoGrabar:auto.grabar,autoVar:auto.var});d.eventos.forEach(log);
+ if(d.grabar!==null&&(auto.grabar||d.grabar===false))ordenIphones(d.grabar);
+ if(d.var)sacarVar(varMin).then(r=>r&&r.error&&log('VAR: '+r.error));
+ await sleep(2000);}}
 function cambiarModelo(m){if(m===modelo)return;modelo=m;log('modelo '+m+(m==='v2'?' (noche)':' (día)'));
  if(hijos.has('gimbal'))lanzarGimbal();if(hijos.has('director'))lanzarDirector();}
 
@@ -78,11 +94,11 @@ button[data-t]{background:transparent!important;border:1px solid var(--pro-borde
 html,body{margin:0;height:100%;background:#111315;color:#F7F5EF;font:14px Arial;overflow:hidden}
 header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#1F2328;border-bottom:1px solid #3A4047}
 h1{margin:0 14px 0 0;font:800 20px Arial;letter-spacing:.03em}button{font:600 14px Arial;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:#292E34;color:#F7F5EF}
-button.on{background:#B08A2E;color:#111315}.sep{width:1px;height:26px;background:#3A4047;margin:0 6px}#est{margin-left:auto;font:12px monospace;color:#8D9295;text-align:right}
+button.on{background:#B08A2E;color:#111315}button[data-a].on{background:#39705A!important;border-color:#39705A!important;color:#F7F5EF!important}.sep{width:1px;height:26px;background:#3A4047;margin:0 6px}#est{margin-left:auto;font:12px monospace;color:#8D9295;text-align:right}
 iframe{border:0;width:100%;height:calc(100% - 51px);display:none;background:#111315}iframe.on{display:block}
 #aviso{display:none;padding:40px;font-size:16px;line-height:1.6}#aviso.on{display:block}</style>
 <header><img class="escudo" src="/escudo.png" alt=""><h1>CERRITOS PRO<small>TRANSMISIÓN</small></h1><button data-t="gimbal" class="on">Gimbal</button><button data-t="director">Director</button><button data-t="var" title="Tecla V: saca un clip de los últimos minutos">⏪ VAR</button><span class="sep"></span>
-<button data-m="v3">☀ Día</button><button data-m="v2">☾ Noche</button><span id="est"></span><button id="salir" title="Apaga cámaras, gimbal y director">Salir</button></header>
+<button data-m="v3">☀ Día</button><button data-m="v2">☾ Noche</button><span class="sep"></span><button data-a="grabar" title="El iPhone graba solo desde Iniciar 1er tiempo hasta Finalizar (página de la liga)">● Auto-grabar</button><button data-a="var" title="Cuando se marca VAR en la página, saca el clip solo">Auto-VAR</button><span id="est"></span><button id="salir" title="Apaga cámaras, gimbal y director">Salir</button></header>
 <iframe id="f_gimbal" class="on" src="about:blank"></iframe><iframe id="f_director" src="about:blank"></iframe><iframe id="f_var" src="about:blank"></iframe><div id="aviso"></div>
 <script>let pest='gimbal',ultimo={};const url={gimbal:'http://127.0.0.1:8095/',director:'http://127.0.0.1:8096/',var:'/var'};
 function mostrar(){const e=ultimo,listo=pest==='var'?true:pest==='gimbal'?e.gimbal:e.director;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===pest));
@@ -108,13 +124,15 @@ for(const tipo of ['keydown','keyup'])addEventListener(tipo,e=>{if(e.key==='v'||
  try{activa().contentWindow.postMessage({tipo:'tecla',evento:tipo,key:e.key},'*');}catch(err){}});
 document.getElementById('salir').onclick=async()=>{if(!confirm('¿Apagar Cerritos? Se detienen las cámaras, el gimbal y el director.'))return;
  await fetch('/salir',{method:'POST',headers:{'X-Cerritos':'1'}}).catch(()=>{});document.body.innerHTML='<h1 style="padding:40px">Cerritos apagado. Ya puedes cerrar esta ventana.</h1>';};
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>fetch('/auto?'+b.dataset.a+'='+(b.classList.contains('on')?0:1),{method:'POST',headers:{'X-Cerritos':'1'}}));
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{await fetch('/modelo?m='+b.dataset.m,{method:'POST',headers:{'X-Cerritos':'1'}});
  for(const t of ['gimbal','director'])document.getElementById('f_'+t).src='about:blank';});
 async function tick(){try{const e=await (await fetch('/estado')).json();
  // al reiniciarse un panel (cambio de modelo) se recarga su pestana
  for(const t of ['gimbal','director'])if(ultimo[t]&&!e[t])document.getElementById('f_'+t).src='about:blank';ultimo=e;
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===e.modelo));
- document.getElementById('est').innerHTML='modelo '+e.modelo+(e.modelo==='v2'?' (noche)':' (día)')+' · iPhones '+e.iphones+' · OBS '+(e.obs?'conectado':'no')+' · VAR '+(e.var?e.var+' cám.':'no')+'<br>'+(varMsg||e.registro[0]||'');
+ document.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('on',!!(e.auto&&e.auto[b.dataset.a])));
+ document.getElementById('est').innerHTML='modelo '+e.modelo+(e.modelo==='v2'?' (noche)':' (día)')+' · iPhones '+e.iphones+' · OBS '+(e.obs?'conectado':'no')+' · VAR '+(e.var?e.var+' cám.':'no')+'<br>'+(e.grabando?'● GRABANDO · ':'')+e.partido+'<br>'+(varMsg||e.registro[0]||'');
  mostrar();}catch(err){}setTimeout(tick,1000);}tick();</script>`;
 // ventana propia (sin barra del navegador) con perfil propio: el navegador termina al cerrarla y entonces se apaga todo.
 // Windows: Edge (viene con Windows). Mac: Chrome o Edge si estan instalados; si no, el navegador normal (cerrar con Salir).
@@ -134,17 +152,21 @@ if(await abierto(PUERTO)){if(process.argv.includes('--abrir'))abrirVentana(false
 http.createServer(async (q,r)=>{
  if(q.url.startsWith('/estado')){const [g,d]=await Promise.all([abierto(8095),abierto(8096)]);
   r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
-   var:[...hijos.keys()].filter(n=>n.startsWith('VAR ')).length,registro}));}
+   var:[...hijos.keys()].filter(n=>n.startsWith('VAR ')).length,auto,partido:partidoErr?'página de la liga no responde: '+partidoErr:textoPartido(partido),grabando:PARTIDO.grabando,registro}));}
  // VAR: pagina, lista de clips, videos (con Range), sacar clip, abrir carpeta
  if(q.url==='/var'||q.url.startsWith('/var?')){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return r.end(VAR.PAGINA_VAR);}
  if(q.url.startsWith('/var/lista')){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(VAR.listarClips()));}
  if(q.url.startsWith('/var/video/')){const [m,f]=q.url.slice(11).split('?')[0].split('/').map(decodeURIComponent);return VAR.servirVideo(q,r,m,f||'');}
  if(q.method==='POST'&&q.url.startsWith('/var/')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
   if(q.url.startsWith('/var/carpeta')){VAR.abrirCarpeta(VAR.CLIPS);r.writeHead(200);return r.end('ok');}
-  if(q.url.startsWith('/var/clip')){const min=Number(new URL(q.url,'http://x').searchParams.get('min'))||1;
+  if(q.url.startsWith('/var/clip')){const min=Number(new URL(q.url,'http://x').searchParams.get('min'))||1;varMin=min;
    const res=await sacarVar(min).catch(e=>({error:e.message}));r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(res));}}
  if(q.method==='POST'&&q.url.startsWith('/salir')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
   r.writeHead(200);r.end('ok');log('Salir: apagando');pararTodo();setTimeout(()=>process.exit(0),500);return;}
+ if(q.method==='POST'&&q.url.startsWith('/auto')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
+  const sp=new URL(q.url,'http://x').searchParams;for(const k of ['grabar','var'])if(sp.has(k))auto[k]=sp.get(k)==='1';
+  if(!auto.grabar&&PARTIDO.fixture){log('grabación automática apagada (el iPhone sigue como está)');PARTIDO.soltar();}
+  log(`automático: grabar ${auto.grabar?'sí':'no'} · VAR ${auto.var?'sí':'no'}`);r.writeHead(200);return r.end('ok');}
  if(q.method==='POST'&&q.url.startsWith('/modelo')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
   const m=new URL(q.url,'http://x').searchParams.get('m');if(m==='v2'||m==='v3')cambiarModelo(m);r.writeHead(200);return r.end('ok');}
  if(q.url.startsWith('/escudo.png')){r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=86400'});return r.end(fs.readFileSync(resolve(dirname(fileURLToPath(import.meta.url)),'escudo-cerritos-pro.png')));}
@@ -156,7 +178,7 @@ log('Cerritos listo: http://127.0.0.1:'+PUERTO+'/');
 VAR.limpiarBuffer();ffmpegOk=await VAR.hayFfmpeg();
 log(ffmpegOk?`VAR: guarda los últimos ${VAR.MAX_MIN} min de cada cámara; clips en ${VAR.CLIPS}`:'VAR apagado: falta ffmpeg (Mac: brew install ffmpeg)');
 if(WIN)lanzar('control gimbal (Bluetooth)',PY,['-u',resolve(APPS,'gimbal-director/windows/gimbal_ble.py')],resolve(APPS,'gimbal-director/windows'));
-vigilarIphones();vigilarObs();
+vigilarIphones();vigilarObs();vigilarPartido();
 for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{pararTodo();process.exit(0);});
 process.on('exit',pararTodo);
 if(process.argv.includes('--abrir')){await sleep(1500);abrirVentana(true);}

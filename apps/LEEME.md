@@ -90,3 +90,14 @@ Viene dentro de Cerritos (`lanzador/var.mjs`). No usa la grabación del iPhone (
 - **Probado en Windows** con 2 cámaras simuladas (mismo formato que el receptor del iPhone): clip de 30 s de las dos
   cámaras en 1,1 s, H.264 a 30 cuadros/s, sincronizadas. **Falta probar en el Mac:** `h264_videotoolbox`
   con iPhones reales y el Búfer de repetición del OBS del Mac.
+
+## Grabación automática con el cronómetro de la página (01-11-2026)
+Cerritos consulta cada 2 s `https://liga-web.srv1727399.hstgr.cloud/api/en-vivo/timer` (GET público de solo lectura
+que hizo Claude del VPS: el partido con `transmision_en_vivo`, o null) y manda grabar/detener al iPhone por el cable
+(mismo canal que los botones del panel). Reglas del usuario (`lanzador/partido.mjs`, pruebas: `node partido.test.mjs`):
+- **corriendo** (1er o 2º tiempo) → grabar. **pausado** y **var** → sigue grabando.
+- **entretiempo** → detener a los **5 s** (si vuelve a corriendo antes, no se detiene). Quedan 2 archivos: 1T y 2T.
+- **finalizado**, otro partido al aire o 3 respuestas seguidas sin partido → detener (ese partido no se vuelve a grabar).
+- **var** → saca el clip del VAR solo (una vez por cada marca), con los minutos elegidos en la pestaña VAR.
+- Sin internet no cambia nada. Botones **● Auto-grabar** y **Auto-VAR** en la barra (verde = encendido).
+- Probado con un cronómetro simulado (partido completo); falta con la página real y el iPhone grabando.
