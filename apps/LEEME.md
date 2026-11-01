@@ -66,3 +66,11 @@ Cambios en `live/`:
 - Con OBS real: hace falta **OBS 28 o más nuevo** (trae el WebSocket v5; el OBS 25 de este PC no). Tres "Fuentes
   multimedia" con videos de partidos sirven como cámaras de prueba.
 - El gimbal real solo desde el Mac (TOKQI es Bluetooth/macOS) o con un adaptador Bluetooth en el PC.
+
+## App del iPhone (Cerritos Camera): revisión de Claude (01-11-2026)
+- Protocolo CCAM v1 igual al receptor (verificado leyendo el código; el receptor se probó con un iPhone simulado).
+- Mejoras: 1080p si el iPhone puede (si no, 720p), 30 cuadros/s (antes 15), sin estabilización del iPhone (el gimbal
+  ya estabiliza y la del iPhone suma retraso al seguimiento), enfoque/exposición/blanco continuos.
+- `windows-python/recibir_iphone.py` ahora funciona también en el **Mac** (socket /var/run/usbmuxd).
+- SIN COMPILAR: el proyecto Xcode lo escribió GPT a mano. En el Mac: abrir `ios/CerritosCamera.xcodeproj`, elegir tu
+  equipo en Signing & Capabilities y correr en el iPhone conectado.

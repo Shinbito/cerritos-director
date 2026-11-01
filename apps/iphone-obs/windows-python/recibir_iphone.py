@@ -1,8 +1,9 @@
-"""Receptor de prueba en Windows: video del iPhone (app Cerritos Camera, protocolo CCAM v1) por cable USB -> OBS.
+"""Receptor (Windows y Mac): video del iPhone (app Cerritos Camera, protocolo CCAM v1) por cable USB -> OBS.
 
 No necesita compilar nada ni el SDK de OBS: habla con el servicio de Apple (usbmux, 127.0.0.1:27015, el mismo que usa
 iTunes / Apple Devices), abre el puerto 2345 de la app del iPhone y publica la imagen como MJPEG en este PC.
-Hace lo mismo que el plugin C++ de ../obs-windows, pero para PROBAR sin Visual Studio (sirve con OBS 25).
+Hace lo mismo que el plugin C++ de ../obs-windows, sin compilar nada (sirve con OBS 25). En el Mac el servicio de
+Apple es el socket /var/run/usbmuxd (viene con macOS); se usa solo.
 
 Uso (con el venv del proyecto):
   python recibir_iphone.py --listar                 -> iPhones conectados por USB (UDID)
@@ -11,10 +12,11 @@ En OBS: fuente "Navegador" con URL http://127.0.0.1:8090/  (o "Fuente multimedia
 poniendo http://127.0.0.1:8090/stream.mjpg). Ver tambien http://127.0.0.1:8090/foto.jpg (ultimo cuadro).
 Varios iPhones: una copia del programa por iPhone, cada una con su --udid y otro --puerto.
 """
-import argparse, plistlib, socket, struct, threading, time
+import argparse, os, plistlib, socket, struct, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-USBMUX = ("127.0.0.1", 27015)
+USBMUX = ("127.0.0.1", 27015)          # Windows (Apple Devices / iTunes)
+USBMUX_MAC = "/var/run/usbmuxd"         # macOS
 PUERTO_APP = 2345
 MAX_JPEG = 8 << 20
 
@@ -40,9 +42,18 @@ def _usbmux(s, mensaje, tag=1):
     return plistlib.loads(_recibir(s, largo - 16))
 
 
+def _abrir_usbmux():
+    if sys.platform == "darwin" or (hasattr(socket, "AF_UNIX") and os.path.exists(USBMUX_MAC)):
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(5)
+        s.connect(USBMUX_MAC)
+        return s
+    return socket.create_connection(USBMUX, timeout=5)
+
+
 def listar():
     """[(DeviceID, UDID)] de los iPhones conectados por USB (se ignoran los de Wi-Fi)."""
-    with socket.create_connection(USBMUX, timeout=5) as s:
+    with _abrir_usbmux() as s:
         r = _usbmux(s, {"MessageType": "ListDevices"})
     salida = []
     for d in r.get("DeviceList", []):
@@ -54,7 +65,7 @@ def listar():
 
 def conectar(device_id):
     """Tunel TCP al puerto 2345 del iPhone. El puerto va en orden de red dentro del plist (htons)."""
-    s = socket.create_connection(USBMUX, timeout=5)
+    s = _abrir_usbmux()
     r = _usbmux(s, {"MessageType": "Connect", "DeviceID": device_id, "PortNumber": socket.htons(PUERTO_APP)})
     if r.get("Number", r.get("Result", 1)) != 0:
         s.close()
@@ -149,7 +160,7 @@ def main():
     try:
         equipos = listar()
     except OSError:
-        raise SystemExit("No responde el servicio de Apple (127.0.0.1:27015): instala Apple Devices o iTunes.")
+        raise SystemExit("No responde el servicio de Apple (usbmux): en Windows instala Apple Devices o iTunes; en el Mac viene incluido.")
     if a.listar:
         print("\n".join(f"{u}  (DeviceID {d})" for d, u in equipos) or "Ningun iPhone por USB. Desbloquealo y acepta 'Confiar'.")
         return

@@ -31,13 +31,25 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     private func message(_ text: String) {
         DispatchQueue.main.async { [weak self] in self?.status = text }
     }
+    /// Cuadros por segundo enviados a OBS (y que lee el seguimiento del gimbal): 30 si el iPhone alcanza.
+    private let targetFPS = 30.0
+    private var preset = "720p"
     private func configure() throws {
         if configured { return }
         session.beginConfiguration()
         defer { session.commitConfiguration() }
-        guard session.canSetSessionPreset(.hd1280x720) else { throw CameraError.unsupported }
-        session.sessionPreset = .hd1280x720
+        // 1080p para transmitir; si este iPhone no puede, 720p.
+        if session.canSetSessionPreset(.hd1920x1080) { session.sessionPreset = .hd1920x1080; preset = "1080p" }
+        else if session.canSetSessionPreset(.hd1280x720) { session.sessionPreset = .hd1280x720; preset = "720p" }
+        else { throw CameraError.unsupported }
         guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) else { throw CameraError.noCamera }
+        // Fútbol: enfoque, exposición y blanco continuos (la jugada cambia de distancia todo el tiempo).
+        if (try? device.lockForConfiguration()) != nil {
+            if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
+            if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+            if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) { device.whiteBalanceMode = .continuousAutoWhiteBalance }
+            device.unlockForConfiguration()
+        }
         let input = try AVCaptureDeviceInput(device: device)
         guard session.canAddInput(input) else { throw CameraError.unsupported }
         session.addInput(input)
@@ -47,8 +59,10 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         output.setSampleBufferDelegate(self, queue: queue)
         guard session.canAddOutput(output) else { session.removeInput(input); throw CameraError.unsupported }
         session.addOutput(output)
-        if let connection = output.connection(with: .video), connection.isVideoOrientationSupported {
-            connection.videoOrientation = .landscapeRight
+        if let connection = output.connection(with: .video) {
+            if connection.isVideoOrientationSupported { connection.videoOrientation = .landscapeRight }
+            // Sin estabilización del iPhone: el gimbal ya estabiliza y la del iPhone agrega retraso al seguimiento.
+            if connection.isVideoStabilizationSupported { connection.preferredVideoStabilizationMode = .off }
         }
         configured = true
     }
@@ -68,7 +82,7 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
                     guard let self, let connection, self.peer === connection else { return }
                     switch state {
                     case .ready:
-                        self.message("OBS conectado por USB · 720p · hasta 15 fps")
+                        self.message("OBS conectado por USB · \(self.preset) · hasta \(Int(self.targetFPS)) fps")
                         self.receiveACK(connection, partial: Data())
                     case .failed, .cancelled: self.disconnect()
                     default: break
@@ -123,7 +137,8 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         guard running, let peer, case .ready = peer.state, awaitingACK == nil,
               let pixel = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let now = ProcessInfo.processInfo.systemUptime
-        guard now - lastFrameTime >= 1.0 / 15.0 else { return }
+        // margen de 2 ms: con la cámara a 30 fps, un cuadro que llega un poco antes no se salta
+        guard now - lastFrameTime >= 1.0 / targetFPS - 0.002 else { return }
         lastFrameTime = now
         autoreleasepool {
             let image = CIImage(cvPixelBuffer: pixel)
