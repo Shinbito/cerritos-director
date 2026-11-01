@@ -52,3 +52,6 @@ venv_graphify/
 
 graphify-out/cache/
 
+
+# contrasena del WebSocket de OBS (Mac)
+apps/lanzador/obs_password.txt

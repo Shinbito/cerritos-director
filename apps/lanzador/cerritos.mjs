@@ -16,6 +16,8 @@ const PY=WIN&&fs.existsSync('D:/futbol-bot/venv/Scripts/python.exe')?'D:/futbol-
 if(WIN&&!process.env.OBS_PASSWORD){try{const {execFileSync}=await import('node:child_process');
  const m=execFileSync('reg',['query','HKCU\\Environment','/v','OBS_PASSWORD'],{windowsHide:true}).toString().match(/OBS_PASSWORD\s+REG_\w+\s+(.*)/);
  if(m)process.env.OBS_PASSWORD=m[1].trim();}catch{}}
+// Mac (o si falta): archivo obs_password.txt junto a este programa (no se sube a git)
+if(!process.env.OBS_PASSWORD){try{process.env.OBS_PASSWORD=fs.readFileSync(resolve(dirname(fileURLToPath(import.meta.url)),'obs_password.txt'),'utf8').trim();}catch{}}
 const PUERTO=8099;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const hijos=new Map();let modelo='v3',iphones=[],obsListo=false;const registro=[];
 function log(t){const l=new Date().toLocaleTimeString('es-CL')+' '+t;registro.unshift(l);registro.length=Math.min(registro.length,60);console.log(l);}
