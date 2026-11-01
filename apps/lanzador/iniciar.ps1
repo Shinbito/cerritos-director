@@ -2,7 +2,7 @@
 #   -Modo gimbal   : receptores de los iPhones + panel del gimbal con botones de grabacion (http://127.0.0.1:8095/)
 #   -Modo director : receptores + director de camaras de OBS (http://127.0.0.1:8096/)
 # Cerrar esta ventana (o Enter) apaga todo lo que se abrio aqui.
-param([ValidateSet('gimbal','director')][string]$Modo = 'gimbal')
+param([ValidateSet('gimbal','director')][string]$Modo = 'gimbal', [ValidateSet('v2','v3')][string]$Modelo = 'v3')  # v3 dia, v2 noche
 $ErrorActionPreference = 'Stop'
 $raiz = 'D:\futbol-bot'
 $py = "$raiz\venv\Scripts\python.exe"
@@ -14,7 +14,7 @@ $Host.UI.RawUI.WindowTitle = "Cerritos $Modo (cerrar esta ventana apaga todo)"
 $procesos = @()
 function Libre($puerto) { -not (Get-NetTCPConnection -LocalPort $puerto -State Listen -ErrorAction SilentlyContinue) }
 
-Write-Host "== Cerritos $Modo ==" -ForegroundColor Yellow
+Write-Host "== Cerritos $Modo (modelo $Modelo: $(if ($Modelo -eq 'v2') {'noche'} else {'dia'})) ==" -ForegroundColor Yellow
 # 1) iPhones conectados por USB
 $lista = & $py $receptor --listar 2>&1
 $udids = @($lista | Select-String '^([0-9A-Fa-f-]{20,})' | ForEach-Object { $_.Matches[0].Groups[1].Value })
@@ -37,7 +37,7 @@ if ($Modo -eq 'gimbal') {
             -RedirectStandardOutput "$logs\gimbal_ble.log" -RedirectStandardError "$logs\gimbal_ble.err"
     }
     if (Libre 8095) {
-        $procesos += Start-Process node -ArgumentList 'prueba_gimbal.mjs', '--fuente', "http://127.0.0.1:$($puertos[0])", '--camaras', ($puertos -join ','), '--puerto', 8095 `
+        $procesos += Start-Process node -ArgumentList 'prueba_gimbal.mjs', '--modelo', $Modelo, '--fuente', "http://127.0.0.1:$($puertos[0])", '--camaras', ($puertos -join ','), '--puerto', 8095 `
             -WorkingDirectory $live -WindowStyle Hidden -PassThru -RedirectStandardOutput "$logs\gimbal.log" -RedirectStandardError "$logs\gimbal.err"
     }
     $url = 'http://127.0.0.1:8095/'
@@ -48,7 +48,7 @@ if ($Modo -eq 'gimbal') {
         Write-Host 'OBS no responde: abre OBS y activa Herramientas > Configuracion del servidor WebSocket.' -ForegroundColor Red; Read-Host 'Enter para salir'
         $procesos | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }; exit 1 }
     if (Libre 8096) {
-        $procesos += Start-Process node -ArgumentList 'main.mjs', '--config', 'config.dos.json' -WorkingDirectory $live -WindowStyle Hidden -PassThru `
+        $procesos += Start-Process node -ArgumentList 'main.mjs', '--modelo', $Modelo, '--config', 'config.dos.json' -WorkingDirectory $live -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput "$logs\director.log" -RedirectStandardError "$logs\director.err"
     }
     $url = 'http://127.0.0.1:8096/'
