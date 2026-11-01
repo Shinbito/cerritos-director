@@ -112,30 +112,33 @@ async function reportLoop(){while(!stopped){await sleep(REPORTE_CADA*1000);const
 // ---- Pagina del director: http://127.0.0.1:8096/ (puerto: "panelPuerto" en config.json) ----
 const historial=[];let ultimoReporte={};
 const PANEL=`<!doctype html><html lang="es"><meta charset="utf-8"><title>Director de cámaras</title><style>
-body{margin:0;background:#111315;color:#F7F5EF;font:15px Arial}header{display:flex;gap:16px;align-items:center;padding:12px 18px;background:#1F2328;border-bottom:1px solid #3A4047}
+body{margin:0;background:#111315;color:#F7F5EF;font:15px Arial;height:100vh;display:flex;flex-direction:column;overflow:hidden}header{display:flex;gap:16px;align-items:center;padding:12px 18px;background:#1F2328;border-bottom:1px solid #3A4047}
 h1{margin:0;font:800 22px Arial;letter-spacing:.02em}.k{font:700 12px monospace;letter-spacing:.12em;color:#D2B273}#modo{margin-left:auto}
 button{font:600 14px Arial;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:#B08A2E;color:#111315}button.on{background:#39705A;color:#F7F5EF}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;padding:14px}
-.cam{background:#1F2328;border:3px solid #3A4047;border-radius:12px;overflow:hidden}.cam.aire{border-color:#ff453a}.cam.reta{border-color:#D2B273}
+main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;padding:14px}
+.cam{background:#1F2328;border:3px solid #3A4047;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:0}.vis{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;background:#000}.cam.aire{border-color:#ff453a}.cam.reta{border-color:#D2B273}
 .cab{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}.aire .tag{background:#ff453a;color:#fff}.tag{font:700 12px monospace;padding:3px 8px;border-radius:5px;background:#292E34}
-canvas{width:100%;display:block;background:#000}.barra{height:8px;background:#292E34;margin:8px 12px}.barra i{display:block;height:100%;background:#B08A2E}
-.dat{padding:0 12px 10px;font:13px monospace;color:#D9D9D4}#log{margin:0 14px 14px;background:#1F2328;border:1px solid #3A4047;border-radius:12px;padding:10px 14px;font:13px monospace}
+canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto}.barra{height:8px;background:#292E34;margin:8px 12px}.barra i{display:block;height:100%;background:#B08A2E}
+.dat{padding:0 12px 8px;font:13px monospace;color:#D9D9D4}.cortar{margin:0 12px 10px}.cortar:disabled{background:#ff453a;color:#fff;opacity:1;cursor:default}.k2{font:12px Arial;color:#8D9295}#log{max-height:22vh;overflow:auto;margin:0 14px 14px;background:#1F2328;border:1px solid #3A4047;border-radius:12px;padding:10px 14px;font:13px monospace}
 #log div{padding:3px 0;border-bottom:1px solid #292E34}</style>
-<header><h1>DIRECTOR DE CÁMARAS</h1><span class="k" id="info"></span><span id="modo"></span></header><main id="cams"></main>
+<header><h1>DIRECTOR DE CÁMARAS</h1><span class="k" id="info"></span><span class="k2">Teclado: 1, 2 = poner al aire · A = automático</span><span id="modo"></span></header><main id="cams"></main>
 <div id="log"><div class="k">CORTES (el más nuevo arriba)</div><div id="cortes"></div></div>
 <script>
 async function modo(v){await fetch('/modo?auto='+v,{method:'POST',headers:{'X-Cerritos':'1'}});}
-async function tick(){try{const e=await (await fetch('/estado')).json();
+async function cortar(id){await fetch('/cortar?id='+encodeURIComponent(id),{method:'POST',headers:{'X-Cerritos':'1'}});}
+let ultimo=null;onkeydown=e=>{if(!ultimo)return;if(/^[1-9]$/.test(e.key)){const k=ultimo.camaras[+e.key-1];if(k)cortar(k.id);}if(e.key==='a'||e.key==='A')modo(!ultimo.auto);};
+async function tick(){try{const e=await (await fetch('/estado')).json();ultimo=e;
  document.getElementById('info').textContent='AL AIRE: '+(e.escena||'?')+'  ·  '+e.det+' detecciones/s  ·  retraso '+e.retraso+' ms';
  const m=document.getElementById('modo');m.innerHTML='';const b=document.createElement('button');
  b.textContent=e.auto?'Automático: ACTIVADO (clic para solo observar)':'Solo observación (clic para activar cortes)';
  if(e.auto)b.className='on';b.onclick=()=>modo(!e.auto);m.append(b);
  const cont=document.getElementById('cams');
  for(const k of e.camaras){let d=document.getElementById('c_'+k.id);
-  if(!d){d=document.createElement('div');d.id='c_'+k.id;d.innerHTML='<div class=cab><b></b><span class=tag></span></div><canvas></canvas><div class=barra><i></i></div><div class=dat></div>';cont.append(d);}
+  if(!d){d=document.createElement('div');d.id='c_'+k.id;d.innerHTML='<div class=cab><b></b><span class=tag></span></div><div class=vis><canvas></canvas></div><div class=barra><i></i></div><div class=dat></div><button class=cortar></button>';cont.append(d);}
   d.className='cam'+(k.alAire?' aire':k.retador?' reta':'');d.querySelector('b').textContent=k.id+' · '+k.escena;
   d.querySelector('.tag').textContent=k.alAire?'AL AIRE':k.retador?'CANDIDATA':'en espera';
   d.querySelector('.barra i').style.width=Math.min(100,k.puntaje)+'%';
+  const bc=d.querySelector('.cortar');bc.textContent=k.alAire?'AL AIRE':'Poner al aire ('+k.tecla+')';bc.disabled=k.alAire;bc.onclick=()=>cortar(k.id);
   d.querySelector('.dat').textContent='puntaje '+k.puntaje+' · pelota '+(k.pelota?'SÍ':'no')+' · jugadores '+k.jugadores+(k.edad!=null?' · imagen de hace '+k.edad+' ms':' · SIN IMAGEN');
   const cv=d.querySelector('canvas'),x=cv.getContext('2d'),im=new Image();
   im.onload=()=>{cv.width=im.naturalWidth;cv.height=im.naturalHeight;const W=cv.width,H=cv.height;x.drawImage(im,0,0);x.lineWidth=3;
@@ -148,13 +151,19 @@ async function tick(){try{const e=await (await fetch('/estado')).json();
 }catch(err){}setTimeout(tick,300);}tick();</script>`;
 function estadoPanel(){const t=now();const actual=cameras.find(k=>k.scene===escena);
  return {escena,auto,det:ultimoReporte.detecciones_por_s??0,retraso:ultimoReporte.ms_retraso??0,historial,
-  camaras:cameras.map(k=>({id:k.id,escena:k.scene,alAire:k===actual,retador:director.challenger===k.id,puntaje:Math.round(score(k.observation)),
+  camaras:cameras.map((k,i)=>({id:k.id,tecla:i+1,escena:k.scene,alAire:k===actual,retador:director.challenger===k.id,puntaje:Math.round(score(k.observation)),
    pelota:!!k.observation?.visible,jugadores:k.observation?.players||0,edad:k.vista?Math.round((t-k.vista.t)*1000):null,
    balon:k.vista?.balon,candidatos:k.vista?.candidatos,personas:k.vista?.personas}))};}
 http.createServer((q,r)=>{
  if(q.url.startsWith('/estado')){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(estadoPanel()));}
  if(q.url.startsWith('/foto/')){const id=decodeURIComponent(q.url.slice(6).split('.jpg')[0]);const k=cameras.find(c=>c.id===id);
   if(!k?.vista){r.writeHead(404);return r.end();}r.writeHead(200,{'Content-Type':'image/jpeg'});return r.end(k.vista.jpeg);}
+ if(q.method==='POST'&&q.url.startsWith('/cortar')){
+  if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
+  const k=cameras.find(c=>c.id===new URL(q.url,'http://x').searchParams.get('id'));if(!k){r.writeHead(404);return r.end();}
+  obs.request('SetCurrentProgramScene',{sceneName:k.scene}).then(()=>{escena=k.scene;director.sync(k.id,now());
+   historial.unshift({hora:new Date().toLocaleTimeString('es-CL'),escena:k.scene,motivo:'corte manual',aplicado:true,puntaje:Math.round(score(k.observation))});historial.length=Math.min(historial.length,30);
+   r.writeHead(200);r.end('ok');}).catch(e=>{r.writeHead(500);r.end(e.message);});return;}
  if(q.method==='POST'&&q.url.startsWith('/modo')){
   // encabezado propio: otra pagina web no puede activar los cortes
   if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
