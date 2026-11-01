@@ -14,7 +14,7 @@ $Host.UI.RawUI.WindowTitle = "Cerritos $Modo (cerrar esta ventana apaga todo)"
 $procesos = @()
 function Libre($puerto) { -not (Get-NetTCPConnection -LocalPort $puerto -State Listen -ErrorAction SilentlyContinue) }
 
-Write-Host "== Cerritos $Modo (modelo $Modelo: $(if ($Modelo -eq 'v2') {'noche'} else {'dia'})) ==" -ForegroundColor Yellow
+Write-Host "== Cerritos $Modo (modelo ${Modelo}: $(if ($Modelo -eq 'v2') {'noche'} else {'dia'})) ==" -ForegroundColor Yellow
 # 1) iPhones conectados por USB
 $lista = & $py $receptor --listar 2>&1
 $udids = @($lista | Select-String '^([0-9A-Fa-f-]{20,})' | ForEach-Object { $_.Matches[0].Groups[1].Value })
