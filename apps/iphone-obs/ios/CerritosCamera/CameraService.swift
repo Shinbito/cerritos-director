@@ -4,11 +4,14 @@ import ImageIO
 import Foundation
 import Network
 import Combine
+import CoreMotion
 
 final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     let session = AVCaptureSession()
     @Published var status = "Conecta por USB y abre la fuente Cerritos iPhone USB en OBS"
     @Published var framesSent = 0
+    @Published var recording = false
+    @Published var recordingInfo = ""
     private let queue = DispatchQueue(label: "cl.cerritos.camera")
     private let context = CIContext()
     private var listener: NWListener?
@@ -19,6 +22,11 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     private var awaitingACK: UInt32?
     private var lastFrameTime = -Double.infinity
     private var ackTimeout: DispatchWorkItem?
+    private var output: AVCaptureVideoDataOutput?
+    private let recorder = LocalRecorder()
+    private let motion = CMMotionManager()
+    private var orientation: AVCaptureVideoOrientation = .landscapeRight
+    private var cameraFPS = 30.0
 
     func start() {
         AVCaptureDevice.requestAccess(for: .video) { [weak self] allowed in
@@ -53,14 +61,29 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         let input = try AVCaptureDeviceInput(device: device)
         guard session.canAddInput(input) else { throw CameraError.unsupported }
         session.addInput(input)
+        // Cámara a 60 fps (para la grabación en el iPhone) si existe un formato 1080p de 60: elegir el formato fija la
+        // sesión en "inputPriority". El envío a OBS sigue a targetFPS (30), saltándose cuadros.
+        let formato60 = device.formats.first { f in
+            let d = CMVideoFormatDescriptionGetDimensions(f.formatDescription)
+            return d.width == 1920 && d.height == 1080 && f.videoSupportedFrameRateRanges.contains { $0.maxFrameRate >= 60 }
+        }
+        if let formato60, (try? device.lockForConfiguration()) != nil {
+            device.activeFormat = formato60
+            device.activeVideoMinFrameDuration = CMTime(value: 1, timescale: 60)
+            device.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: 60)
+            device.unlockForConfiguration()
+            cameraFPS = 60
+            preset = "1080p"
+        }
         let output = AVCaptureVideoDataOutput()
         output.alwaysDiscardsLateVideoFrames = true
         output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
         output.setSampleBufferDelegate(self, queue: queue)
         guard session.canAddOutput(output) else { session.removeInput(input); throw CameraError.unsupported }
         session.addOutput(output)
+        self.output = output
         if let connection = output.connection(with: .video) {
-            if connection.isVideoOrientationSupported { connection.videoOrientation = .landscapeRight }
+            if connection.isVideoOrientationSupported { connection.videoOrientation = orientation }
             // Sin estabilización del iPhone: el gimbal ya estabiliza y la del iPhone agrega retraso al seguimiento.
             if connection.isVideoStabilizationSupported { connection.preferredVideoStabilizationMode = .off }
         }
@@ -99,6 +122,7 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             running = true
             server.start(queue: queue)
             session.startRunning()
+            startOrientation()
             message("Cámara lista. Conecta USB, desbloquea y confía en el PC; selecciona el iPhone en OBS")
         } catch { message("No se pudo iniciar: \(error.localizedDescription)") }
     }
@@ -112,6 +136,8 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         message("Esperando conexión de OBS por USB")
     }
     private func shutdown() {
+        if recorder.isRecording { finishRecording() }  // la app se fue al fondo: cerrar bien el video
+        motion.stopDeviceMotionUpdates()
         running = false
         disconnect()
         listener?.cancel()
@@ -134,6 +160,8 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         }
     }
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        // Grabación local: TODOS los cuadros de la cámara (60 fps), aunque no haya PC conectado.
+        if recorder.isRecording { recorder.append(sampleBuffer) }
         guard running, let peer, case .ready = peer.state, awaitingACK == nil,
               let pixel = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let now = ProcessInfo.processInfo.systemUptime
@@ -160,6 +188,46 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
                 DispatchQueue.main.async { [weak self] in self?.framesSent += 1 }
             })
         }
+    }
+    // MARK: orientación automática
+    /// Endereza la imagen según cómo está el iPhone (sensor de gravedad: funciona aunque el bloqueo de rotación esté
+    /// activado). No cambia mientras graba, porque el video tiene un tamaño fijo.
+    private func startOrientation() {
+        guard motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive else { return }
+        motion.deviceMotionUpdateInterval = 0.25
+        let cola = OperationQueue()
+        cola.underlyingQueue = queue
+        motion.startDeviceMotionUpdates(to: cola) { [weak self] data, _ in
+            guard let self, let g = data?.gravity, !self.recorder.isRecording else { return }
+            var nueva: AVCaptureVideoOrientation?
+            // UIDeviceOrientation.landscapeLeft (gravedad hacia -x) corresponde a AVCaptureVideoOrientation.landscapeRight
+            if g.x < -0.6 { nueva = .landscapeRight }
+            else if g.x > 0.6 { nueva = .landscapeLeft }
+            else if g.y < -0.6 { nueva = .portrait }
+            else if g.y > 0.6 { nueva = .portraitUpsideDown }
+            guard let nueva, nueva != self.orientation,
+                  let connection = self.output?.connection(with: .video), connection.isVideoOrientationSupported else { return }
+            self.orientation = nueva
+            connection.videoOrientation = nueva
+        }
+    }
+
+    // MARK: grabación en el iPhone
+    func toggleRecording() { queue.async { self.recorder.isRecording ? self.finishRecording() : self.startRecording() } }
+    private func startRecording() {
+        guard running else { message("Abre la cámara antes de grabar"); return }
+        let horizontal = orientation == .landscapeLeft || orientation == .landscapeRight
+        do {
+            try recorder.start(width: horizontal ? 1920 : 1080, height: horizontal ? 1080 : 1920, fps: Int(cameraFPS))
+            publishRecording(true, "● Grabando en el iPhone · 1080p \(Int(cameraFPS)) fps")
+        } catch { publishRecording(false, "No se pudo grabar: \(error.localizedDescription)") }
+    }
+    private func finishRecording() {
+        publishRecording(false, "Guardando video…")
+        recorder.stop { [weak self] texto in self?.publishRecording(false, texto) }
+    }
+    private func publishRecording(_ grabando: Bool, _ texto: String) {
+        DispatchQueue.main.async { [weak self] in self?.recording = grabando; self?.recordingInfo = texto }
     }
     private enum CameraError: LocalizedError {
         case noCamera, unsupported

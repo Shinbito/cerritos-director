@@ -13,6 +13,13 @@ struct CerritosCameraApp: App {
                     Text("Cerritos Camera USB").font(.headline)
                     Text(camera.status).multilineTextAlignment(.center)
                     Text("Cuadros enviados: \(camera.framesSent)").font(.caption)
+                    Button(action: { camera.toggleRecording() }) {
+                        Label(camera.recording ? "Detener grabación" : "Grabar en el iPhone",
+                              systemImage: camera.recording ? "stop.circle.fill" : "record.circle")
+                            .font(.headline).padding(.horizontal, 18).padding(.vertical, 10)
+                            .background(camera.recording ? Color.red : Color.white.opacity(0.2)).clipShape(Capsule())
+                    }
+                    if !camera.recordingInfo.isEmpty { Text(camera.recordingInfo).font(.caption) }
                 }.padding().frame(maxWidth: .infinity).background(.black.opacity(0.65)).foregroundStyle(.white)
             }
             .onAppear { camera.start(); UIApplication.shared.isIdleTimerDisabled = true }
