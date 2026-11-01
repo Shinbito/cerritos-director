@@ -71,7 +71,7 @@ def color_lab(nombre):
 
 
 def preparar_partido(pid, datos):
-    """Nombre del analisis (<local>_vs_<visita>__id<pid>), locales.json y planilla, para que el reporte salga
+    """Nombre del analisis (<local>_vs_<visita>__id<pid>), locales.json, planilla y logos, para que el reporte salga
     con los nombres de los equipos y jugadores."""
     local, visita = datos.get("equipo_local") or "Local", datos.get("equipo_visita") or datos.get("equipo_visitante") or "Visita"
     partido = nombre_corto(f"{local} vs {visita}.mp4")
@@ -83,8 +83,11 @@ def preparar_partido(pid, datos):
                           "como_se_vio": f"worker, partido {pid} del sitio (color escrito por el usuario)"}
         json.dump(tabla, open(ruta, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     pl = datos.get("planilla") or {}
+    os.makedirs(os.path.join(RAIZ, "planillas"), exist_ok=True)
+    with open(os.path.join(RAIZ, "planillas", partido + ".logos.json"), "w", encoding="utf-8") as archivo:
+        json.dump({"local": datos.get("logo_local"), "visita": datos.get("logo_visita")},
+                  archivo, ensure_ascii=False, indent=2)
     if pl.get("local") or pl.get("visita"):
-        os.makedirs(os.path.join(RAIZ, "planillas"), exist_ok=True)
         json.dump({"_nota": f"del sitio, partido {pid}", "_local": local,  # interactivo pasa local/visita a equipoN
                    "local": pl.get("local", {}), "visita": pl.get("visita", {}),
                    "arqueros": datos.get("arqueros", {})},
