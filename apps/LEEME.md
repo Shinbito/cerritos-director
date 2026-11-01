@@ -39,3 +39,30 @@ Comprobado: las 13 pruebas del director (`gimbal-director/live`) y las 14 del pr
 - **Director:** `gimbal-director/simulation/abrir.html` ahora usa el MP4, que se reproduce en Chrome/Edge de Windows.
 - **Gimbal:** este PC no tiene Bluetooth; el gimbal M0X es Bluetooth (no USB), se prueba en el Mac o con un adaptador
   Bluetooth USB.
+
+## Seguimiento en vivo: revisión y mejoras de Claude (01-11-2026)
+Probado de verdad en este PC (antes nada se había ejecutado):
+- **El detector funciona** (`live/bench.mjs` con imágenes reales del clip): encuentra pelota y jugadores; las clases
+  están bien (balón 3; personas 1,2,7,8). **Velocidad:** CPU 300-400 ms por imagen (no alcanza para vivo);
+  **tarjeta de video con DirectML: 20-25 ms** (unas 40 por segundo). En el Mac usa CoreML (no medido aquí).
+- **Programa completo** contra un OBS y un gimbal falsos (`live/simular_obs.mjs` + `config.prueba.json`):
+  24 detecciones/s, 40 ms de retraso, órdenes continuas al gimbal y cortes de cámara.
+
+Cambios en `live/`:
+1. **Gimbal a ritmo fijo (20 veces/s) entre detecciones** con el nuevo `Seguidor` (engine.mjs): suavizado, zona
+   muerta, límite de aceleración (sin tirones) y **adelanto según la velocidad de la pelota** para compensar el retraso.
+2. **Sin pelota sigue el centro de los jugadores** (mediana de los pies); sin nada reciente se queda quieto.
+3. La cámara del gimbal se detecta **la mitad de las veces** y se captura justo antes de detectar (imagen más nueva).
+4. La escena al aire se consulta en segundo plano (antes, en cada detección).
+5. Aceleración automática: DirectML (Windows) / CoreML (Mac) con respaldo en CPU. Clases configurables
+   (`"clases"` en config.json, para el detector v4).
+6. Director: con pelota perdida ya no corta antes de 1,5 s al aire (antes podía parpadear cada 2 s).
+7. La pelota se pone un poco bajo el centro (`tiltTarget` 0.58) para ver más cancha.
+8. Resumen cada 2 s (detecciones/s, retraso, qué sigue el gimbal) en vez de una línea por imagen.
+21 pruebas (`npm test`).
+
+### Probar en Windows
+- Sin cámaras: `node simular_obs.mjs CARPETA_JPG` y en otra consola `node main.mjs --auto --gimbal --config config.prueba.json`.
+- Con OBS real: hace falta **OBS 28 o más nuevo** (trae el WebSocket v5; el OBS 25 de este PC no). Tres "Fuentes
+  multimedia" con videos de partidos sirven como cámaras de prueba.
+- El gimbal real solo desde el Mac (TOKQI es Bluetooth/macOS) o con un adaptador Bluetooth en el PC.
