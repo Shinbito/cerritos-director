@@ -1,0 +1,1 @@
+2026-11-01: prototipo de entrada automática directa, auxiliar OBS/ONNX y simulación de 41 s. 13 comprobaciones correctas. Pendiente: compilar Swift, medir inferencia en Mac y probar tres cámaras y gimbal.

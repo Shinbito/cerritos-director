@@ -1,0 +1,11 @@
+﻿# pesados: quedan en disco, no en git
+gimbal-director/models/*.onnx
+gimbal-director/simulation/*.mp4
+gimbal-director/simulation/*.MOV
+gimbal-director/simulation/data.js
+gimbal-director/outputs/
+**/node_modules/
+iphone-obs/obs-windows/build*/
+iphone-obs/obs-windows/stage/
+gimbal-director/acorn-check.mjs
+iphone-obs/validation/

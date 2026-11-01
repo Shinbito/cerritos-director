@@ -1,0 +1,17 @@
+{
+  "name": "tokqi-live",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node main.mjs",
+    "test": "node run-tests.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-node": "1.31.1",
+    "sharp": "0.35.5",
+    "ws": "8.22.1"
+  }
+}

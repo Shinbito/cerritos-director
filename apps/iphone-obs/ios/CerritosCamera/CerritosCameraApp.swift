@@ -1,0 +1,43 @@
+import SwiftUI
+import AVFoundation
+
+@main
+struct CerritosCameraApp: App {
+    @StateObject private var camera = CameraService()
+    @Environment(\.scenePhase) private var phase
+    var body: some Scene {
+        WindowGroup {
+            ZStack(alignment: .bottom) {
+                CameraPreview(session: camera.session).ignoresSafeArea()
+                VStack(spacing: 8) {
+                    Text("Cerritos Camera USB").font(.headline)
+                    Text(camera.status).multilineTextAlignment(.center)
+                    Text("Cuadros enviados: \(camera.framesSent)").font(.caption)
+                }.padding().frame(maxWidth: .infinity).background(.black.opacity(0.65)).foregroundStyle(.white)
+            }
+            .onAppear { camera.start(); UIApplication.shared.isIdleTimerDisabled = true }
+            .onDisappear { camera.stop(); UIApplication.shared.isIdleTimerDisabled = false }
+            .onChange(of: phase) { value in
+                if value == .active { camera.start(); UIApplication.shared.isIdleTimerDisabled = true }
+                else { camera.stop(); UIApplication.shared.isIdleTimerDisabled = false }
+            }
+        }
+    }
+}
+struct CameraPreview: UIViewRepresentable {
+    let session: AVCaptureSession
+    final class PreviewView: UIView {
+        override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+        var preview: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+    }
+    func makeUIView(context: Context) -> PreviewView {
+        let view = PreviewView()
+        view.preview.session = session
+        view.preview.videoGravity = .resizeAspect
+        if let connection = view.preview.connection, connection.isVideoOrientationSupported {
+            connection.videoOrientation = .landscapeRight
+        }
+        return view
+    }
+    func updateUIView(_ uiView: PreviewView, context: Context) {}
+}

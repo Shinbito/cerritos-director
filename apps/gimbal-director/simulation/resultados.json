@@ -1,0 +1,87 @@
+{
+  "source": "D:\\futbol-bot\\IMG_1679.MOV",
+  "seconds": 41.00333333333334,
+  "frames": 2460,
+  "tests": 13,
+  "ballConfirmedFrames": 1845,
+  "switches": 12,
+  "events": [
+    {
+      "time": 1.82,
+      "from": "central",
+      "to": "izquierda",
+      "reason": "pelota perdida o señal vencida"
+    },
+    {
+      "time": 6.63,
+      "from": "izquierda",
+      "to": "derecha",
+      "reason": "pelota perdida o señal vencida"
+    },
+    {
+      "time": 10.55,
+      "from": "derecha",
+      "to": "izquierda",
+      "reason": "pelota perdida o señal vencida"
+    },
+    {
+      "time": 11.9,
+      "from": "izquierda",
+      "to": "derecha",
+      "reason": "pelota perdida o señal vencida"
+    },
+    {
+      "time": 12.58,
+      "from": "derecha",
+      "to": "izquierda",
+      "reason": "pelota perdida o señal vencida"
+    },
+    {
+      "time": 13.95,
+      "from": "izquierda",
+      "to": "derecha",
+      "reason": "pelota perdida o señal vencida"
+    },
+    {
+      "time": 18.7,
+      "from": "derecha",
+      "to": "izquierda",
+      "reason": "pelota perdida o señal vencida"
+    },
+    {
+      "time": 22.07,
+      "from": "izquierda",
+      "to": "central",
+      "reason": "pelota perdida o señal vencida"
+    },
+    {
+      "time": 27.7,
+      "from": "central",
+      "to": "izquierda",
+      "reason": "pelota perdida o señal vencida"
+    },
+    {
+      "time": 30.97,
+      "from": "izquierda",
+      "to": "central",
+      "reason": "pelota perdida o señal vencida"
+    },
+    {
+      "time": 32.89,
+      "from": "central",
+      "to": "izquierda",
+      "reason": "pelota perdida o señal vencida"
+    },
+    {
+      "time": 34.5,
+      "from": "izquierda",
+      "to": "derecha",
+      "reason": "pelota perdida o señal vencida"
+    }
+  ],
+  "limitations": [
+    "Tres recortes del mismo video; no tres puntos de vista reales.",
+    "Detecciones previamente calculadas: no mide latencia de inferencia en Mac.",
+    "Sin conexión a gimbal ni OBS."
+  ]
+}

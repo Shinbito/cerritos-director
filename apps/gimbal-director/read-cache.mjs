@@ -1,0 +1,1 @@
+import fs from 'node:fs/promises';import {parquetReadObjects,parquetMetadata} from './vendor/hyparquet/src/index.js';export async function load(path,columns){const b=await fs.readFile(path);const a=new Uint8Array(b).buffer;return parquetReadObjects({file:a,columns});}
