@@ -111,7 +111,17 @@ async function reportLoop(){while(!stopped){await sleep(REPORTE_CADA*1000);const
  stats.det=[];stats.edad=[];stats.kind={};}}
 // ---- Pagina del director: http://127.0.0.1:8096/ (puerto: "panelPuerto" en config.json) ----
 const historial=[];let ultimoReporte={};
-const PANEL=`<!doctype html><html lang="es"><meta charset="utf-8"><title>Director de cámaras</title><style>
+const PANEL=`<!doctype html><html lang="es"><meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Space+Mono:wght@400;700&family=Arimo:wght@400;600;700&display=swap" rel="stylesheet"><title>Director de cámaras</title><style>
+:root{--pro-bg:#111315;--pro-surface:#1F2328;--pro-surface-alt:#181B1F;--pro-border:#3A4047;--pro-divider:#292E34;--pro-text:#F7F5EF;
+ --pro-text-secondary:#D9D9D4;--pro-text-muted:#8D9295;--pro-gold-300:#D2B273;--pro-gold-500:#B08A2E;--pro-success:#39705A;--pro-danger:#9B4545}
+body{background:var(--pro-bg)!important;color:var(--pro-text-secondary)!important;font-family:"Helvetica Neue",Helvetica,Arimo,Arial,sans-serif!important}
+h1{font-family:'Barlow Condensed',Arimo,sans-serif!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.01em;color:var(--pro-text)!important}
+h3,.k,.tag,.lbl{font-family:'Space Mono',monospace!important;font-weight:700;letter-spacing:.14em!important;text-transform:uppercase}
+h3,.k,.lbl{color:var(--pro-gold-300)!important}
+button{font-family:Arimo,Arial,sans-serif!important;font-weight:700!important;border-radius:8px!important;transition:filter .15s}button:hover:not(:disabled){filter:brightness(1.12)}
+header{background:var(--pro-surface)!important;border-bottom:1px solid var(--pro-border)!important}
+.dat{font-family:"Space Mono",monospace!important;color:var(--pro-text-muted)!important}#log{font-family:"Space Mono",monospace!important}
+
 body{margin:0;background:#111315;color:#F7F5EF;font:15px Arial;height:100vh;display:flex;flex-direction:column;overflow:hidden}header{display:flex;gap:16px;align-items:center;padding:12px 18px;background:#1F2328;border-bottom:1px solid #3A4047}
 h1{margin:0;font:800 22px Arial;letter-spacing:.02em}.k{font:700 12px monospace;letter-spacing:.12em;color:#D2B273}#modo{margin-left:auto}
 button{font:600 14px Arial;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:#B08A2E;color:#111315}button.on{background:#39705A;color:#F7F5EF}
@@ -127,6 +137,7 @@ canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto}.barr
 async function modo(v){await fetch('/modo?auto='+v,{method:'POST',headers:{'X-Cerritos':'1'}});}
 async function cortar(id){await fetch('/cortar?id='+encodeURIComponent(id),{method:'POST',headers:{'X-Cerritos':'1'}});}
 let ultimo=null;onkeydown=e=>{if(!ultimo)return;if(/^[1-9]$/.test(e.key)){const k=ultimo.camaras[+e.key-1];if(k)cortar(k.id);}if(e.key==='a'||e.key==='A')modo(!ultimo.auto);};
+addEventListener('message',e=>{const d=e.data;if(d&&d.tipo==='tecla'&&d.evento==='keydown')onkeydown({key:d.key});});
 async function tick(){try{const e=await (await fetch('/estado')).json();ultimo=e;
  document.getElementById('info').textContent='AL AIRE: '+(e.escena||'?')+'  ·  '+e.det+' detecciones/s  ·  retraso '+e.retraso+' ms';
  const m=document.getElementById('modo');m.innerHTML='';const b=document.createElement('button');

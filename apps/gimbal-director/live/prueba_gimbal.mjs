@@ -60,8 +60,18 @@ setInterval(()=>{conectarPuente();const g=seguidor.step(now());
  if(puenteListo)puente.write(JSON.stringify(orden)+'\n');estado.control=man?'manual':seguirAuto?'automático':'quieto';estado.seguirAuto=seguirAuto;estado.orden=orden;
  Object.assign(estado,g,{zona:{dz:seguidor.c.deadzone,ty:seguidor.c.tiltTarget},objetivo:seguidor.target,error:estado.error&&cuenta?null:estado.error});},50);
 setInterval(()=>{estado.fps=cuenta;cuenta=0;},1000);
-const PAGINA=`<!doctype html><html lang="es"><meta charset="utf-8"><title>Cerritos Gimbal</title>
-<style>body{margin:0;background:#111315;color:#F7F5EF;font:16px Arial;height:100vh;display:flex;flex-direction:column;overflow:hidden}#w{position:relative;flex:1;min-height:0;display:flex;justify-content:center;align-items:center;background:#000}
+const PAGINA=`<!doctype html><html lang="es"><meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Space+Mono:wght@400;700&family=Arimo:wght@400;600;700&display=swap" rel="stylesheet"><title>Cerritos Gimbal</title>
+<style>
+:root{--pro-bg:#111315;--pro-surface:#1F2328;--pro-surface-alt:#181B1F;--pro-border:#3A4047;--pro-divider:#292E34;--pro-text:#F7F5EF;
+ --pro-text-secondary:#D9D9D4;--pro-text-muted:#8D9295;--pro-gold-300:#D2B273;--pro-gold-500:#B08A2E;--pro-success:#39705A;--pro-danger:#9B4545}
+body{background:var(--pro-bg)!important;color:var(--pro-text-secondary)!important;font-family:"Helvetica Neue",Helvetica,Arimo,Arial,sans-serif!important}
+h1{font-family:'Barlow Condensed',Arimo,sans-serif!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.01em;color:var(--pro-text)!important}
+h3,.k,.tag,.lbl{font-family:'Space Mono',monospace!important;font-weight:700;letter-spacing:.14em!important;text-transform:uppercase}
+h3,.k,.lbl{color:var(--pro-gold-300)!important}
+button{font-family:Arimo,Arial,sans-serif!important;font-weight:700!important;border-radius:8px!important;transition:filter .15s}button:hover:not(:disabled){filter:brightness(1.12)}
+header{background:var(--pro-surface)!important;border-bottom:1px solid var(--pro-border)!important}
+#i{font-family:"Space Mono",monospace!important;color:var(--pro-text-muted)}#f{font-family:"Barlow Condensed"!important}
+body{margin:0;background:#111315;color:#F7F5EF;font:16px Arial;height:100vh;display:flex;flex-direction:column;overflow:hidden}#w{position:relative;flex:1;min-height:0;display:flex;justify-content:center;align-items:center;background:#000}
 canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto}#f{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:bold 90px Arial;color:#D2B273;text-shadow:0 0 18px #000}
 #i{padding:10px 16px;font:15px monospace;background:#1F2328}
 #g{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;background:#181B1F;border-top:1px solid #3A4047}
@@ -93,9 +103,16 @@ setInterval(mover,100);
 document.querySelectorAll('.pad [data-d]').forEach(b=>{const d=b.dataset.d.split(',').map(Number);
  b.onpointerdown=e=>{dir=d;b.classList.add('dn');mover();};b.onpointerup=b.onpointerleave=()=>{dir=null;b.classList.remove('dn');};});
 const teclas={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-onkeydown=async e=>{if(teclas[e.key]){dir=teclas[e.key];e.preventDefault();return;}
+// la flecha de la pantalla se ilumina mientras se mantiene la del teclado
+const botonDe=k=>document.querySelector('.pad [data-d="'+teclas[k].join(',')+'"]');
+onkeydown=async e=>{if(teclas[e.key]){if(!dir||dir!==teclas[e.key]){dir=teclas[e.key];mover();}botonDe(e.key)?.classList.add('dn');e.preventDefault();return;}
  if(/^[1-9]$/.test(e.key)){const l=await (await fetch('/camaras')).json();const k=l[+e.key-1];if(k)await fetch('/fuente?p='+k.puerto,{method:'POST',headers:{'X-Cerritos':'1'}});camaras();}
- if(e.key==='a'||e.key==='A')document.getElementById('auto').click();};onkeyup=e=>{if(teclas[e.key])dir=null;};
+ if(e.key==='a'||e.key==='A')document.getElementById('auto').click();};onkeyup=e=>{if(teclas[e.key]){dir=null;botonDe(e.key)?.classList.remove('dn');}};
+// si la ventana pierde el foco con una flecha apretada, el gimbal frena
+addEventListener('blur',()=>{dir=null;document.querySelectorAll('.pad .dn').forEach(b=>b.classList.remove('dn'));});
+// teclas reenviadas por la ventana principal de Cerritos (cuando el foco esta afuera de este panel)
+addEventListener('message',e=>{const d=e.data;if(!d||d.tipo!=='tecla')return;const ev={key:d.key,preventDefault(){}};
+ if(d.evento==='keydown')onkeydown(ev);else onkeyup(ev);});
 document.getElementById('auto').onclick=async()=>{const on=!document.getElementById('auto').classList.contains('on');
  await fetch('/seguir?on='+on,{method:'POST',headers:{'X-Cerritos':'1'}});};
 setInterval(async()=>{try{const g=await (await fetch('/gimbal')).json();const e=await (await fetch('/estado')).json();

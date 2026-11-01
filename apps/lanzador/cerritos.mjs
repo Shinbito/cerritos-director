@@ -46,15 +46,27 @@ async function vigilarObs(){while(true){obsListo=await abierto(4455);
 function cambiarModelo(m){if(m===modelo)return;modelo=m;log('modelo '+m+(m==='v2'?' (noche)':' (día)'));
  if(hijos.has('gimbal'))lanzarGimbal();if(hijos.has('director'))lanzarDirector();}
 
-const PAGINA=`<!doctype html><html lang="es"><meta charset="utf-8"><title>Cerritos</title><style>
+const PAGINA=`<!doctype html><html lang="es"><meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Space+Mono:wght@400;700&family=Arimo:wght@400;600;700&display=swap" rel="stylesheet"><title>Cerritos</title><style>
+:root{--pro-bg:#111315;--pro-surface:#1F2328;--pro-surface-alt:#181B1F;--pro-border:#3A4047;--pro-divider:#292E34;--pro-text:#F7F5EF;
+ --pro-text-secondary:#D9D9D4;--pro-text-muted:#8D9295;--pro-gold-300:#D2B273;--pro-gold-500:#B08A2E;--pro-success:#39705A;--pro-danger:#9B4545}
+body{background:var(--pro-bg)!important;color:var(--pro-text-secondary)!important;font-family:"Helvetica Neue",Helvetica,Arimo,Arial,sans-serif!important}
+h1{font-family:'Barlow Condensed',Arimo,sans-serif!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.01em;color:var(--pro-text)!important}
+h3,.k,.tag,.lbl{font-family:'Space Mono',monospace!important;font-weight:700;letter-spacing:.14em!important;text-transform:uppercase}
+h3,.k,.lbl{color:var(--pro-gold-300)!important}
+button{font-family:Arimo,Arial,sans-serif!important;font-weight:700!important;border-radius:8px!important;transition:filter .15s}button:hover:not(:disabled){filter:brightness(1.12)}
+header{background:var(--pro-surface)!important;border-bottom:1px solid var(--pro-border)!important}
+header{gap:8px!important}.escudo{height:34px;margin-right:6px}h1 small{font:700 11px "Space Mono",monospace;letter-spacing:.14em;color:var(--pro-gold-300);margin-left:8px}
+button[data-t]{background:transparent!important;border:1px solid var(--pro-border)!important;color:var(--pro-text-secondary)!important}button[data-t].on{background:var(--pro-gold-500)!important;border-color:var(--pro-gold-500)!important;color:var(--pro-bg)!important}
+#aviso{font-family:"Barlow Condensed";font-size:26px!important;color:var(--pro-text)}
+
 html,body{margin:0;height:100%;background:#111315;color:#F7F5EF;font:14px Arial;overflow:hidden}
 header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#1F2328;border-bottom:1px solid #3A4047}
 h1{margin:0 14px 0 0;font:800 20px Arial;letter-spacing:.03em}button{font:600 14px Arial;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:#292E34;color:#F7F5EF}
 button.on{background:#B08A2E;color:#111315}.sep{width:1px;height:26px;background:#3A4047;margin:0 6px}#est{margin-left:auto;font:12px monospace;color:#8D9295;text-align:right}
 iframe{border:0;width:100%;height:calc(100% - 51px);display:none;background:#111315}iframe.on{display:block}
 #aviso{display:none;padding:40px;font-size:16px;line-height:1.6}#aviso.on{display:block}</style>
-<header><h1>CERRITOS</h1><button data-t="gimbal" class="on">Gimbal</button><button data-t="director">Director</button><span class="sep"></span>
-<button data-m="v3">☀ Día</button><button data-m="v2">☾ Noche</button><span id="est"></span></header>
+<header><img class="escudo" src="/escudo.png" alt=""><h1>CERRITOS PRO<small>TRANSMISIÓN</small></h1><button data-t="gimbal" class="on">Gimbal</button><button data-t="director">Director</button><span class="sep"></span>
+<button data-m="v3">☀ Día</button><button data-m="v2">☾ Noche</button><span id="est"></span><button id="salir" title="Apaga cámaras, gimbal y director">Salir</button></header>
 <iframe id="f_gimbal" class="on" src="about:blank"></iframe><iframe id="f_director" src="about:blank"></iframe><div id="aviso"></div>
 <script>let pest='gimbal',ultimo={};const url={gimbal:'http://127.0.0.1:8095/',director:'http://127.0.0.1:8096/'};
 function mostrar(){const e=ultimo,listo=pest==='gimbal'?e.gimbal:e.director;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===pest));
@@ -63,7 +75,15 @@ function mostrar(){const e=ultimo,listo=pest==='gimbal'?e.gimbal:e.director;docu
  const a=document.getElementById('aviso');a.classList.toggle('on',!listo);
  a.textContent=!e.iphones?'Esperando iPhones por USB: conéctalos, desbloquéalos y abre Cerritos Camera.':
   pest==='director'&&!e.obs?'OBS no responde: abre OBS y activa Herramientas > Configuración del servidor WebSocket. El director arranca solo.':'Arrancando… (unos segundos)';}
-document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{pest=b.dataset.t;mostrar();});
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{pest=b.dataset.t;mostrar();enfocar();});
+// teclado: flechas, A, 1, 2... funcionan siempre (aunque el foco este en la barra de arriba): se reenvian a la pestana activa
+const activa=()=>document.getElementById('f_'+pest);
+function enfocar(){try{activa().contentWindow.focus();}catch(e){}}
+for(const f of document.querySelectorAll('iframe'))f.addEventListener('load',()=>{if(f.classList.contains('on'))enfocar();});
+for(const tipo of ['keydown','keyup'])addEventListener(tipo,e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();
+ try{activa().contentWindow.postMessage({tipo:'tecla',evento:tipo,key:e.key},'*');}catch(err){}});
+document.getElementById('salir').onclick=async()=>{if(!confirm('¿Apagar Cerritos? Se detienen las cámaras, el gimbal y el director.'))return;
+ await fetch('/salir',{method:'POST',headers:{'X-Cerritos':'1'}}).catch(()=>{});document.body.innerHTML='<h1 style="padding:40px">Cerritos apagado. Ya puedes cerrar esta ventana.</h1>';};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{await fetch('/modelo?m='+b.dataset.m,{method:'POST',headers:{'X-Cerritos':'1'}});
  for(const t of ['gimbal','director'])document.getElementById('f_'+t).src='about:blank';});
 async function tick(){try{const e=await (await fetch('/estado')).json();
@@ -72,11 +92,29 @@ async function tick(){try{const e=await (await fetch('/estado')).json();
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===e.modelo));
  document.getElementById('est').innerHTML='modelo '+e.modelo+(e.modelo==='v2'?' (noche)':' (día)')+' · iPhones '+e.iphones+' · OBS '+(e.obs?'conectado':'no')+'<br>'+(e.registro[0]||'');
  mostrar();}catch(err){}setTimeout(tick,1000);}tick();</script>`;
+// ventana propia (sin barra del navegador) con perfil propio: el navegador termina al cerrarla y entonces se apaga todo.
+// Windows: Edge (viene con Windows). Mac: Chrome o Edge si estan instalados; si no, el navegador normal (cerrar con Salir).
+function abrirVentana(apagarAlCerrar){const url='http://127.0.0.1:'+PUERTO+'/';
+ const candidatos=WIN?[(process.env['ProgramFiles(x86)']||'C:/Program Files (x86)')+'/Microsoft/Edge/Application/msedge.exe']
+  :['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'];
+ const nav=candidatos.find(c=>fs.existsSync(c));
+ const perfil=WIN?resolve(process.env.LOCALAPPDATA||'.','CerritosApp'):resolve(process.env.HOME||'/tmp','Library/Application Support/CerritosApp');
+ if(!nav){spawn(WIN?'explorer':'open',[url],{stdio:'ignore'});return;}
+ const t0=Date.now();const v=spawn(nav,['--app='+url,'--user-data-dir='+perfil,'--window-size=1500,980','--no-first-run'],{stdio:'ignore'});
+ v.on('exit',()=>{if(!apagarAlCerrar)return;
+  // si termina enseguida, la ventana ya estaba abierta y el navegador solo la trajo al frente: no se apaga nada
+  if(Date.now()-t0<5000){log('la ventana ya estaba abierta (usa Salir para apagar)');return;}
+  log('ventana cerrada: apagando');pararTodo();setTimeout(()=>process.exit(0),500);});}
+// Cerritos ya estaba abierto (doble clic otra vez): solo se muestra su ventana
+if(await abierto(PUERTO)){if(process.argv.includes('--abrir'))abrirVentana(false);console.log('Cerritos ya estaba abierto');process.exit(0);}
 http.createServer(async (q,r)=>{
  if(q.url.startsWith('/estado')){const [g,d]=await Promise.all([abierto(8095),abierto(8096)]);
   r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),registro}));}
+ if(q.method==='POST'&&q.url.startsWith('/salir')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
+  r.writeHead(200);r.end('ok');log('Salir: apagando');pararTodo();setTimeout(()=>process.exit(0),500);return;}
  if(q.method==='POST'&&q.url.startsWith('/modelo')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
   const m=new URL(q.url,'http://x').searchParams.get('m');if(m==='v2'||m==='v3')cambiarModelo(m);r.writeHead(200);return r.end('ok');}
+ if(q.url.startsWith('/escudo.png')){r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=86400'});return r.end(fs.readFileSync(resolve(dirname(fileURLToPath(import.meta.url)),'escudo-cerritos-pro.png')));}
  r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(PAGINA);
 }).listen(PUERTO,'127.0.0.1');
 
@@ -86,9 +124,4 @@ if(WIN)lanzar('control gimbal (Bluetooth)',PY,['-u',resolve(APPS,'gimbal-directo
 vigilarIphones();vigilarObs();
 for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{pararTodo();process.exit(0);});
 process.on('exit',pararTodo);
-if(process.argv.includes('--abrir')){await sleep(1500);const url='http://127.0.0.1:'+PUERTO+'/';
- if(WIN){const edge=(process.env['ProgramFiles(x86)']||'C:/Program Files (x86)')+'/Microsoft/Edge/Application/msedge.exe';
-  // perfil propio: el proceso de Edge termina cuando se cierra la ventana, y entonces se apaga todo
-  const v=spawn(edge,['--app='+url,'--user-data-dir='+resolve(process.env.LOCALAPPDATA||'.','CerritosApp'),'--window-size=1500,980','--no-first-run'],{stdio:'ignore'});
-  v.on('exit',()=>{log('ventana cerrada: apagando');pararTodo();setTimeout(()=>process.exit(0),500);});}
- else spawn('open',[url],{stdio:'ignore'});}
+if(process.argv.includes('--abrir')){await sleep(1500);abrirVentana(true);}
