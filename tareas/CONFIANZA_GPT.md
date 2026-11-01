@@ -20,7 +20,8 @@ pasarle tareas sin revisarlas completas.
 | 6 | 31-10 | app (codigo con pruebas) | App tarea 4: liga/privado, visitante, cruce planilla | 108 pruebas OK, revise seguridad (escape, permisos de borrar) | ninguno suyo (el mapa de calor 30x56 fijo lo rompi yo al cambiar la grilla) |
 | 7 | 31-10 | reporte (codigo sin pruebas) | Rediseno reporte.html + logos + cadena en jugadas | node --check OK, revise escape y captura | menor: dejo una ruta fija a la carpeta planillas del proyecto principal (corregida) |
 | 8 | 01-11 | revision de etiquetas (imagenes) | PRUEBA: 20 imagenes de dia, hojas adjuntas | coincide 44/115 conmigo; revise a mano los desacuerdos: GPT encontro errores reales que yo no vi (autos como personas, publico sin caja, balones quietos). Arquero a/b dudoso en ambos | ninguno claro: MEJOR que mi revision -> hace la estandarizacion; reviso muestra |
+| 9 | 01-11 | revision de etiquetas (imagenes) | Estandarizacion: noche (101 restantes), dia 204, lote_01 80 de 155 (sigue) | estadisticas coherentes (publico a espectador/banca, balones agregados, falsos borrados) | menor: cambio 10 de mis 336 correcciones de noche pese a la instruccion de conservarlas |
 
 Estado por tipo (01-11): app = 4 limpias (revision por muestra: correr pruebas + lo sensible);
 calibracion = 1 (revision completa); reporte = 1 con detalle menor (revision completa);
-etiquetas = 1 limpia (estandarizacion del dataset: reviso una muestra por tanda).
+etiquetas = 1 limpia + 1 con detalle menor (sigo revisando por muestra).
