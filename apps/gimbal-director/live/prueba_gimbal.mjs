@@ -61,8 +61,8 @@ setInterval(()=>{conectarPuente();const g=seguidor.step(now());
  Object.assign(estado,g,{zona:{dz:seguidor.c.deadzone,ty:seguidor.c.tiltTarget},objetivo:seguidor.target,error:estado.error&&cuenta?null:estado.error});},50);
 setInterval(()=>{estado.fps=cuenta;cuenta=0;},1000);
 const PAGINA=`<!doctype html><html lang="es"><meta charset="utf-8"><title>Cerritos Gimbal</title>
-<style>body{margin:0;background:#111315;color:#F7F5EF;font:16px Arial}#w{position:relative;max-width:1280px;margin:auto}
-canvas{width:100%;display:block}#f{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:bold 140px Arial;color:#D2B273;text-shadow:0 0 18px #000}
+<style>body{margin:0;background:#111315;color:#F7F5EF;font:16px Arial;height:100vh;display:flex;flex-direction:column;overflow:hidden}#w{position:relative;flex:1;min-height:0;display:flex;justify-content:center;align-items:center;background:#000}
+canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto}#f{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:bold 90px Arial;color:#D2B273;text-shadow:0 0 18px #000}
 #i{padding:10px 16px;font:15px monospace;background:#1F2328}
 #g{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;background:#181B1F;border-top:1px solid #3A4047}
 #g h3{margin:0 12px 0 0;font:700 13px monospace;letter-spacing:.12em;color:#D2B273}.cam{display:flex;gap:8px;align-items:center;background:#1F2328;border:1px solid #3A4047;border-radius:10px;padding:6px 10px}
