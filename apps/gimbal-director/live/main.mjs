@@ -3,6 +3,7 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import net from 'node:net';
+import http from 'node:http';
 import WebSocket from 'ws';
 import sharp from 'sharp';
 import * as ort from 'onnxruntime-node';
@@ -10,7 +11,8 @@ import {Director,BallTracker,Seguidor,observation,score} from './engine.mjs';
 const here=dirname(fileURLToPath(import.meta.url));
 // --config otro.json para probar (ej. config.prueba.json con simular_obs.mjs)
 const iCfg=process.argv.indexOf('--config');const cfg=JSON.parse(await fs.readFile(resolve(here,iCfg>0?process.argv[iCfg+1]:'config.json'),'utf8'));
-const auto=process.argv.includes('--auto'),gimbalEnabled=process.argv.includes('--gimbal');
+// auto se puede cambiar desde la pagina del director (boton)
+let auto=process.argv.includes('--auto');const gimbalEnabled=process.argv.includes('--gimbal');
 const now=()=>performance.now()/1000,sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // Clases del detector (indices de salida del ONNX). v1-v3: 1,2 arqueros, 3 balon, 7,8 jugadores (0 arbitro, 4 banca,
 // 5 espectador quedan fuera). El v4 junta los equipos: poner sus indices en config.json ("clases").
@@ -74,6 +76,8 @@ async function procesar(c,f){
  const started=now();const detections=await detect(f.image);const t=now();const fresh=t-f.time<=cfg.maxFrameAge;
  const ball=fresh?c.tracker.update(detections.balls,f.time):null;
  c.observation=observation(c.id,{ball,players:detections.players},c.roi||{x:0,y:0,w:1,h:1},f.time);
+ // para la pagina del director: la imagen analizada y lo que se vio en ella
+ c.vista={jpeg:f.image,t:f.time,balon:ball?{x:ball.x,y:ball.y}:null,candidatos:detections.balls.map(b=>b.box),personas:detections.players.map(p=>p.box)};
  if(c===gimbalCam&&fresh)seguidor.observe(ball,detections.players,f.time);
  stats.det.push(t-started);stats.edad.push(t-f.time);
  const current=cameras.find(k=>k.scene===escena);if(!current)return;
@@ -81,18 +85,72 @@ async function procesar(c,f){
  const allFresh=cameras.every(k=>k.observation&&t-k.observation.time<=cfg.director.maxAge);
  const decision=allFresh?director.update(samples,t):null;
  if(decision){const target=cameras.find(k=>k.id===decision.id);if(auto){await obs.request('SetCurrentProgramScene',{sceneName:target.scene});escena=target.scene;director.sync(target.id,now());}
+  historial.unshift({hora:new Date().toLocaleTimeString('es-CL'),escena:target.scene,motivo:decision.reason,aplicado:auto,puntaje:Math.round(decision.score)});historial.length=Math.min(historial.length,30);
   console.log(JSON.stringify({time:+t.toFixed(2),change:target.scene,reason:decision.reason,applied:auto}));}
 }
 // Turnos de deteccion: gimbal, fija 1, gimbal, fija 2, ... (la del gimbal la mitad de las veces).
 async function inferenceLoop(){const fijas=cameras.filter(c=>c!==gimbalCam);let k=0;
- while(!stopped){const turnoGimbal=gimbalCam&&(k++%2===0||!fijas.length);
+ while(!stopped){const turno=k++;const turnoGimbal=!!gimbalCam&&(turno%2===0||!fijas.length);
   if(turnoGimbal){try{const f=await captura(gimbalCam);if(!f.frozen)await procesar(gimbalCam,f);}catch(e){console.error(gimbalCam.id+': '+e.message);}}
-  else{const c=fijas[(k>>1)%fijas.length];const f=c.latest;if(f&&!f.frozen&&f.time!==c.lastUsed&&now()-f.time<=cfg.maxFrameAge){c.lastUsed=f.time;await procesar(c,f);}}
+  else{const c=fijas[(gimbalCam?turno>>1:turno)%fijas.length];const f=c.latest;if(f&&!f.frozen&&f.time!==c.lastUsed&&now()-f.time<=cfg.maxFrameAge){c.lastUsed=f.time;await procesar(c,f);}}
   await sleep(1);}}
 // Resumen cada 2 s (en vez de una linea por imagen): con esto se ve si alcanza para seguir en vivo.
 async function reportLoop(){while(!stopped){await sleep(REPORTE_CADA*1000);const med=a=>a.length?Math.round(1000*a.sort((x,y)=>x-y)[a.length>>1]):null;
- const g=gimbalCam?.observation;console.log(JSON.stringify({detecciones_por_s:+(stats.det.length/REPORTE_CADA).toFixed(1),ms_deteccion:med(stats.det),ms_retraso:med(stats.edad),
+ const g=gimbalCam?.observation;ultimoReporte={detecciones_por_s:+(stats.det.length/REPORTE_CADA).toFixed(1),ms_retraso:med([...stats.edad])};console.log(JSON.stringify({detecciones_por_s:+(stats.det.length/REPORTE_CADA).toFixed(1),ms_deteccion:med(stats.det),ms_retraso:med(stats.edad),
   gimbal:stats.kind,pelota:!!g?.visible,escena,puntajes:Object.fromEntries(cameras.map(c=>[c.id,Math.round(score(c.observation))])),modo:auto?'automático':'observación'}));
  stats.det=[];stats.edad=[];stats.kind={};}}
+// ---- Pagina del director: http://127.0.0.1:8096/ (puerto: "panelPuerto" en config.json) ----
+const historial=[];let ultimoReporte={};
+const PANEL=`<!doctype html><html lang="es"><meta charset="utf-8"><title>Director de cámaras</title><style>
+body{margin:0;background:#111315;color:#F7F5EF;font:15px Arial}header{display:flex;gap:16px;align-items:center;padding:12px 18px;background:#1F2328;border-bottom:1px solid #3A4047}
+h1{margin:0;font:800 22px Arial;letter-spacing:.02em}.k{font:700 12px monospace;letter-spacing:.12em;color:#D2B273}#modo{margin-left:auto}
+button{font:600 14px Arial;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:#B08A2E;color:#111315}button.on{background:#39705A;color:#F7F5EF}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;padding:14px}
+.cam{background:#1F2328;border:3px solid #3A4047;border-radius:12px;overflow:hidden}.cam.aire{border-color:#ff453a}.cam.reta{border-color:#D2B273}
+.cab{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}.aire .tag{background:#ff453a;color:#fff}.tag{font:700 12px monospace;padding:3px 8px;border-radius:5px;background:#292E34}
+canvas{width:100%;display:block;background:#000}.barra{height:8px;background:#292E34;margin:8px 12px}.barra i{display:block;height:100%;background:#B08A2E}
+.dat{padding:0 12px 10px;font:13px monospace;color:#D9D9D4}#log{margin:0 14px 14px;background:#1F2328;border:1px solid #3A4047;border-radius:12px;padding:10px 14px;font:13px monospace}
+#log div{padding:3px 0;border-bottom:1px solid #292E34}</style>
+<header><h1>DIRECTOR DE CÁMARAS</h1><span class="k" id="info"></span><span id="modo"></span></header><main id="cams"></main>
+<div id="log"><div class="k">CORTES (el más nuevo arriba)</div><div id="cortes"></div></div>
+<script>
+async function modo(v){await fetch('/modo?auto='+v,{method:'POST',headers:{'X-Cerritos':'1'}});}
+async function tick(){try{const e=await (await fetch('/estado')).json();
+ document.getElementById('info').textContent='AL AIRE: '+(e.escena||'?')+'  ·  '+e.det+' detecciones/s  ·  retraso '+e.retraso+' ms';
+ const m=document.getElementById('modo');m.innerHTML='';const b=document.createElement('button');
+ b.textContent=e.auto?'Automático: ACTIVADO (clic para solo observar)':'Solo observación (clic para activar cortes)';
+ if(e.auto)b.className='on';b.onclick=()=>modo(!e.auto);m.append(b);
+ const cont=document.getElementById('cams');
+ for(const k of e.camaras){let d=document.getElementById('c_'+k.id);
+  if(!d){d=document.createElement('div');d.id='c_'+k.id;d.innerHTML='<div class=cab><b></b><span class=tag></span></div><canvas></canvas><div class=barra><i></i></div><div class=dat></div>';cont.append(d);}
+  d.className='cam'+(k.alAire?' aire':k.retador?' reta':'');d.querySelector('b').textContent=k.id+' · '+k.escena;
+  d.querySelector('.tag').textContent=k.alAire?'AL AIRE':k.retador?'CANDIDATA':'en espera';
+  d.querySelector('.barra i').style.width=Math.min(100,k.puntaje)+'%';
+  d.querySelector('.dat').textContent='puntaje '+k.puntaje+' · pelota '+(k.pelota?'SÍ':'no')+' · jugadores '+k.jugadores+(k.edad!=null?' · imagen de hace '+k.edad+' ms':' · SIN IMAGEN');
+  const cv=d.querySelector('canvas'),x=cv.getContext('2d'),im=new Image();
+  im.onload=()=>{cv.width=im.naturalWidth;cv.height=im.naturalHeight;const W=cv.width,H=cv.height;x.drawImage(im,0,0);x.lineWidth=3;
+   x.strokeStyle='#8D9295';(k.personas||[]).forEach(q=>x.strokeRect(q[0]*W,q[1]*H,(q[2]-q[0])*W,(q[3]-q[1])*H));
+   x.strokeStyle='rgba(255,69,58,.5)';(k.candidatos||[]).forEach(q=>x.strokeRect(q[0]*W,q[1]*H,(q[2]-q[0])*W,(q[3]-q[1])*H));
+   if(k.balon){x.strokeStyle='#ff453a';x.lineWidth=6;x.beginPath();x.arc(k.balon.x*W,k.balon.y*H,26,0,7);x.stroke();}};
+  im.src='/foto/'+encodeURIComponent(k.id)+'.jpg?'+Date.now();}
+ const l=document.getElementById('cortes');l.innerHTML='';for(const h of e.historial){const r=document.createElement('div');
+  r.textContent=h.hora+'  →  '+h.escena+'   ('+h.motivo+', puntaje '+h.puntaje+')'+(h.aplicado?'':'   [solo observación: no se cortó]');l.append(r);}
+}catch(err){}setTimeout(tick,300);}tick();</script>`;
+function estadoPanel(){const t=now();const actual=cameras.find(k=>k.scene===escena);
+ return {escena,auto,det:ultimoReporte.detecciones_por_s??0,retraso:ultimoReporte.ms_retraso??0,historial,
+  camaras:cameras.map(k=>({id:k.id,escena:k.scene,alAire:k===actual,retador:director.challenger===k.id,puntaje:Math.round(score(k.observation)),
+   pelota:!!k.observation?.visible,jugadores:k.observation?.players||0,edad:k.vista?Math.round((t-k.vista.t)*1000):null,
+   balon:k.vista?.balon,candidatos:k.vista?.candidatos,personas:k.vista?.personas}))};}
+http.createServer((q,r)=>{
+ if(q.url.startsWith('/estado')){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(estadoPanel()));}
+ if(q.url.startsWith('/foto/')){const id=decodeURIComponent(q.url.slice(6).split('.jpg')[0]);const k=cameras.find(c=>c.id===id);
+  if(!k?.vista){r.writeHead(404);return r.end();}r.writeHead(200,{'Content-Type':'image/jpeg'});return r.end(k.vista.jpeg);}
+ if(q.method==='POST'&&q.url.startsWith('/modo')){
+  // encabezado propio: otra pagina web no puede activar los cortes
+  if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
+  auto=new URL(q.url,'http://x').searchParams.get('auto')==='true';console.log('Cambios automáticos: '+(auto?'ACTIVADOS':'desactivados')+' desde la página');r.writeHead(200);return r.end('ok');}
+ r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(PANEL);
+}).listen(cfg.panelPuerto||8096,'127.0.0.1');
+console.log('Página del director: http://127.0.0.1:'+(cfg.panelPuerto||8096)+'/');
 console.log('TOKQI vivo: '+(auto?'cambios de OBS habilitados':'solo observación')+'; gimbal '+(gimbalEnabled?`habilitado (cámara "${gimbalCam?.id}") si lo activas en TOKQI`:'deshabilitado'));
 try{await Promise.all([captureLoop(),sceneLoop(),gimbalLoop(),inferenceLoop(),reportLoop()]);}catch(e){console.error(e.message);stop();process.exitCode=1;}
