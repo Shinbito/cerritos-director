@@ -16,7 +16,11 @@ pasarle tareas sin revisarlas completas.
 | 2 | 31-10 | app (codigo con pruebas) | App tarea 2: API real, YouTube, vistas DT | 45 pruebas OK, revise captura | ninguno |
 | 3 | 31-10 | app (codigo con pruebas) | App tarea 3: endurecer (tus, 401, polling, despliegue) | 71 pruebas OK, revise seguridad (no guarda tokens, errores sin rutas) | ninguno |
 | 4 | 31-10 | calibracion (pipeline, sin GPU) | Remates por trayectoria | verificado 7/9 y 4 falsos | menor: no noto que la zona dentro/fuera del area sale mal en 3 casos |
-| 5 | 31-10 | revision de etiquetas (imagenes) | PRUEBA: 20 imagenes del lote de dia | NO ENTREGO: se acabo el limite de uso de ChatGPT (81k tokens) a mitad. Se gasto creditos imprimiendo imagenes en base64; al reintentar, pedirle que use solo las hojas y zoom.py | sin evaluar (no cuenta) |
+| 5 | 31-10 | revision de etiquetas (imagenes) | PRUEBA: 20 imagenes del lote de dia (1er intento) | no entrego: limite de uso (gasto creditos en base64) | no cuenta |
+| 6 | 31-10 | app (codigo con pruebas) | App tarea 4: liga/privado, visitante, cruce planilla | 108 pruebas OK, revise seguridad (escape, permisos de borrar) | ninguno suyo (el mapa de calor 30x56 fijo lo rompi yo al cambiar la grilla) |
+| 7 | 31-10 | reporte (codigo sin pruebas) | Rediseno reporte.html + logos + cadena en jugadas | node --check OK, revise escape y captura | menor: dejo una ruta fija D:utbol-bot\planillas (corregida) |
+| 8 | 01-11 | revision de etiquetas (imagenes) | PRUEBA: 20 imagenes de dia, hojas adjuntas | coincide 44/115 conmigo; revise a mano los desacuerdos: GPT encontro errores reales que yo no vi (autos como personas, publico sin caja, balones quietos). Arquero a/b dudoso en ambos | ninguno claro: MEJOR que mi revision -> hace la estandarizacion; reviso muestra |
 
-Estado por tipo: app = 3 limpias (pasa a revision por muestra); calibracion = 1 (revision completa);
-etiquetas = 0 (prueba en curso).
+Estado por tipo (01-11): app = 4 limpias (revision por muestra: correr pruebas + lo sensible);
+calibracion = 1 (revision completa); reporte = 1 con detalle menor (revision completa);
+etiquetas = 1 limpia (estandarizacion del dataset: reviso una muestra por tanda).
