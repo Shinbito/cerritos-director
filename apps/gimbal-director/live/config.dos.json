@@ -1,0 +1,28 @@
+{
+  "obsUrl": "ws://127.0.0.1:4455",
+  "model": "../models/rfdetr-medium.onnx",
+  "captureWidth": 960,
+  "captureIntervalMs": 120,
+  "maxFrameAge": 0.65,
+  "cameras": [
+    {
+      "id": "iphone1",
+      "source": "IPhone 1",
+      "scene": "Cámara 1",
+      "url": "http://127.0.0.1:8090"
+    },
+    {
+      "id": "iphone2",
+      "source": "IPhone 2",
+      "scene": "Cámara 2",
+      "url": "http://127.0.0.1:8091"
+    }
+  ],
+  "director": {
+    "minHold": 3,
+    "margin": 18,
+    "confirm": 0.6,
+    "lossGrace": 0.3,
+    "maxAge": 0.65
+  }
+}

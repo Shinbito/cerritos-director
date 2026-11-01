@@ -21,3 +21,8 @@ Tras decodificar y entregar el cuadro a OBS, el receptor devuelve SOLO la secuen
 El reloj de captura del iPhone NO es comparable directamente con el reloj del PC. OBS asigna os_gettime_ns() al recibir/sacar cada cuadro. Este prototipo no mide latencia de una sola dirección ni garantiza sincronía de tres iPhones; hay que medir y ajustar el retardo en OBS.
 
 Un USB puede fragmentar cualquier cabecera, cuerpo o ACK en varias lecturas TCP. Nunca se supone que recv devuelve un mensaje completo.
+
+## Extensión: grabación controlada desde el PC (01-11-2026)
+- Byte 5 de la cabecera (flags): bit 0 = el iPhone está grabando su copia local (1080p 60 fps a Fotos).
+- Además de los ACK, el receptor puede enviar por el mismo canal un uint32 BE de orden: 0xC0DE0001 = empezar a grabar,
+  0xC0DE0002 = detener. No reemplazan al ACK del cuadro pendiente ni cambian la secuencia.

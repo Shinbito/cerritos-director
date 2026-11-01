@@ -151,7 +151,15 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             var collected = partial
             if let data { collected.append(data) }
             if collected.count == 4 {
-                guard CameraWire.acknowledgement(collected) == self.awaitingACK else { self.disconnect(); return }
+                // órdenes del PC (panel de grabación): no son ACK, no tocan el cuadro pendiente
+                let valor = CameraWire.acknowledgement(collected)
+                if valor == CameraWire.commandRecord || valor == CameraWire.commandStop {
+                    if valor == CameraWire.commandRecord, !self.recorder.isRecording { self.startRecording() }
+                    if valor == CameraWire.commandStop, self.recorder.isRecording { self.finishRecording() }
+                    self.receiveACK(connection, partial: Data())
+                    return
+                }
+                guard valor == self.awaitingACK else { self.disconnect(); return }
                 self.awaitingACK = nil
                 self.ackTimeout?.cancel()
                 self.ackTimeout = nil
@@ -173,7 +181,8 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             let options: [CIImageRepresentationOption: Any] = [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): 0.65]
             guard let jpeg = context.jpegRepresentation(of: image, colorSpace: CGColorSpaceCreateDeviceRGB(), options: options) else { return }
             sequence &+= 1
-            guard let packet = CameraWire.packet(jpeg: jpeg, sequence: sequence, uptimeNS: UInt64(now * 1_000_000_000)) else { return }
+            guard let packet = CameraWire.packet(jpeg: jpeg, sequence: sequence, uptimeNS: UInt64(now * 1_000_000_000),
+                                                flags: recorder.isRecording ? CameraWire.flagRecording : 0) else { return }
             awaitingACK = sequence
             let pendingSequence = sequence
             let work = DispatchWorkItem { [weak self] in

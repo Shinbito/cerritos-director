@@ -56,7 +56,12 @@ async function detect(image){
  const kept=[];for(const d of found.sort((a,b)=>b.conf-a.conf))if(!kept.some(k=>k.esBalon===d.esBalon&&iou(k.box,d.box)>.5))kept.push(d);
  return {balls:kept.filter(d=>d.esBalon),players:kept.filter(d=>!d.esBalon)};
 }
-async function captura(c){const t=now();const r=await obs.request('GetSourceScreenshot',{sourceName:c.source,imageFormat:'jpg',imageWidth:cfg.captureWidth,imageCompressionQuality:85});const image=Buffer.from(r.imageData.split(',').pop(),'base64');const hash=createHash('sha256').update(image).digest('hex');if(hash!==c.hash)c.unchangedSince=now();c.hash=hash;return {image,time:t,frozen:now()-c.unchangedSince>3};}
+// Imagen de cada camara: directo del receptor del iPhone si la camara trae "url" (mas rapido y no depende de OBS, cuya
+// captura de fuentes Navegador devolvio una imagen fija en la prueba del 01-11); si no, captura de la fuente en OBS.
+async function captura(c){const t=now();let image;
+ if(c.url){const r=await fetch(c.url.replace(/\/$/,'')+'/foto.jpg',{signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('receptor sin imagen ('+r.status+')');image=Buffer.from(await r.arrayBuffer());}
+ else{const r=await obs.request('GetSourceScreenshot',{sourceName:c.source,imageFormat:'jpg',imageWidth:cfg.captureWidth,imageCompressionQuality:85});image=Buffer.from(r.imageData.split(',').pop(),'base64');}
+ const hash=createHash('sha256').update(image).digest('hex');if(hash!==c.hash)c.unchangedSince=now();c.hash=hash;return {image,time:t,frozen:now()-c.unchangedSince>3};}
 // Camaras fijas: captura de fondo cada captureIntervalMs. La del gimbal se captura justo antes de detectar (imagen
 // mas nueva = menos retraso en el giro).
 async function captureLoop(){while(!stopped){await Promise.all(cameras.filter(c=>c!==gimbalCam).map(async c=>{try{c.latest=await captura(c);}catch(e){c.latest=null;console.error(c.id+': '+e.message);}}));await sleep(cfg.captureIntervalMs);}}

@@ -11,8 +11,10 @@ Uso (con el venv del proyecto):
 En OBS: fuente "Navegador" con URL http://127.0.0.1:8090/  (o "Fuente multimedia" desmarcando "archivo local" y
 poniendo http://127.0.0.1:8090/stream.mjpg). Ver tambien http://127.0.0.1:8090/foto.jpg (ultimo cuadro).
 Varios iPhones: una copia del programa por iPhone, cada una con su --udid y otro --puerto.
+Grabacion en el iPhone desde el PC (lo usa el panel del gimbal): POST /grabar y /detener con el encabezado
+"X-Cerritos: 1"; GET /estado -> {"conectado", "grabando", "fps", "estado"}.
 """
-import argparse, os, plistlib, socket, struct, sys, threading, time
+import argparse, json, os, plistlib, socket, struct, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 USBMUX = ("127.0.0.1", 27015)          # Windows (Apple Devices / iTunes)
@@ -74,22 +76,42 @@ def conectar(device_id):
     return s
 
 
+ORDEN = {"grabar": 0xC0DE0001, "detener": 0xC0DE0002}  # mismo canal que el ACK (ver protocol/CCAM-v1.md)
+VIEJO_S = 2.0  # sin cuadros nuevos por mas de esto = camara cortada (no se sirve la imagen congelada)
+
+
 class Ultimo:
     """Ultimo JPEG recibido; los clientes HTTP esperan al siguiente con una condicion."""
     def __init__(self):
-        self.jpeg, self.n, self.cond, self.estado = None, 0, threading.Condition(), "esperando iPhone"
+        self.jpeg, self.n, self.cond, self.estado, self.hora = None, 0, threading.Condition(), "esperando iPhone", 0.0
+        self.grabando, self.orden, self.fps, self._cuenta, self._seg = False, None, 0, 0, time.monotonic()
 
-    def poner(self, jpeg):
+    def poner(self, jpeg, grabando):
         with self.cond:
-            self.jpeg, self.n = jpeg, self.n + 1
+            self.jpeg, self.n, self.hora, self.grabando = jpeg, self.n + 1, time.monotonic(), grabando
+            self._cuenta += 1
+            if self.hora - self._seg >= 1:
+                self.fps, self._cuenta, self._seg = self._cuenta, 0, self.hora
             self.cond.notify_all()
 
+    def vigente(self):
+        return self.jpeg if self.jpeg and time.monotonic() - self.hora <= VIEJO_S else None
 
-def recibir(device_id, ultimo):
+
+def device_id_de(udid):
+    """El DeviceID cambia cada vez que el iPhone se reconecta (o se reinstala la app): se busca de nuevo por UDID."""
+    return next((d for d, u in listar() if u == udid), None)
+
+
+def recibir(udid, ultimo):
     """CCAM v1: cabecera BE de 24 bytes ('CCAM', version, flags, largo cabecera, largo JPEG, secuencia, reloj iPhone)
     + JPEG. Tras cada cuadro se devuelve la secuencia (uint32 BE) como ACK; sin ACK el iPhone no manda el siguiente."""
     while True:
+        s = None
         try:
+            device_id = device_id_de(udid)
+            if device_id is None:
+                raise ConnectionError("el iPhone no esta conectado por USB")
             s = conectar(device_id)
             ultimo.estado = "recibiendo"
             print("conectado al iPhone", flush=True)
@@ -100,13 +122,17 @@ def recibir(device_id, ultimo):
                 jpeg = _recibir(s, largo)
                 if jpeg[:2] != b"\xff\xd8":
                     raise ValueError("el cuadro no es JPEG")
-                ultimo.poner(jpeg)
+                ultimo.poner(jpeg, bool(flags & 1))
                 s.sendall(struct.pack(">I", secuencia))
+                orden, ultimo.orden = ultimo.orden, None  # la orden del panel viaja despues del ACK
+                if orden:
+                    s.sendall(struct.pack(">I", ORDEN[orden]))
         except Exception as e:  # el iPhone se desconecto, la app se cerro, etc.: reintentar
             ultimo.estado = f"reconectando: {e}"
             print(ultimo.estado, flush=True)
             try:
-                s.close()
+                if s:
+                    s.close()
             except Exception:
                 pass
             time.sleep(1.5)
@@ -121,13 +147,33 @@ def servidor(ultimo, puerto):
         def log_message(self, *a):
             pass
 
+        def _json(self, datos, codigo=200):
+            cuerpo = json.dumps(datos).encode()
+            self.send_response(codigo); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(cuerpo))); self.end_headers(); self.wfile.write(cuerpo)
+
+        def do_POST(self):
+            orden = self.path.strip("/").split("?")[0]
+            # el encabezado propio impide que una pagina web cualquiera mande ordenes a este receptor
+            if orden not in ORDEN or self.headers.get("X-Cerritos") != "1":
+                self.send_error(403); return
+            if not ultimo.vigente():
+                self._json({"ok": False, "error": "el iPhone no esta enviando imagen"}, 409); return
+            ultimo.orden = orden
+            self._json({"ok": True, "orden": orden})
+
         def do_GET(self):
+            if self.path.startswith("/estado"):
+                self._json({"conectado": bool(ultimo.vigente()), "grabando": ultimo.grabando and bool(ultimo.vigente()),
+                            "fps": ultimo.fps if ultimo.vigente() else 0, "estado": ultimo.estado})
+                return
             if self.path.startswith("/foto.jpg"):
-                if not ultimo.jpeg:
+                jpeg = ultimo.vigente()
+                if not jpeg:
                     self.send_error(503, ultimo.estado)
                     return
                 self.send_response(200); self.send_header("Content-Type", "image/jpeg"); self.end_headers()
-                self.wfile.write(ultimo.jpeg)
+                self.wfile.write(jpeg)
             elif self.path.startswith("/stream.mjpg"):
                 self.send_response(200)
                 self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=cuadro")
@@ -167,9 +213,9 @@ def main():
     elegido = [x for x in equipos if not a.udid or x[1] == a.udid]
     if not elegido:
         raise SystemExit("No encuentro ese iPhone por USB. Usa --listar.")
-    device_id, udid = elegido[0]
+    _device_id, udid = elegido[0]
     ultimo = Ultimo()
-    threading.Thread(target=recibir, args=(device_id, ultimo), daemon=True).start()
+    threading.Thread(target=recibir, args=(udid, ultimo), daemon=True).start()
     print(f"iPhone {udid}. En OBS: fuente Navegador -> http://127.0.0.1:{a.puerto}/   (Ctrl+C para salir)", flush=True)
     servidor(ultimo, a.puerto)
 
