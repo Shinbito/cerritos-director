@@ -85,7 +85,8 @@ def preparar_partido(pid, datos):
     pl = datos.get("planilla") or {}
     os.makedirs(os.path.join(RAIZ, "planillas"), exist_ok=True)
     with open(os.path.join(RAIZ, "planillas", partido + ".logos.json"), "w", encoding="utf-8") as archivo:
-        json.dump({"local": datos.get("logo_local"), "visita": datos.get("logo_visita")},
+        json.dump({"local": datos.get("logo_local"), "visita": datos.get("logo_visita"),
+                   "youtube_url": datos.get("youtube_url")},  # el reporte lo usa como reproductor en la pagina
                   archivo, ensure_ascii=False, indent=2)
     if pl.get("local") or pl.get("visita"):
         json.dump({"_nota": f"del sitio, partido {pid}", "_local": local,  # interactivo pasa local/visita a equipoN
@@ -221,6 +222,7 @@ def un_partido(job, sin_12fps=False):
     pid, datos = job["id"], job.get("datos") or {}
     trabajo = os.path.join(COLA, str(pid))
     try:
+        datos.setdefault("youtube_url", job.get("youtube_url"))
         local, visita, partido, color_ok = preparar_partido(pid, datos)
         video = bajar_video(pid, job, trabajo, local, visita)
         if not sin_12fps:

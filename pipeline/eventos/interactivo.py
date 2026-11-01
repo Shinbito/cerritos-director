@@ -414,7 +414,10 @@ def construir(nombre, ruta_planilla=None, logos=None):
             j["cadena"] = remates.get((j["equipo"], j["frame"]), {}).get("cadena", [])
     from pathlib import Path
     datos_video = Path(meta["video"]).resolve().as_uri()  # codifica tildes y los caracteres raros de la carpeta
-    datos = dict(partido=a.nombre, jugadas=jugadas, video=datos_video, inicio_video=meta["cuadro_inicio"] / fps, minutos=round((meta["cuadro_fin"] - meta["cuadro_inicio"]) / fps / 60),
+    # Video de YouTube del partido (lo pone el worker en planillas/<partido>.logos.json): dentro de la pagina web el
+    # archivo local no existe, asi que si hay YouTube el reproductor usa YouTube.
+    m_yt = re.search(r"(?:v=|youtu\.be/|embed/|shorts/)([A-Za-z0-9_-]{11})", str((logos or {}).get("youtube_url") or ""))
+    datos = dict(partido=a.nombre, jugadas=jugadas, video=datos_video, youtube=m_yt.group(1) if m_yt else None, inicio_video=meta["cuadro_inicio"] / fps, minutos=round((meta["cuadro_fin"] - meta["cuadro_inicio"]) / fps / 60),
                  reporte=open(os.path.join(d, "reporte.txt"), encoding="utf-8").read(),
                  equipos=equipos, jugadores=lista, con_planilla=bool(planilla), dt=dt, sin_numeros=sin_numeros,
                  nombres_equipos=eq_nombre, local=loc, visita=vis, logos=escudos,
@@ -455,7 +458,7 @@ canvas{display:block;width:100%;height:auto;margin-top:16px;border-radius:8px;ba
 .bloques{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}.bloque{text-align:center;font:9px 'Space Mono',monospace;color:var(--pro-text-muted)}.bloque .pista{height:6px;display:flex;margin:8px 0;border-radius:3px;overflow:hidden;background:var(--pro-divider)}.bloque i{height:100%;background:var(--pro-gold-500)}.bloque i+i{background:var(--pro-text-muted)}.separador{font:700 11px 'Space Mono',monospace;color:var(--pro-text-muted);text-transform:uppercase;letter-spacing:.08em;margin-top:22px}
 details{border-top:1px solid var(--pro-border);padding-top:16px;margin-top:20px}summary{font-size:12px;color:var(--pro-gold-300)}pre{font:11px/1.7 'Space Mono',monospace;margin:14px 0 0;white-space:pre;overflow:auto;max-width:100%}
 .revision{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}.tabla-scroll{max-height:430px;overflow:auto;margin-top:16px}table{border-collapse:collapse;font-size:12px;width:100%;text-align:left}td,th{padding:12px 8px;border-bottom:1px solid var(--pro-divider);vertical-align:top}th{font:9px 'Space Mono',monospace;text-transform:uppercase;color:var(--pro-text-muted);background:var(--pro-surface);position:sticky;top:0;z-index:1}th:first-child,td:first-child{padding-left:0}td:first-child{font:11px 'Space Mono',monospace;color:var(--pro-gold-300);white-space:nowrap}tr[data-s]:hover,tr[data-s]:focus-visible{background:var(--pro-surface-alt);outline-offset:-2px}tr[data-s].activa{background:var(--pro-warning-bg)}.jugada-equipo{display:block;font-size:11px;color:var(--pro-text-muted);margin-top:4px}.cadena{display:block;margin-top:6px;color:var(--pro-gold-300);line-height:1.6;font-size:12px}.tipo{font-weight:600;color:var(--pro-text)}.vacio{padding:24px 0;color:var(--pro-text-muted)}.remates-dt{grid-column:1/-1;display:grid;gap:8px}.remate-dt{background:var(--pro-surface-alt);border:1px solid var(--pro-divider);padding:12px;border-radius:8px;color:var(--pro-text-secondary);text-align:left}.remate-dt:hover{border-color:var(--pro-gold-700)}.remate-dt time{color:var(--pro-gold-300);font:11px 'Space Mono',monospace;margin-right:8px}
-video{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;background:var(--pro-bg);margin-top:4px}.pie{display:flex;justify-content:space-between;gap:16px;color:var(--pro-text-muted);font:10px/1.7 'Space Mono',monospace;margin-top:24px;padding-top:18px;border-top:1px solid var(--pro-divider)}
+#ytlink{display:inline-block;color:var(--pro-gold-300);margin-top:6px}video,#yt{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:var(--pro-bg);margin-top:4px}.pie{display:flex;justify-content:space-between;gap:16px;color:var(--pro-text-muted);font:10px/1.7 'Space Mono',monospace;margin-top:24px;padding-top:18px;border-top:1px solid var(--pro-divider)}
 @media(max-width:900px){.paneles,.revision{grid-template-columns:minmax(0,1fr)}.encuentro{grid-template-columns:minmax(0,1fr) 100px minmax(0,1fr);gap:12px}.equipo,.equipo.visita{flex-direction:column;gap:10px}.equipo .nombre,.equipo.visita .nombre{text-align:center}}
 @media(max-width:480px){body{padding:18px 12px 28px}.masthead{gap:12px;margin-bottom:18px}.marca{width:48px;height:48px}.kicker{font-size:10px}.masthead .kicker{font-size:9px}h2{font-size:24px}.hero{padding:20px 12px;margin-bottom:16px}.encuentro{grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr);gap:6px}.escudo{width:58px;height:58px;flex-basis:58px}.equipo h2{font-size:20px;line-height:1.1}.equipo .kicker{font-size:8px}.marcador strong{font-size:30px}.marcador small{font-size:8px}.estado{font-size:8px}.caja{padding:18px}.paneles,.revision{gap:16px}.tabs button{padding:8px 10px;font-size:11px}.cabecera{margin-bottom:16px}.indice{font-size:24px}.tabla-scroll td{padding:12px 5px}.stats{font-size:12px;gap:7px 10px}.pie{display:block}.pie span{display:block}.fila-stat{grid-template-columns:44px 1fr 44px}}
 </style></head><body>
@@ -497,7 +500,9 @@ video{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;background:va
  <section class="caja" id="reproductor">
   <div class="cabecera"><div><span class="kicker">Vuelve a la jugada</span><h2>El partido en video</h2></div><span class="indice" aria-hidden="true">04</span></div>
   <video id="vid" controls preload="metadata" playsinline></video>
+  <iframe id="yt" hidden title="Video del partido en YouTube" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
   <div class="nota" id="vidnota"></div>
+  <a id="ytlink" class="nota" hidden target="_blank" rel="noopener noreferrer">Ver en YouTube en este minuto ↗</a>
  </section>
 </div>
 <footer class="pie"><span>CERRITOS PRO · EL JUEGO, EN DETALLE.</span><span>Análisis automático · Estadísticas parciales</span></footer>
@@ -669,9 +674,13 @@ function saltar(){
  catch{$('vidnota').textContent='Carga el video para ver la jugada seleccionada.';}
 }
 vid.addEventListener('loadedmetadata',saltar);
+const yt=$('yt'),ytlink=$('ytlink');
+function enlaceYouTube(t){ytlink.href='https://www.youtube.com/watch?v='+encodeURIComponent(D.youtube)+'&t='+Math.floor(t)+'s';ytlink.hidden=false;}
+function urlYouTube(t,auto){return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(D.youtube)+'?rel=0&playsinline=1&start='+Math.floor(t)+(auto?'&autoplay=1':'');}
 function irAJugada(seg){
  saltoPendiente=Math.max(0,seg+D.inicio_video-3);$('vidnota').textContent='Jugada '+mmss(seg)+' · desde 3 segundos antes.';
- if(vid.readyState>=1)saltar();
+ if(D.youtube){yt.src=urlYouTube(saltoPendiente,true);enlaceYouTube(saltoPendiente);saltoPendiente=null;}
+ else if(vid.readyState>=1)saltar();
  $('reproductor').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 const FILTROS=[['todas','Todas'],['perdida','Robos'],['pase cortado','Pases cortados'],['remate','Remates'],['posible gol','Posibles goles']];
@@ -695,7 +704,10 @@ function elegir(i){
  $('titulo').textContent='Análisis del partido';document.title=D.nombres_equipos[D.local]+' vs '+D.nombres_equipos[D.visita]+' · Cerritos Pro';
  $('sub').textContent=D.minutos+' minutos analizados · '+(D.pestana||'Reporte')+' · Liga Cerritos';
  $('rep').textContent=D.reporte;ponerEscudo('local',D.local);ponerEscudo('visita',D.visita);resumen();
- if(vid.getAttribute('src')!==D.video){vid.src=D.video;$('vidnota').textContent='Elige una acción del minuto a minuto para verla aquí.';}
+ vid.hidden=!!D.youtube;yt.hidden=!D.youtube;
+ ytlink.hidden=true;
+ if(D.youtube){if(!yt.getAttribute('src'))yt.src=urlYouTube(D.inicio_video,false);enlaceYouTube(D.inicio_video);vid.removeAttribute('src');$('vidnota').textContent='Elige una acción del minuto a minuto para verla aquí.';}
+ else if(vid.getAttribute('src')!==D.video){vid.src=D.video;$('vidnota').textContent='Elige una acción del minuto a minuto para verla aquí.';}
  llenar();filtros();tabla();
 }
 if(TODOS.length>1)TODOS.forEach((t,i)=>boton($('versiones'),i,t.pestana,()=>elegir(i)));
