@@ -18,7 +18,7 @@ pasarle tareas sin revisarlas completas.
 | 4 | 31-10 | calibracion (pipeline, sin GPU) | Remates por trayectoria | verificado 7/9 y 4 falsos | menor: no noto que la zona dentro/fuera del area sale mal en 3 casos |
 | 5 | 31-10 | revision de etiquetas (imagenes) | PRUEBA: 20 imagenes del lote de dia (1er intento) | no entrego: limite de uso (gasto creditos en base64) | no cuenta |
 | 6 | 31-10 | app (codigo con pruebas) | App tarea 4: liga/privado, visitante, cruce planilla | 108 pruebas OK, revise seguridad (escape, permisos de borrar) | ninguno suyo (el mapa de calor 30x56 fijo lo rompi yo al cambiar la grilla) |
-| 7 | 31-10 | reporte (codigo sin pruebas) | Rediseno reporte.html + logos + cadena en jugadas | node --check OK, revise escape y captura | menor: dejo una ruta fija D:utbol-bot\planillas (corregida) |
+| 7 | 31-10 | reporte (codigo sin pruebas) | Rediseno reporte.html + logos + cadena en jugadas | node --check OK, revise escape y captura | menor: dejo una ruta fija a la carpeta planillas del proyecto principal (corregida) |
 | 8 | 01-11 | revision de etiquetas (imagenes) | PRUEBA: 20 imagenes de dia, hojas adjuntas | coincide 44/115 conmigo; revise a mano los desacuerdos: GPT encontro errores reales que yo no vi (autos como personas, publico sin caja, balones quietos). Arquero a/b dudoso en ambos | ninguno claro: MEJOR que mi revision -> hace la estandarizacion; reviso muestra |
 
 Estado por tipo (01-11): app = 4 limpias (revision por muestra: correr pruebas + lo sensible);
