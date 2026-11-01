@@ -1,0 +1,68 @@
+{
+ "dataset_eval/dia": {
+  "resultados_v2/checkpoint_best_total.pth": {
+   "test/loss": 9.46735668182373,
+   "test/mAP_50_95": 0.42829862236976624,
+   "test/mAP_50": 0.4733641743659973,
+   "test/mAP_75": 0.4656211733818054,
+   "test/mAR": 0.9119608402252197,
+   "test/F1": 0.4637809991836548,
+   "test/precision": 0.4399098753929138,
+   "test/recall": 0.5148026943206787
+  },
+  "resultados_v3/checkpoint_best_total.pth": {
+   "test/loss": 3.8950958251953125,
+   "test/mAP_50_95": 0.7506606578826904,
+   "test/mAP_50": 0.8311355710029602,
+   "test/mAP_75": 0.8136562705039978,
+   "test/mAR": 0.9000179171562195,
+   "test/F1": 0.8028401136398315,
+   "test/precision": 0.8633803129196167,
+   "test/recall": 0.7591174244880676
+  }
+ },
+ "dataset_eval/noche": {
+  "resultados_v2/checkpoint_best_total.pth": {
+   "test/loss": 4.754612445831299,
+   "test/mAP_50_95": 0.5876137018203735,
+   "test/mAP_50": 0.6701904535293579,
+   "test/mAP_75": 0.6310281157493591,
+   "test/mAR": 0.9088366627693176,
+   "test/F1": 0.6367778182029724,
+   "test/precision": 0.6820645928382874,
+   "test/recall": 0.6349059343338013
+  },
+  "resultados_v3/checkpoint_best_total.pth": {
+   "test/loss": 5.8268351554870605,
+   "test/mAP_50_95": 0.5200461149215698,
+   "test/mAP_50": 0.6047919988632202,
+   "test/mAP_75": 0.5571093559265137,
+   "test/mAR": 0.825859010219574,
+   "test/F1": 0.5934592485427856,
+   "test/precision": 0.5906855463981628,
+   "test/recall": 0.619436502456665
+  }
+ },
+ "dataset_eval/roboflow": {
+  "resultados_v2/checkpoint_best_total.pth": {
+   "test/loss": 5.274171829223633,
+   "test/mAP_50_95": 0.6233825087547302,
+   "test/mAP_50": 0.8941138982772827,
+   "test/mAP_75": 0.6807212829589844,
+   "test/mAR": 0.7059371471405029,
+   "test/F1": 0.7857164740562439,
+   "test/precision": 0.7870103120803833,
+   "test/recall": 0.8865095376968384
+  },
+  "resultados_v3/checkpoint_best_total.pth": {
+   "test/loss": 5.3991241455078125,
+   "test/mAP_50_95": 0.6144529581069946,
+   "test/mAP_50": 0.8845133185386658,
+   "test/mAP_75": 0.6737919449806213,
+   "test/mAR": 0.6963418126106262,
+   "test/F1": 0.7683602571487427,
+   "test/precision": 0.7839311361312866,
+   "test/recall": 0.8581544160842896
+  }
+ }
+}

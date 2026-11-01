@@ -2,6 +2,8 @@
 
 Uso: python pipeline/evaluacion/medir_detector.py --datos dataset_v2 --split test resultados/checkpoint_best_total.pth resultados_v2/checkpoint_best_total.pth
 Escribe evaluacion/detector_<split>.json con las metricas de cada uno.
+--datos acepta varias carpetas separadas por coma (ej. dataset_eval/dia,dataset_eval/noche): se miden todas en el mismo proceso
+y el json queda {carpeta: {pesos: metricas}} (evaluacion/detector_<split>_grupos.json).
 """
 import argparse, json, os, sys, time
 
@@ -16,14 +18,18 @@ a = p.parse_args()
 
 from rfdetr import RFDETRMedium
 
+carpetas = a.datos.split(",")
 res = {}
 for ruta in a.pesos:
-    t0 = time.time()
     m = RFDETRMedium(pretrain_weights=ruta, num_classes=9)
-    met = m.evaluate(split=a.split, dataset_dir=a.datos, batch_size=4, num_workers=0,
-                     output_dir=os.path.join(RAIZ, "evaluacion", "tmp_eval"))
-    res[ruta] = {k: (float(v) if hasattr(v, "__float__") else v) for k, v in dict(met).items()} if met else {}
-    print(f"{ruta}: {json.dumps(res[ruta])[:400]} ({time.time() - t0:.0f} s)", flush=True)
+    for datos in carpetas:
+        t0 = time.time()
+        met = m.evaluate(split=a.split, dataset_dir=datos, batch_size=4, num_workers=0,
+                         output_dir=os.path.join(RAIZ, "evaluacion", "tmp_eval"))
+        r = {k: (float(v) if hasattr(v, "__float__") else v) for k, v in dict(met).items()} if met else {}
+        res.setdefault(datos, {})[ruta] = r
+        print(f"{datos} | {ruta}: {json.dumps(r)[:400]} ({time.time() - t0:.0f} s)", flush=True)
 os.makedirs(os.path.join(RAIZ, "evaluacion"), exist_ok=True)
-json.dump(res, open(os.path.join(RAIZ, "evaluacion", f"detector_{a.split}.json"), "w"), indent=1)
+nombre = f"detector_{a.split}.json" if len(carpetas) == 1 else f"detector_{a.split}_grupos.json"
+json.dump(res if len(carpetas) > 1 else res[carpetas[0]], open(os.path.join(RAIZ, "evaluacion", nombre), "w"), indent=1)
 salir()
