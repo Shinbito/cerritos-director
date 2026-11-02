@@ -1,0 +1,104 @@
+[
+ {
+  "modelo": "v2/rfdetr-medium-384.onnx",
+  "entrada": "384x384",
+  "proveedor": "cpu",
+  "hilos": 2,
+  "sharp": 1,
+  "equipo": "AMD Ryzen 5 3600X 6-Core Processor             ",
+  "fecha": "2026-11-02T03:07:06.684Z",
+  "carga_s": 2.4,
+  "ms_prep": 14.9,
+  "ms_inferencia": 226.3,
+  "ms_inferencia_p90": 245,
+  "ms_ciclo_canalizado": 229.4,
+  "imagenes_por_s": 4.4,
+  "rss_mb": 306,
+  "rss_sesion_mb": 228,
+  "clases": "clases.json",
+  "balon@0.3": {
+   "balones": 34,
+   "recall": 0.529,
+   "precision": 0.6,
+   "falsos_por_imagen": 0.267,
+   "conf_media": 0.647,
+   "recall_personas": 0.75
+  },
+  "balon@0.45": {
+   "balones": 34,
+   "recall": 0.382,
+   "precision": 0.65,
+   "falsos_por_imagen": 0.156,
+   "conf_media": 0.746,
+   "recall_personas": 0.75
+  }
+ },
+ {
+  "modelo": "v2/rfdetr-medium-448.onnx",
+  "entrada": "448x448",
+  "proveedor": "cpu",
+  "hilos": 2,
+  "sharp": 1,
+  "equipo": "AMD Ryzen 5 3600X 6-Core Processor             ",
+  "fecha": "2026-11-02T03:07:25.205Z",
+  "carga_s": 1.8,
+  "ms_prep": 15.8,
+  "ms_inferencia": 314.4,
+  "ms_inferencia_p90": 329.2,
+  "ms_ciclo_canalizado": 301.6,
+  "imagenes_por_s": 3.3,
+  "rss_mb": 362,
+  "rss_sesion_mb": 244,
+  "clases": "clases.json",
+  "balon@0.3": {
+   "balones": 34,
+   "recall": 0.735,
+   "precision": 0.676,
+   "falsos_por_imagen": 0.267,
+   "conf_media": 0.668,
+   "recall_personas": 0.782
+  },
+  "balon@0.45": {
+   "balones": 34,
+   "recall": 0.588,
+   "precision": 0.69,
+   "falsos_por_imagen": 0.2,
+   "conf_media": 0.737,
+   "recall_personas": 0.782
+  }
+ },
+ {
+  "modelo": "v2/rfdetr-medium-512.onnx",
+  "entrada": "512x512",
+  "proveedor": "cpu",
+  "hilos": 2,
+  "sharp": 1,
+  "equipo": "AMD Ryzen 5 3600X 6-Core Processor             ",
+  "fecha": "2026-11-02T03:07:45.640Z",
+  "carga_s": 2.1,
+  "ms_prep": 13.2,
+  "ms_inferencia": 366.9,
+  "ms_inferencia_p90": 380.5,
+  "ms_ciclo_canalizado": 369.8,
+  "imagenes_por_s": 2.7,
+  "rss_mb": 411,
+  "rss_sesion_mb": 303,
+  "clases": "clases.json",
+  "balon@0.3": {
+   "balones": 34,
+   "recall": 0.765,
+   "precision": 0.667,
+   "falsos_por_imagen": 0.289,
+   "conf_media": 0.693,
+   "recall_personas": 0.807
+  },
+  "balon@0.45": {
+   "balones": 34,
+   "recall": 0.647,
+   "precision": 0.759,
+   "falsos_por_imagen": 0.156,
+   "conf_media": 0.753,
+   "recall_personas": 0.807
+  }
+ }
+]

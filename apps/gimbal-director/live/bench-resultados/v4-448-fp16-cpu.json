@@ -1,0 +1,21 @@
+[
+ {
+  "modelo": "v4/rfdetr-medium-448-fp16.onnx",
+  "entrada": "448x448",
+  "proveedor": "cpu",
+  "hilo_inferencia": true,
+  "hilos": 2,
+  "sharp": 1,
+  "equipo": "AMD Ryzen 5 3600X 6-Core Processor             ",
+  "fecha": "2026-11-02T03:15:51.448Z",
+  "carga_s": 1.2,
+  "ms_prep": 21.7,
+  "ms_inferencia": 298.8,
+  "ms_inferencia_p90": 305,
+  "ms_ciclo_canalizado": 311.6,
+  "imagenes_por_s": 3.2,
+  "rss_mb": 410,
+  "rss_sesion_mb": 338,
+  "clases": "clases.json"
+ }
+]

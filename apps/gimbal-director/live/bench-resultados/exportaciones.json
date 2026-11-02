@@ -1,0 +1,528 @@
+[
+  {
+    "archivo": "apps\\gimbal-director\\models\\v2\\rfdetr-medium-384.onnx",
+    "bytes": 119423519,
+    "forma": [
+      1,
+      3,
+      384,
+      384
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v2\\rfdetr-medium-384-fp16.onnx",
+    "bytes": 59946080,
+    "forma": [
+      1,
+      3,
+      384,
+      384
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v2\\rfdetr-medium-416.onnx",
+    "bytes": 119578495,
+    "forma": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v2\\rfdetr-medium-416-fp16.onnx",
+    "bytes": 60023456,
+    "forma": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v2\\rfdetr-medium-448.onnx",
+    "bytes": 119746543,
+    "forma": [
+      1,
+      3,
+      448,
+      448
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v2\\rfdetr-medium-448-fp16.onnx",
+    "bytes": 60107696,
+    "forma": [
+      1,
+      3,
+      448,
+      448
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v2\\rfdetr-medium-512.onnx",
+    "bytes": 120119265,
+    "forma": [
+      1,
+      3,
+      512,
+      512
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v2\\rfdetr-medium-512-fp16.onnx",
+    "bytes": 60294176,
+    "forma": [
+      1,
+      3,
+      512,
+      512
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v3\\rfdetr-medium-384.onnx",
+    "bytes": 119423519,
+    "forma": [
+      1,
+      3,
+      384,
+      384
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v3\\rfdetr-medium-384-fp16.onnx",
+    "bytes": 59946080,
+    "forma": [
+      1,
+      3,
+      384,
+      384
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v3\\rfdetr-medium-416.onnx",
+    "bytes": 119578495,
+    "forma": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v3\\rfdetr-medium-416-fp16.onnx",
+    "bytes": 60023456,
+    "forma": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v3\\rfdetr-medium-448.onnx",
+    "bytes": 119746543,
+    "forma": [
+      1,
+      3,
+      448,
+      448
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v3\\rfdetr-medium-448-fp16.onnx",
+    "bytes": 60107696,
+    "forma": [
+      1,
+      3,
+      448,
+      448
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v3\\rfdetr-medium-512.onnx",
+    "bytes": 120119265,
+    "forma": [
+      1,
+      3,
+      512,
+      512
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v3\\rfdetr-medium-512-fp16.onnx",
+    "bytes": 60294176,
+    "forma": [
+      1,
+      3,
+      512,
+      512
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero_a",
+      "arquero_b",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador_a",
+      "jugador_b"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v4\\rfdetr-medium-384.onnx",
+    "bytes": 119416997,
+    "forma": [
+      1,
+      3,
+      384,
+      384
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v4\\rfdetr-medium-384-fp16.onnx",
+    "bytes": 59942642,
+    "forma": [
+      1,
+      3,
+      384,
+      384
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v4\\rfdetr-medium-416.onnx",
+    "bytes": 119572297,
+    "forma": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v4\\rfdetr-medium-416-fp16.onnx",
+    "bytes": 60020342,
+    "forma": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v4\\rfdetr-medium-448.onnx",
+    "bytes": 119740021,
+    "forma": [
+      1,
+      3,
+      448,
+      448
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v4\\rfdetr-medium-448-fp16.onnx",
+    "bytes": 60104258,
+    "forma": [
+      1,
+      3,
+      448,
+      448
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v4\\rfdetr-medium-512.onnx",
+    "bytes": 120112743,
+    "forma": [
+      1,
+      3,
+      512,
+      512
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v4\\rfdetr-medium-512-fp16.onnx",
+    "bytes": 60290738,
+    "forma": [
+      1,
+      3,
+      512,
+      512
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v4\\rfdetr-medium-576.onnx",
+    "bytes": 120535159,
+    "forma": [
+      1,
+      3,
+      576,
+      576
+    ],
+    "nodos": 950,
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ]
+  },
+  {
+    "archivo": "apps\\gimbal-director\\models\\v4\\rfdetr-medium-576-fp16.onnx",
+    "bytes": 60502082,
+    "forma": [
+      1,
+      3,
+      576,
+      576
+    ],
+    "nodos": 955,
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ]
+  }
+]

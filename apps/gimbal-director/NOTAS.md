@@ -1,1 +1,3 @@
 2026-11-01: prototipo de entrada automática directa, auxiliar OBS/ONNX y simulación de 41 s. 13 comprobaciones correctas. Pendiente: compilar Swift, medir inferencia en Mac y probar tres cámaras y gimbal.
+
+2026-11-02 (GPT, vivo-mac, sin commits): director con una sola sesion ONNX en hilo, MJPEG, predictor y JSON/SSE v1 por camara; sharp=1. 59 comprobaciones correctas. Bench CPU v2/v3/v4 384/416/448/512 dia/noche y 26 modelos fp32/fp16 validados. Ensayo simulado: OBS sin hilo 606 ms / 8.8 ordenes/s -> MJPEG con hilo 299 ms / 20 ordenes/s (v3 384 CPU). Paso a paso y limites en OPTIMIZACION_MAC.md, seccion Hecho por GPT. Siguiente: medir CoreML, memoria y calibracion fisica en el M1; la vista de apps/lanzador no se modifico.
