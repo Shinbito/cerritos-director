@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Overlay OBS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="letras-sitio.css?v=4">
+<script src="letras-sitio.js?v=2" defer></script>
+<!--
+  Overlay completo para OBS (fuente de navegador 1280×720, fondo transparente).
+  Sigue siempre al partido en vivo. Muestra:
+   - Marcador chico arriba a la izquierda (mientras haya partido en vivo).
+   - Barra de gol o tarjeta abajo al centro: entra desde la derecha cuando se carga en el panel.
+   - En el entretiempo: franja con el marcador pegada a la derecha (tapa los
+     controles de la cámara del iPhone) y, al centro abajo, goles con asistencias
+     y tarjetas, mitad para cada equipo.
+  Opciones del link (solo para pruebas o ajustes):
+        ?fixture=817        → un partido fijo
+        &ver=entretiempo    → fuerza el entretiempo (para ubicarlo en OBS)
+        &fijo=1             → deja visible el último gol (para ubicarlo en OBS)
+        &duracion=10        → segundos que dura la barra de gol
+        &ancho=230          → ancho en px de la franja derecha del entretiempo
+        &marcador=0         → ocultar el marcador chico
+        &entretiempo=0      → no mostrar el entretiempo
+        &render=1           → modo para generar el video del marcador (sin datos en vivo)
+  Datos: función goles_obs() en Supabase (también sirve como API JSON).
+  Los nombres de equipo salen cortos (nombre_corto_equipo / tabla nombres_cortos_equipos).
+-->
+<style>
+  :root{--amarillo:#F7B618;--negro:#141414;--gris:#2A2A2A;--rojo:#E5564E;--ancho-et:230px;--vidrio:rgba(20,20,20,.84)}
+  html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden}
+  body{font-family:Anton,Impact,sans-serif;color:#fff}
+  [hidden]{display:none !important}
+  body.render *{transition:none !important;animation:none !important}
+
+  /* ===== Marcador chico (arriba a la izquierda) ===== */
+  .mini{position:absolute;left:16px;top:16px;display:flex;flex-direction:column;align-items:flex-start;filter:drop-shadow(0 3px 9px rgba(0,0,0,.45))}
+  .mini-f{position:relative;display:flex;align-items:stretch;height:58px;border-radius:10px;overflow:hidden;background:var(--negro)}
+  .mini-e{display:flex;align-items:center;gap:10px;padding:0 14px;font-size:26px;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap}
+  .mini-e img{width:42px;height:42px;object-fit:contain}
+  .mini-g{display:flex;align-items:center;gap:7px;padding:0 16px;background:var(--amarillo);color:var(--negro);font-size:40px;font-variant-numeric:tabular-nums}
+  .mini-g i{font-style:normal;font-size:24px;opacity:.6}
+  .mini-r{display:flex;align-items:center;gap:6px;margin-left:12px;padding:6px 12px;border-radius:0 0 8px 8px;background:var(--gris);font:700 17px/1 'Space Mono',monospace;font-variant-numeric:tabular-nums}
+  .mini-r .pt{width:6px;height:6px;border-radius:50%;background:var(--rojo);animation:latido 1.6s infinite}
+  .mini-r.quieto .pt{animation:none;background:#9A968C}
+  .mini-r.var{background:var(--rojo)}
+  @keyframes latido{0%{box-shadow:0 0 0 0 rgba(229,86,78,.7)}70%{box-shadow:0 0 0 6px rgba(229,86,78,0)}100%{box-shadow:0 0 0 0 rgba(229,86,78,0)}}
+  .mini-gol{position:absolute;inset:0;display:grid;place-items:center;background:var(--amarillo);color:var(--negro);font-size:34px;letter-spacing:3px;opacity:0}
+  .mini-gol.si{animation:destello 3s ease}
+  @keyframes destello{0%,100%{opacity:0}8%,85%{opacity:1}}
+
+  /* ===== Barra de gol / tarjeta (abajo al centro, entra desde la derecha) ===== */
+  .barra{position:absolute;left:50%;bottom:28px;display:flex;align-items:stretch;max-width:calc(100% - 32px);transform:translate(calc(-50% + 100vw),0);transition:transform .6s cubic-bezier(.2,.9,.25,1.08);filter:drop-shadow(0 6px 16px rgba(0,0,0,.5))}
+  .barra.si{transform:translate(-50%,0)}
+  .tag{display:flex;align-items:center;gap:10px;padding:0 18px;background:var(--amarillo);color:var(--negro);font-size:30px;letter-spacing:2px;border-radius:10px 0 0 10px;white-space:nowrap}
+  .tag.roja{background:var(--rojo);color:#fff}
+  .tag.amarilla{background:#E8B10C}
+  .tag i{display:none;width:20px;height:28px;border-radius:3px;background:#FFD52E;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+  .tag.amarilla i{display:inline-block}
+  .tag.roja i{display:inline-block;background:#FF3B30;box-shadow:0 0 0 2px rgba(255,255,255,.5)}
+  .cuerpo{display:flex;align-items:center;gap:12px;padding:9px 20px 9px 14px;background:var(--negro);border-radius:0 10px 10px 0;min-width:0}
+  .cuerpo img{width:46px;height:46px;object-fit:contain}
+  .txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .jug{font-size:29px;line-height:1;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{display:flex;flex-wrap:wrap;gap:2px 10px;font:700 12.5px/1.2 'Space Mono',monospace;color:#D9D6CC}
+  .sub b{color:var(--amarillo)}
+  .min{margin-left:auto;padding-left:14px;font-size:28px;color:var(--amarillo);font-variant-numeric:tabular-nums}
+
+  /* ===== Pantallas grandes (previa, entretiempo y final) =====
+     Franja izquierda: equipo local · franja derecha: visitante (tapan la interfaz del celular)
+     Marcador al centro arriba · resumen al centro abajo. */
+  .lado{position:absolute;top:0;bottom:0;width:var(--ancho-et);display:flex;flex-direction:column;align-items:center;background:var(--negro);border-top:8px solid var(--amarillo);transition:transform .6s cubic-bezier(.2,.9,.25,1.05),box-shadow .6s}
+  .lado.izq{left:0;transform:translateX(-105%)}
+  .lado.der{right:0;transform:translateX(105%)}
+  .lado.si{transform:translateX(0)}
+  .lado.izq.si{box-shadow:6px 0 22px rgba(0,0,0,.5)}
+  .lado.der.si{box-shadow:-6px 0 22px rgba(0,0,0,.5)}
+  .lado-eq{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+  .lado-eq img{width:124px;height:124px;object-fit:contain}
+  .lado-eq .n{font-size:25px;line-height:1.05;text-transform:uppercase}
+  .lado-eq .g{font-size:118px;line-height:.9;font-variant-numeric:tabular-nums}
+  .lado-pie{padding:12px 10px 16px;text-align:center;font:700 10px/1.3 'Space Mono',monospace;color:#8A867D;letter-spacing:1px}
+  .centro{position:absolute;top:16px;left:50%;display:flex;flex-direction:column;align-items:center;min-width:300px;background:var(--negro);border-radius:12px;overflow:hidden;transform:translate(-50%,-24px);opacity:0;transition:transform .5s cubic-bezier(.2,.9,.25,1.05),opacity .4s;filter:drop-shadow(0 6px 16px rgba(0,0,0,.5))}
+  .centro.si{transform:translate(-50%,0);opacity:1}
+  .c-tag{align-self:stretch;text-align:center;padding:7px 18px;background:var(--amarillo);color:var(--negro);font-size:21px;letter-spacing:2px;white-space:nowrap}
+  .c-m{display:flex;align-items:center;gap:14px;padding:8px 26px 2px;font-size:60px;line-height:1;font-variant-numeric:tabular-nums}
+  .c-m i{font-style:normal;color:var(--amarillo);font-size:38px}
+  .c-m .vs{font-size:44px;color:var(--amarillo);letter-spacing:2px}
+  .c-sub{padding:3px 16px 9px;font:700 11px/1.25 'Space Mono',monospace;color:#BDB9AE;text-transform:uppercase;text-align:center}
+
+  /* Resumen: goles, asistencias y tarjetas (centro abajo, entre las franjas) */
+  .res{position:absolute;left:calc(var(--ancho-et) + 16px);right:calc(var(--ancho-et) + 16px);bottom:18px;max-height:calc(100% - 190px);background:var(--vidrio);border-radius:14px;overflow:hidden;border-top:4px solid var(--amarillo);transform:translateY(30px);opacity:0;transition:transform .6s cubic-bezier(.2,.9,.25,1.05),opacity .4s;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5))}
+  .res.si{transform:translateY(0);opacity:1}
+  .res-t{padding:9px 16px 2px;font-size:16px;letter-spacing:1.5px;color:var(--amarillo);text-align:center}
+  .res-cols{display:grid;grid-template-columns:1fr 1fr}
+  .res-col{padding:8px 14px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .res-col + .res-col{border-left:1px solid rgba(255,255,255,.14)}
+  .res-eq{display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid rgba(247,182,24,.35);font-size:17px;line-height:1.05;text-transform:uppercase}
+  .res-eq img{width:24px;height:24px;object-fit:contain}
+  .res-gol{display:flex;align-items:baseline;gap:8px;font:700 13px/1.25 'Space Mono',monospace}
+  .res-gol em{font-style:normal;flex:0 0 30px;color:var(--amarillo);font-family:Anton,Impact,sans-serif;font-size:16px}
+  .res-gol small{display:block;font-size:11px;color:#BDB9AE}
+  .res-vacio{font:700 12px/1.2 'Space Mono',monospace;color:#8A867D}
+  .res-tj{display:flex;align-items:center;gap:6px;font:700 12px/1.2 'Space Mono',monospace;color:#D9D6CC}
+  .res-tj i{display:inline-block;width:9px;height:13px;border-radius:2px;background:#E8B10C;flex:0 0 9px}
+  .res-tj i.ro{background:var(--rojo)}
+</style>
+</head>
+<body>
+<div class="mini" id="mini" hidden>
+  <div class="mini-f">
+    <div class="mini-e" id="m-loc"></div>
+    <div class="mini-g"><span id="m-gl">0</span><i>–</i><span id="m-gv">0</span></div>
+    <div class="mini-e" id="m-vis"></div>
+    <div class="mini-gol" id="m-gol">GOL</div>
+  </div>
+  <div class="mini-r" id="m-reloj"><span class="pt"></span><span id="m-txt"></span></div>
+</div>
+
+<div class="barra" id="barra">
+  <div class="tag" id="tag"><i></i><span id="tag-t">GOL</span></div>
+  <div class="cuerpo">
+    <img id="logo" alt="">
+    <div class="txt"><div class="jug" id="jug"></div><div class="sub" id="sub"></div></div>
+    <div class="min" id="min"></div>
+  </div>
+</div>
+
+<div class="lado izq" id="lado-izq"></div>
+<div class="lado der" id="lado-der"></div>
+<div class="centro" id="centro"></div>
+<div class="res" id="res"></div>
+
+<script>
+const URL_API = 'https://vbaatmyggrsytncseslz.supabase.co/rest/v1/rpc/goles_obs';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZiYWF0bXlnZ3JzeXRuY3Nlc2x6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5NTA4MzEsImV4cCI6MjA5NDUyNjgzMX0.8ZUwSwKZo82zIVmKf8DxcYbwKX5LKy13tXyIagIptQM';
+const P = new URLSearchParams(location.search);
+const FIXTURE = P.get('fixture');
+const DURACION = (Number(P.get('duracion')) || 10) * 1000;
+const FIJO = P.get('fijo') === '1';
+const VER_ET = P.get('ver') === 'entretiempo';
+const CON_ET = P.get('entretiempo') !== '0';
+const CON_MINI = P.get('marcador') !== '0';
+const RENDER = P.get('render') === '1';
+if(P.get('ancho')) document.documentElement.style.setProperty('--ancho-et', (Number(P.get('ancho')) || 230) + 'px');
+if(RENDER) document.body.classList.add('render');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const norm = s => String(s ?? '').trim().toLowerCase();
+const num = v => v == null ? 0 : Math.round(Number(v));
+const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+const ordenGol = (a, b) => ((a.periodo || (a.minuto >= 23 ? 2 : 1)) - (b.periodo || (b.minuto >= 23 ? 2 : 1))) || (a.minuto - b.minuto) || (a.segundo - b.segundo) || (a.id - b.id);
+// Minuto para mostrar: el tiempo extra del 1er tiempo sale como 23+1', 23+2'…
+const etiquetaMin = a => a.minuto == null ? '' : (a.periodo === 1 && a.minuto >= 23 ? `23+${a.minuto - 22}'` : `${a.minuto}'`);
+
+let D = null, DESFASE = 0;
+// Nombre corto: viene de la API; si falta, el nombre completo.
+const corto = completo => !D ? completo : norm(completo) === norm(D.local) ? (D.local_corto || D.local) : norm(completo) === norm(D.visitante) ? (D.visitante_corto || D.visitante) : completo;
+
+/* ---------- Marcador chico ---------- */
+let MINI_TOTAL = null;
+function escudoMini(logo, nombre, lado){
+  const img = logo ? `<img src="${esc(logo)}" alt="">` : '';
+  return lado === 'loc' ? `${img}<span>${esc(nombre)}</span>` : `<span>${esc(nombre)}</span>${img}`;
+}
+function segundosReloj(r){
+  if(r.estado === 'corriendo' && r.ultimo_cambio){
+    return r.segundos_base + Math.max(0, Math.floor((Date.now() + DESFASE - new Date(r.ultimo_cambio).getTime()) / 1000));
+  }
+  return r.segundos_base || 0;
+}
+function textoReloj(){
+  const r = D && D.reloj, el = $('m-reloj');
+  el.classList.remove('var');
+  el.classList.toggle('quieto', !r || r.estado !== 'corriendo');
+  if(D.estado_partido === 'finalizado' || (r && r.estado === 'finalizado')) return 'FINAL';
+  if(!r || r.estado === 'no_iniciado') return 'POR COMENZAR';
+  if(r.estado === 'entretiempo') return 'ENTRETIEMPO';
+  if(r.estado === 'var'){ el.classList.add('var'); return 'VAR'; }
+  return `${r.periodo === 2 ? '2T' : '1T'} ${mmss(segundosReloj(r))}${r.estado === 'pausado' ? ' · PAUSA' : ''}`;
+}
+function pintarEscudosMini(){
+  const fL = (D.logo_local || '') + D.local, fV = (D.logo_visitante || '') + D.visitante;
+  if($('m-loc').dataset.f !== fL){ $('m-loc').innerHTML = escudoMini(D.logo_local, corto(D.local), 'loc'); $('m-loc').dataset.f = fL; }
+  if($('m-vis').dataset.f !== fV){ $('m-vis').innerHTML = escudoMini(D.logo_visitante, corto(D.visitante), 'vis'); $('m-vis').dataset.f = fV; }
+}
+function pintarMini(){
+  if(!CON_MINI || !D || !D.ok){ $('mini').hidden = true; return; }
+  $('mini').hidden = false;
+  pintarEscudosMini();
+  $('m-gl').textContent = num(D.goles_local);
+  $('m-gv').textContent = num(D.goles_visitante);
+  $('m-txt').textContent = textoReloj();
+  const total = `${D.fixture_id}|${num(D.goles_local) + num(D.goles_visitante)}`;
+  if(MINI_TOTAL && MINI_TOTAL.split('|')[0] === total.split('|')[0] && Number(total.split('|')[1]) > Number(MINI_TOTAL.split('|')[1])){
+    const g = $('m-gol'); g.classList.remove('si'); void g.offsetWidth; g.classList.add('si');
+  }
+  MINI_TOTAL = total;
+}
+
+/* ---------- Avisos: goles y tarjetas (barra que entra desde la derecha) ---------- */
+// Une goles y tarjetas en una sola lista, del más nuevo al más viejo.
+function avisos(){
+  if(!D || !D.ok) return [];
+  const g = (D.goles || []).map(x => ({ ...x, clave: 'g' + x.id, tipo: x.autogol ? 'autogol' : 'gol' }));
+  const t = (D.tarjetas_eventos || []).map(x => ({ ...x, clave: 't' + x.id, tipo: x.tipo === 'roja' ? 'roja' : 'amarilla' }));
+  return [...g, ...t].sort((a, b) => new Date(b.creado) - new Date(a.creado));
+}
+function pintarAviso(a){
+  const tag = $('tag');
+  tag.className = 'tag' + (a.tipo === 'amarilla' || a.tipo === 'roja' ? ' ' + a.tipo : '');
+  const eq = a.equipo_corto || corto(a.equipo);
+  const partes = [];
+  if(a.tipo === 'amarilla' || a.tipo === 'roja'){
+    const doble = a.tipo === 'amarilla' && a.numero_amarilla >= 2;
+    $('tag-t').textContent = a.tipo === 'roja' ? 'ROJA' : doble ? '2ª AMARILLA' : 'AMARILLA';
+    partes.push(esc(eq));
+    if(a.tipo === 'roja' || doble) partes.push('<b>Expulsado</b>');
+  } else {
+    $('tag-t').textContent = a.tipo === 'autogol' ? 'AUTOGOL' : 'GOL';
+    if(a.tipo === 'autogol') partes.push(`A favor de <b>${esc(eq)}</b>`);
+    else {
+      partes.push(esc(eq));
+      if(a.asistencia) partes.push(`Asistencia: <b>${esc(a.asistencia)}</b>`);
+      if(a.goles_jugador_partido > 1) partes.push(`<b>${a.goles_jugador_partido === 2 ? 'Doblete' : a.goles_jugador_partido === 3 ? 'Hat-trick' : a.goles_jugador_partido + ' goles'}</b>`);
+    }
+  }
+  $('jug').textContent = a.jugador || eq || '';
+  if(a.logo){ if($('logo').getAttribute('src') !== a.logo) $('logo').src = a.logo; $('logo').style.display = ''; } else $('logo').style.display = 'none';
+  $('sub').innerHTML = partes.join(' · ');
+  $('min').textContent = etiquetaMin(a);
+}
+let VISTOS = null, MOSTRANDO = null, COLA = [], TIMER = null;
+function mostrar(a){
+  MOSTRANDO = a.clave;
+  pintarAviso(a);
+  $('barra').classList.add('si');
+  clearTimeout(TIMER);
+  if(!FIJO) TIMER = setTimeout(ocultar, DURACION);
+}
+function ocultar(){
+  $('barra').classList.remove('si');
+  MOSTRANDO = null;
+  if(COLA.length) setTimeout(() => mostrar(COLA.shift()), 800);   // varios seguidos: uno tras otro
+}
+function manejarAvisos(lista){
+  const claves = new Set(lista.map(a => a.clave));
+  if(MOSTRANDO && !claves.has(MOSTRANDO)){ COLA = []; ocultar(); }   // se borró (cargado por error)
+  COLA = COLA.filter(a => claves.has(a.clave));
+  if(FIJO){ if(lista[0]) mostrar(lista[0]); else ocultar(); return; }
+  if(VISTOS === null){ VISTOS = claves; return; }   // al abrir no se repiten los viejos
+  const ahora = new Date(D.ahora_servidor).getTime();
+  const nuevos = lista.filter(a => !VISTOS.has(a.clave) && ahora - new Date(a.creado).getTime() < 90000).reverse();
+  for(const c of claves) VISTOS.add(c);
+  for(const a of nuevos){ if(MOSTRANDO) COLA.push(a); else mostrar(a); }
+}
+
+/* ---------- Pantallas grandes: previa, entretiempo y final ----------
+   previa: partido en transmisión con el cronómetro sin iniciar ("comienza en breve").
+   entretiempo: cronómetro en entretiempo → resumen del 1er tiempo.
+   final: partido finalizado → resumen del partido (a los 2 minutos la base de datos
+          pasa sola la transmisión al siguiente partido de la jornada). */
+function modoPantalla(){
+  if(!D || !D.ok) return null;
+  const ver = P.get('ver');
+  if(ver === 'entretiempo' || ver === 'final' || ver === 'previa') return ver;
+  const r = D.reloj;
+  if(D.estado_partido === 'finalizado' || (r && r.estado === 'finalizado')) return 'final';
+  if(CON_ET && r && r.estado === 'entretiempo') return 'entretiempo';
+  if(D.transmision && (!r || r.estado === 'no_iniciado')) return 'previa';
+  return null;
+}
+function columna(equipo, logo){
+  const goles = D.goles.filter(g => norm(g.equipo) === norm(equipo)).sort(ordenGol);
+  const tj = D.tarjetas.filter(t => norm(t.equipo) === norm(equipo));
+  return `<div class="res-col">
+    <div class="res-eq">${logo ? `<img src="${esc(logo)}" alt="">` : ''}<span>${esc(corto(equipo))}</span></div>
+    ${goles.length ? goles.map(g => `<div class="res-gol"><em>${etiquetaMin(g)}</em><span>${esc(g.jugador)}${g.autogol ? ' (autogol)' : ''}${!g.autogol && g.asistencia ? `<small>asist. ${esc(g.asistencia)}</small>` : ''}</span></div>`).join('') : '<div class="res-vacio">Sin goles</div>'}
+    ${tj.map(t => `<div class="res-tj">${'<i></i>'.repeat(Math.min(t.amarillas, 2))}${t.roja ? '<i class="ro"></i>' : ''}<span>${esc(t.jugador)}</span></div>`).join('')}
+  </div>`;
+}
+function pintarPantalla(modo){
+  const etapa = [D.fase && norm(D.fase) !== 'liga' ? D.fase : '', D.etapa].filter(Boolean).join(' · ');
+  const conGoles = modo !== 'previa';
+  const lado = (n, logo, g) => `<div class="lado-eq">${logo ? `<img src="${esc(logo)}" alt="">` : ''}<span class="n">${esc(corto(n))}</span>${conGoles ? `<span class="g">${num(g)}</span>` : ''}</div><div class="lado-pie">LIGA CERRITOS</div>`;
+  $('lado-izq').innerHTML = lado(D.local, D.logo_local, D.goles_local);
+  $('lado-der').innerHTML = lado(D.visitante, D.logo_visitante, D.goles_visitante);
+  const pen = D.penales_local != null || D.penales_visitante != null ? ` · Penales ${num(D.penales_local)}-${num(D.penales_visitante)}` : '';
+  const tag = modo === 'previa' ? 'COMIENZA EN BREVE' : modo === 'entretiempo' ? 'ENTRETIEMPO' : 'FINAL';
+  $('centro').innerHTML = `<span class="c-tag">${tag}</span>
+    <div class="c-m">${conGoles ? `${num(D.goles_local)}<i>–</i>${num(D.goles_visitante)}` : '<span class="vs">VS</span>'}</div>
+    <span class="c-sub">${esc(etapa)}${esc(pen)}</span>`;
+  $('res').innerHTML = conGoles ? `<div class="res-t">${modo === 'final' ? 'RESUMEN DEL PARTIDO' : 'GOLES Y TARJETAS · 1ER TIEMPO'}</div>
+    <div class="res-cols">${columna(D.local, D.logo_local)}${columna(D.visitante, D.logo_visitante)}</div>` : '';
+}
+let PANTALLA_FIRMA = '';
+function manejarPantallas(){
+  const modo = modoPantalla();
+  if(modo){
+    const firma = JSON.stringify([modo, D.fixture_id, D.goles_local, D.goles_visitante, D.goles, D.tarjetas, D.penales_local, D.penales_visitante]);
+    if(firma !== PANTALLA_FIRMA){ pintarPantalla(modo); PANTALLA_FIRMA = firma; }
+    for(const id of ['lado-izq', 'lado-der', 'centro']) $(id).classList.add('si');
+    $('res').classList.toggle('si', modo !== 'previa');
+    $('barra').classList.remove('si');   // la barra no se monta encima
+    $('mini').hidden = true;             // el marcador chico se reemplaza por el del centro
+  } else {
+    for(const id of ['lado-izq', 'lado-der', 'centro', 'res']) $(id).classList.remove('si');
+    PANTALLA_FIRMA = '';
+  }
+  return !!modo;
+}
+
+/* ---------- Carga en vivo ---------- */
+async function cargar(){
+  try{
+    const q = new URLSearchParams({ apikey: KEY }); if(FIXTURE) q.set('p_fixture', FIXTURE);
+    const r = await fetch(`${URL_API}?${q}`, { cache: 'no-store' });
+    if(!r.ok) throw new Error(r.status);
+    D = await r.json();
+    if(D.ahora_servidor) DESFASE = new Date(D.ahora_servidor).getTime() - Date.now();
+    pintarMini();
+    const lista = avisos();
+    if(manejarPantallas()){ if(VISTOS) for(const a of lista) VISTOS.add(a.clave); else VISTOS = new Set(lista.map(a => a.clave)); return; }
+    manejarAvisos(lista);
+  }catch(e){ console.error('overlay:', e); }   // si falla, se queda lo último
+}
+
+/* ---------- Modo video (render=1): dibuja cuadros exactos ----------
+   El generador llama window.cargarDatos(json) una vez y luego, por cada cuadro,
+   window.cuadro(mitad, t) (t = segundos desde el inicio de esa mitad) o
+   window.cuadroEntretiempo(t) para el resumen de 5 segundos. */
+const ENTRA = 0.6, SALE = 0.5;
+const suave = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+// [mitad, segundos dentro de la mitad]; el 2° tiempo parte en el minuto 23.
+function momento(a){
+  const s = (a.minuto || 0) * 60 + (a.segundo || 0);
+  const mitad = a.periodo || (a.minuto >= 23 ? 2 : 1);
+  return [mitad, mitad === 2 ? s - 23 * 60 : s];
+}
+const avisosConTiempo = () => avisos().filter(a => a.minuto != null);
+window.cargarDatos = function(json){
+  D = json;
+  $('mini').hidden = !CON_MINI;
+  pintarEscudosMini();
+  $('m-reloj').classList.add('quieto');
+};
+function golesHasta(mitad, t){
+  const antes = D.goles.filter(g => { const [m, s] = momento(g); return m < mitad || (m === mitad && s <= t); });
+  return [antes.filter(g => norm(g.equipo) === norm(D.local)).length, antes.filter(g => norm(g.equipo) === norm(D.visitante)).length];
+}
+function ocultarEntretiempoRender(){
+  $('lado-izq').style.transform = 'translateX(-105%)'; $('lado-der').style.transform = 'translateX(105%)';
+  $('lado-izq').style.boxShadow = $('lado-der').style.boxShadow = 'none';
+  $('centro').style.opacity = 0; $('res').style.opacity = 0;
+  $('mini').hidden = !CON_MINI;
+}
+window.cuadro = function(mitad, t){
+  ocultarEntretiempoRender();
+  const [gl, gv] = golesHasta(mitad, t);
+  $('m-gl').textContent = gl; $('m-gv').textContent = gv;
+  $('m-txt').textContent = `${mitad}T ${mmss(Math.floor(t))}`;
+  const dur = DURACION / 1000;
+  const activo = avisosConTiempo().filter(a => { const [m, s] = momento(a); return m === mitad && s <= t && t - s < dur; })
+                                 .sort((a, b) => momento(b)[1] - momento(a)[1])[0];
+  const barra = $('barra');
+  if(activo){
+    pintarAviso(activo);
+    const pasado = t - momento(activo)[1];
+    const p = pasado < ENTRA ? suave(pasado / ENTRA) : pasado > dur - SALE ? 1 - suave((pasado - (dur - SALE)) / SALE) : 1;
+    barra.style.transform = `translate(calc(-50% + ${((1 - p) * 100).toFixed(3)}vw), 0)`;
+    const esGol = activo.tipo === 'gol' || activo.tipo === 'autogol';
+    $('m-gol').style.opacity = esGol && pasado < 3 ? (pasado < .25 ? pasado / .25 : pasado > 2.6 ? (3 - pasado) / .4 : 1) : 0;
+  } else {
+    barra.style.transform = 'translate(calc(-50% + 100vw), 0)';
+    $('m-gol').style.opacity = 0;
+  }
+};
+// Resumen del 1er tiempo (clip de 5 s entre el 1T y el 2T del video).
+let ET_RENDER = null;
+window.cuadroEntretiempo = function(t){
+  if(!ET_RENDER){
+    const goles1 = D.goles.filter(g => momento(g)[0] === 1);
+    const ev = (D.tarjetas_eventos || []);
+    let tarjetas1 = D.tarjetas;
+    if(ev.length){   // con minuto: solo las del 1er tiempo
+      const porJugador = new Map();
+      for(const c of ev.filter(c => momento(c)[0] === 1)){
+        const k = norm(c.jugador) + '|' + norm(c.equipo);
+        const x = porJugador.get(k) || { equipo: c.equipo, jugador: c.jugador, amarillas: 0, roja: false };
+        if(c.tipo === 'roja') x.roja = true; else x.amarillas++;
+        porJugador.set(k, x);
+      }
+      tarjetas1 = [...porJugador.values()];
+    }
+    const [gl, gv] = golesHasta(1, Infinity);
+    ET_RENDER = { ...D, goles: goles1, tarjetas: tarjetas1, goles_local: gl, goles_visitante: gv };
+    const real = D; D = ET_RENDER; pintarPantalla('entretiempo'); D = real;
+  }
+  $('mini').hidden = true;
+  $('barra').style.transform = 'translate(calc(-50% + 100vw), 0)';
+  const p = suave(t / ENTRA);
+  $('lado-izq').style.transform = `translateX(${((p - 1) * 105).toFixed(3)}%)`;
+  $('lado-der').style.transform = `translateX(${((1 - p) * 105).toFixed(3)}%)`;
+  $('lado-izq').style.boxShadow = '6px 0 22px rgba(0,0,0,.5)';
+  $('lado-der').style.boxShadow = '-6px 0 22px rgba(0,0,0,.5)';
+  $('centro').style.opacity = p;
+  $('centro').style.transform = `translate(-50%, ${((p - 1) * 24).toFixed(2)}px)`;
+  $('res').style.opacity = p;
+  $('res').style.transform = `translateY(${((1 - p) * 30).toFixed(2)}px)`;
+};
+// Momentos de cada mitad que necesitan cuadros seguidos (animaciones).
+window.momentosAnimados = function(mitad){
+  const dur = DURACION / 1000;
+  return avisosConTiempo().map(momento).filter(([m]) => m === mitad).map(([, s]) => s)
+    .flatMap(s => [[s, s + 3.05], [s + dur - SALE - .05, s + dur + .05]]);
+};
+
+if(!RENDER){
+  cargar();
+  setInterval(cargar, 2000);
+  setInterval(() => { if(D && D.ok && CON_MINI) $('m-txt').textContent = textoReloj(); }, 250);
+}
+</script>
+</body>
+</html>

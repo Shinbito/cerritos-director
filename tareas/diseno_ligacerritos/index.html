@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liga Cerritos</title>
+<link rel="canonical" href="https://ligacerritos.cl/">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SportsOrganization", "name": "Liga Cerritos", "alternateName": "Liga Cerritos Chile", "url": "https://ligacerritos.cl/", "logo": "https://ligacerritos.cl/logo-liga-cerritos.png", "sport": "Fútbol", "description": "Liga de fútbol de barrio desde 2023: resultados, tabla de posiciones, goleadores y estadísticas.", "email": "ligacerritos2024@gmail.com", "sameAs": ["https://www.instagram.com/ligacerritos/", "https://kick.com/ligacerritos"]}, {"@context": "https://schema.org", "@type": "WebSite", "name": "Liga Cerritos", "url": "https://ligacerritos.cl/"}]</script>
+<meta name="description" content="Liga Cerritos, fútbol de barrio desde 2023: próximo partido, resultados, tabla, goleadores y más.">
+<meta property="og:title" content="Liga Cerritos">
+<meta property="og:description" content="Fútbol de barrio — tabla, palmarés, récords y más.">
+<meta property="og:image" content="https://ligacerritos.cl/banner-liga-cerritos.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ligacerritos.cl/index.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cerritos">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="favicon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Arimo:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="letras-sitio.css?v=4">
+<script src="letras-sitio.js?v=2" defer></script>
+<link rel="stylesheet" href="estilos-comunes.css?v=19">
+<style>
+  /* ===== Inicio v1.1 — lo propio de esta página (lo común está en estilos-comunes.css) ===== */
+  .in-salto{position:absolute;left:12px;top:-60px;z-index:1200;padding:10px 14px;background:#111;color:#fff !important;font:600 14px/1 Inter,sans-serif;border-radius:8px}
+  .in-salto:focus{top:12px}
+  .in-vivo{display:inline-flex;align-items:center;gap:8px}
+  .in-punto{width:9px;height:9px;border-radius:50%;background:#C1443D;box-shadow:0 0 0 0 rgba(193,68,61,.6);animation:in-latido 1.6s infinite}
+  @keyframes in-latido{0%{box-shadow:0 0 0 0 rgba(193,68,61,.55)}70%{box-shadow:0 0 0 9px rgba(193,68,61,0)}100%{box-shadow:0 0 0 0 rgba(193,68,61,0)}}
+
+  /* Próximo partido */
+  .in-prox{min-height:330px;display:flex}
+  .in-prox > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
+  .in-prox::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.62),rgba(10,10,10,.86))}
+  .in-prox-in{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;gap:22px;padding:24px 28px}
+  .in-prox-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .in-prox-cab .lc-label{color:#F7B618}
+  .in-duelo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:18px}
+  .in-eq{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;min-width:0;color:#fff !important}
+  .in-eq b{font:400 30px/1.02 Anton,Impact,sans-serif;text-transform:uppercase;color:#fff}
+  .in-eq .lc-esc{filter:drop-shadow(0 6px 16px rgba(0,0,0,.55))}
+  .in-eq small{display:flex;align-items:center;gap:8px;font:700 12px/1 'Space Mono',monospace;color:#D9D6CC;flex-wrap:wrap;justify-content:center}
+  .in-vs{font:400 26px/1 Anton,Impact,sans-serif;color:#F7B618;padding:10px 12px;border:1px solid rgba(247,182,24,.45);border-radius:12px}
+  .in-forma{display:inline-flex;gap:3px}
+  .in-forma i{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;font:700 10px/1 Inter,sans-serif;font-style:normal;color:#111}
+  .in-forma i.g{background:#7BC596}.in-forma i.e{background:var(--lc-borde-fuerte)}.in-forma i.p{background:#E48C84}
+  .in-acc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:auto}
+  .v11 .in-acc .lc-btn2{background:transparent;border-color:rgba(255,255,255,.25);color:#fff}
+  .v11 .in-acc .lc-btn2:hover{border-color:#F7B618;color:#fff}
+
+  /* Resto de la jornada */
+  .in-lista{list-style:none;margin:0;padding:0 20px 8px}
+  .in-lista li{border-top:1px solid var(--lc-sep)}
+  .in-lista li:first-child{border-top:0}
+  .in-lista a{display:grid;grid-template-columns:50px minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:12px 0;color:#141414}
+  .in-hora{font:700 12px/1 'Space Mono',monospace;color:#374151}
+  .in-lista .lc-eq{font-size:14px}
+  .in-lista .der{justify-content:flex-end;text-align:right}
+  .in-lista i{font-style:normal;font:700 11px/1 'Space Mono',monospace;color:#9CA3AF}
+
+  /* Resultados */
+  .in-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .in-r{display:flex;flex-direction:column;gap:10px;padding:14px 16px;color:#141414 !important}
+  .in-r:hover{border-color:#141414}
+  .in-r-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 11px/1 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#6B7280}
+  .in-r-fila{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+  .in-r-fila .lc-eq{font-weight:500;color:#374151}
+  .in-r-fila b{font:400 26px/1 Anton,Impact,sans-serif;color:#9CA3AF;font-variant-numeric:tabular-nums}
+  .in-r-fila.gana .lc-eq{font-weight:700;color:#141414}
+  .in-r-fila.gana b{color:#141414}
+  .in-r-fig{display:flex;align-items:center;gap:6px;padding-top:10px;border-top:1px solid var(--lc-sep);font-size:12px;color:#4B5563}
+  .in-r-fig svg{color:#7A5800;flex:none}
+  .in-r-fig b{color:#141414;font-weight:600}
+
+  /* Tabla y goleadores */
+  .in-tabla tr.lider td{background:#FFF8E3}
+  .in-tabla tr.lider td.pos span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#F7B618;color:#111}
+  .in-tabla .lc-eq{color:#141414}
+
+  /* Suspendidos */
+  .in-sus{display:flex;flex-direction:column}
+  .in-sus-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--lc-sep)}
+  .in-sus-item:first-child{border-top:0}
+  .in-sus-item b{display:block;font:600 14px/1.25 Inter,sans-serif}
+  .in-sus-item small{display:block;font-size:12px;color:#6B7280}
+  .in-sus-vacio{margin:0;font-size:14px;color:#374151;display:flex;align-items:center;gap:8px}
+  .in-regla{margin-top:10px;border-top:1px solid var(--lc-sep);padding-top:10px}
+  .in-regla summary{font:700 12px/1.3 'Space Mono',monospace;color:#7A5800;list-style:none;cursor:pointer}
+  .in-regla summary::-webkit-details-marker{display:none}
+  .in-regla summary::after{content:" →"}
+  .in-regla[open] summary::after{content:" ↓"}
+  .in-regla h4{margin:12px 0 6px;font:700 13px/1.3 Inter,sans-serif}
+  .in-regla ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#374151}
+  .in-regla p{margin:0;font-size:13px;line-height:1.55;color:#374151}
+
+  /* Equipos de la edición */
+  .in-equipos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+  .in-equipo{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 10px;text-align:center;color:#141414 !important;font:600 13px/1.2 Inter,sans-serif}
+  .in-equipo:hover{border-color:#141414}
+
+  /* Explora la liga */
+  .in-explora{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .in-x{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:12px;padding:14px 16px;color:#141414 !important}
+  .in-x:hover{border-color:#141414}
+  .in-x > span:first-child{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:#141414;color:#F7B618}
+  .in-x b{display:block;font:400 18px/1.05 Anton,Impact,sans-serif;text-transform:uppercase}
+  .in-x small{display:block;margin-top:3px;font-size:12px;line-height:1.3;color:#4B5563}
+
+  @media (max-width:1100px){
+    .in-equipos{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .in-explora{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:700px){
+    .in-prox{min-height:0}
+    .in-prox-in{padding:18px 16px;gap:18px}
+    .in-duelo{gap:8px}
+    .in-eq b{font-size:20px}
+    .in-eq .lc-esc{width:64px !important;height:64px !important}
+    .in-vs{font-size:18px;padding:8px}
+    .in-acc .lc-btn,.in-acc .lc-btn2{flex:1 1 100%}
+    .in-lista{padding:0 14px 6px}
+    .in-lista a{grid-template-columns:52px minmax(0,1fr) auto minmax(0,1fr);gap:6px}
+    .in-lista .lc-eq{font-size:13px;gap:6px}
+    .in-res{grid-template-columns:1fr;gap:10px}
+    .in-r{padding:12px 14px}
+    .in-r-fila .lc-eq{font-size:13px;gap:6px}
+    .in-r-fila b{font-size:22px}
+    .in-equipos{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .in-equipo{flex-direction:row;justify-content:flex-start;padding:10px 12px;text-align:left}
+    .in-explora{grid-template-columns:1fr 1fr;gap:10px}
+    .in-x{grid-template-columns:1fr;gap:8px;padding:12px}
+    .in-x small{display:none}
+    /* letras 27-oct: con Archivo ancho 99, "Enfrentamientos" no cabe a 18px en la tarjeta de 2 columnas */
+    .in-x b{font-size:min(18px,calc(5vw - 4.6px))}
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="busqueda-comun.js?v=1"></script>
+<script src="fichas-rapidas.js?v=1"></script>
+</head>
+<body class="v11">
+  <a href="#inicio" class="in-salto">Saltar al contenido</a>
+  <nav class="side-nav"></nav>
+
+  <main id="inicio" class="lc-main">
+    <header class="lc-head">
+      <div>
+        <span class="lc-label">Fútbol de barrio · desde 2023</span>
+        <h1 class="lc-h1">Liga Cerritos</h1>
+        <p class="lc-lead" id="in-estado"><span class="lc-cargando">Cargando la edición…</span></p>
+      </div>
+      <a href="en-vivo.html" class="lc-btn2" id="in-btn-vivo"><span class="in-vivo"><span class="in-punto" id="in-punto-vivo" hidden></span>Ver en vivo en Kick</span></a>
+    </header>
+
+    <div class="lc-fila">
+      <section class="lc-dark lc-col7 in-prox" aria-labelledby="in-prox-titulo">
+        <img src="banner-liga-cerritos.png" alt="" width="1800" height="900">
+        <div class="in-prox-in" id="in-prox">
+          <div class="in-prox-cab"><span class="lc-label" id="in-prox-titulo">Próximo partido</span></div>
+          <p class="lc-cargando" style="color: #D1D5DB">Cargando…</p>
+        </div>
+      </section>
+      <section class="lc-card lc-col5" aria-labelledby="in-resto-titulo">
+        <div class="lc-card-h"><h2 class="lc-h2" id="in-resto-titulo">Resto de la jornada</h2><a href="resultados.html" class="lc-link" id="in-fixture-link">Fixture completo →</a></div>
+        <ul class="in-lista" id="in-resto"><li><p class="lc-vacio lc-cargando" style="padding-left: 0">Cargando…</p></li></ul>
+      </section>
+    </div>
+
+    <section aria-labelledby="in-res-titulo" style="display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h2 class="lc-h2" id="in-res-titulo">Últimos resultados</h2><a href="resultados.html" class="lc-link" id="in-res-link">Todos los resultados →</a></div>
+      <div class="in-res" id="in-resultados"><p class="lc-cargando">Cargando…</p></div>
+    </section>
+
+    <div class="lc-fila">
+      <section class="lc-card lc-col7" aria-labelledby="in-tabla-titulo">
+        <div class="lc-card-h"><h2 class="lc-h2" id="in-tabla-titulo">Tabla de posiciones</h2><a href="tabla.html" class="lc-link">Tabla completa →</a></div>
+        <div class="lc-tw"><table class="lc-t in-tabla"><thead><tr><th class="izq" scope="col">#</th><th class="izq" scope="col">Equipo</th><th scope="col">PJ</th><th scope="col" class="lc-opc">G</th><th scope="col" class="lc-opc">E</th><th scope="col" class="lc-opc">P</th><th scope="col">DG</th><th scope="col">Pts</th></tr></thead>
+        <tbody id="in-tabla"><tr><td colspan="8" class="izq lc-cargando">Cargando…</td></tr></tbody></table></div>
+      </section>
+      <div class="lc-col5">
+        <section class="lc-card lc-pad" aria-labelledby="in-gol-titulo">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><h2 class="lc-h2" id="in-gol-titulo">Goleadores</h2><span class="lc-small" id="in-gol-ed"></span></div>
+          <div class="lc-rank" id="in-goleadores" style="margin-top: 8px"><p class="lc-cargando">Cargando…</p></div>
+        </section>
+        <section class="lc-card lc-pad" aria-labelledby="in-sus-titulo">
+          <h2 class="lc-h2" id="in-sus-titulo">Suspendidos</h2>
+          <div class="in-sus" id="suspendidos-lista" style="margin-top: 8px"><p class="lc-cargando">Cargando…</p></div>
+          <details class="in-regla">
+            <summary>Reglamento de sanciones y apelación</summary>
+            <h4>Sanciones acumulativas</h4>
+            <ul>
+              <li><strong>Roja directa:</strong> mínimo una fecha de suspensión (criterio arbitral según gravedad), cumplida en el partido inmediatamente siguiente, incluso en fase final.</li>
+              <li><strong>Doble amarilla:</strong> suspensión de un partido.</li>
+              <li><strong>Acumulación de 3 amarillas en fase regular:</strong> suspensión de una fecha. Las amarillas se borran al iniciar la fase final.</li>
+            </ul>
+            <h4>La apelación</h4>
+            <p>Se realiza por escrito vía WhatsApp por el capitán, dentro de 3 días (miércoles 23:59 hrs.), con motivo, solicitud particular y pruebas/video. Procede contra tarjetas amarillas, rojas, y sanciones impuestas por roja. Se resuelve por mayoría simple, comunicándose a más tardar el sábado 23:59 hrs. La decisión final es inapelable, y no puede ser más gravosa que la impuesta originalmente (non reformatio in peius).</p>
+          </details>
+        </section>
+      </div>
+    </div>
+
+    <section aria-labelledby="in-eq-titulo" style="display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h2 class="lc-h2" id="in-eq-titulo">Los equipos</h2><a href="equipos.html" class="lc-link">Historial de equipos →</a></div>
+      <div class="in-equipos" id="in-equipos"><p class="lc-cargando">Cargando…</p></div>
+    </section>
+
+    <section aria-labelledby="in-x-titulo" style="display: flex; flex-direction: column; gap: 14px">
+      <h2 class="lc-h2" id="in-x-titulo">Explora la liga</h2>
+      <div class="in-explora" id="in-explora"></div>
+    </section>
+  </main>
+
+<section class="footer-social-banner" aria-label="Sigue a Liga Cerritos en redes sociales">
+  <img src="footer-liga-cerritos-v5.jpg" alt="Liga Cerritos - Fútbol de barrio" loading="lazy">
+  <a class="footer-social-link instagram" href="https://www.instagram.com/ligacerritos/" target="_blank" rel="noopener noreferrer" aria-label="Abrir Instagram de Liga Cerritos"></a>
+  <a class="footer-social-link youtube" href="https://www.youtube.com/results?search_query=Liga+Cerritos" target="_blank" rel="noopener noreferrer" aria-label="Buscar Liga Cerritos en YouTube"></a>
+  <a class="footer-social-link email" href="mailto:ligacerritos2024@gmail.com" aria-label="Enviar un correo a Liga Cerritos"></a>
+</section>
+<footer class="lc-pie"><b>Liga Cerritos</b> · Fútbol de barrio · Domingos desde las 17:00</footer>
+
+<script>
+const SUPABASE_URL = 'https://vbaatmyggrsytncseslz.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZiYWF0bXlnZ3JzeXRuY3Nlc2x6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5NTA4MzEsImV4cCI6MjA5NDUyNjgzMX0.8ZUwSwKZo82zIVmKf8DxcYbwKX5LKy13tXyIagIptQM';
+
+const useSupabase = SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase;
+const supabaseClient = useSupabase
+  ? (window.supabaseClient || window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY))
+  : null;
+if(supabaseClient) window.supabaseClient = supabaseClient;
+
+/* ============================================================
+   UTILIDADES
+============================================================ */
+const esc = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+const norm = n => (typeof normalizeEquipo === 'function' ? normalizeEquipo(n) : String(n || '')).trim();
+const jugado = f => f.goles_local !== null && f.goles_visitante !== null;
+const esLiga = f => String(f.fase ?? '').trim().toLowerCase() === 'liga';
+const svg = (d, tam = 20) => `<svg width="${tam}" height="${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICONO = {
+  mvp: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z',
+  ok: 'M20 6 9 17l-5-5',
+  palmares: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3',
+  records: 'M12 15a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5',
+  jugadores: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 21c0-4.1 3.4-6.5 7.5-6.5s7.5 2.4 7.5 6.5',
+  enfrentamientos: 'M7 4 3 8l4 4M3 8h13a4 4 0 0 1 4 4M17 20l4-4-4-4M21 16H8a4 4 0 0 1-4-4',
+  pro: 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z',
+  videos: 'M3 5.5h18v13H3zM10 9l5 3-5 3V9Z',
+  galeria: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z',
+  reglamento: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5v-15ZM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7.5h6M9 11h4',
+  predicciones: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+};
+
+/* Escudos: logos_equipos. Si un equipo no subió logo, va un círculo con sus iniciales. */
+let LOGOS = {};
+async function cargarLogos(){
+  if(!useSupabase) return;
+  const { data } = await supabaseClient.from('logos_equipos').select('equipo, logo_url');
+  (data || []).forEach(l => {
+    const url = String(l.logo_url || '').trim();
+    if(url && !url.endsWith('/')) LOGOS[norm(l.equipo)] = url;
+  });
+}
+function iniciales(nombre){
+  const palabras = norm(nombre).replace(/\b(FC|CF|CSD|CD)\b/gi, '').trim().split(/\s+/).filter(Boolean);
+  return (palabras.length > 1 ? palabras.slice(0, 2).map(p => p[0]).join('') : (palabras[0] || '?').slice(0, 3)).toUpperCase();
+}
+function escudo(nombre, px = 28){
+  const url = LOGOS[norm(nombre)];
+  if(url) return `<img class="lc-esc" src="${esc(url)}" alt="" width="${px}" height="${px}" loading="lazy" style="width:${px}px;height:${px}px">`;
+  return `<span class="lc-esc lc-esc-vacio" aria-hidden="true" style="width:${px}px;height:${px}px;font-size:${Math.max(10, Math.round(px * .34))}px">${esc(iniciales(nombre))}</span>`;
+}
+
+/* ============================================================
+   DATOS
+============================================================ */
+async function getEdicionActualHome(){
+  if(!useSupabase) return null;
+  const { data: activa } = await supabaseClient.from('ediciones').select('numero').eq('estado', 'activa').order('numero', { ascending:false }).limit(1);
+  if(activa && activa.length) return activa[0].numero;
+  const { data, error } = await supabaseClient.from('ediciones').select('numero').order('numero', { ascending:false }).limit(1);
+  if(error || !data || !data.length) return null;
+  return data[0].numero;
+}
+async function getFixturesEdicionHome(edicion){
+  if(!useSupabase) return [];
+  const { data, error } = await supabaseClient.from('fixture').select('*').eq('edicion', edicion).order('numero_partido', { ascending:true });
+  if(error){ console.error(error); return []; }
+  return data || [];
+}
+async function getEdicionAnteriorHome(edicionActual){
+  if(!useSupabase) return null;
+  const { data, error } = await supabaseClient.from('ediciones').select('numero').lt('numero', edicionActual).order('numero', { ascending:false }).limit(1);
+  if(error || !data || !data.length) return null;
+  return data[0].numero;
+}
+async function getStandings(edicion){
+  if(!useSupabase) return [];
+  const { data, error } = await supabaseClient.from('tabla_posiciones').select('*').eq('edicion', edicion);
+  if(error){ console.error(error); return []; }
+  if(data && data.length) return data;
+  const { data: inscritos } = await supabaseClient.from('equipos_edicion').select('equipo').eq('edicion', edicion);
+  return (inscritos || []).map(e => ({ equipo:e.equipo, puntos:0, partidos_jugados:0, victorias:0, empates:0, derrotas:0, goles_favor:0, goles_contra:0, diferencia_goles:0 }));
+}
+async function getGoleadores(edicion){
+  if(!useSupabase) return [];
+  const { data, error } = await supabaseClient.from('estadisticas_jugadores_por_temporada_equipo')
+    .select('jugador, jugador_normalizado, equipo, goles, asistencias').eq('edicion', edicion).gt('goles', 0)
+    .order('goles', { ascending:false }).order('asistencias', { ascending:false }).limit(5);
+  if(error){ console.error(error); return []; }
+  return data || [];
+}
+async function getFiguras(fixtureIds){
+  if(!useSupabase || !fixtureIds.length) return {};
+  const { data, error } = await supabaseClient.from('mvp_partido').select('fixture_id, jugador_nombre, puesto').in('fixture_id', fixtureIds).eq('puesto', 1);
+  if(error){ console.error(error); return {}; }
+  const mapa = {};
+  (data || []).forEach(m => { mapa[m.fixture_id] = m.jugador_nombre; });
+  return mapa;
+}
+
+/* Orden cronológico real: fase liga primero (por numero_partido), luego las
+   fases finales (semifinal antes que 3°/4° y la final). */
+function ordenCronologico(f){
+  if(esLiga(f)) return f.numero_partido || 0;
+  const etapa = String(f.etapa ?? '').trim().toLowerCase();
+  return 100000 + (etapa.includes('semifinal') ? 1 : 3) * 1000 + (f.numero_partido || 0);
+}
+function formatearContexto(f, edicion){
+  const numeroEdicion = f.edicion ?? edicion;
+  const prefijo = numeroEdicion ? `Edición ${numeroEdicion} · ` : '';
+  if(esLiga(f)) return `${prefijo}${f.etapa}`;
+  const fase = String(f.fase ?? '').trim().replace(/\b\w/g, c => c.toUpperCase());
+  return `${prefijo}${fase} · ${f.etapa}`;
+}
+/* Hora de cada partido (misma regla que resultados.html): el 1° del día a las
+   17:00 y los demás cada una hora. Si el partido tiene fecha_hora, esa manda. */
+const HORA_PRIMER_PARTIDO = 17, MINUTOS_ENTRE_PARTIDOS = 60;
+function claveDiaPartido(x){
+  const fase = String(x.fase || '').toLowerCase();
+  const etapa = String(x.etapa || '').trim().toLowerCase();
+  if(!fase.includes('copa')) return 'liga|' + etapa;
+  return etapa.includes('semi') ? 'copa|semis' : 'copa|finales';
+}
+function ordenDentroDelDia(x){
+  const fase = String(x.fase || '').toLowerCase();
+  const etapa = String(x.etapa || '').trim().toLowerCase();
+  const copa = fase.includes('bronce') ? 0 : fase.includes('plata') ? 1 : fase.includes('oro') ? 2 : 3;
+  const ronda = etapa.includes('semi') ? 0 : (etapa.includes('3') || etapa.includes('tercer')) ? 1 : 2;
+  return copa * 10 + ronda;
+}
+function horaPartido(f, lista){
+  if(f.fecha_hora){
+    const d = new Date(f.fecha_hora);
+    if(!isNaN(d.getTime())) return d.toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit', hour12:false, timeZone:'America/Santiago' });
+  }
+  const dia = claveDiaPartido(f);
+  const mismoDia = (lista || []).filter(x => x.edicion === f.edicion && claveDiaPartido(x) === dia)
+    .sort((a, b) => ordenDentroDelDia(a) - ordenDentroDelDia(b) || (a.numero_partido || 0) - (b.numero_partido || 0) || (a.id || 0) - (b.id || 0));
+  const i = mismoDia.findIndex(x => x.id === f.id);
+  if(i < 0) return '';
+  const m = HORA_PRIMER_PARTIDO * 60 + i * MINUTOS_ENTRE_PARTIDOS;
+  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+/* Tabla: puntos, luego diferencia de gol, luego goles a favor. */
+function ordenarTabla(filas){
+  return [...filas].sort((a, b) => (b.puntos - a.puntos) || (b.diferencia_goles - a.diferencia_goles) || (b.goles_favor - a.goles_favor) || norm(a.equipo).localeCompare(norm(b.equipo), 'es'));
+}
+/* Forma: últimos 3 partidos de liga del equipo en la edición (G/E/P). */
+function formaEquipo(equipo, fixtures){
+  return fixtures.filter(f => esLiga(f) && jugado(f) && (norm(f.equipo_local) === equipo || norm(f.equipo_visitante) === equipo))
+    .sort((a, b) => ordenCronologico(b) - ordenCronologico(a)).slice(0, 3).reverse()
+    .map(f => {
+      const propios = norm(f.equipo_local) === equipo ? f.goles_local : f.goles_visitante;
+      const ajenos = norm(f.equipo_local) === equipo ? f.goles_visitante : f.goles_local;
+      return propios > ajenos ? 'g' : propios === ajenos ? 'e' : 'p';
+    });
+}
+
+/* ============================================================
+   RENDER
+============================================================ */
+function renderEstado(edicion, fixtures){
+  const el = document.getElementById('in-estado');
+  const jornadasLiga = [...new Set(fixtures.filter(esLiga).map(f => String(f.etapa || '').trim()))];
+  const pendiente = fixtures.filter(f => !jugado(f)).sort((a, b) => ordenCronologico(a) - ordenCronologico(b))[0];
+  let fase = 'Temporada terminada';
+  if(pendiente){
+    if(esLiga(pendiente)){
+      const n = jornadasLiga.indexOf(String(pendiente.etapa || '').trim()) + 1;
+      fase = `Fase de liga · <b>${esc(pendiente.etapa)}</b>${n && jornadasLiga.length ? ` de ${jornadasLiga.length}` : ''}`;
+    } else {
+      fase = `Fase final · <b>${esc(pendiente.fase)} · ${esc(pendiente.etapa)}</b>`;
+    }
+  }
+  el.innerHTML = `<b>Edición ${esc(edicion)}</b> · ${fase}. Los partidos se juegan los domingos desde las 17:00.`;
+  if(fixtures.some(f => f.en_vivo || f.transmision_en_vivo)){
+    document.getElementById('in-punto-vivo').hidden = false;
+  }
+}
+
+function renderProximo(fixtures, tabla){
+  const cont = document.getElementById('in-prox');
+  const pendientes = fixtures.filter(f => !jugado(f)).sort((a, b) => ordenCronologico(a) - ordenCronologico(b));
+  const prox = pendientes[0];
+  if(!prox){
+    cont.innerHTML = `<div class="in-prox-cab"><span class="lc-label" id="in-prox-titulo">Próximo partido</span></div>
+      <p style="margin: 0; color: #E9E6DE">No quedan partidos pendientes en esta edición. Revisa el <a href="palmares.html">palmarés</a> para ver al campeón.</p>`;
+    return null;
+  }
+  const local = norm(prox.equipo_local), visita = norm(prox.equipo_visitante);
+  const pos = equipo => {
+    const i = tabla.findIndex(t => norm(t.equipo) === equipo);
+    return i < 0 ? '' : `${i + 1}° · ${tabla[i].puntos} pts`;
+  };
+  const forma = equipo => {
+    const f = formaEquipo(equipo, fixtures);
+    if(!f.length) return '';
+    const txt = { g:'Ganó', e:'Empató', p:'Perdió' };
+    return `<span class="in-forma" aria-label="Últimos partidos: ${f.map(x => txt[x]).join(', ')}">${f.map(x => `<i class="${x}">${x.toUpperCase()}</i>`).join('')}</span>`;
+  };
+  const hora = horaPartido(prox, fixtures);
+  const enVivo = prox.en_vivo || prox.estado_partido === 'en_juego';
+  const jornadaParam = encodeURIComponent(prox.etapa || '');
+  const eqA = encodeURIComponent(local), eqB = encodeURIComponent(visita);
+  cont.innerHTML = `
+    <div class="in-prox-cab">
+      <span class="lc-label" id="in-prox-titulo">${enVivo ? 'Jugándose ahora' : 'Próximo partido'} · ${esc(prox.etapa || '')}${hora ? ` · ${hora} hrs` : ''}</span>
+      ${enVivo ? '<span class="lc-pill ro"><span class="in-punto"></span>En vivo</span>' : `<span class="lc-pill ne" style="background: rgba(255,255,255,.12)">Domingo</span>`}
+    </div>
+    <div class="in-duelo">
+      <a href="equipo-detalle.html?nombre=${eqA}" class="in-eq">${escudo(local, 96)}<b>${esc(local)}</b><small>${pos(local)}${forma(local)}</small></a>
+      <span class="in-vs" aria-hidden="true">VS</span>
+      <a href="equipo-detalle.html?nombre=${eqB}" class="in-eq">${escudo(visita, 96)}<b>${esc(visita)}</b><small>${pos(visita)}${forma(visita)}</small></a>
+    </div>
+    <div class="in-acc">
+      ${enVivo ? '<a href="en-vivo.html" class="lc-btn">Ver en vivo</a>' : `<a href="resultados.html?edicion=${prox.edicion}&amp;jornada=${jornadaParam}&amp;previa=${prox.id}" class="lc-btn">Ver la previa</a>`}
+      <a href="equipos.html?vista=enfrentamientos&amp;equipoA=${eqA}&amp;equipoB=${eqB}" class="lc-btn2">Historial entre ambos</a>
+    </div>`;
+  return prox;
+}
+
+function renderResto(prox, fixtures){
+  const lista = document.getElementById('in-resto');
+  const titulo = document.getElementById('in-resto-titulo');
+  if(!prox){ titulo.textContent = 'Fixture'; lista.innerHTML = '<li><p class="lc-vacio" style="padding-left: 0">No hay partidos pendientes.</p></li>'; return; }
+  const dia = claveDiaPartido(prox);
+  const resto = fixtures.filter(f => f.id !== prox.id && !jugado(f) && claveDiaPartido(f) === dia)
+    .sort((a, b) => horaPartido(a, fixtures).localeCompare(horaPartido(b, fixtures)));
+  titulo.textContent = `Resto de la ${String(prox.etapa || 'jornada').toLowerCase()}`;
+  document.getElementById('in-fixture-link').href = `resultados.html?edicion=${prox.edicion}&jornada=${encodeURIComponent(prox.etapa || '')}`;
+  if(!resto.length){ lista.innerHTML = '<li><p class="lc-vacio" style="padding-left: 0">Es el único partido que queda en esta fecha.</p></li>'; return; }
+  lista.innerHTML = resto.map(f => {
+    const a = norm(f.equipo_local), b = norm(f.equipo_visitante);
+    return `<li><a href="partido-detalle.html?fixture=${f.id}&amp;modo=ver"><span class="in-hora">${horaPartido(f, fixtures)}</span><span class="lc-eq">${escudo(a, 24)}<span>${esc(a)}</span></span><i>vs</i><span class="lc-eq der"><span>${esc(b)}</span>${escudo(b, 24)}</span></a></li>`;
+  }).join('');
+}
+
+function renderResultados(lista, figuras, edicionActual, todosFixtures){
+  const cont = document.getElementById('in-resultados');
+  if(!lista.length){ cont.innerHTML = '<p class="lc-small">Todavía no hay resultados.</p>'; return; }
+  const primero = lista[0];
+  const mismaFecha = lista.every(f => f.edicion === primero.edicion && f.etapa === primero.etapa);
+  document.getElementById('in-res-titulo').textContent = mismaFecha
+    ? `Resultados · ${primero.etapa}${primero.edicion !== edicionActual ? ` · Ed. ${primero.edicion}` : ''}`
+    : 'Últimos resultados';
+  document.getElementById('in-res-link').href = `resultados.html?edicion=${primero.edicion}&jornada=${encodeURIComponent(primero.etapa || '')}`;
+  cont.innerHTML = lista.map(f => {
+    const a = norm(f.equipo_local), b = norm(f.equipo_visitante);
+    const ganaA = f.goles_local > f.goles_visitante || (f.goles_local === f.goles_visitante && f.penales_local > f.penales_visitante);
+    const ganaB = f.goles_visitante > f.goles_local || (f.goles_local === f.goles_visitante && f.penales_visitante > f.penales_local);
+    const pen = f.penales_local != null && f.penales_visitante != null ? ` · pen. ${f.penales_local}–${f.penales_visitante}` : '';
+    const hora = horaPartido(f, todosFixtures);
+    const fig = figuras[f.id];
+    return `<a href="partido-detalle.html?fixture=${f.id}&amp;modo=ver" class="lc-card in-r">
+      <span class="in-r-cab"><span>Final${pen}</span><span>${mismaFecha ? (hora ? hora + ' hrs' : '') : esc(formatearContexto(f, edicionActual))}</span></span>
+      <span class="in-r-fila${ganaA ? ' gana' : ''}"><span class="lc-eq">${escudo(a, 26)}<span>${esc(a)}</span></span><b>${f.goles_local}</b></span>
+      <span class="in-r-fila${ganaB ? ' gana' : ''}"><span class="lc-eq">${escudo(b, 26)}<span>${esc(b)}</span></span><b>${f.goles_visitante}</b></span>
+      ${fig ? `<span class="in-r-fig">${svg(ICONO.mvp, 14)}Figura: <b>${esc(fig)}</b></span>` : ''}
+    </a>`;
+  }).join('');
+}
+
+function renderTabla(tabla){
+  const tb = document.getElementById('in-tabla');
+  if(!tabla.length){ tb.innerHTML = '<tr><td colspan="8" class="izq">Sin equipos inscritos todavía.</td></tr>'; return; }
+  const dg = n => n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0';
+  tb.innerHTML = tabla.map((t, i) => {
+    const e = norm(t.equipo);
+    return `<tr class="${i === 0 && t.puntos > 0 ? 'lider' : ''}"><td class="pos"><span>${i + 1}</span></td><td class="izq"><a class="lc-eq" href="equipo-detalle.html?nombre=${encodeURIComponent(e)}">${escudo(e, 26)}<span>${esc(e)}</span></a></td><td>${t.partidos_jugados}</td><td class="lc-opc">${t.victorias}</td><td class="lc-opc">${t.empates}</td><td class="lc-opc">${t.derrotas}</td><td>${dg(t.diferencia_goles)}</td><td class="fuerte">${t.puntos}</td></tr>`;
+  }).join('');
+}
+
+function renderGoleadores(lista, edicion){
+  document.getElementById('in-gol-ed').textContent = `Edición ${edicion}`;
+  const cont = document.getElementById('in-goleadores');
+  if(!lista.length){ cont.innerHTML = '<p class="lc-small" style="margin: 0">Todavía no hay goles en esta edición.</p>'; return; }
+  cont.innerHTML = lista.map((j, i) => `<a href="jugador-detalle.html?nombre=${encodeURIComponent(j.jugador_normalizado || j.jugador)}" class="${i === 0 ? 'top' : ''}"><span class="p">${i + 1}</span>${escudo(j.equipo, 28)}<span class="q"><b>${esc(j.jugador)}</b><small>${esc(norm(j.equipo))}${j.asistencias ? ` · ${j.asistencias} asist.` : ''}</small></span><span class="n">${j.goles}</span></a>`).join('');
+}
+
+function renderEquipos(tabla, edicion){
+  document.getElementById('in-eq-titulo').textContent = `Los ${tabla.length} de la Edición ${edicion}`;
+  const cont = document.getElementById('in-equipos');
+  const nombres = tabla.map(t => norm(t.equipo)).sort((a, b) => a.localeCompare(b, 'es'));
+  cont.innerHTML = nombres.map(n => `<a href="equipo-detalle.html?nombre=${encodeURIComponent(n)}" class="lc-card in-equipo">${escudo(n, 52)}<span>${esc(n)}</span></a>`).join('');
+}
+
+function renderExplora(){
+  const X = [
+    ['palmares.html', 'palmares', 'Palmarés', 'Campeones de cada edición'],
+    ['records.html', 'records', 'Récords', 'Lo mejor de la historia'],
+    ['jugadores.html', 'jugadores', 'Jugadores', 'Fichas y estadísticas'],
+    ['equipos.html?vista=enfrentamientos', 'enfrentamientos', 'Enfrentamientos', 'Historial entre dos equipos'],
+    ['predicciones.html', 'predicciones', 'Predicciones', 'Juega la polla de la jornada'],
+    ['cerritos-pro.html', 'pro', 'Cerritos Pro', 'Pregúntale a Panchibot'],
+    ['videos.html', 'videos', 'Videos', 'Partidos completos'],
+    ['reglamento.html', 'reglamento', 'Reglamento', 'Las reglas del juego'],
+  ];
+  document.getElementById('in-explora').innerHTML = X.map(([href, ic, t, s]) => `<a href="${href}" class="lc-card in-x"><span>${svg(ICONO[ic], 20)}</span><span><b>${t}</b><small>${s}</small></span></a>`).join('');
+}
+
+/* ============================================================
+   SUSPENDIDOS (misma lógica de siempre, con el diseño nuevo)
+   Suspensiones automáticas: una roja (o doble amarilla) cargada en el
+   editor deja al jugador suspendido hasta que su equipo juegue su
+   siguiente partido; 3 amarillas en fase liga suman 1 fecha.
+============================================================ */
+async function getSuspensionesAutomaticas(fixtures){
+  const jugados = (fixtures || []).filter(jugado);
+  if(!jugados.length) return [];
+  const { data, error } = await supabaseClient
+    .from('estadisticas_partido_jugador')
+    .select('fixture_id, jugador_normalizado, jugador_nombre, equipo, tarjeta_roja, tarjetas_amarillas')
+    .in('fixture_id', jugados.map(f => f.id))
+    .or('tarjeta_roja.eq.true,tarjetas_amarillas.gte.1');
+  if(error){ console.error(error); return []; }
+  const filas = (data || [])
+    .map(r => ({ ...r, origen: jugados.find(f => f.id === r.fixture_id) }))
+    .filter(r => r.origen)
+    .sort((a,b) => ordenCronologico(a.origen) - ordenCronologico(b.origen));
+  const pendiente = r => {
+    const equipo = norm(r.equipo);
+    return !jugados.some(f => f.id !== r.origen.id && ordenCronologico(f) > ordenCronologico(r.origen) && (norm(f.equipo_local) === equipo || norm(f.equipo_visitante) === equipo));
+  };
+  const sancion = (r, tipo) => ({ jugador_normalizado:r.jugador_normalizado, jugador_nombre:r.jugador_nombre, equipo:r.equipo, tipo, fixture_origen_id:r.fixture_id, fechas_totales:1, fechas_cumplidas:0 });
+  const resultado = [];
+  filas.forEach(r => {
+    const amarillas = Number(r.tarjetas_amarillas || 0);
+    if((r.tarjeta_roja || amarillas >= 2) && pendiente(r)) resultado.push(sancion(r, amarillas >= 2 ? 'doble_amarilla' : 'roja_directa'));
+  });
+  const acumuladas = {};
+  filas.forEach(r => {
+    if(!esLiga(r.origen) || Number(r.tarjetas_amarillas || 0) !== 1) return;
+    acumuladas[r.jugador_normalizado] = (acumuladas[r.jugador_normalizado] || 0) + 1;
+    if(acumuladas[r.jugador_normalizado] % 3 === 0 && pendiente(r)) resultado.push(sancion(r, 'acumulacion_amarillas'));
+  });
+  return resultado;
+}
+async function renderSuspendidos(edicion, fixtures){
+  const cont = document.getElementById('suspendidos-lista');
+  const nadie = `<p class="in-sus-vacio">${svg(ICONO.ok, 18)}Nadie está suspendido para la próxima fecha.</p>`;
+  if(!useSupabase){ cont.innerHTML = nadie; return; }
+  let { data, error } = await supabaseClient.from('sanciones_jugadores').select('*').eq('edicion', edicion).order('jugador_nombre', { ascending:true });
+  const automaticas = await getSuspensionesAutomaticas(fixtures);
+  if(error && !automaticas.length){
+    cont.innerHTML = error.code === '42P01' ? nadie : '<p class="lc-small" style="margin: 0">No se pudo cargar la información de suspensiones.</p>';
+    return;
+  }
+  // Las sanciones cargadas a mano mandan sobre las automáticas del mismo partido.
+  const manuales = error ? [] : (data || []);
+  const cubierta = a => manuales.some(m => m.jugador_normalizado === a.jugador_normalizado && Number(m.fixture_origen_id) === Number(a.fixture_origen_id) && m.tipo === a.tipo);
+  data = [...manuales.filter(m => m.estado === 'activa'), ...automaticas.filter(a => !cubierta(a))]
+    .sort((a,b) => String(a.jugador_nombre).localeCompare(String(b.jugador_nombre), 'es'));
+  if(!data.length){ cont.innerHTML = nadie; return; }
+  const etiqueta = { roja_directa:'Roja directa', doble_amarilla:'Doble amarilla', acumulacion_amarillas:'Acumulación de amarillas' };
+  cont.innerHTML = data.map(s => {
+    const restantes = Math.max(0, Number(s.fechas_totales || 1) - Number(s.fechas_cumplidas || 0));
+    return `<div class="in-sus-item"><span><b>${esc(s.jugador_nombre)}</b><small>${esc(norm(s.equipo))} · ${esc(etiqueta[s.tipo] || s.tipo)}</small></span><span class="lc-pill ro">${restantes} fecha${restantes === 1 ? '' : 's'}</span></div>`;
+  }).join('');
+}
+
+/* ============================================================
+   INICIO
+============================================================ */
+(async function init(){
+  renderExplora();
+  if(!useSupabase){ document.getElementById('in-estado').textContent = 'No se pudo conectar con la base de datos.'; return; }
+  try{
+    const edicion = await getEdicionActualHome();
+    if(!edicion){ document.getElementById('in-estado').textContent = 'No se pudo determinar la edición actual.'; return; }
+    const [fixtures, standings, goleadores] = await Promise.all([getFixturesEdicionHome(edicion), getStandings(edicion), getGoleadores(edicion), cargarLogos()]);
+    const tabla = ordenarTabla(standings);
+
+    renderEstado(edicion, fixtures);
+    const prox = renderProximo(fixtures, tabla);
+    renderResto(prox, fixtures);
+    renderTabla(tabla);
+    renderGoleadores(goleadores, edicion);
+    renderEquipos(tabla, edicion);
+    renderSuspendidos(edicion, fixtures);
+
+    // Resultados: la última fecha jugada de la edición actual. Si todavía no
+    // hay ninguna, los últimos 6 partidos de la edición anterior.
+    let jugadosActuales = fixtures.filter(jugado).sort((a, b) => ordenCronologico(b) - ordenCronologico(a));
+    let lista = [], base = fixtures;
+    if(jugadosActuales.length){
+      const ultima = jugadosActuales[0];
+      lista = jugadosActuales.filter(f => f.etapa === ultima.etapa && claveDiaPartido(f) === claveDiaPartido(ultima))
+        .sort((a, b) => horaPartido(a, fixtures).localeCompare(horaPartido(b, fixtures)));
+    } else {
+      const anterior = await getEdicionAnteriorHome(edicion);
+      if(anterior){
+        base = await getFixturesEdicionHome(anterior);
+        lista = base.filter(jugado).sort((a, b) => ordenCronologico(b) - ordenCronologico(a)).slice(0, 6);
+      }
+    }
+    const figuras = await getFiguras(lista.map(f => f.id));
+    renderResultados(lista, figuras, edicion, base);
+  } catch(e){
+    console.error(e);
+    document.getElementById('in-estado').textContent = 'No se pudo cargar la información. Intenta recargar la página.';
+  }
+})();
+</script>
+<script src="menu-unificado.js?v=13"></script>
+</body>
+</html>

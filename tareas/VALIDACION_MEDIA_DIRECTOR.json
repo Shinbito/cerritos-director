@@ -1,0 +1,9 @@
+{
+  "fecha": "2026-11-02",
+  "herramientas": "FFmpeg y ffprobe locales, libx264, CPU, sin GPU",
+  "fuente": "testsrc2 320x180 a 60 c/s, 1 s",
+  "recorte": {"inicio_s": 0.1, "fin_s": 0.7, "resultado": "correcto"},
+  "lenta_y_barra_alpha": {"ancho": 1920, "alto": 1080, "fps": "60/1", "duracion_s": 1.983333},
+  "highlight_con_placa_inicial_y_final": {"ancho": 1920, "alto": 1080, "fps": "60/1", "duracion_s": 8.183333},
+  "limites": "La barra alpha de esta prueba es sintética. Se validaron filtros, rótulo por archivo, fuente, recorte y concat reales. No se capturó la página oficial ni se verificó visualmente con cámaras/OBS. Los subprocesos Node fallan EPERM en el sandbox; los mismos vectores de argumentos se ejecutaron desde PowerShell."
+}

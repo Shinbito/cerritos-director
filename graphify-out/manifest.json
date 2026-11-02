@@ -1,1928 +1,3254 @@
 {
   "anotaciones/whisky_remates_1T_07-15.json": {
-    "mtime": 1793474483.9524174,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.2469313,
+    "seen": 1793587271.1167064,
     "ast_hash": "4422253ee536c9b234e452dde5fe76ea",
     "semantic_hash": ""
   },
   "descargar.py": {
-    "mtime": 1793202816.0272112,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4170449,
+    "seen": 1793587271.1167064,
     "ast_hash": "314e46a21b6086872ea46264d9466f40",
     "semantic_hash": ""
   },
   "entrenar.py": {
-    "mtime": 1793204805.9404871,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4170449,
+    "seen": 1793587271.1167064,
     "ast_hash": "c157120a31489bcea7b8fe316f4385cb",
     "semantic_hash": ""
   },
   "equipos.py": {
-    "mtime": 1793259711.6777399,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4185493,
+    "seen": 1793587271.1167064,
     "ast_hash": "00f746987742eaddcb2f09a274deed2a",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/aplicar.py": {
-    "mtime": 1793434667.5323985,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.420555,
+    "seen": 1793587271.1167064,
     "ast_hash": "140631ac772b9604321b728fc8c3b2cf",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/armar_dataset.py": {
-    "mtime": 1793467000.0402656,
-    "seen": 1793476017.6085725,
-    "ast_hash": "43784a1a23fb6375f6269c7e793f4894",
+    "mtime": 1793585816.421555,
+    "seen": 1793587271.1167064,
+    "ast_hash": "22e8749fcb3f5c65a06024b9b0651b19",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/correcciones.json": {
-    "mtime": 1793435400.2014165,
-    "seen": 1793476017.6085725,
-    "ast_hash": "0060a70c7848de782ee287066f128b3d",
+    "mtime": 1793585816.421555,
+    "seen": 1793587271.1167064,
+    "ast_hash": "cd80f116ecb8783dad4d1a0232ad6285",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/duplicadas.py": {
-    "mtime": 1793434646.8214424,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4225552,
+    "seen": 1793587271.1167064,
     "ast_hash": "40b8aec11fdc340786fa23a13243390b",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/hojas.py": {
-    "mtime": 1793416084.4422607,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.423555,
+    "seen": 1793587271.1167064,
     "ast_hash": "a094c7e4ba38a7bf5a7b06ba7bbe9f5a",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/iniciar_ls.ps1": {
-    "mtime": 1793418531.9802551,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.423555,
+    "seen": 1793587271.1167064,
     "ast_hash": "e9c98d6f1fb20d668f81f9e826f84ae5",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/listar.py": {
-    "mtime": 1793418652.2705338,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.424555,
+    "seen": 1793587271.1167064,
     "ast_hash": "341d802e5e3027f925e5b2b8af8a146d",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/notas_a_ls.py": {
-    "mtime": 1793416124.3362274,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4255562,
+    "seen": 1793587271.1167064,
     "ast_hash": "33c8261d32ce352c7657a7ba43dbadf1",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/notas_claude.json": {
-    "mtime": 1793435246.1663861,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4255562,
+    "seen": 1793587271.1167064,
     "ast_hash": "37d965a4f15949df702094f4b6f05104",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/numerar.py": {
-    "mtime": 1793418489.0815756,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4255562,
+    "seen": 1793587271.1167064,
     "ast_hash": "46fd471bfd0ea6005a68484eaea4b78d",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/preparar_ls.py": {
-    "mtime": 1793416052.316427,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4255562,
+    "seen": 1793587271.1167064,
     "ast_hash": "43cab3522bff915607e35aedeefee756",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/revisar_reglas.py": {
-    "mtime": 1793415998.8119922,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4270601,
+    "seen": 1793587271.1167064,
     "ast_hash": "c99dea098c12e9303f7f0f74cabecf6e",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/subir_ls.py": {
-    "mtime": 1793418531.5990531,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4270601,
+    "seen": 1793587271.1167064,
     "ast_hash": "80c718e88d269b27de448cdec77da21e",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/zoom.py": {
-    "mtime": 1793416222.5286007,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4270601,
+    "seen": 1793587271.1167064,
     "ast_hash": "444cdfbbf6a5b35e46384d28c52b48cf",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/armar.py": {
-    "mtime": 1793382993.077909,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4296167,
+    "seen": 1793587271.1167064,
     "ast_hash": "2743048e0dd1f47164052b0da33727c7",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/colores/beibilactivos_vs_union_la_villa.json": {
-    "mtime": 1793474538.8722842,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4296167,
+    "seen": 1793587271.1167064,
     "ast_hash": "20ec5dd9b5fe38a19991bd8feb8cdb92",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/colores/beibilactivos_vs_union_la_villa_cancha.json": {
-    "mtime": 1793474534.489982,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4296167,
+    "seen": 1793587271.1167064,
     "ast_hash": "6ac793cd11705605ec8c7a7e7708dbe2",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/colores/deportivo_volachos_vs_don_hector.json": {
-    "mtime": 1793474543.8434403,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4306164,
+    "seen": 1793587271.1167064,
     "ast_hash": "e344e8be17ed9a7dd5e2970d3a6a8a96",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/colores/deportivo_volachos_vs_don_hector_cancha.json": {
-    "mtime": 1793474540.6704078,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4316165,
+    "seen": 1793587271.1167064,
     "ast_hash": "8183efb53dbc7276aa428a5fc967b7d4",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/colores/pulmone_sucio_vs_deportivo_volachos.json": {
-    "mtime": 1793474552.75807,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4316165,
+    "seen": 1793587271.1167064,
     "ast_hash": "4d7a81a945d7d9492dd5e66e19ec8f2d",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/colores/pulmone_sucio_vs_deportivo_volachos_cancha.json": {
-    "mtime": 1793474546.4901376,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.432616,
+    "seen": 1793587271.1167064,
     "ast_hash": "1ba3e697811472611bbe88e9a497ad6a",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/colores/tresleches_vs_beibilacticos.json": {
-    "mtime": 1793474559.5260456,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4764388,
+    "seen": 1793587271.1167064,
     "ast_hash": "44b5a416169f4116d84f130f35147bea",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/colores/tresleches_vs_beibilacticos_cancha.json": {
-    "mtime": 1793474554.9538703,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4764388,
+    "seen": 1793587271.1167064,
     "ast_hash": "aadc4f9fe462af2dfccce615dd460614",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/comun_noche.py": {
-    "mtime": 1793467578.338047,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4764388,
+    "seen": 1793587271.1167064,
     "ast_hash": "16e5ba459cda2aca0b1354d62e816c80",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/correcciones.json": {
-    "mtime": 1793474589.233243,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4774394,
+    "seen": 1793587271.1167064,
     "ast_hash": "0a5bcbf928b95e8aa9cd720705096dcf",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/corregir.py": {
-    "mtime": 1793382957.0418613,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4781985,
+    "seen": 1793587271.1167064,
     "ast_hash": "75091487cc94732698e59bf7cff6435a",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/elegir.py": {
-    "mtime": 1793467578.3400466,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4781985,
+    "seen": 1793587271.1167064,
     "ast_hash": "88cfe721c2b8ddbca31c8a3d1769bf23",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/explorar.py": {
-    "mtime": 1793467587.586732,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.4792578,
+    "seen": 1793587271.1167064,
     "ast_hash": "21b027b9e434ccc89e1b75850a4f8011",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/exportar_onnx.py": {
-    "mtime": 1793365194.3941178,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5226338,
+    "seen": 1793587271.1167064,
     "ast_hash": "c69757c41a087a7a79a79eb7306eb829",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/extraer.py": {
-    "mtime": 1793363334.2719405,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5236332,
+    "seen": 1793587271.1167064,
     "ast_hash": "358c1f53411cf6021881a2be52d16e56",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/mosaico.py": {
-    "mtime": 1793363555.8846972,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5236332,
+    "seen": 1793587271.1167064,
     "ast_hash": "0c839f17070d3aca7576c307ae902799",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/mosaico_revision.py": {
-    "mtime": 1793382309.2654214,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5236332,
+    "seen": 1793587271.1167064,
     "ast_hash": "a468bb3cf3abd751e3320f6372fbaf6e",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/numeracion_fija.json": {
-    "mtime": 1793474634.6295478,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5256324,
+    "seen": 1793587271.1167064,
     "ast_hash": "cecc10e67f996cf0312975adc87d674e",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/partidos.json": {
-    "mtime": 1793474603.3792124,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.526633,
+    "seen": 1793587271.1167064,
     "ast_hash": "c0d82ab05024313da9371a65b39ab592",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/predecir.py": {
-    "mtime": 1793365585.7109246,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.526633,
+    "seen": 1793587271.1167064,
     "ast_hash": "b528887b983265280fb229e99746e864",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_dia/videos_dia.json": {
-    "mtime": 1793467599.3231342,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5286336,
+    "seen": 1793587271.1167064,
     "ast_hash": "5f8fdb08f6be6a7d1ea591e1ba2a6f10",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/armar.py": {
-    "mtime": 1793382993.077909,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.530632,
+    "seen": 1793587271.1167064,
     "ast_hash": "2743048e0dd1f47164052b0da33727c7",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/don_hector_vs_paltas.json": {
-    "mtime": 1793382151.496725,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.530632,
+    "seen": 1793587271.1167064,
     "ast_hash": "269ab3be90285ec2c6d58a4ad0e13936",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/don_hector_vs_paltas_cancha.json": {
-    "mtime": 1793382464.464072,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5316317,
+    "seen": 1793587271.1167064,
     "ast_hash": "1b26964da46514438c02592adaf15836",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/don_hector_vs_pulpos.json": {
-    "mtime": 1793382153.4753926,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5316317,
+    "seen": 1793587271.1167064,
     "ast_hash": "69efb39c177b9e32c35da6872b97fc7b",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/don_hector_vs_pulpos_cancha.json": {
-    "mtime": 1793382474.4025867,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5326355,
+    "seen": 1793587271.1167064,
     "ast_hash": "245ac8849c3ff5b74e0dcc58c02fe987",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/paltas_vs_pulmone.json": {
-    "mtime": 1793382154.984166,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5326355,
+    "seen": 1793587271.1167064,
     "ast_hash": "62a201ebeced38e2aecc1a0bfca2a1f5",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/paltas_vs_pulmone_cancha.json": {
-    "mtime": 1793382485.6856692,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5336401,
+    "seen": 1793587271.1167064,
     "ast_hash": "902d77c1f799f9f8e69a97a5b4e72bc8",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/paltas_vs_whisky.json": {
-    "mtime": 1793382157.1801264,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5336401,
+    "seen": 1793587271.1167064,
     "ast_hash": "368268566196f11f0ead936da71d4fd4",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/paltas_vs_whisky_cancha.json": {
-    "mtime": 1793382494.122344,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5346422,
+    "seen": 1793587271.1167064,
     "ast_hash": "902d77c1f799f9f8e69a97a5b4e72bc8",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/primitos_vs_pulpos.json": {
-    "mtime": 1793382159.1809616,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5346422,
+    "seen": 1793587271.1167064,
     "ast_hash": "83eda2414fc9e0104944a611e2f47744",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/primitos_vs_pulpos_cancha.json": {
-    "mtime": 1793382505.8250344,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5346422,
+    "seen": 1793587271.1167064,
     "ast_hash": "b3691ff80cd272623a64e4ecfd59e359",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/pulmone_vs_3leches.json": {
-    "mtime": 1793382161.745287,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5356417,
+    "seen": 1793587271.1167064,
     "ast_hash": "f7b4eef9498242bfa09b1dc6bede301b",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/pulmone_vs_3leches_cancha.json": {
-    "mtime": 1793382516.3791194,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5356417,
+    "seen": 1793587271.1167064,
     "ast_hash": "a1e589fd7f92f3d14cebdbde7e2815ae",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/pulpos_vs_cuervos.json": {
-    "mtime": 1793382163.8137052,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5366404,
+    "seen": 1793587271.1167064,
     "ast_hash": "251dcacf6e633edae7df4cacce0bfcf9",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/colores/pulpos_vs_cuervos_cancha.json": {
-    "mtime": 1793382527.442715,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5366404,
+    "seen": 1793587271.1167064,
     "ast_hash": "902d77c1f799f9f8e69a97a5b4e72bc8",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/comun_noche.py": {
-    "mtime": 1793382799.728073,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5376406,
+    "seen": 1793587271.1167064,
     "ast_hash": "4766d02ea05825682a4e7b81a36073fd",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/correcciones.json": {
-    "mtime": 1793398436.7463071,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5376406,
+    "seen": 1793587271.1167064,
     "ast_hash": "732b4825673ddedb4fab85c2f46789ea",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/corregir.py": {
-    "mtime": 1793382957.0418613,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5386405,
+    "seen": 1793587271.1167064,
     "ast_hash": "75091487cc94732698e59bf7cff6435a",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/descartar.json": {
-    "mtime": 1793382246.7386117,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5396419,
+    "seen": 1793587271.1167064,
     "ast_hash": "35d0e0b801444bb1f4c2115720f8e4f6",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/elegir.py": {
-    "mtime": 1793365673.840302,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5396419,
+    "seen": 1793587271.1167064,
     "ast_hash": "d0623c965657b818026d5b3077f03016",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/explorar.py": {
-    "mtime": 1793364922.63809,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5406404,
+    "seen": 1793587271.1167064,
     "ast_hash": "4f2e743b9fcc10b7396ea8775ea293a6",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/exportar_onnx.py": {
-    "mtime": 1793365194.3941178,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.570699,
+    "seen": 1793587271.1167064,
     "ast_hash": "c69757c41a087a7a79a79eb7306eb829",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/extraer.py": {
-    "mtime": 1793363334.2719405,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.571698,
+    "seen": 1793587271.1167064,
     "ast_hash": "358c1f53411cf6021881a2be52d16e56",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/mosaico.py": {
-    "mtime": 1793363555.8846972,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5727007,
+    "seen": 1793587271.1167064,
     "ast_hash": "0c839f17070d3aca7576c307ae902799",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/mosaico_revision.py": {
-    "mtime": 1793382309.2654214,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5727007,
+    "seen": 1793587271.1167064,
     "ast_hash": "a468bb3cf3abd751e3320f6372fbaf6e",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/numeracion_fija.json": {
-    "mtime": 1793398523.8929167,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5727007,
+    "seen": 1793587271.1167064,
     "ast_hash": "8401eff2a697529460b9e8c36e0ae9e5",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/partidos.json": {
-    "mtime": 1793382715.2534285,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5737011,
+    "seen": 1793587271.117706,
     "ast_hash": "ddc16cfc9100e34eaafa7213600c2939",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/predecir.py": {
-    "mtime": 1793365585.7109246,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5747025,
+    "seen": 1793587271.117706,
     "ast_hash": "b528887b983265280fb229e99746e864",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/videos_noche.json": {
-    "mtime": 1793365674.0143056,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5766997,
+    "seen": 1793587271.117706,
     "ast_hash": "36d0d80cd16fbadf21ee05a8d080314b",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/beibilactivos_vs_union_la_villa/anotaciones.json": {
-    "mtime": 1793362027.5874414,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5802114,
+    "seen": 1793587271.117706,
     "ast_hash": "c4c4225f46f10d7677314ad865ce0b01",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/beibilactivos_vs_union_la_villa/info.json": {
-    "mtime": 1793338523.2006068,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5802114,
+    "seen": 1793587271.117706,
     "ast_hash": "7002304e32703929a0d7bbea1672f12e",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/beibilactivos_vs_union_la_villa/pista.json": {
-    "mtime": 1793343545.0285938,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5812135,
+    "seen": 1793587271.117706,
     "ast_hash": "0e842af9c7d498301287287e2e3dbce9",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/cuervos_vs_3_leches/anotaciones.json": {
-    "mtime": 1793361917.7756846,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5827682,
+    "seen": 1793587271.117706,
     "ast_hash": "38ca94897391615dac95cfdb671c8b3a",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/cuervos_vs_3_leches/info.json": {
-    "mtime": 1793336713.4658422,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5827682,
+    "seen": 1793587271.117706,
     "ast_hash": "a07fbbff5fc1eefebe086cea93787f67",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/cuervos_vs_3_leches/pista.json": {
-    "mtime": 1793341714.3969295,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5847738,
+    "seen": 1793587271.117706,
     "ast_hash": "f9089158f14daa715c3b2c527720710a",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/deportivo_volachos_vs_don_hector/anotaciones.json": {
-    "mtime": 1793361862.0326285,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5867736,
+    "seen": 1793587271.117706,
     "ast_hash": "f60f48f0e49ffb1a83acc1a522d6f5c5",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/deportivo_volachos_vs_don_hector/info.json": {
-    "mtime": 1793281569.083912,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5867736,
+    "seen": 1793587271.117706,
     "ast_hash": "0260cd61bb29f8b1c0d1a34bf0284fe8",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/deportivo_volachos_vs_don_hector/pista.json": {
-    "mtime": 1793308236.6400273,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5877733,
+    "seen": 1793587271.117706,
     "ast_hash": "018db385cc4e7e59e86c657b466004e1",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1658/anotaciones.json": {
-    "mtime": 1793362034.1820087,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.588774,
+    "seen": 1793587271.117706,
     "ast_hash": "6263cd0bd6e78099021c35fdf7047073",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1658/info.json": {
-    "mtime": 1793344154.4610689,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.588774,
+    "seen": 1793587271.117706,
     "ast_hash": "a2d0ee4659940ba536290f22e424e482",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1658/pista.json": {
-    "mtime": 1793346138.6914012,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.635905,
+    "seen": 1793587271.117706,
     "ast_hash": "85d839b82af2b6e536045a7fa9457df6",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1664/anotaciones.json": {
-    "mtime": 1793362053.5527725,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.635905,
+    "seen": 1793587271.117706,
     "ast_hash": "4303889016209fd906e623a7c59927b9",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1664/info.json": {
-    "mtime": 1793346525.615034,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.635905,
+    "seen": 1793587271.117706,
     "ast_hash": "82b4fd19309bb638578e95b7a3c68ad4",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1664/pista.json": {
-    "mtime": 1793347827.7845066,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6379788,
+    "seen": 1793587271.117706,
     "ast_hash": "9334147d5456cb5cebefb6b91c94d141",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1669/anotaciones.json": {
-    "mtime": 1793361968.5539443,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6389847,
+    "seen": 1793587271.117706,
     "ast_hash": "c22d802fbe9cc3827f19293976a3115b",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1669/info.json": {
-    "mtime": 1793348787.1888225,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6389847,
+    "seen": 1793587271.117706,
     "ast_hash": "7893cd7bca9f9442769ad123d53e9d9a",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1669/pista.json": {
-    "mtime": 1793351207.4546824,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6399908,
+    "seen": 1793587271.117706,
     "ast_hash": "b9fea8da0c03b4cafa26eabcd04ad0e0",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1709/anotaciones.json": {
-    "mtime": 1793305480.7828026,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6409905,
+    "seen": 1793587271.117706,
     "ast_hash": "afa0ad3e3a834329233e5f5688f2c82b",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1709/info.json": {
-    "mtime": 1793283445.7160933,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6409905,
+    "seen": 1793587271.117706,
     "ast_hash": "763a75986fcea529c8e9aa180480f20b",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1709/pista.json": {
-    "mtime": 1793298077.254586,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6419895,
+    "seen": 1793587271.117706,
     "ast_hash": "ae1a5927dd126afe7d760a4f2d79098e",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/img_1709/posicion.json": {
-    "mtime": 1793291562.159522,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6419895,
+    "seen": 1793587271.117706,
     "ast_hash": "35c1de28bb6c73aedeb7fdd31d2f2819",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/anotaciones.json": {
-    "mtime": 1793361971.503186,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6429942,
+    "seen": 1793587271.117706,
     "ast_hash": "19b0de372906940d2cf359c6626fbe34",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/busqueda.json": {
-    "mtime": 1793290566.193344,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6439922,
+    "seen": 1793587271.117706,
     "ast_hash": "1d27b9ee0d7fe6256c8a6b77cff8a97d",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/info.json": {
-    "mtime": 1793333176.926962,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6439922,
+    "seen": 1793587271.117706,
     "ast_hash": "77740a654446cf9bc661ba0708736aa8",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/pista.json": {
-    "mtime": 1793335168.6236608,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6449907,
+    "seen": 1793587271.117706,
     "ast_hash": "2d9d96f9b2712eed1549a2d3819dc224",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/semillas/001200_cand.json": {
-    "mtime": 1793278725.862756,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6459901,
+    "seen": 1793587271.117706,
     "ast_hash": "cfc0096b8f9214ac8c7c1eabc5dadeaf",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/semillas/001440_cand.json": {
-    "mtime": 1793286832.2353458,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6459901,
+    "seen": 1793587271.117706,
     "ast_hash": "8f96c279de290e825296d03a0befc491",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/semillas/002400_cand.json": {
-    "mtime": 1793278726.0032754,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6469903,
+    "seen": 1793587271.117706,
     "ast_hash": "39dfeea016137d385e2c750ec2da8a7c",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/semillas/003000_cand.json": {
-    "mtime": 1793278726.1019974,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6469903,
+    "seen": 1793587271.117706,
     "ast_hash": "c71993e509a4a12ac5e031df84aff0f5",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/semillas/003240_cand.json": {
-    "mtime": 1793286831.990173,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6469903,
+    "seen": 1793587271.117706,
     "ast_hash": "d85b7edee8976f4a71f29a6c4f24fb5a",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/semillas/004680_cand.json": {
-    "mtime": 1793286832.0516677,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6485882,
+    "seen": 1793587271.117706,
     "ast_hash": "61928faa9875c0ba6f758159dc50b019",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/semillas/007560_cand.json": {
-    "mtime": 1793286832.1108375,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6485882,
+    "seen": 1793587271.117706,
     "ast_hash": "68b1fce9407d3b65ac4c3a828f60b4ee",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/semillas/011880_cand.json": {
-    "mtime": 1793286832.1707263,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6495948,
+    "seen": 1793587271.117706,
     "ast_hash": "51bf01cafb1aaac482333179b6d26b8a",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/paltas_vs_pulmone/semillas_H.json": {
-    "mtime": 1793290594.181842,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6505942,
+    "seen": 1793587271.117706,
     "ast_hash": "c8235db4e3842987f25f657d219c6dfe",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/primitos_vs_pulpos/info.json": {
-    "mtime": 1793284436.281511,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6505942,
+    "seen": 1793587271.117706,
     "ast_hash": "5d7730746138f627c4eb1a0b96c9a723",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/primitos_vs_pulpos/pista.json": {
-    "mtime": 1793299581.1793525,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.651595,
+    "seen": 1793587271.117706,
     "ast_hash": "99914b932bd37a50b983c5e7c90ae93b",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/primitos_vs_pulpos/posicion.json": {
-    "mtime": 1793291566.8070543,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6525939,
+    "seen": 1793587271.117706,
     "ast_hash": "3e82afa993970d526ad123b6d2483b2d",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/pulmone_sucio_vs_deportivo_volachos/anotaciones.json": {
-    "mtime": 1793361953.709952,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6535943,
+    "seen": 1793587271.117706,
     "ast_hash": "7b76515fb43cc7e641dba6f2ee97454f",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/pulmone_sucio_vs_deportivo_volachos/info.json": {
-    "mtime": 1793342935.1019528,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6535943,
+    "seen": 1793587271.117706,
     "ast_hash": "1411d6886aa65355965bd4c3dfe38f4e",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/pulmone_sucio_vs_deportivo_volachos/pista.json": {
-    "mtime": 1793348020.8448527,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6545963,
+    "seen": 1793587271.117706,
     "ast_hash": "6b8ec42bcd052e62a85ce1b60d377e0d",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/pulpos_vs_cuervos/anotaciones.json": {
-    "mtime": 1793362059.184191,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.655594,
+    "seen": 1793587271.117706,
     "ast_hash": "859ec94fb821abc577ed403815b67a67",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/pulpos_vs_cuervos/busqueda.json": {
-    "mtime": 1793292211.5745802,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.655594,
+    "seen": 1793587271.117706,
     "ast_hash": "18763198ca5b46e143046dc95dd4f0fc",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/pulpos_vs_cuervos/info.json": {
-    "mtime": 1793335747.0640843,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.656596,
+    "seen": 1793587271.117706,
     "ast_hash": "301ecd2570bdc759a5849f4dd1cf2b83",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/pulpos_vs_cuervos/pista.json": {
-    "mtime": 1793337315.9604862,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.656596,
+    "seen": 1793587271.117706,
     "ast_hash": "3031a526a9a410c3bd4e473e510a0b16",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/pulpos_vs_cuervos/posicion.json": {
-    "mtime": 1793291566.7894917,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6575947,
+    "seen": 1793587271.117706,
     "ast_hash": "fec6409f37eea037c047ce5fb4d82af7",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/test_img_1679/busqueda.json": {
-    "mtime": 1793289091.150642,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6585956,
+    "seen": 1793587271.117706,
     "ast_hash": "a8c6119f774902ce5f90f508d448e85c",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/test_img_1679/info.json": {
-    "mtime": 1793283505.9076302,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6585956,
+    "seen": 1793587271.117706,
     "ast_hash": "5d693b34253e40802e7b75ff68c957a7",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/test_img_1679/semillas_H.json": {
-    "mtime": 1793288623.5301566,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6585956,
+    "seen": 1793587271.117706,
     "ast_hash": "a2e6c8a1e6b9404d28818060b44e3d80",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/test_whisky_600_720/anotaciones.json": {
-    "mtime": 1793305510.5668862,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6605935,
+    "seen": 1793587271.117706,
     "ast_hash": "fc65208b8727419f0d5d990c56654cc7",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/test_whisky_600_720/busqueda.json": {
-    "mtime": 1793290578.4489138,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6605935,
+    "seen": 1793587271.117706,
     "ast_hash": "26354e57e43e9eb3f32ba8d39abfb96b",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/test_whisky_600_720/info.json": {
-    "mtime": 1793283585.9158034,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6605935,
+    "seen": 1793587271.117706,
     "ast_hash": "c9d0cf7c9c26348a8987ebde548bf964",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/test_whisky_600_720/pista.json": {
-    "mtime": 1793293817.617414,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6615944,
+    "seen": 1793587271.117706,
     "ast_hash": "1082978504c910e433542c8df10b53a5",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/test_whisky_600_720/semillas_H.json": {
-    "mtime": 1793290596.1336193,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6625957,
+    "seen": 1793587271.117706,
     "ast_hash": "d0bae226cb0c270670b77b33a486521a",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/tresleches_vs_beibilacticos/anotaciones.json": {
-    "mtime": 1793361978.563205,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6635938,
+    "seen": 1793587271.117706,
     "ast_hash": "60e74646fa0253f1dedd4187701c3b48",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/tresleches_vs_beibilacticos/busqueda.json": {
-    "mtime": 1793292186.4659522,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6635938,
+    "seen": 1793587271.117706,
     "ast_hash": "59a86b737bee0c81f3a2d756d2e5c696",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/tresleches_vs_beibilacticos/info.json": {
-    "mtime": 1793333241.5216112,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6645954,
+    "seen": 1793587271.117706,
     "ast_hash": "e1a172ca6bbce2a71b4297d71f94e2bc",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/tresleches_vs_beibilacticos/pista.json": {
-    "mtime": 1793335395.4018457,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6656015,
+    "seen": 1793587271.117706,
     "ast_hash": "ed6309024c95a6e6d27645f33f08cc05",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/tresleches_vs_beibilacticos/posicion.json": {
-    "mtime": 1793291567.564767,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6656015,
+    "seen": 1793587271.117706,
     "ast_hash": "f62309436702acf81561c09dbf0e74cc",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/tresleches_vs_beibilacticos/semillas_H.json": {
-    "mtime": 1793304739.1311748,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6666024,
+    "seen": 1793587271.117706,
     "ast_hash": "6bd647109ed5a6dd9a02dc4e079153d1",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/whisky_vs_union_la_villa/anotaciones.json": {
-    "mtime": 1793361946.7282882,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6676023,
+    "seen": 1793587271.117706,
     "ast_hash": "7026bf907dd443b5f89f541d1a4785b2",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/whisky_vs_union_la_villa/busqueda.json": {
-    "mtime": 1793287890.8098052,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6686018,
+    "seen": 1793587271.117706,
     "ast_hash": "6e1aa6cd7c8fba500df65b9bf95a3267",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/whisky_vs_union_la_villa/info.json": {
-    "mtime": 1793282913.3484762,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6686018,
+    "seen": 1793587271.117706,
     "ast_hash": "3db87999e3680c96c7b022f0b29aec70",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/whisky_vs_union_la_villa/pista.json": {
-    "mtime": 1793307324.3690479,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6706004,
+    "seen": 1793587271.117706,
     "ast_hash": "df90b0c9d444cf3a272e77c150c8a773",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/_trabajo/whisky_vs_union_la_villa/semillas_H.json": {
-    "mtime": 1793290533.8912337,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6706004,
+    "seen": 1793587271.117706,
     "ast_hash": "bed90c93ac596cf07d04582092cc64b7",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/resumen.json": {
-    "mtime": 1793362410.5741167,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6716006,
+    "seen": 1793587271.117706,
     "ast_hash": "d8020486884cd00646f95585ecc22782",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/test/_annotations.coco.json": {
-    "mtime": 1793362410.573116,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.6745996,
+    "seen": 1793587271.117706,
     "ast_hash": "63b12bf3e8be0bee93cff30512415678",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/valid/_annotations.coco.json": {
-    "mtime": 1793362410.5701158,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7287457,
+    "seen": 1793587271.117706,
     "ast_hash": "9290897d5487ae4dbf814990a271cedd",
     "semantic_hash": ""
   },
   "etiquetado/cancha_02_noche/resumen.json": {
-    "mtime": 1793417298.1177015,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7307467,
+    "seen": 1793587271.117706,
     "ast_hash": "182bb652d56c28435ac78cc69369c96d",
     "semantic_hash": ""
   },
   "etiquetado/cancha_02_noche/valid/_annotations.coco.json": {
-    "mtime": 1793417298.1156986,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7327514,
+    "seen": 1793587271.117706,
     "ast_hash": "22d7ffd72de76f6aff30a61dac58c0c8",
     "semantic_hash": ""
   },
   "etiquetado/dataset_test_revisado/_annotations.coco.json": {
-    "mtime": 1793435402.6648674,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.733751,
+    "seen": 1793587271.117706,
     "ast_hash": "07caa2883f638ca863e7d9916a2bbc21",
     "semantic_hash": ""
   },
   "etiquetado/dataset_train_revisado/_annotations.coco.json": {
-    "mtime": 1793435401.880432,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7347515,
+    "seen": 1793587271.117706,
     "ast_hash": "8eed38a3d7cdb65e721dfa7758a39392",
     "semantic_hash": ""
   },
   "etiquetado/dataset_valid_revisado/_annotations.coco.json": {
-    "mtime": 1793435402.259388,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7357533,
+    "seen": 1793587271.117706,
     "ast_hash": "84f61492420b653523048b7315bbb20f",
     "semantic_hash": ""
   },
   "etiquetado/fuentes_lote_01.json": {
-    "mtime": 1793231654.42205,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7367518,
+    "seen": 1793587271.117706,
     "ast_hash": "6143d5f12bfb407fa125a3de1413c3e0",
     "semantic_hash": ""
   },
   "etiquetado/lote_01/_annotations.coco.json": {
-    "mtime": 1793232724.1369483,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7397504,
+    "seen": 1793587271.117706,
     "ast_hash": "71268fbea837f80b17f333b5dfee3752",
     "semantic_hash": ""
   },
   "etiquetado/lote_01/notas_revision.json": {
-    "mtime": 1793418598.592136,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7407513,
+    "seen": 1793587271.117706,
     "ast_hash": "a04f81893c236b4873df3e5160002227",
     "semantic_hash": ""
   },
   "etiquetado/lote_01_revisado/_annotations.coco.json": {
-    "mtime": 1793435403.1363516,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7417517,
+    "seen": 1793587271.117706,
     "ast_hash": "03269df0c107713bb65eb2431dd51c00",
     "semantic_hash": ""
   },
   "etiquetado/lote_02_noche/_annotations.coco.json": {
-    "mtime": 1793398523.9653718,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7437518,
+    "seen": 1793587271.117706,
     "ast_hash": "6638fefdb2e2a5b2776ff3244d92db0f",
     "semantic_hash": ""
   },
   "etiquetado/lote_02_noche/notas_revision.json": {
-    "mtime": 1793415946.418496,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7457514,
+    "seen": 1793587271.117706,
     "ast_hash": "e78be1f194aa242a87374aa9c8a01a3f",
     "semantic_hash": ""
   },
   "etiquetado/lote_02_noche_revisado/_annotations.coco.json": {
-    "mtime": 1793435403.8086731,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7472565,
+    "seen": 1793587271.117706,
     "ast_hash": "66dd19df4811978311116c731fdd3706",
     "semantic_hash": ""
   },
   "etiquetado/lote_03_dia/_annotations.coco.json": {
-    "mtime": 1793474634.6676764,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7492626,
+    "seen": 1793587271.117706,
     "ast_hash": "5b181458cd82d9411361829e3eb00a57",
     "semantic_hash": ""
   },
   "etiquetado/preetiquetar.py": {
-    "mtime": 1793232594.1825037,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7502625,
+    "seen": 1793587271.117706,
     "ast_hash": "2ca8ceb9c8ea9cf2181c606190b08642",
     "semantic_hash": ""
   },
   "pipeline/analizar.py": {
-    "mtime": 1793469077.946513,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7622645,
+    "seen": 1793587271.117706,
     "ast_hash": "24c822b2856fb19a7521bd0e32195f21",
     "semantic_hash": ""
   },
   "pipeline/cancha/ajuste.py": {
-    "mtime": 1793233036.9557972,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7652695,
+    "seen": 1793587271.117706,
     "ast_hash": "2e1ce83b7d0b7827849c311232eaf78f",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/armar.py": {
-    "mtime": 1793361745.316501,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7662692,
+    "seen": 1793587271.117706,
     "ast_hash": "3a5dbd1a0b1231ef57b6470a40ba664f",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/base.py": {
-    "mtime": 1793335165.116319,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7662692,
+    "seen": 1793587271.117706,
     "ast_hash": "42198c5a11076c678190499e7adc4649",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/buscar.py": {
-    "mtime": 1793292120.336408,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7672708,
+    "seen": 1793587271.117706,
     "ast_hash": "2d35291940fc9f26acde131922d03875",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/calibrar_modelo.py": {
-    "mtime": 1793335103.913884,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7672708,
+    "seen": 1793587271.117706,
     "ast_hash": "0661b81731e6145caf2eb1332fea806d",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/coco.py": {
-    "mtime": 1793332617.9798987,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7672708,
+    "seen": 1793587271.117706,
     "ast_hash": "e5402d0d3f9d6d03a5260d8c885603d7",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/descartar.json": {
-    "mtime": 1793309251.024187,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7682693,
+    "seen": 1793587271.117706,
     "ast_hash": "c25897cb4bab24703cea77831ea4cbc3",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/etiquetar.py": {
-    "mtime": 1793288558.0784528,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.769269,
+    "seen": 1793587271.117706,
     "ast_hash": "f2143e98e86ad463ed1bfaf8bf857618",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/extraer.py": {
-    "mtime": 1793332606.4495523,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.769269,
+    "seen": 1793587271.117706,
     "ast_hash": "29ee36ffbbc9cbf759dc0c7ea6693dea",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/lineas.py": {
-    "mtime": 1793286829.3865657,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.769269,
+    "seen": 1793587271.117706,
     "ast_hash": "c7c4b0c4f1b0750e567f3890ea6a5267",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/modelo_ajustado.json": {
-    "mtime": 1793290524.0008402,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7702694,
+    "seen": 1793587271.117706,
     "ast_hash": "d797beea9008ba8c1fbd3a5992c2fa0f",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/modelo_ajustado_der.json": {
-    "mtime": 1793335178.2361197,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7702694,
+    "seen": 1793587271.117706,
     "ast_hash": "a58f97b7a48f83d3278fcc36417eed74",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/posicion.py": {
-    "mtime": 1793291308.3891351,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7712693,
+    "seen": 1793587271.117706,
     "ast_hash": "555854c3f4f1a5040ab8c250498b0dcc",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/propagar.py": {
-    "mtime": 1793305222.0832179,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7712693,
+    "seen": 1793587271.117706,
     "ast_hash": "6742d7986a27fda2003b0665d4048830",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/revisar.py": {
-    "mtime": 1793305195.3348508,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7722692,
+    "seen": 1793587271.117706,
     "ast_hash": "9b3b8ff56eddeded55c7085ea221f910",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/semillas.json": {
-    "mtime": 1793304736.803798,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7722692,
+    "seen": 1793587271.117706,
     "ast_hash": "787634252894cc1d4133149fdec47829",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/ver.py": {
-    "mtime": 1793286976.4042647,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7732692,
+    "seen": 1793587271.117706,
     "ast_hash": "e948fd7cb25b80518257c60fbf879ffd",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/armar.py": {
-    "mtime": 1793361745.316501,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.774269,
+    "seen": 1793587271.117706,
     "ast_hash": "3a5dbd1a0b1231ef57b6470a40ba664f",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/base.py": {
-    "mtime": 1793364587.725646,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.774269,
+    "seen": 1793587271.117706,
     "ast_hash": "ba721e01572049f4573922d68fcd86a0",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/buscar.py": {
-    "mtime": 1793292120.336408,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7752695,
+    "seen": 1793587271.117706,
     "ast_hash": "2d35291940fc9f26acde131922d03875",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/coco.py": {
-    "mtime": 1793381597.6711128,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7752695,
+    "seen": 1793587271.117706,
     "ast_hash": "84f7b198ded108b20247ada17e5953c8",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/descartar.json": {
-    "mtime": 1793381599.274429,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7762692,
+    "seen": 1793587271.117706,
     "ast_hash": "9c3415c62682906687268537e95e19c7",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/etiquetar.py": {
-    "mtime": 1793365262.766352,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7762692,
+    "seen": 1793587271.117706,
     "ast_hash": "853c270ecf6e001eea549bd2ab810d5d",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/extraer.py": {
-    "mtime": 1793332606.4495523,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7762692,
+    "seen": 1793587271.117706,
     "ast_hash": "29ee36ffbbc9cbf759dc0c7ea6693dea",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/hojas_tiempo.py": {
-    "mtime": 1793365059.9236622,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7772691,
+    "seen": 1793587271.117706,
     "ast_hash": "709f1c6f18fa268524948a7a7c11a9dd",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/lineas.py": {
-    "mtime": 1793286829.3865657,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7772691,
+    "seen": 1793587271.117706,
     "ast_hash": "c7c4b0c4f1b0750e567f3890ea6a5267",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/mirar_lineas.py": {
-    "mtime": 1793363466.448972,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.778269,
+    "seen": 1793587271.117706,
     "ast_hash": "b62ecccb8fb2183063e5d1218d716e77",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/modelo_ajustado.json": {
-    "mtime": 1793290524.0008402,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7787743,
+    "seen": 1793587271.117706,
     "ast_hash": "d797beea9008ba8c1fbd3a5992c2fa0f",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/modelo_ajustado_der.json": {
-    "mtime": 1793335178.2361197,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7787743,
+    "seen": 1793587271.117706,
     "ast_hash": "a58f97b7a48f83d3278fcc36417eed74",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/posicion.py": {
-    "mtime": 1793291308.3891351,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7797792,
+    "seen": 1793587271.117706,
     "ast_hash": "555854c3f4f1a5040ab8c250498b0dcc",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/probar_armar.py": {
-    "mtime": 1793365862.1046476,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7797792,
+    "seen": 1793587271.117706,
     "ast_hash": "fc9e029c1f977f8e5d0cf79e91675265",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/probar_q.py": {
-    "mtime": 1793365808.5409966,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7797792,
+    "seen": 1793587271.117706,
     "ast_hash": "4b826fd23717e8d1cf601a2d812fc38a",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/propagar.py": {
-    "mtime": 1793383421.822512,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.780787,
+    "seen": 1793587271.117706,
     "ast_hash": "3778295895fadda4da5ee1c63598559d",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/revisar.py": {
-    "mtime": 1793305195.3348508,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.781785,
+    "seen": 1793587271.117706,
     "ast_hash": "9b3b8ff56eddeded55c7085ea221f910",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/semillas.json": {
-    "mtime": 1793382430.802893,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.781785,
+    "seen": 1793587271.117706,
     "ast_hash": "a6dd5b76f446eb6759f4a7af8b503eda",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/ver.py": {
-    "mtime": 1793363954.8496792,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.781785,
+    "seen": 1793587271.117706,
     "ast_hash": "fe281879a8cd8730622f0d2046bd18c7",
     "semantic_hash": ""
   },
   "pipeline/cancha/calibrar.py": {
-    "mtime": 1793253017.9935775,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.782785,
+    "seen": 1793587271.117706,
     "ast_hash": "89e73478b99b244dfd91f12326509752",
     "semantic_hash": ""
   },
   "pipeline/cancha/dibujar_modelo.py": {
-    "mtime": 1793230924.4373846,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.782785,
+    "seen": 1793587271.117706,
     "ast_hash": "ab07516bd64194369ed8442979359818",
     "semantic_hash": ""
   },
   "pipeline/cancha/modelo.py": {
-    "mtime": 1793219639.540526,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.783785,
+    "seen": 1793587271.117706,
     "ast_hash": "bf9b9538c8511e98d5da489156241488",
     "semantic_hash": ""
   },
   "pipeline/cancha/modelo_cancha.json": {
-    "mtime": 1793231096.6522293,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.783785,
+    "seen": 1793587271.117706,
     "ast_hash": "d721dc33ee9d2a7de0c9f596635ede97",
     "semantic_hash": ""
   },
   "pipeline/cancha/puntos/entrenar.py": {
-    "mtime": 1793412027.0280018,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7847853,
+    "seen": 1793587271.117706,
     "ast_hash": "fac5edbe7750bcddcb6a3348b6274138",
     "semantic_hash": ""
   },
   "pipeline/cancha/puntos/error_metros.py": {
-    "mtime": 1793380301.7978854,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7847853,
+    "seen": 1793587271.117706,
     "ast_hash": "864a7971eb4e9b245f68c3650a922c52",
     "semantic_hash": ""
   },
   "pipeline/cancha/puntos/sintetico.py": {
-    "mtime": 1793309404.6806462,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7857869,
+    "seen": 1793587271.117706,
     "ast_hash": "3da6479e66fe4452604839c79da54ee3",
     "semantic_hash": ""
   },
   "pipeline/cancha/puntos/sintetico/train/_annotations.coco.json": {
-    "mtime": 1793309633.8042068,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.788785,
+    "seen": 1793587271.117706,
     "ast_hash": "5747cfd0112fb03e6941e6d4ae40fd2f",
     "semantic_hash": ""
   },
   "pipeline/cancha/puntos/sintetico/valid/_annotations.coco.json": {
-    "mtime": 1793309673.3006928,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7907836,
+    "seen": 1793587271.117706,
     "ast_hash": "35a3d8f2bc41847cfc1762139aa5398a",
     "semantic_hash": ""
   },
   "pipeline/cancha/puntos/suavizar.py": {
-    "mtime": 1793332320.791459,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.791788,
+    "seen": 1793587271.117706,
     "ast_hash": "6ac8f876734c045e9728946eab655777",
     "semantic_hash": ""
   },
   "pipeline/cancha/referencia.py": {
-    "mtime": 1793252608.030394,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.791788,
+    "seen": 1793587271.117706,
     "ast_hash": "2c48cc8833edd554516d270adc6e66bc",
     "semantic_hash": ""
   },
   "pipeline/cancha/referencias/img_1679.json": {
-    "mtime": 1793220199.7745926,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7937875,
+    "seen": 1793587271.117706,
     "ast_hash": "0806d8846cc7cb43c495c3c559b6f00e",
     "semantic_hash": ""
   },
   "pipeline/cancha/referencias/vistas.json": {
-    "mtime": 1793220165.0410132,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7937875,
+    "seen": 1793587271.117706,
     "ast_hash": "593d73597e6303ea58c5f4cfd97037a0",
     "semantic_hash": ""
   },
   "pipeline/cancha/referencias/whisky_vs_union_la_villa_1475s-1500s.json": {
-    "mtime": 1793231170.4062538,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7937875,
+    "seen": 1793587271.117706,
     "ast_hash": "366696e4699977cacbb02a7e1d9e4e24",
     "semantic_hash": ""
   },
   "pipeline/cancha/referencias/whisky_vs_union_la_villa_600s-720s.json": {
-    "mtime": 1793232402.6862383,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.852682,
+    "seen": 1793587271.117706,
     "ast_hash": "2ec123a7f128cfd2ae6a193de00aae2d",
     "semantic_hash": ""
   },
   "pipeline/cancha/superficie.py": {
-    "mtime": 1793273273.1611896,
-    "seen": 1793476017.6085725,
-    "ast_hash": "5a0ffb55b06c0a18aee2db7f99255a68",
+    "mtime": 1793585816.853688,
+    "seen": 1793587271.117706,
+    "ast_hash": "cb632d79a1da792639259b40a22776f2",
     "semantic_hash": ""
   },
   "pipeline/cancha/util.py": {
-    "mtime": 1793253018.0035849,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.853688,
+    "seen": 1793587271.117706,
     "ast_hash": "ffdf06707507dac211027e3fcfed908c",
     "semantic_hash": ""
   },
   "pipeline/comun.py": {
-    "mtime": 1793416969.305658,
-    "seen": 1793476017.6085725,
-    "ast_hash": "a8cd4440a75f10794914234096d16b58",
+    "mtime": 1793585816.8555114,
+    "seen": 1793587271.117706,
+    "ast_hash": "350f9b604c3ba2fba102c9c389c1a8c8",
     "semantic_hash": ""
   },
   "pipeline/detectar.py": {
-    "mtime": 1793416949.606072,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.8555114,
+    "seen": 1793587271.117706,
     "ast_hash": "318d4daad90f8fe9402496eb2c145bbe",
     "semantic_hash": ""
   },
   "pipeline/entrenar_detector.py": {
-    "mtime": 1793467015.3483646,
-    "seen": 1793476017.6085725,
-    "ast_hash": "bac18ca92b9a7a7c212c14a5013950c5",
+    "mtime": 1793585816.8565166,
+    "seen": 1793587271.117706,
+    "ast_hash": "01693102b5e2a995726731f414d4384a",
     "semantic_hash": ""
   },
   "pipeline/equipos/detectar_muestra.py": {
-    "mtime": 1793252594.7061617,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9195628,
+    "seen": 1793587271.117706,
     "ast_hash": "4813e2c6faedb859a1089039da0efd4f",
     "semantic_hash": ""
   },
   "pipeline/equipos/hoja_revision.py": {
-    "mtime": 1793268908.7839901,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9205616,
+    "seen": 1793587271.117706,
     "ast_hash": "45ca92a2f8b9d3d2d504aafdc6bfc4bb",
     "semantic_hash": ""
   },
   "pipeline/equipos/local.py": {
-    "mtime": 1793269193.3183286,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9205616,
+    "seen": 1793587271.117706,
     "ast_hash": "4a4525ef3323d37675a3d3e3e90e84e0",
     "semantic_hash": ""
   },
   "pipeline/equipos/locales.json": {
-    "mtime": 1793416441.0408835,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9215617,
+    "seen": 1793587271.117706,
     "ast_hash": "f8d06c5a5a423ce762c019a91d6cd970",
     "semantic_hash": ""
   },
   "pipeline/equipos/probar_variantes.py": {
-    "mtime": 1793252895.9876995,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9215617,
+    "seen": 1793587271.117706,
     "ast_hash": "bd6843f1d9e811e0889d1df2941ac987",
     "semantic_hash": ""
   },
   "pipeline/equipos/pruebas/paltas_vs_pulmone_840s-930s/meta.json": {
-    "mtime": 1793219763.351676,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9225616,
+    "seen": 1793587271.117706,
     "ast_hash": "e60e0c6f98b7fc5c4a1fb8b0e39a47c5",
     "semantic_hash": ""
   },
   "pipeline/equipos/pruebas/pulmone_vs_3leches_560s-650s/meta.json": {
-    "mtime": 1793231595.1438608,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.923563,
+    "seen": 1793587271.117706,
     "ast_hash": "bd1659e035659b670212ab7ad273ab87",
     "semantic_hash": ""
   },
   "pipeline/equipos/pruebas/pulpos_vs_cuervos_840s-930s/meta.json": {
-    "mtime": 1793219528.283943,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.923563,
+    "seen": 1793587271.117706,
     "ast_hash": "b2dbceeccbcf4123c9fb8e0cc78abc9f",
     "semantic_hash": ""
   },
   "pipeline/equipos/roles.py": {
-    "mtime": 1793416969.5270267,
-    "seen": 1793476017.6085725,
-    "ast_hash": "61895cd46ff71eefdf64164a3291067a",
+    "mtime": 1793585816.9245615,
+    "seen": 1793587271.117706,
+    "ast_hash": "6b394dee024408b173d4afdc6cb4aece",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/anotar.py": {
-    "mtime": 1793218975.0676448,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9285698,
+    "seen": 1793587271.117706,
     "ast_hash": "ab5d586a1a7cb8680b7bec95d2602eb9",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/comparar_variantes.py": {
-    "mtime": 1793417029.7399168,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9295669,
+    "seen": 1793587271.117706,
     "ast_hash": "b5817ef86de20d642d5519ce01f7ea08",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/crear_plantillas.py": {
-    "mtime": 1793220347.4006088,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9295669,
+    "seen": 1793587271.117706,
     "ast_hash": "a81f20067125f9c5030bf1fc8a580c07",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/marcador.py": {
-    "mtime": 1793232426.5438967,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9305665,
+    "seen": 1793587271.117706,
     "ast_hash": "cb59cc68a09fa883aed6d346f737450a",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/metricas.py": {
-    "mtime": 1793219051.6217704,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9315681,
+    "seen": 1793587271.117706,
     "ast_hash": "0d58c444026a82ade2168bb9bcf299b7",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/prueba_preparar.py": {
-    "mtime": 1793432098.4895196,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9315681,
+    "seen": 1793587271.117706,
     "ast_hash": "4d111c773fc618c2bf4545cdf3a49635",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/prueba_sintetica.py": {
-    "mtime": 1793219599.9067602,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.932566,
+    "seen": 1793587271.117706,
     "ast_hash": "1af4cd0cb99c32e735621a1379385cfa",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/puntaje_deteccion.py": {
-    "mtime": 1793219526.4037943,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9335673,
+    "seen": 1793587271.117706,
     "ast_hash": "e7e370863664962e61c4d1822eab9c08",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/puntaje_eventos.py": {
-    "mtime": 1793219740.3410575,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9335673,
+    "seen": 1793587271.117706,
     "ast_hash": "1d8f1527903a3e4ac86f3928ef9d8cc9",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/puntaje_pelota.py": {
-    "mtime": 1793219730.727672,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9345675,
+    "seen": 1793587271.117706,
     "ast_hash": "27040a8d07260c86442af05b4c592acb",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/puntaje_roles.py": {
-    "mtime": 1793219719.1026168,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9345675,
+    "seen": 1793587271.117706,
     "ast_hash": "1d95a14d2d2aa8fa43d97d71f1a2401b",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/puntaje_tracking.py": {
-    "mtime": 1793219090.7042975,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.936568,
+    "seen": 1793587271.117706,
     "ast_hash": "3535dc4b8b71e1aee29e3ce075e15675",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/remates_verdad.py": {
-    "mtime": 1793474383.9821553,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.936568,
+    "seen": 1793587271.117706,
     "ast_hash": "72f68783b3bf38e5f969d6d22f654ffc",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/reportes/deteccion_prueba_sintetica.json": {
-    "mtime": 1793230937.8596265,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.936568,
+    "seen": 1793587271.117706,
     "ast_hash": "c530de15e4640c7828f47095c7704f60",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/reportes/deteccion_test.json": {
-    "mtime": 1793219808.8333783,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9375684,
+    "seen": 1793587271.117706,
     "ast_hash": "5fe64b45fdcea51ae9667444b2448c26",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/reportes/tracking_img_1679.json": {
-    "mtime": 1793232579.2914133,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9385679,
+    "seen": 1793587271.117706,
     "ast_hash": "a027589f2ebdbe6f09889c2a538b585d",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/resumen_verdad.py": {
-    "mtime": 1793232515.5217884,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9385679,
+    "seen": 1793587271.117706,
     "ast_hash": "dd5a5223f647a9896b4f9670de296863",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/rutas.py": {
-    "mtime": 1793219730.6076734,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.939568,
+    "seen": 1793587271.117706,
     "ast_hash": "be4c61f05513fb8e8181f3dad856859d",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/verdad/deportivo_volachos_vs_don_hector_goles.json": {
-    "mtime": 1793232449.3414328,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9415667,
+    "seen": 1793587271.117706,
     "ast_hash": "c19a51192c6c963e88bd92a659b9df94",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/verdad/don_hector_vs_paltas_goles.json": {
-    "mtime": 1793232381.108207,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9430747,
+    "seen": 1793587271.117706,
     "ast_hash": "b36758a6005d80420780a033bc8727e2",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/verdad/paltas_vs_pulmone_goles.json": {
-    "mtime": 1793232450.680073,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9450827,
+    "seen": 1793587271.117706,
     "ast_hash": "461653909da771edd82d376609a5c5fb",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/verdad/primitos_vs_pulpos_goles.json": {
-    "mtime": 1793232836.8856275,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9460819,
+    "seen": 1793587271.117706,
     "ast_hash": "2b15d70e5d610b805a12d675c420f8ee",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/verdad/pulmone_vs_3leches_goles.json": {
-    "mtime": 1793233339.3980415,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.947082,
+    "seen": 1793587271.117706,
     "ast_hash": "e180aa0ceee4a238843b70088e321973",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/verdad/pulpos_vs_cuervos_goles.json": {
-    "mtime": 1793232452.050076,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9480827,
+    "seen": 1793587271.117706,
     "ast_hash": "265ef7158ce741dcd3f1a9ffa71ba5d4",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/verdad/tresleches_vs_beibilacticos_goles.json": {
-    "mtime": 1793232453.3758595,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9490821,
+    "seen": 1793587271.117706,
     "ast_hash": "b4ff43d4cfd727897e6a4cf836772aee",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/verdad/whisky_vs_union_la_villa_goles.json": {
-    "mtime": 1793232454.599486,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9510808,
+    "seen": 1793587271.117706,
     "ast_hash": "766dff5d88f04e597dbbe64c1f6ef1d7",
     "semantic_hash": ""
   },
   "pipeline/eventos/comparar.py": {
-    "mtime": 1793309809.3147223,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9530802,
+    "seen": 1793587271.117706,
     "ast_hash": "c1e9ce7db9a91b37b9bebe9a2fa609f2",
     "semantic_hash": ""
   },
   "pipeline/eventos/con_cancha.py": {
-    "mtime": 1793471627.3826356,
-    "seen": 1793476017.6085725,
-    "ast_hash": "dab79add317fd34ce48f6455af63deea",
+    "mtime": 1793585816.9550834,
+    "seen": 1793587271.117706,
+    "ast_hash": "853d1152022f83a5fd74124bca4d7649",
     "semantic_hash": ""
   },
   "pipeline/eventos/eventos.py": {
-    "mtime": 1793471637.5950074,
-    "seen": 1793476017.6085725,
-    "ast_hash": "73c1ea59a566b20078c203e3bf62dd93",
+    "mtime": 1793585816.9560843,
+    "seen": 1793587271.117706,
+    "ast_hash": "246975dd6430842b4bd305d9f56cc2a5",
     "semantic_hash": ""
   },
   "pipeline/eventos/interactivo.py": {
-    "mtime": 1793471637.5799985,
-    "seen": 1793476017.6085725,
-    "ast_hash": "56a2968596661d49165139ea0608bd37",
+    "mtime": 1793585816.9560843,
+    "seen": 1793587271.117706,
+    "ast_hash": "06cc2c417bcd6eed75a838be3232b153",
     "semantic_hash": ""
   },
   "pipeline/eventos/reporte.py": {
-    "mtime": 1793471637.5930035,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9570818,
+    "seen": 1793587271.117706,
     "ast_hash": "0866b77cdff6143fa78c15050176401f",
     "semantic_hash": ""
   },
   "pipeline/eventos/revisar.py": {
-    "mtime": 1793268847.0969675,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.959083,
+    "seen": 1793587271.117706,
     "ast_hash": "082a6e44d31b303e9f3f0c47e637e19b",
     "semantic_hash": ""
   },
   "pipeline/eventos/video_eventos.py": {
-    "mtime": 1793287729.5578794,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9600925,
+    "seen": 1793587271.117706,
     "ast_hash": "4a918103d8385e43a4b6325eac92e92d",
     "semantic_hash": ""
   },
   "pipeline/pelota/dibujar.py": {
-    "mtime": 1793268947.0202448,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9620888,
+    "seen": 1793587271.117706,
     "ast_hash": "689f91bb84048f53576b7131de4a813f",
     "semantic_hash": ""
   },
   "pipeline/pelota/pelota.py": {
-    "mtime": 1793268787.0357485,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9620888,
+    "seen": 1793587271.117706,
     "ast_hash": "98b6f4cde12e20d9b3a1ecb1bf68f246",
     "semantic_hash": ""
   },
   "pipeline/pelota/pruebas/_base.py": {
-    "mtime": 1793220237.0651145,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9630888,
+    "seen": 1793587271.117706,
     "ast_hash": "1e50ab5dace260e2a796ba606e231646",
     "semantic_hash": ""
   },
   "pipeline/pelota/pruebas/_color.py": {
-    "mtime": 1793218451.515843,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9640894,
+    "seen": 1793587271.117706,
     "ast_hash": "9f957d98cf870f4bf840693f1e60c226",
     "semantic_hash": ""
   },
   "pipeline/pelota/pruebas/_crop.py": {
-    "mtime": 1793219327.524532,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9640894,
+    "seen": 1793587271.117706,
     "ast_hash": "117d9957df803f4f0aa1bf9eada0fa47",
     "semantic_hash": ""
   },
   "pipeline/pelota/pruebas/_explorar.py": {
-    "mtime": 1793218409.732379,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9640894,
+    "seen": 1793587271.117706,
     "ast_hash": "700b0189dc68d811c6e16d8fb2a6358a",
     "semantic_hash": ""
   },
   "pipeline/pelota/pruebas/_mont.py": {
-    "mtime": 1793218609.7199597,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.965089,
+    "seen": 1793587271.117706,
     "ast_hash": "7f1ffe14d2f267ab7292c9abaf3d8704",
     "semantic_hash": ""
   },
   "pipeline/pelota/pruebas/_p2.py": {
-    "mtime": 1793218588.7242496,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.965089,
+    "seen": 1793587271.117706,
     "ast_hash": "42aa210fd062172b761ab57c549ea6c8",
     "semantic_hash": ""
   },
   "pipeline/pelota/pruebas/_rec.py": {
-    "mtime": 1793219820.855767,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9660902,
+    "seen": 1793587271.117706,
     "ast_hash": "439b4e9da40540aaea2030aa57007b8c",
     "semantic_hash": ""
   },
   "pipeline/pelota/pruebas/_sec.py": {
-    "mtime": 1793220256.2260425,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9660902,
+    "seen": 1793587271.117706,
     "ast_hash": "40c4d4400ab96041726485ee4f03d552",
     "semantic_hash": ""
   },
   "pipeline/pelota/pruebas/_zona.py": {
-    "mtime": 1793270284.4562914,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9670894,
+    "seen": 1793587271.117706,
     "ast_hash": "aa9935e0a2aa39a932fd858fec468dc7",
     "semantic_hash": ""
   },
   "pipeline/pelota/rasgos.py": {
-    "mtime": 1793268764.2286174,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9670894,
+    "seen": 1793587271.117706,
     "ast_hash": "202a83f68b16ab644f92a881853e1286",
     "semantic_hash": ""
   },
   "pipeline/pelota/refinar.py": {
-    "mtime": 1793268778.353666,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.96809,
+    "seen": 1793587271.117706,
     "ast_hash": "33e2553a39783e12ba1d59edf0a125cb",
     "semantic_hash": ""
   },
   "pipeline/pelota/seguimiento.py": {
-    "mtime": 1793270347.6827466,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.96809,
+    "seen": 1793587271.117706,
     "ast_hash": "3fe65cbcfe24559472f0e39cef7ab7ca",
     "semantic_hash": ""
   },
   "pipeline/recortar_cache.py": {
-    "mtime": 1793434499.01166,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9690888,
+    "seen": 1793587271.117706,
     "ast_hash": "a174687323816f6ae852f887a3853f84",
     "semantic_hash": ""
   },
   "pipeline/tracking/apariencia.py": {
-    "mtime": 1793269691.869611,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.003685,
+    "seen": 1793587271.117706,
     "ast_hash": "78d119a992a8c140fb5559f6a0a3bf44",
     "semantic_hash": ""
   },
   "pipeline/tracking/comparar.py": {
-    "mtime": 1793220031.6199653,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.003685,
+    "seen": 1793587271.117706,
     "ast_hash": "156bf83e95b67510d6322ff3109d1d29",
     "semantic_hash": ""
   },
   "pipeline/tracking/comun_tracking.py": {
-    "mtime": 1793269652.5946803,
-    "seen": 1793476017.6085725,
-    "ast_hash": "dc0635bce4138edb58a1c6cafe3fe3c4",
+    "mtime": 1793585817.0046854,
+    "seen": 1793587271.117706,
+    "ast_hash": "bc83afd34f7ab9a45b93dda610ce99ea",
     "semantic_hash": ""
   },
   "pipeline/tracking/contar.py": {
-    "mtime": 1793271430.8440416,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.0056841,
+    "seen": 1793587271.117706,
     "ast_hash": "33c5beab6c104b5fbd0027599457aede",
     "semantic_hash": ""
   },
   "pipeline/tracking/dibujar.py": {
-    "mtime": 1793270160.505124,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.0056841,
+    "seen": 1793587271.117706,
     "ast_hash": "7a106c8d406d70108c70cf149fb6cffc",
     "semantic_hash": ""
   },
   "pipeline/tracking/dorsales.py": {
-    "mtime": 1793269691.869611,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.0056841,
+    "seen": 1793587271.117706,
     "ast_hash": "19255cf76142f65e8ac61c7df51f27fd",
     "semantic_hash": ""
   },
   "pipeline/tracking/evaluar.py": {
-    "mtime": 1793271508.5297682,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.0368283,
+    "seen": 1793587271.117706,
     "ast_hash": "ec8d98b4d78bb11e2a05c6be368e6be4",
     "semantic_hash": ""
   },
   "pipeline/tracking/gpu.py": {
-    "mtime": 1793269692.065503,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.0368283,
+    "seen": 1793587271.117706,
     "ast_hash": "94b690d5ab1c024fe4bcebf42e3ea335",
     "semantic_hash": ""
   },
   "pipeline/tracking/identidad.py": {
-    "mtime": 1793273782.0991657,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.0368283,
+    "seen": 1793587271.117706,
     "ast_hash": "5fbc78a9d1314b927b79e3b6bfc18252",
     "semantic_hash": ""
   },
   "pipeline/tracking/mosaico.py": {
-    "mtime": 1793271596.6930501,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.0378263,
+    "seen": 1793587271.117706,
     "ast_hash": "7188ee44eca01834ecdd02dfec724305",
     "semantic_hash": ""
   },
   "pipeline/tracking/movimiento.py": {
-    "mtime": 1793269647.1073108,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.0378263,
+    "seen": 1793587271.117706,
     "ast_hash": "86445717f8783023b81d99bd00eeeec2",
     "semantic_hash": ""
   },
   "pipeline/tracking/recortes.py": {
-    "mtime": 1793269673.9384973,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.039332,
+    "seen": 1793587271.117706,
     "ast_hash": "d5d6ceb108f73c3d7d67f85c3b2648ee",
     "semantic_hash": ""
   },
   "pipeline/tracking/tracking.py": {
-    "mtime": 1793269711.0413928,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.0398495,
+    "seen": 1793587271.117706,
     "ast_hash": "82ef639a9c454e5b7f2bd42f583de70c",
     "semantic_hash": ""
   },
   "pipeline/tracking/tracklets.py": {
-    "mtime": 1793269665.1317184,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.1113236,
+    "seen": 1793587271.117706,
     "ast_hash": "3e6e9fc88d37a35c17467ea6bd07b57d",
     "semantic_hash": ""
   },
   "planillas/cuervos_vs_3_leches.json": {
-    "mtime": 1793470437.9414306,
-    "seen": 1793476017.6085725,
-    "ast_hash": "d171e395f6761c889db309a43fe24f42",
+    "mtime": 1793585817.1123226,
+    "seen": 1793587271.117706,
+    "ast_hash": "71b5445abb700ef2d49c9c6e13b1ea41",
     "semantic_hash": ""
   },
   "probar.py": {
-    "mtime": 1793305575.937575,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.2956784,
+    "seen": 1793587271.117706,
     "ast_hash": "1e06d4e9bc9adef69e611db562baf2b8",
     "semantic_hash": ""
   },
   "video.py": {
-    "mtime": 1793305567.0609045,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.2996764,
+    "seen": 1793587271.117706,
     "ast_hash": "275e10278b6ca4442c3efbcefd02efab",
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1793475560.3634548,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.2439332,
+    "seen": 1793587271.117706,
     "ast_hash": "4aa542481f8e5cf32f67c0ab8c315a49",
     "semantic_hash": ""
   },
   "BITACORA.md": {
-    "mtime": 1793474401.7241168,
-    "seen": 1793476017.6085725,
-    "ast_hash": "394bc293f6692d57c4721cfd364c06eb",
+    "mtime": 1793606538.5630767,
+    "seen": 1793606569.5987563,
+    "ast_hash": "6ecabf862e9baf73863131b52df79852",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1793475253.6720638,
-    "seen": 1793476017.6085725,
-    "ast_hash": "7c3014bcf4a596d4d5162f44a4334154",
+    "mtime": 1793585816.2449322,
+    "seen": 1793587271.117706,
+    "ast_hash": "8377dc513b0185f276ede4d33a376f6f",
     "semantic_hash": ""
   },
   "ESTADO.md": {
-    "mtime": 1793413973.1492183,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.2449322,
+    "seen": 1793587271.117706,
     "ast_hash": "aa4d9110c747ebcad8caadd3fb2b787e",
     "semantic_hash": ""
   },
   "INTEGRACION.md": {
-    "mtime": 1793475711.7626643,
-    "seen": 1793476017.6085725,
-    "ast_hash": "e5df7e43cddaed3667bd8a9b89032e7f",
+    "mtime": 1793585816.2459316,
+    "seen": 1793587271.117706,
+    "ast_hash": "dce5b11002f3a681f0d6d0803a5972b9",
     "semantic_hash": ""
   },
   "etiquetado/NOTAS.md": {
-    "mtime": 1793232301.6607678,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.419556,
+    "seen": 1793587271.117706,
     "ast_hash": "fdbf2008e9369fc0410e1bba3ba59b68",
     "semantic_hash": ""
   },
   "etiquetado/_revision_local/LEEME.md": {
-    "mtime": 1793416072.579122,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.420555,
+    "seen": 1793587271.117706,
     "ast_hash": "5490a94d98f358c9045aecea03eb5832",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/NOTAS.md": {
-    "mtime": 1793398590.99272,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5286336,
+    "seen": 1793587271.117706,
     "ast_hash": "51dacce892729099fd46d805e76f4b91",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/correcciones_lote.txt": {
-    "mtime": 1793398435.7523777,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5376406,
+    "seen": 1793587271.117706,
     "ast_hash": "09267ceaa94a50a2c0a9bc2b1d25a82b",
     "semantic_hash": ""
   },
   "etiquetado/_trabajo_noche/revisar_a_mano.txt": {
-    "mtime": 1793382943.5219202,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5747025,
+    "seen": 1793587271.117706,
     "ast_hash": "9af7cc43614689c3e35c643d120333c2",
     "semantic_hash": ""
   },
   "etiquetado/cancha_01/LEEME.md": {
-    "mtime": 1793362504.1478572,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.5766997,
+    "seen": 1793587271.117706,
     "ast_hash": "8d58046b43713d62325b13d84506d392",
     "semantic_hash": ""
   },
   "etiquetado/cancha_02_noche/LEEME.md": {
-    "mtime": 1793417310.386568,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7297487,
+    "seen": 1793587271.117706,
     "ast_hash": "0811f2fdafffe60f010b14572ce63723",
     "semantic_hash": ""
   },
   "etiquetado/lote_01/LEEME.md": {
-    "mtime": 1793232183.434604,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7377515,
+    "seen": 1793587271.117706,
     "ast_hash": "290c297ae5f727c0312052a04e83a771",
     "semantic_hash": ""
   },
   "etiquetado/lote_01/revisar_primero.txt": {
-    "mtime": 1793232724.4599261,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7417517,
+    "seen": 1793587271.117706,
     "ast_hash": "66a219330e770301f3521780ab9e3cf8",
     "semantic_hash": ""
   },
   "etiquetado/lote_02_noche/LEEME.md": {
-    "mtime": 1793398590.839192,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7427514,
+    "seen": 1793587271.117706,
     "ast_hash": "98b9181fd13cd3e102bea651744e8a07",
     "semantic_hash": ""
   },
   "etiquetado/lote_02_noche/revisar_primero.txt": {
-    "mtime": 1793398524.4727144,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7457514,
+    "seen": 1793587271.117706,
     "ast_hash": "59c63ef090ec27d74ad4559b4696de86",
     "semantic_hash": ""
   },
   "etiquetado/lote_02_noche_revisado/LEEME.md": {
-    "mtime": 1793418046.8341737,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7467513,
+    "seen": 1793587271.117706,
     "ast_hash": "11fba8c1a738371ceb8f7cedfddb3f04",
     "semantic_hash": ""
   },
   "etiquetado/lote_03_dia/revisar_primero.txt": {
-    "mtime": 1793474634.926946,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7502625,
+    "seen": 1793587271.117706,
     "ast_hash": "d56c22623e0efa1cf1276ac5c96d06a4",
     "semantic_hash": ""
   },
   "fijar-amd.txt": {
-    "mtime": 1793200693.4221346,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7512622,
+    "seen": 1793587271.117706,
     "ast_hash": "dd198aca8b7310f1eb0c29667f8edde3",
     "semantic_hash": ""
   },
   "pipeline/CONTRATO.md": {
-    "mtime": 1793417037.2951884,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.761263,
+    "seen": 1793587271.117706,
     "ast_hash": "3f4dddc44fe398152205daea8cfb3d8e",
     "semantic_hash": ""
   },
   "pipeline/cancha/GUIA_ANOTACION.md": {
-    "mtime": 1793231011.8809988,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7642689,
+    "seen": 1793587271.117706,
     "ast_hash": "670490a7ad447a52db8f0b64087a5ab3",
     "semantic_hash": ""
   },
   "pipeline/cancha/NOTAS.md": {
-    "mtime": 1793253036.3065908,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7642689,
+    "seen": 1793587271.117706,
     "ast_hash": "91dfae4c8fc0802a3bad83728b93f0c6",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/NOTAS.md": {
-    "mtime": 1793362505.2316027,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7652695,
+    "seen": 1793587271.117706,
     "ast_hash": "706d3d3f4356266c81048aed2ccc3674",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_auto/requisitos.txt": {
-    "mtime": 1793289217.1712277,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7712693,
+    "seen": 1793587271.117706,
     "ast_hash": "6e9dd0cf82ae76edab52fb7aa8a512fd",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/NOTAS.md": {
-    "mtime": 1793417310.6513815,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.7732692,
+    "seen": 1793587271.117706,
     "ast_hash": "24ebac11e1695a7d98d7c3132fc7d08a",
     "semantic_hash": ""
   },
   "pipeline/cancha/anotar_noche/requisitos.txt": {
-    "mtime": 1793289217.1712277,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.780787,
+    "seen": 1793587271.117706,
     "ast_hash": "6e9dd0cf82ae76edab52fb7aa8a512fd",
     "semantic_hash": ""
   },
   "pipeline/cancha/requisitos.txt": {
-    "mtime": 1793231868.3705719,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.852682,
+    "seen": 1793587271.117706,
     "ast_hash": "6f7a5bce4047fa4803ac824ae3339501",
     "semantic_hash": ""
   },
   "pipeline/equipos/NOTAS.md": {
-    "mtime": 1793269581.252622,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9195628,
+    "seen": 1793587271.117706,
     "ast_hash": "a9ed5fbf3a483979f1bf346f2ef51fa6",
     "semantic_hash": ""
   },
   "pipeline/equipos/requisitos.txt": {
-    "mtime": 1793220341.7115207,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9245615,
+    "seen": 1793587271.117706,
     "ast_hash": "a756548cd4d5d3c5eda2bf08dd1b097a",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/GUIA_ANOTACION.md": {
-    "mtime": 1793219704.3467603,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9265642,
+    "seen": 1793587271.117706,
     "ast_hash": "a12b392e0dd2d2a42ea831792f01e43c",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/NOTAS.md": {
-    "mtime": 1793232586.4414773,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9265642,
+    "seen": 1793587271.117706,
     "ast_hash": "b75c8b0e1bf5179afd6588cf1f779beb",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/requisitos.txt": {
-    "mtime": 1793220064.7806585,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9385679,
+    "seen": 1793587271.117706,
     "ast_hash": "775cf66860b4b29260cf2667a783155d",
     "semantic_hash": ""
   },
   "pipeline/evaluacion/verdad/_log_todos.txt": {
-    "mtime": 1793233339.4061432,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9415667,
+    "seen": 1793587271.117706,
     "ast_hash": "6528e1f242ee089f90b02c63d2c9dffc",
     "semantic_hash": ""
   },
   "pipeline/eventos/NOTAS.md": {
-    "mtime": 1793380788.902831,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9530802,
+    "seen": 1793587271.117706,
     "ast_hash": "fd22458d57566944784bc9a876404466",
     "semantic_hash": ""
   },
   "pipeline/pelota/NOTAS.md": {
-    "mtime": 1793270615.9197142,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585816.9600925,
+    "seen": 1793587271.117706,
     "ast_hash": "74d724a97c04a41402469d3f9352a480",
     "semantic_hash": ""
   },
   "pipeline/tracking/NOTAS.md": {
-    "mtime": 1793273867.6434908,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.003685,
+    "seen": 1793587271.117706,
     "ast_hash": "452952862a85389f4d68c4e175223354",
     "semantic_hash": ""
   },
   "pipeline/tracking/requisitos.txt": {
-    "mtime": 1793219847.5038009,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.039332,
+    "seen": 1793587271.117706,
     "ast_hash": "83fa3bc642fcd7c86d3b9a0dd71930df",
     "semantic_hash": ""
   },
   "tareas/TAREA_GPT_APP.md": {
-    "mtime": 1793475711.908836,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.2976768,
+    "seen": 1793587271.117706,
     "ast_hash": "7319ca3dc3d0454e467ce02c384c3ba8",
     "semantic_hash": ""
   },
   "tareas/TAREA_VPS_INTEGRACION.md": {
-    "mtime": 1793475852.2135422,
-    "seen": 1793476017.6085725,
+    "mtime": 1793585817.2996764,
+    "seen": 1793587271.117706,
     "ast_hash": "b6c1e24977ca7e7c7bf0c898a5345c4e",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/Package.swift": {
+    "mtime": 1793585816.2499318,
+    "seen": 1793587271.1167064,
+    "ast_hash": "488d0ee26306098ad45e3d285da485a5",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/Scripts/build-app.sh": {
+    "mtime": 1793585816.2529316,
+    "seen": 1793587271.1167064,
+    "ast_hash": "38a1016d2bed3fed5a94c6cedf1c2bbf",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/Sources/TOKQIController/AutomationBridge.swift": {
+    "mtime": 1793585816.2539315,
+    "seen": 1793587271.1167064,
+    "ast_hash": "4902b28b9ec1cb53369e40a1262dbc47",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/Sources/TOKQIController/BLEController.swift": {
+    "mtime": 1793585816.2539315,
+    "seen": 1793587271.1167064,
+    "ast_hash": "9bdda93c78647d9094779c9f3485c19a",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/Sources/TOKQIController/ContentView.swift": {
+    "mtime": 1793585816.254932,
+    "seen": 1793587271.1167064,
+    "ast_hash": "182bab22fdd79d81ed2dc6c17572e78e",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/Sources/TOKQIController/GimbalProtocol.swift": {
+    "mtime": 1793585816.2554362,
+    "seen": 1793587271.1167064,
+    "ast_hash": "a7a2bf6bfbfd74730ff13117b6e71337",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/Sources/TOKQIController/TOKQIControllerApp.swift": {
+    "mtime": 1793585816.2554362,
+    "seen": 1793587271.1167064,
+    "ast_hash": "d9772f17615f2ec4a62ae6c072b6ed5c",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/bench.mjs": {
+    "mtime": 1793585816.2584457,
+    "seen": 1793587271.1167064,
+    "ast_hash": "911edc10081a0a3aa1dc3aa9d6c80235",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/config.dos.json": {
+    "mtime": 1793585816.2584457,
+    "seen": 1793587271.1167064,
+    "ast_hash": "cf4e41e8af6b7ad8f9b8ca1ad4e85dd0",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/config.json": {
+    "mtime": 1793585816.2594445,
+    "seen": 1793587271.1167064,
+    "ast_hash": "3610c3572ab912ba5779be8ae0b24f2f",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/config.prueba.json": {
+    "mtime": 1793585816.2594445,
+    "seen": 1793587271.1167064,
+    "ast_hash": "e0e8d7628d41071760b60aa9b0b163de",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/diagnostico_balon.mjs": {
+    "mtime": 1793585816.2604449,
+    "seen": 1793587271.1167064,
+    "ast_hash": "c04218abb9e56801776aa7549bcd4b4e",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/engine.mjs": {
+    "mtime": 1793585816.2604449,
+    "seen": 1793587271.1167064,
+    "ast_hash": "348612c20f904fca484f8dfbfb30b730",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/main.mjs": {
+    "mtime": 1793585816.2614446,
+    "seen": 1793587271.1167064,
+    "ast_hash": "10b490770d2d60516f54b585bc99793c",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/obs_util.mjs": {
+    "mtime": 1793585816.2614446,
+    "seen": 1793587271.1167064,
+    "ast_hash": "a18eee56b4274083f360b2ffdf2ec53c",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/package.json": {
+    "mtime": 1793585816.262446,
+    "seen": 1793587271.1167064,
+    "ast_hash": "e98374c33db9b3aeca2e3573134f84de",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/prueba_gimbal.mjs": {
+    "mtime": 1793585816.2634454,
+    "seen": 1793587271.1167064,
+    "ast_hash": "a83faf2153a6116da877765a6ddffadf",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/run-tests.mjs": {
+    "mtime": 1793585816.2644465,
+    "seen": 1793587271.1167064,
+    "ast_hash": "57308fbbea06ce7de1437b392f679059",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/simular_obs.mjs": {
+    "mtime": 1793585816.2644465,
+    "seen": 1793587271.1167064,
+    "ast_hash": "8f2d87b6bb35220065ad81a51f1cd58b",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/tests.mjs": {
+    "mtime": 1793585816.2644465,
+    "seen": 1793587271.1167064,
+    "ast_hash": "310b369786c38f315a7811ec30236225",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/read-cache.mjs": {
+    "mtime": 1793585816.2654452,
+    "seen": 1793587271.1167064,
+    "ast_hash": "c33647ec899cafeee3783ea4d51b91f8",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/simulation/resultados.json": {
+    "mtime": 1793585816.2664456,
+    "seen": 1793587271.1167064,
+    "ast_hash": "877c4cbf87b05bd75cf84b1a3554fc0f",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/package.json": {
+    "mtime": 1793585816.269448,
+    "seen": 1793587271.1167064,
+    "ast_hash": "a008d5ec7255cf0d310409d666992710",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/alp.js": {
+    "mtime": 1793585816.269448,
+    "seen": 1793587271.1167064,
+    "ast_hash": "d30b4d0c758200c2bfa1e64f4a7080a3",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/assemble.js": {
+    "mtime": 1793585816.269448,
+    "seen": 1793587271.1167064,
+    "ast_hash": "95d6999ba8dbeeb26dff3506d248e817",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/bloom.js": {
+    "mtime": 1793585816.2704458,
+    "seen": 1793587271.1167064,
+    "ast_hash": "48a1ba562dda9f5d846aaee9dff1fd1e",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/column.js": {
+    "mtime": 1793585816.2714458,
+    "seen": 1793587271.1167064,
+    "ast_hash": "ab4b20c5ab8c3e9a43cbe3417e90530f",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/constants.js": {
+    "mtime": 1793585816.2714458,
+    "seen": 1793587271.1167064,
+    "ast_hash": "eb50708d29ade83751bc17868fbdb8fd",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/convert.js": {
+    "mtime": 1793585816.2724497,
+    "seen": 1793587271.1167064,
+    "ast_hash": "eba5d6da971d45402cfabf5511fb7f41",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/datapage.js": {
+    "mtime": 1793585816.27345,
+    "seen": 1793587271.1167064,
+    "ast_hash": "fe9edefe589b7e83151a2ef40c465bb5",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/delta.js": {
+    "mtime": 1793585816.27345,
+    "seen": 1793587271.1167064,
+    "ast_hash": "84ff947a5b594159c00dcb0076fe0370",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/encoding.js": {
+    "mtime": 1793585816.2744524,
+    "seen": 1793587271.1167064,
+    "ast_hash": "ef0e295ba74708140f1492366946a672",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/filter.js": {
+    "mtime": 1793585816.2744524,
+    "seen": 1793587271.1167064,
+    "ast_hash": "445ac77cbc11d06f26e4336320529799",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/geoparquet.js": {
+    "mtime": 1793585816.2754524,
+    "seen": 1793587271.1167064,
+    "ast_hash": "acf2db9802f9caf2878f06d0381a380a",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/index.js": {
+    "mtime": 1793585816.2754524,
+    "seen": 1793587271.1167064,
+    "ast_hash": "daa216c9d472803e677d4ace0374b14a",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/indexes.js": {
+    "mtime": 1793585816.2764502,
+    "seen": 1793587271.1167064,
+    "ast_hash": "21ce217ed6807104a02cb4ee2fc8eb2a",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/metadata.js": {
+    "mtime": 1793585816.2764502,
+    "seen": 1793587271.1167064,
+    "ast_hash": "321017b37f51e2f28c3bdf65a7892077",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/node.js": {
+    "mtime": 1793585816.2774518,
+    "seen": 1793587271.1167064,
+    "ast_hash": "a6dbea58698cb94396109945ff3ee952",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/plain.js": {
+    "mtime": 1793585816.2774518,
+    "seen": 1793587271.1167064,
+    "ast_hash": "a2cfa67087dfa4c5f4faf0de593451f1",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/plan.js": {
+    "mtime": 1793585816.2784512,
+    "seen": 1793587271.1167064,
+    "ast_hash": "f402832328ba037816ddf106d02ead93",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/query.js": {
+    "mtime": 1793585816.2784512,
+    "seen": 1793587271.1167064,
+    "ast_hash": "e39817418932d677d2b5a1d400aa4cde",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/read.js": {
+    "mtime": 1793585816.2794526,
+    "seen": 1793587271.1167064,
+    "ast_hash": "66ef30cfb33c5ab2aa84e112956c3c19",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/rowgroup.js": {
+    "mtime": 1793585816.2794526,
+    "seen": 1793587271.1167064,
+    "ast_hash": "2a1ff14e28144d1271ee45bc990abc12",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/scan.js": {
+    "mtime": 1793585816.280452,
+    "seen": 1793587271.1167064,
+    "ast_hash": "e49e0cf8a68bc6bfefa44f38f08c953e",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/schema.js": {
+    "mtime": 1793585816.280452,
+    "seen": 1793587271.1167064,
+    "ast_hash": "cd26ae4a36e875b1673a6e5baff5ee52",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/snappy.js": {
+    "mtime": 1793585816.2814505,
+    "seen": 1793587271.1167064,
+    "ast_hash": "52421c3c3390546d83424a4c10d5b0b8",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/thrift.js": {
+    "mtime": 1793585816.2814505,
+    "seen": 1793587271.1167064,
+    "ast_hash": "75240b4738749e10474f3ad4b7b9d161",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/types.d.ts": {
+    "mtime": 1793585816.2824502,
+    "seen": 1793587271.1167064,
+    "ast_hash": "4b6e4347bd101e8aeb599f64630d417d",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/utils.js": {
+    "mtime": 1793585816.2824502,
+    "seen": 1793587271.1167064,
+    "ast_hash": "54685a4fa66758c50283e1cdce99f078",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/variant.js": {
+    "mtime": 1793585816.28345,
+    "seen": 1793587271.1167064,
+    "ast_hash": "c1ee1e731afb569c46eef87f1b424cb5",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/wkb.js": {
+    "mtime": 1793585816.28345,
+    "seen": 1793587271.1167064,
+    "ast_hash": "b792aa3babc93a734398b8688b58919d",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/src/xxhash.js": {
+    "mtime": 1793585816.2844496,
+    "seen": 1793587271.1167064,
+    "ast_hash": "63728da0fcad412d29971625856286ce",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/alp.d.ts": {
+    "mtime": 1793585816.2854495,
+    "seen": 1793587271.1167064,
+    "ast_hash": "d8d7bc8ef3b85f71f8976fe804049c7a",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/assemble.d.ts": {
+    "mtime": 1793585816.2854495,
+    "seen": 1793587271.1167064,
+    "ast_hash": "9f75dbcd29f329250f129d8ec9fd8f57",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/bloom.d.ts": {
+    "mtime": 1793585816.2869556,
+    "seen": 1793587271.1167064,
+    "ast_hash": "35e738bb8e397af59065c33960293699",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/column.d.ts": {
+    "mtime": 1793585816.2879603,
+    "seen": 1793587271.1167064,
+    "ast_hash": "1d555fab570162354371e45730498d66",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/constants.d.ts": {
+    "mtime": 1793585816.2879603,
+    "seen": 1793587271.1167064,
+    "ast_hash": "e8b96bb3c6b288384a1bd5a75e76d2c8",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/convert.d.ts": {
+    "mtime": 1793585816.2894924,
+    "seen": 1793587271.1167064,
+    "ast_hash": "febb6a97b3b6e0af981f58b88f29251e",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/datapage.d.ts": {
+    "mtime": 1793585816.2905004,
+    "seen": 1793587271.1167064,
+    "ast_hash": "39414f964e6a2cb7ad08616043332e36",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/delta.d.ts": {
+    "mtime": 1793585816.2914984,
+    "seen": 1793587271.1167064,
+    "ast_hash": "edc8f64e55fa9794c1acc1e26d82bb31",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/encoding.d.ts": {
+    "mtime": 1793585816.2924993,
+    "seen": 1793587271.1167064,
+    "ast_hash": "a335b343b49d32be294f12228761d551",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/filter.d.ts": {
+    "mtime": 1793585816.2935007,
+    "seen": 1793587271.1167064,
+    "ast_hash": "bfbfa5adde39d0c60cd580a8ed0b7cf5",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/geoparquet.d.ts": {
+    "mtime": 1793585816.2985044,
+    "seen": 1793587271.1167064,
+    "ast_hash": "1c4f0f2598fe7e47f3a751f0be39e301",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/index.d.ts": {
+    "mtime": 1793585816.2995021,
+    "seen": 1793587271.1167064,
+    "ast_hash": "373bb75cd97cb35f9d63e4b479fc13d7",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/indexes.d.ts": {
+    "mtime": 1793585816.3055043,
+    "seen": 1793587271.1167064,
+    "ast_hash": "3b9f7fa920a150f7ece81fabddad5f8d",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/metadata.d.ts": {
+    "mtime": 1793585816.3055043,
+    "seen": 1793587271.1167064,
+    "ast_hash": "36874a03dc898b183f6d6feab7c37aef",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/node.d.ts": {
+    "mtime": 1793585816.31302,
+    "seen": 1793587271.1167064,
+    "ast_hash": "0a96ad2efa64412717a253df97dd67e5",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/plain.d.ts": {
+    "mtime": 1793585816.3140197,
+    "seen": 1793587271.1167064,
+    "ast_hash": "d0590462f174402dfccb844775e44bfd",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/plan.d.ts": {
+    "mtime": 1793585816.3150187,
+    "seen": 1793587271.1167064,
+    "ast_hash": "510901306b8293d7647a4c0a91cf89b1",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/query.d.ts": {
+    "mtime": 1793585816.316019,
+    "seen": 1793587271.1167064,
+    "ast_hash": "78e534e543c9e1301a6fbcfbe5e4e1d4",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/read.d.ts": {
+    "mtime": 1793585816.317529,
+    "seen": 1793587271.1167064,
+    "ast_hash": "2ff6e8e2784c4e62ce1e62e70b92440f",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/rowgroup.d.ts": {
+    "mtime": 1793585816.317529,
+    "seen": 1793587271.1167064,
+    "ast_hash": "37334b884a878caa664f1b426963b8aa",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/scan.d.ts": {
+    "mtime": 1793585816.3201227,
+    "seen": 1793587271.1167064,
+    "ast_hash": "f4ade303c12ece4fd2144543f055d5ef",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/schema.d.ts": {
+    "mtime": 1793585816.3201227,
+    "seen": 1793587271.1167064,
+    "ast_hash": "6e5fc63fbea99762a466d39c84135ef7",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/snappy.d.ts": {
+    "mtime": 1793585816.3217857,
+    "seen": 1793587271.1167064,
+    "ast_hash": "a481463bde2a3a6b6550936fd79b8c95",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/thrift.d.ts": {
+    "mtime": 1793585816.3227966,
+    "seen": 1793587271.1167064,
+    "ast_hash": "a5911c29b0689ac7a899441da9df3e3f",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/utils.d.ts": {
+    "mtime": 1793585816.3237963,
+    "seen": 1793587271.1167064,
+    "ast_hash": "5ee8576cc8ade2c8c7d3ebb5c6002820",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/variant.d.ts": {
+    "mtime": 1793585816.324793,
+    "seen": 1793587271.1167064,
+    "ast_hash": "5ca9084e6a1d2a14d930c9032565a88b",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/wkb.d.ts": {
+    "mtime": 1793585816.325792,
+    "seen": 1793587271.1167064,
+    "ast_hash": "fffa3a90f38243f18bc432b705840195",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/types/xxhash.d.ts": {
+    "mtime": 1793585816.3267944,
+    "seen": 1793587271.1167064,
+    "ast_hash": "3bedf4f38655b2da9e0f3999a9d518f1",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/windows/gimbal_ble.py": {
+    "mtime": 1793585816.3287914,
+    "seen": 1793587271.1167064,
+    "ast_hash": "adbf7fa40dc1167feb7ccad4b7f641cd",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/ios/CerritosCamera/CameraService.swift": {
+    "mtime": 1793585816.3307912,
+    "seen": 1793587271.1167064,
+    "ast_hash": "4a25a69e99aa878eb837492aa07f37c3",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/ios/CerritosCamera/CameraWire.swift": {
+    "mtime": 1793585816.3307912,
+    "seen": 1793587271.1167064,
+    "ast_hash": "0f363ce82eb71f885ecaf87eef0dad2c",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/ios/CerritosCamera/CerritosCameraApp.swift": {
+    "mtime": 1793585816.3317916,
+    "seen": 1793587271.1167064,
+    "ast_hash": "f507a009b9db9b0cfb5ce78fdd038cd0",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/ios/CerritosCamera/LocalRecorder.swift": {
+    "mtime": 1793585816.3327916,
+    "seen": 1793587271.1167064,
+    "ast_hash": "d668f9ed90627a41c0851989f8cb999b",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/CMakePresets.json": {
+    "mtime": 1793585816.3337915,
+    "seen": 1793587271.1167064,
+    "ast_hash": "ee88173fecb371c844722fd710bde5bb",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/src/ccam.hpp": {
+    "mtime": 1793585816.3367915,
+    "seen": 1793587271.1167064,
+    "ast_hash": "cf813638afe6a386b29eb33803357582",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/src/plugin.cpp": {
+    "mtime": 1793585816.3377914,
+    "seen": 1793587271.1167064,
+    "ast_hash": "43aa6f027242dde1947be245197824ed",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/src/usbmux.cpp": {
+    "mtime": 1793585816.3377914,
+    "seen": 1793587271.1167064,
+    "ast_hash": "ce0fb4073c944b010ffc92450d6cca8e",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/src/usbmux.hpp": {
+    "mtime": 1793585816.3593838,
+    "seen": 1793587271.1167064,
+    "ast_hash": "43133a0d32381f7e0448b959a6fc94ea",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/src/wic_decoder.cpp": {
+    "mtime": 1793585816.3603847,
+    "seen": 1793587271.1167064,
+    "ast_hash": "c330200f0e4b1e7d0b9208516131f8e0",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/src/wic_decoder.hpp": {
+    "mtime": 1793585816.3603847,
+    "seen": 1793587271.1167064,
+    "ast_hash": "5acc5e5fdcbd513e29b26dcb3bd39495",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/tests/ccam-fixtures.json": {
+    "mtime": 1793585816.361385,
+    "seen": 1793587271.1167064,
+    "ast_hash": "9724ccf04e725f3489f969111b443600",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/tests/ccam_tests.cpp": {
+    "mtime": 1793585816.361385,
+    "seen": 1793587271.1167064,
+    "ast_hash": "78cf8d67cf5114cf6c39232e14c17f92",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/tests/contract_tests.mjs": {
+    "mtime": 1793585816.3623848,
+    "seen": 1793587271.1167064,
+    "ast_hash": "c68b384104e74f3ed75b9caf441b877f",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/tests/usbmux_tests.cpp": {
+    "mtime": 1793585816.3623848,
+    "seen": 1793587271.1167064,
+    "ast_hash": "780b3fca7bb195d40375a6ba4eba3de3",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/protocol/fixtures.json": {
+    "mtime": 1793585816.363384,
+    "seen": 1793587271.1167064,
+    "ast_hash": "85e1d9d184e48fb33b4133f49c996543",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/windows-python/recibir_iphone.py": {
+    "mtime": 1793585816.3643847,
+    "seen": 1793587271.1167064,
+    "ast_hash": "0019e0f8d3c3d06edbe1d547f431b7ca",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/Cerritos.cs": {
+    "mtime": 1793585816.3663838,
+    "seen": 1793587271.1167064,
+    "ast_hash": "d3a2e5a5fd4c18afc598c3fe072b8a94",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/cerritos.mjs": {
+    "mtime": 1793606509.7797697,
+    "seen": 1793606569.5157163,
+    "ast_hash": "bdf780fdc1665d0fa93578af10667dd0",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/crear_app_mac.sh": {
+    "mtime": 1793585816.3683877,
+    "seen": 1793587271.1167064,
+    "ast_hash": "960e2fb6bec18ca22c990a553bc9ea86",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/director-api.mjs": {
+    "mtime": 1793605610.6294494,
+    "seen": 1793606569.5167162,
+    "ast_hash": "0b18ab9962a118054a374c747591dc36",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/director-api.test.mjs": {
+    "mtime": 1793586762.3540459,
+    "seen": 1793587271.1167064,
+    "ast_hash": "2cd79f1df7434643241306b62ae0d6f6",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/flujo.mjs": {
+    "mtime": 1793605829.5192347,
+    "seen": 1793606569.5167162,
+    "ast_hash": "648a97d72a18bc78f94ec0213ba80ab5",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/flujo.test.mjs": {
+    "mtime": 1793604895.4741125,
+    "seen": 1793606569.5167162,
+    "ast_hash": "fc3dcd00ac4f618d4ca8e1a3a711c2b2",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/iphones.mjs": {
+    "mtime": 1793586555.1255133,
+    "seen": 1793587271.1167064,
+    "ast_hash": "d8a756ed030e08f1f8714aee7b86fff9",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/iphones.test.mjs": {
+    "mtime": 1793586621.512208,
+    "seen": 1793587271.1167064,
+    "ast_hash": "9a5ac504b07349618496c1387570facd",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/liga-real.test.mjs": {
+    "mtime": 1793587776.262568,
+    "seen": 1793588087.6695886,
+    "ast_hash": "4021218bc51283d8aa438c3610cd1ef1",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/liga.mjs": {
+    "mtime": 1793604674.5890508,
+    "seen": 1793606569.5177166,
+    "ast_hash": "1eadb95e883bc5ea59b976e3194b7842",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/liga.test.mjs": {
+    "mtime": 1793587775.6957967,
+    "seen": 1793588087.6695886,
+    "ast_hash": "9833ae7ffcde16ee219abca4b3ec8c65",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/partido.mjs": {
+    "mtime": 1793585816.3703856,
+    "seen": 1793587271.1167064,
+    "ast_hash": "92f7a16b39106bf5746ee1552367a077",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/partido.test.mjs": {
+    "mtime": 1793585816.3703856,
+    "seen": 1793587271.1167064,
+    "ast_hash": "4b28994118e7f2cb5743d6e0bf1cbb25",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/var-obs.test.mjs": {
+    "mtime": 1793587117.1336598,
+    "seen": 1793587271.1167064,
+    "ast_hash": "c3918c057f180b4abad13e1730da288c",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/var.mjs": {
+    "mtime": 1793606509.7937696,
+    "seen": 1793606569.521716,
+    "ast_hash": "af9087d994338993c91ea4075fdb2bd1",
+    "semantic_hash": ""
+  },
+  "etiquetado/_revision_local/estandar.py": {
+    "mtime": 1793585816.4225552,
+    "seen": 1793587271.1167064,
+    "ast_hash": "cf125ceb03bdd87d5eb3bcde37ab0235",
+    "semantic_hash": ""
+  },
+  "evaluacion/detector_test_grupos.json": {
+    "mtime": 1793585816.7512622,
+    "seen": 1793587271.117706,
+    "ast_hash": "cc631c0f07afb8b768d3aff334098ccd",
+    "semantic_hash": ""
+  },
+  "pipeline/cadena_v3.ps1": {
+    "mtime": 1793585816.7622645,
+    "seen": 1793587271.117706,
+    "ast_hash": "12b1c5f3574f98967656168fcec8eee3",
+    "semantic_hash": ""
+  },
+  "pipeline/cadena_v3_analisis.ps1": {
+    "mtime": 1793585816.7632687,
+    "seen": 1793587271.117706,
+    "ast_hash": "64f67bfb10620546de6b913953ee491d",
+    "semantic_hash": ""
+  },
+  "pipeline/cadena_v4.ps1": {
+    "mtime": 1793585816.7632687,
+    "seen": 1793587271.117706,
+    "ast_hash": "ead0ecfb5e0b1633858fa1a2c982c05a",
+    "semantic_hash": ""
+  },
+  "pipeline/entrenar_v3.ps1": {
+    "mtime": 1793585816.8565166,
+    "seen": 1793587271.117706,
+    "ast_hash": "8fe1d915cd0b27a323fc4f00f1214d8b",
+    "semantic_hash": ""
+  },
+  "pipeline/evaluacion/calibrar_remates.py": {
+    "mtime": 1793585816.9285698,
+    "seen": 1793587271.117706,
+    "ast_hash": "99a36b9da0f24c1c45b3125194e5e118",
+    "semantic_hash": ""
+  },
+  "pipeline/evaluacion/diagnostico_remates.py": {
+    "mtime": 1793585816.9305665,
+    "seen": 1793587271.117706,
+    "ast_hash": "cd3979d0a10d0f987cb63efb0575ffb5",
+    "semantic_hash": ""
+  },
+  "pipeline/evaluacion/medir_detector.py": {
+    "mtime": 1793585816.9315681,
+    "seen": 1793587271.117706,
+    "ast_hash": "740a0731428da86d2f5d4f3c2bcc35e8",
+    "semantic_hash": ""
+  },
+  "pipeline/evaluacion/subconjuntos_eval.py": {
+    "mtime": 1793585816.9405673,
+    "seen": 1793587271.117706,
+    "ast_hash": "fe817e3b62bb7c7d5743990e4ca1e54c",
+    "semantic_hash": ""
+  },
+  "pipeline/evaluacion/test_remates.py": {
+    "mtime": 1793585816.9415667,
+    "seen": 1793587271.117706,
+    "ast_hash": "010fc692261f8793fcaabc2c5131d767",
+    "semantic_hash": ""
+  },
+  "pipeline/worker.py": {
+    "mtime": 1793585817.1123226,
+    "seen": 1793587271.117706,
+    "ast_hash": "8248bc6de21585c3882a646e45e43383",
+    "semantic_hash": ""
+  },
+  "planillas/cuervos_vs_3_leches.logos.json": {
+    "mtime": 1793585817.294677,
+    "seen": 1793587271.117706,
+    "ast_hash": "a07fe935910dca37f903e7c35e358bb4",
+    "semantic_hash": ""
+  },
+  "tareas/lanzar_codex.ps1": {
+    "mtime": 1793586119.8622854,
+    "seen": 1793587271.117706,
+    "ast_hash": "f6cdf337fe2bb9d248b5b3cc1d215509",
+    "semantic_hash": ""
+  },
+  "ROADMAP.md": {
+    "mtime": 1793585816.2469313,
+    "seen": 1793587271.117706,
+    "ast_hash": "ede6aee56b2e4147a9da0b9719b5561b",
+    "semantic_hash": ""
+  },
+  "apps/LEEME.md": {
+    "mtime": 1793591547.5627584,
+    "seen": 1793591583.9152725,
+    "ast_hash": "73cfb3bddda40d94aca36a11537420ca",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/BITACORA.md": {
+    "mtime": 1793585816.2489328,
+    "seen": 1793587271.117706,
+    "ast_hash": "95ae22410f294912b68e4e1b95fc37af",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/LEEME-AUTOMATICO.md": {
+    "mtime": 1793585816.2499318,
+    "seen": 1793587271.117706,
+    "ast_hash": "5334d3d84e22ad767216fcfc488422bf",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/NOTAS.md": {
+    "mtime": 1793585816.2499318,
+    "seen": 1793587271.117706,
+    "ast_hash": "47a055740a76d43a5e9faf9ac086c4af",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/README.md": {
+    "mtime": 1793585816.2509327,
+    "seen": 1793587271.117706,
+    "ast_hash": "1a3afe47cef1feeb69ff8ad3d8ede69d",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/THIRD_PARTY_NOTICES.md": {
+    "mtime": 1793585816.2564397,
+    "seen": 1793587271.117706,
+    "ast_hash": "7c7bf7adc0884fb69bd997b61d2b60a6",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/docs/COMPILACION-VERIFICADA.md": {
+    "mtime": 1793585816.2564397,
+    "seen": 1793587271.117706,
+    "ast_hash": "309eeed5e5c8158143e7835e7b759f39",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/docs/PROTOCOLO-BLE.md": {
+    "mtime": 1793585816.2574465,
+    "seen": 1793587271.117706,
+    "ast_hash": "f8837217418d8f86f71538becf654194",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/docs/REGISTRO-PRUEBAS.md": {
+    "mtime": 1793585816.2574465,
+    "seen": 1793587271.117706,
+    "ast_hash": "f0034cb5d30ef531bdbe2868e0081428",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/simulation/abrir.html": {
+    "mtime": 1793585816.2664456,
+    "seen": 1793587271.117706,
+    "ast_hash": "c1216551da6258706f98e50d18c1cf43",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/vendor/hyparquet/README.md": {
+    "mtime": 1793585816.2684479,
+    "seen": 1793587271.117706,
+    "ast_hash": "6de8c24881043740addb53216dec2138",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/CMakeLists.txt": {
+    "mtime": 1793585816.3337915,
+    "seen": 1793587271.117706,
+    "ast_hash": "77aff97d982b77ee3b13ee1e10f2a189",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/LEEME.md": {
+    "mtime": 1793585816.3347914,
+    "seen": 1793587271.117706,
+    "ast_hash": "6cb92888bee833fef5276d29bc5ab615",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/NOTAS.md": {
+    "mtime": 1793585816.3357913,
+    "seen": 1793587271.117706,
+    "ast_hash": "41ef55c45dff2e914a9ef631dd098730",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/obs-windows/VALIDACION.md": {
+    "mtime": 1793585816.3367915,
+    "seen": 1793587271.117706,
+    "ast_hash": "7fe79313a8bac294f1d122d92b6cd468",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/protocol/CCAM-v1.md": {
+    "mtime": 1793585816.363384,
+    "seen": 1793587271.117706,
+    "ast_hash": "aae3d61ed29fe21eafaa15b96a1d73b0",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/director.html": {
+    "mtime": 1793605281.8041987,
+    "seen": 1793606569.6032722,
+    "ast_hash": "60c66c4cda507ae0d6d0755f72e82459",
+    "semantic_hash": ""
+  },
+  "etiquetado/REGLAS.md": {
+    "mtime": 1793585816.419556,
+    "seen": 1793587271.117706,
+    "ast_hash": "4cf11151865ce6a0e302147f0619ffe7",
+    "semantic_hash": ""
+  },
+  "pipeline/evaluacion/CALIBRACION_REMATES.md": {
+    "mtime": 1793585816.9265642,
+    "seen": 1793587271.117706,
+    "ast_hash": "3c59df5f01884cd4fdab73da3c28ba87",
+    "semantic_hash": ""
+  },
+  "tareas/API_LIGA_VPS.md": {
+    "mtime": 1793588896.0290208,
+    "seen": 1793591124.892801,
+    "ast_hash": "df157bf896026baf4f1082821dcd0b81",
+    "semantic_hash": ""
+  },
+  "tareas/CONFIANZA_GPT.md": {
+    "mtime": 1793585817.2956784,
+    "seen": 1793587271.117706,
+    "ast_hash": "fa10855a20b88f309e1f588c1a9f2432",
+    "semantic_hash": ""
+  },
+  "tareas/MENSAJE_VPS_PENDIENTE.md": {
+    "mtime": 1793585817.2966757,
+    "seen": 1793587271.117706,
+    "ast_hash": "5d2a1cc68c99ac6503d21a2a8c5fcb16",
+    "semantic_hash": ""
+  },
+  "tareas/TAREA_GPT_APP_2.md": {
+    "mtime": 1793585817.2976768,
+    "seen": 1793587271.117706,
+    "ast_hash": "882ab3d87c3a1f057f707a153e2e2356",
+    "semantic_hash": ""
+  },
+  "tareas/TAREA_GPT_DIRECTOR.md": {
+    "mtime": 1793589022.9487863,
+    "seen": 1793591124.8938007,
+    "ast_hash": "d9e8c334f506262f8eb8a75fe5987100",
+    "semantic_hash": ""
+  },
+  "tareas/TAREA_GPT_REMATES.md": {
+    "mtime": 1793585817.2986753,
+    "seen": 1793587271.117706,
+    "ast_hash": "868168e576e620cd4ff88f29ecd20837",
+    "semantic_hash": ""
+  },
+  "tareas/TAREA_GPT_REPORTE.md": {
+    "mtime": 1793585817.2996764,
+    "seen": 1793587271.117706,
+    "ast_hash": "e9559c6e46a5e3d233eba3e50d2727b5",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/escudo-cerritos-pro.png": {
+    "mtime": 1793585816.3703856,
+    "seen": 1793587271.117706,
+    "ast_hash": "ac11c531122f6ff15ddbf9504b862e46",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/auth-api.mjs": {
+    "mtime": 1793587878.644027,
+    "seen": 1793588087.6685889,
+    "ast_hash": "249f46ec00acfd06a9a34d2304fc7ad9",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/auth-api.test.mjs": {
+    "mtime": 1793587775.9608152,
+    "seen": 1793588087.6685889,
+    "ast_hash": "14cc18acd2a0f913fc2126814a57f152",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/oauth.mjs": {
+    "mtime": 1793590424.639921,
+    "seen": 1793591124.792483,
+    "ast_hash": "11953a84a1576a269faa45dd6581b9d8",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/oauth.test.mjs": {
+    "mtime": 1793587723.51239,
+    "seen": 1793588087.6695886,
+    "ast_hash": "7679a509100ac11c6d74abc76ef3e552",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/NOTAS.md": {
+    "mtime": 1793606538.4803827,
+    "seen": 1793606569.6032722,
+    "ast_hash": "9dcc755fd1ac18f1b46fbed3ea9ee1e6",
+    "semantic_hash": ""
+  },
+  "tareas/ENTREGA_GPT_DIRECTOR.md": {
+    "mtime": 1793606509.803767,
+    "seen": 1793606569.61278,
+    "ast_hash": "729da9077cdc27fa02bfb0915f71918b",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/biblioteca.mjs": {
+    "mtime": 1793605708.0144851,
+    "seen": 1793606569.5157163,
+    "ast_hash": "1f4702a39449a88a1093585db78dd4d8",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/biblioteca.test.mjs": {
+    "mtime": 1793604895.4741125,
+    "seen": 1793606569.5157163,
+    "ast_hash": "b6a0c0a50e0f3254296f2e548b6a85fd",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/clips-api.mjs": {
+    "mtime": 1793606304.8278813,
+    "seen": 1793606569.5157163,
+    "ast_hash": "0f5b2d7f600f2cd59902d050021b4e48",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/clips-api.test.mjs": {
+    "mtime": 1793604942.6393044,
+    "seen": 1793606569.5157163,
+    "ast_hash": "c9e24ed61bb1ec94d9d54ee3425b8f6c",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/clips-vista.mjs": {
+    "mtime": 1793605829.518236,
+    "seen": 1793606569.5157163,
+    "ast_hash": "08ba0fb8ae70d6a5ebc97d1245d72c00",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/diseno.mjs": {
+    "mtime": 1793604942.6413083,
+    "seen": 1793606569.5167162,
+    "ast_hash": "fbb1b5ed07bdb0d08c4ad7c5230f0a98",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/diseno.test.mjs": {
+    "mtime": 1793591022.56453,
+    "seen": 1793591124.7914805,
+    "ast_hash": "dd716af5264c13c4c73de3482ffbf5e1",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/media.mjs": {
+    "mtime": 1793606013.9397666,
+    "seen": 1793606569.5177166,
+    "ast_hash": "8b29dee38e4b41456ca2f9a6d75a3153",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/media.test.mjs": {
+    "mtime": 1793604942.6413083,
+    "seen": 1793606569.5177166,
+    "ast_hash": "fca0d52d9372ffb7c0cf04e6ac952cd5",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/medir_vista.mjs": {
+    "mtime": 1793588465.1194959,
+    "seen": 1793591124.792483,
+    "ast_hash": "96c5cdfea968705f9f31cf0965ff35a4",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/obs-repeticion.mjs": {
+    "mtime": 1793591309.2043152,
+    "seen": 1793591481.4393468,
+    "ast_hash": "862a465ec686a4d8a6231c284e7a0300",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/obs-repeticion.test.mjs": {
+    "mtime": 1793590892.1826782,
+    "seen": 1793591124.793486,
+    "ast_hash": "e9744586681e4634d0823410a60107a6",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/opciones.mjs": {
+    "mtime": 1793590391.3779304,
+    "seen": 1793591124.793486,
+    "ast_hash": "7450059b7a0ac1bb83f737e5535f1bb3",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/probar-media.mjs": {
+    "mtime": 1793605708.0554888,
+    "seen": 1793606569.5197165,
+    "ast_hash": "3fb803b13e3fc6e0a66e853a5de33d97",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/probar-media.ps1": {
+    "mtime": 1793591547.0054553,
+    "seen": 1793591583.8284495,
+    "ast_hash": "7cbe6fca5b0918844a68e89bdee44707",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/produccion.mjs": {
+    "mtime": 1793606304.838884,
+    "seen": 1793606569.5197165,
+    "ast_hash": "23fd2661bd9fb24d308f116fb1286330",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/produccion.test.mjs": {
+    "mtime": 1793591100.2607076,
+    "seen": 1793591124.793486,
+    "ast_hash": "63f026ab7d515f873c4177b5775b0453",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/repeticion.mjs": {
+    "mtime": 1793589374.351768,
+    "seen": 1793591124.793486,
+    "ast_hash": "82fb33fa0ee02549ecdd3e0be70038bd",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/repeticion.test.mjs": {
+    "mtime": 1793589414.248223,
+    "seen": 1793591124.793486,
+    "ast_hash": "4aee2e89907505eb4307888cadc294f5",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/seguimiento.mjs": {
+    "mtime": 1793590391.5998952,
+    "seen": 1793591124.793486,
+    "ast_hash": "2f435825f751fcd6a9d86b7a13772152",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/seguimiento.test.mjs": {
+    "mtime": 1793590489.455508,
+    "seen": 1793591124.793486,
+    "ast_hash": "90295d2a93415d894c7e903ec43a408c",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/var-biblioteca.test.mjs": {
+    "mtime": 1793590892.3734007,
+    "seen": 1793591124.793486,
+    "ast_hash": "728620f254b9d19b67fa6c78bceb6647",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/var-vista.mjs": {
+    "mtime": 1793606234.979079,
+    "seen": 1793606569.521716,
+    "ast_hash": "a08afa5be1505625bb5f0d2a3dd534aa",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/vista.mjs": {
+    "mtime": 1793590424.9007747,
+    "seen": 1793591124.793486,
+    "ast_hash": "aad1b87815d749b0f7ef10d69591bb20",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/vivo.mjs": {
+    "mtime": 1793588199.3665144,
+    "seen": 1793591124.793486,
+    "ast_hash": "48cee49d0aa80712eeaca9ed077c332c",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/vivo.test.mjs": {
+    "mtime": 1793588465.6139567,
+    "seen": 1793591124.793486,
+    "ast_hash": "a1c904885d44e400e5ba0c92d18efd6a",
+    "semantic_hash": ""
+  },
+  "tareas/MEDICION_VISTA_DIRECTOR.json": {
+    "mtime": 1793588474.3108957,
+    "seen": 1793591124.8784435,
+    "ast_hash": "30968399215e7f7961857ad8d4474429",
+    "semantic_hash": ""
+  },
+  "tareas/VALIDACION_MEDIA_DIRECTOR.json": {
+    "mtime": 1793590954.9546382,
+    "seen": 1793591124.8784435,
+    "ast_hash": "21287650de44cf0f8595661b6b129e66",
+    "semantic_hash": ""
+  },
+  "tareas/lanzar_codex2.ps1": {
+    "mtime": 1793590229.0765934,
+    "seen": 1793591124.8784435,
+    "ast_hash": "e8a9d3b3b693f24c18d90576e267625a",
+    "semantic_hash": ""
+  },
+  "tareas/lanzar_codex3.ps1": {
+    "mtime": 1793590840.788482,
+    "seen": 1793591124.8784435,
+    "ast_hash": "69c737b4dbe89c2e06f4590deeeeb106",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/USO.md": {
+    "mtime": 1793606509.7937696,
+    "seen": 1793606569.6032722,
+    "ast_hash": "9e91905714761e67db27fa7a21f81270",
+    "semantic_hash": ""
+  },
+  "tareas/DISENO_OBS_VPS.md": {
+    "mtime": 1793591716.652004,
+    "seen": 1793606569.61278,
+    "ast_hash": "24f24ea149fd2414979de6b04d96f023",
+    "semantic_hash": ""
+  },
+  "tareas/TAREA_GPT_DIRECTOR_2.md": {
+    "mtime": 1793590228.9790046,
+    "seen": 1793591124.8938007,
+    "ast_hash": "72df5b6a3b7987e8093eecc4a3ce1f50",
+    "semantic_hash": ""
+  },
+  "tareas/TAREA_GPT_DIRECTOR_3.md": {
+    "mtime": 1793590840.7651794,
+    "seen": 1793591124.8938007,
+    "ast_hash": "842ec6b4319abb123f73106c3ef12adc",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/interfaz.test.mjs": {
+    "mtime": 1793605610.668607,
+    "seen": 1793606569.5167162,
+    "ast_hash": "437b18a2149c2fc1c149597416451665",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/director.mjs": {
+    "mtime": 1793606171.3069432,
+    "seen": 1793606569.5167162,
+    "ast_hash": "d2704dc4d97be98fef0e85ba8e9a08b6",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/director4.test.mjs": {
+    "mtime": 1793605877.2231393,
+    "seen": 1793606569.5167162,
+    "ast_hash": "14d74278658b500ea2a4eee1ce184081",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/editor-clips.mjs": {
+    "mtime": 1793606234.9820778,
+    "seen": 1793606569.5167162,
+    "ast_hash": "40825447b52d311b6c86c8e825907c14",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/escudos.mjs": {
+    "mtime": 1793605558.541827,
+    "seen": 1793606569.5167162,
+    "ast_hash": "23bf1bb058de2e83059d275d819c17fb",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/planilla-vista.mjs": {
+    "mtime": 1793606171.3079433,
+    "seen": 1793606569.5197165,
+    "ast_hash": "84ed67fb8648f16848ced7497c561362",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/probar-buffer.mjs": {
+    "mtime": 1793605934.1065073,
+    "seen": 1793606569.5197165,
+    "ast_hash": "4e552826156321066143b7088dd20f9c",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/probar-buffer.ps1": {
+    "mtime": 1793606013.96477,
+    "seen": 1793606569.5197165,
+    "ast_hash": "dcba0ebed00098ab34c896b4d600e8b8",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/reproductor.mjs": {
+    "mtime": 1793604782.9155786,
+    "seen": 1793606569.5207162,
+    "ast_hash": "9bb28346e8c32f75a2ef3b9c2d5882bb",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/reproductor.test.mjs": {
+    "mtime": 1793606235.0201058,
+    "seen": 1793606569.5207162,
+    "ast_hash": "fb29069170ef54b60814c5ddadd81be1",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/tercera-pasada.test.mjs": {
+    "mtime": 1793605040.690652,
+    "seen": 1793606569.521716,
+    "ast_hash": "f18521d1d86e5b06ff1e80fe5a12fbfb",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/var-api.mjs": {
+    "mtime": 1793604942.678435,
+    "seen": 1793606569.521716,
+    "ast_hash": "baf19a9c8608871578e549f4432ea692",
+    "semantic_hash": ""
+  },
+  "tareas/VALIDACION_BUFFER_DIRECTOR.json": {
+    "mtime": 1793606025.2708998,
+    "seen": 1793606569.5967562,
+    "ast_hash": "857037e2d40214a411557ae11485afaa",
+    "semantic_hash": ""
+  },
+  "tareas/lanzar_codex4.ps1": {
+    "mtime": 1793591716.714171,
+    "seen": 1793606569.5977557,
+    "ast_hash": "3ee18aec76433d37470c0cfc8aec8dbd",
+    "semantic_hash": ""
+  },
+  "tareas/ENTREGA_GPT_REDISENO.md": {
+    "mtime": 1793606509.8047695,
+    "seen": 1793606569.61278,
+    "ast_hash": "89735a34b341c6e9954a215093b006a9",
+    "semantic_hash": ""
+  },
+  "tareas/TAREA_GPT_DIRECTOR_4.md": {
+    "mtime": 1793591716.6886759,
+    "seen": 1793606569.61478,
+    "ast_hash": "d8a78a672ff113588fff2ac3c34422b9",
+    "semantic_hash": ""
+  },
+  "tareas/TAREA_GPT_REDISENO_DIRECTOR.md": {
+    "mtime": 1793591716.6369014,
+    "seen": 1793606569.61478,
+    "ast_hash": "00f53870805ab6994773db21a5de39bc",
+    "semantic_hash": ""
+  },
+  "tareas/diseno_ligacerritos/LEEME.md": {
+    "mtime": 1793591716.5436525,
+    "seen": 1793606569.61478,
+    "ast_hash": "5cdc87dafadb0a94e0022b8a15ef12f4",
+    "semantic_hash": ""
+  },
+  "tareas/diseno_ligacerritos/en-vivo.html": {
+    "mtime": 1793591716.526211,
+    "seen": 1793606569.61478,
+    "ast_hash": "f4cd2c923757e1d48aa65b32fb172bff",
+    "semantic_hash": ""
+  },
+  "tareas/diseno_ligacerritos/gol-obs.html": {
+    "mtime": 1793591716.600846,
+    "seen": 1793606569.61478,
+    "ast_hash": "ab1eb2b154d84ffc7e695a9daf9af489",
+    "semantic_hash": ""
+  },
+  "tareas/diseno_ligacerritos/index.html": {
+    "mtime": 1793591716.5998042,
+    "seen": 1793606569.61478,
+    "ast_hash": "51d9d235485f79352a756352206c4dde",
+    "semantic_hash": ""
+  },
+  "tareas/diseno_ligacerritos/partido-detalle.html": {
+    "mtime": 1793591716.5252113,
+    "seen": 1793606569.61478,
+    "ast_hash": "9c85d09611d226f3f0c73d5f500343e9",
+    "semantic_hash": ""
+  },
+  "tareas/diseno_ligacerritos/banner-liga-cerritos.png": {
+    "mtime": 1793591716.603851,
+    "seen": 1793606569.6157799,
+    "ast_hash": "24f8ca154bb9ea7b511bcc3d6726bcfc",
+    "semantic_hash": ""
+  },
+  "tareas/diseno_ligacerritos/favicon-180.png": {
+    "mtime": 1793591716.506427,
+    "seen": 1793606569.6157799,
+    "ast_hash": "2cb8e72834efaf9f7343c1ad8dd5b2a2",
+    "semantic_hash": ""
+  },
+  "apps/gimbal-director/live/package-lock.json": {
+    "mtime": 1793585816.262446,
+    "seen": 1793587271.117706,
+    "ast_hash": "9844c38b5743dbb207743fdf2c6b3ee7",
     "semantic_hash": ""
   }
 }

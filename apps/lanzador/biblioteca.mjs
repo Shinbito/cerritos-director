@@ -1,0 +1,119 @@
+// Clips permanentes: videos legibles; indice, miniaturas y respaldos en .cerritos/.
+import fs from 'node:fs';
+import os from 'node:os';
+import {resolve,basename,sep,dirname} from 'node:path';
+import {randomUUID} from 'node:crypto';
+export const RAIZ_CLIPS=process.env.CERRITOS_CLIPS_DIR||resolve(os.homedir(),process.platform==='darwin'?'Movies':'Videos','Cerritos');
+export function nombreSeguro(s){
+ return String(s??'').normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'').slice(0,110)||'Sin nombre';
+}
+export function nombreClip(meta,partido={}){
+ const tipo=meta.tipo==='gol'?'GOL':meta.tipo==='var'?'VAR':'Jugada';
+ const minuto=Number.isFinite(meta.minuto)?meta.minuto:Math.floor((meta.seg||0)/60);
+ const equipo=meta.equipo==='local'?partido.equipo_local:meta.equipo==='visita'?partido.equipo_visitante:meta.equipo;
+ return nombreSeguro(`${tipo} ${minuto}'${tipo==='GOL'?' '+(meta.jugador?.nombre||'Autor sin anotar'):tipo==='VAR'?' '+(equipo||'Equipo por elegir'):''}`);
+}
+export class Biblioteca {
+ constructor({raiz=RAIZ_CLIPS}={}){this.raiz=resolve(raiz);this.dir=null;this.indice=null;}
+ abrir(partido){
+  if(this.indice&&String(this.indice.partido.fixture_id)===String(partido.fixture_id))return this.lista();
+  let encontrado=null;
+  const viejo=s=>String(s??'sin-dato').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,90)||'sin-dato';
+  const candidatos=[resolve(this.raiz,viejo(partido.edicion||'liga'),'fixture_'+viejo(partido.fixture_id||'sin-partido'))];
+  try{for(const d of fs.readdirSync(this.raiz,{withFileTypes:true}))if(d.isDirectory()&&!d.name.startsWith('.'))candidatos.push(resolve(this.raiz,d.name));}catch(e){if(e.code!=='ENOENT')throw e;}
+  for(const dir of candidatos){
+   const archivo=[resolve(dir,'.cerritos/indice.json'),resolve(dir,'indice.json')].find(f=>fs.existsSync(f));
+   if(!archivo)continue;
+   let indice;try{indice=JSON.parse(fs.readFileSync(archivo,'utf8'));if(!Array.isArray(indice.clips))throw Error('Formato inválido.');}catch(e){throw Error('No se puede abrir el índice del partido: '+e.message);}
+   if(String(indice.partido.fixture_id)===String(partido.fixture_id)){encontrado={dir,indice};break;}
+  }
+  const fecha=partido.fecha?.slice(0,10)||encontrado?.indice.partido.fecha?.slice(0,10)||encontrado?.indice.clips[0]?.creado?.slice(0,10)||new Date().toLocaleDateString('sv-SE');
+  const base=nombreSeguro(`${fecha} ${partido.equipo_local||'Local'} vs ${partido.equipo_visitante||'Visita'}`);
+  let dir=resolve(this.raiz,base),n=2;
+  while(fs.existsSync(dir)&&dir!==encontrado?.dir)dir=resolve(this.raiz,base+` (${n++})`);
+  if(encontrado){
+   // Una carpeta antigua se mueve solo dentro de la biblioteca del operador.
+   if(encontrado.dir!==dir){fs.mkdirSync(this.raiz,{recursive:true});fs.renameSync(encontrado.dir,dir);}
+   this.dir=dir;this.indice=encontrado.indice;
+   if(this.indice.version!==2)this.#migrar();
+  }else{this.dir=dir;this.indice={version:2,partido:structuredClone(partido),clips:[],highlight:null};}
+  return this.lista();
+ }
+ #guardar(){
+  if(!this.dir)throw Error('Elige un partido.');
+  fs.mkdirSync(resolve(this.dir,'.cerritos'),{recursive:true});
+  const tmp=resolve(this.dir,'.cerritos/indice.tmp');fs.writeFileSync(tmp,JSON.stringify(this.indice,null,2));fs.renameSync(tmp,resolve(this.dir,'.cerritos/indice.json'));
+ }
+ #cambio(){this.indice.revision=(this.indice.revision||0)+1;if(this.indice.highlight)this.indice.highlight.obsoleto=true;}
+ archivo(nombre){
+  if(!this.dir||typeof nombre!=='string'||nombre.includes('\\')||nombre.split('/').some(x=>!x||x==='..'||x==='.')||nombre.includes(':')||(nombre.includes('/')&&!nombre.startsWith('.cerritos/')))throw Error('Archivo inválido.');
+  const p=resolve(this.dir,nombre);if(!p.startsWith(this.dir+sep))throw Error('Archivo fuera del partido.');return p;
+ }
+ auxiliar(nombre){const ruta='.cerritos/'+nombre;const p=this.archivo(ruta);fs.mkdirSync(dirname(p),{recursive:true});return ruta;}
+ #unico(base,extension='.mp4'){let nombre=base+extension,n=2;while(fs.existsSync(this.archivo(nombre)))nombre=base+` (${n++})`+extension;return nombre;}
+ #mover(origen,destino){if(origen===destino)return;const a=this.archivo(origen),b=this.archivo(destino);fs.mkdirSync(dirname(b),{recursive:true});if(fs.existsSync(a))fs.renameSync(a,b);}
+ #migrar(){
+  for(const c of this.indice.clips){
+   const antes=c.archivo,originalAntes=c.original;
+   const nombre=this.#unico(nombreClip(c,this.indice.partido));this.#mover(antes,nombre);c.archivo=nombre;
+   const movidos=new Map([[antes,nombre]]);
+   if(originalAntes&&originalAntes!==antes){const respaldo=this.auxiliar('respaldo/'+c.id+'.mp4');this.#mover(originalAntes,respaldo);movidos.set(originalAntes,respaldo);c.original=respaldo;}
+   else c.original=nombre;
+   for(const [i,a] of c.archivos.entries()){
+    if(i===0){a.archivo=nombre;continue;}
+    const nuevo=this.#unico(nombreClip(c,this.indice.partido)+' - '+nombreSeguro(a.camara));this.#mover(a.archivo,nuevo);movidos.set(a.archivo,nuevo);a.archivo=nuevo;
+   }
+   c.derivados=(c.derivados||[]).map((d,i)=>{
+    if(movidos.has(d))return movidos.get(d);
+    const nuevo=this.auxiliar('respaldo/'+c.id+'-anterior-'+i+'.mp4');this.#mover(d,nuevo);movidos.set(d,nuevo);return nuevo;
+   }).filter(d=>d!==nombre);
+   if(c.propuesta){const nuevo=this.auxiliar('recortes/'+c.id+'.mp4');this.#mover(c.propuesta.archivo,nuevo);c.propuesta.archivo=nuevo;}
+   if(c.miniatura){const nuevo=this.auxiliar('miniaturas/'+c.id+'.jpg');this.#mover(c.miniatura,nuevo);c.miniatura=nuevo;}
+  }
+  for(const f of fs.readdirSync(this.dir)){
+   if(/^(?:aire-|highlight-|lenta-)[a-f0-9-]+\.mp4$/.test(f)||/^[a-f0-9-]{36}\.txt$/.test(f)||['placa.mp4','final.mp4','placa.txt','final.txt','concat.txt','graficas'].includes(f))this.#mover(f,this.auxiliar(f));
+  }
+  this.indice.version=2;this.#guardar();fs.rmSync(resolve(this.dir,'indice.json'),{force:true});
+ }
+ lista(){return this.indice?structuredClone(this.indice):{clips:[],highlight:null};}
+ clip(id){const c=this.indice?.clips.find(c=>c.id===id);if(!c)throw Error('Clip no encontrado.');return c;}
+ guardar(origen,meta){
+  if(!this.indice)throw Error('Elige el partido antes de guardar un clip.');if(!origen.length)throw Error('No hay video para guardar.');
+  const id=randomUUID(),archivos=[];fs.mkdirSync(this.dir,{recursive:true});
+  try{for(const [i,entrada] of origen.entries()){
+   const archivo=this.#unico(nombreClip(meta,this.indice.partido)+(i?' - '+nombreSeguro(entrada.camara):''));fs.copyFileSync(entrada.ruta,this.archivo(archivo));archivos.push({camara:entrada.camara,archivo,fps:entrada.fps||meta.fps||null});
+  }}catch(e){for(const a of archivos)fs.rmSync(this.archivo(a.archivo),{force:true});throw e;}
+  const clip={...structuredClone(meta),id,creado:new Date().toISOString(),orden:meta.orden??(meta.periodo||1)*100000+(meta.seg??this.indice.clips.length),incluir:meta.tipo!=='var',archivos,archivo:archivos[0].archivo,original:archivos[0].archivo,recorte:null,propuesta:null,lenta:!!meta.lenta};
+  this.indice.clips.push(clip);this.#cambio();this.#guardar();return structuredClone(clip);
+ }
+ actualizar(id,cambios){const c=this.clip(id);for(const k of ['incluir','orden','lenta'])if(k in cambios){if(k==='orden'&&!Number.isFinite(cambios[k]))throw Error('Orden inválido.');c[k]=k==='orden'?cambios[k]:!!cambios[k];}this.#cambio();this.#guardar();return structuredClone(c);}
+ equipoVar(id,lado){
+  const c=this.clip(id);c.equipo=lado;
+  for(const [i,a] of c.archivos.entries()){
+   const nombre=this.#unico(nombreClip(c,this.indice.partido)+(i?' - '+nombreSeguro(a.camara):''));const antes=a.archivo;this.#mover(antes,nombre);a.archivo=nombre;if(c.archivo===antes)c.archivo=nombre;if(c.original===antes)c.original=nombre;
+  }
+  this.#guardar();return structuredClone(c);
+ }
+ proponer(id,{archivo,inicio,fin}){
+  const c=this.clip(id);this.archivo(archivo);if(!Number.isFinite(inicio)||!Number.isFinite(fin)||inicio<0||fin<=inicio||fin>c.duracion)throw Error('Recorte inválido.');
+  this.cancelar(id);c.propuesta={archivo,inicio,fin};this.#guardar();return structuredClone(c);
+ }
+ cancelar(id){const c=this.clip(id);if(c.propuesta){fs.rmSync(this.archivo(c.propuesta.archivo),{force:true});c.propuesta=null;this.#guardar();}return {ok:true};}
+ confirmar(id){
+  const c=this.clip(id);if(!c.propuesta)throw Error('No hay recorte para confirmar.');
+  const propuesta=c.propuesta,archivo=c.archivo,base=c.recorte?.inicio||0;
+  if(!fs.existsSync(this.archivo(propuesta.archivo)))throw Error('El recorte no está disponible. Vuelve a probar.');
+  const respaldo=this.auxiliar('respaldo/'+c.id+'-'+randomUUID()+'.mp4');this.#mover(archivo,respaldo);
+  try{this.#mover(propuesta.archivo,archivo);}catch(e){this.#mover(respaldo,archivo);throw e;}
+  c.derivados=[...(c.derivados||[]),respaldo];if(!c.recorte)c.original=respaldo;
+  c.recorte={inicio:base+propuesta.inicio,fin:base+propuesta.fin};c.duracion=propuesta.fin-propuesta.inicio;c.propuesta=null;this.#cambio();this.#guardar();return structuredClone(c);
+ }
+ borrar(id){
+  const c=this.clip(id);const nombres=new Set([c.archivo,c.original,c.miniatura,c.propuesta?.archivo,...(c.derivados||[]),...c.archivos.map(a=>a.archivo)].filter(Boolean));
+  for(const n of nombres)fs.rmSync(this.archivo(n),{force:true});
+  this.indice.clips=this.indice.clips.filter(c=>c.id!==id);this.#cambio();this.#guardar();return {ok:true};
+ }
+ miniatura(id,nombre){this.clip(id).miniatura=nombre;this.#guardar();}
+ highlight(datos){this.indice.highlight=datos;this.#guardar();}
+ finalizar(partido){this.indice.partido={...this.indice.partido,...structuredClone(partido)};this.#guardar();}
+}

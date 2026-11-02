@@ -82,22 +82,19 @@ Viene dentro de Cerritos (`lanzador/var.mjs`). No usa la grabación del iPhone (
   Mac: comprime con la tarjeta (`h264_videotoolbox`). Cambiar los minutos: variable `CERRITOS_VAR_MIN`.
 - **Al aire:** si OBS tiene el **Búfer de repetición** habilitado (Ajustes > Salida > Búfer de repetición, tiempo máx.
   ≥ 5 min), Cerritos lo enciende solo al conectar OBS y en cada VAR guarda también lo transmitido ("Al aire.mp4").
-- **Sacar clip:** tecla **V** (en cualquier pestaña) o botón en la pestaña **⏪ VAR**. Minutos: 30 s a 5 min (se
-  elige en la pestaña VAR). Tarda 1–2 s. Queda en `~/Movies/Cerritos VAR/<fecha_hora>/iPhone 1.mp4 …`.
-- **Pestaña VAR:** ángulos lado a lado sincronizados (terminan juntos), ±5 s, cámara lenta ½, cuadro a cuadro,
+- **Sacar clip:** tecla **V** o botón **Pedir VAR** del Director de escena. Minutos: 30 s a 5 min (se
+  elige en el Director o la revisión VAR). Queda en `~/Movies/Cerritos VAR/<fecha_hora>/iPhone 1.mp4 …`.
+- **Revisión VAR:** ángulos lado a lado sincronizados (terminan juntos), ±5 s, cámara lenta ½, cuadro a cuadro,
   clic en el nombre para agrandar un ángulo, «Abrir carpeta».
 - **Requisito en el Mac (una vez):** `brew install ffmpeg`. Sin ffmpeg Cerritos funciona igual, pero sin VAR (lo avisa).
 - **Probado en Windows** con 2 cámaras simuladas (mismo formato que el receptor del iPhone): clip de 30 s de las dos
   cámaras en 1,1 s, H.264 a 30 cuadros/s, sincronizadas. **Falta probar en el Mac:** `h264_videotoolbox`
   con iPhones reales y el Búfer de repetición del OBS del Mac.
 
-## Grabación automática con el cronómetro de la página (01-11-2026)
-Cerritos consulta cada 2 s `https://liga-web.srv1727399.hstgr.cloud/api/en-vivo/timer` (GET público de solo lectura
-que hizo Claude del VPS: el partido con `transmision_en_vivo`, o null) y manda grabar/detener al iPhone por el cable
-(mismo canal que los botones del panel). Reglas del usuario (`lanzador/partido.mjs`, pruebas: `node partido.test.mjs`):
-- **corriendo** (1er o 2º tiempo) → grabar. **pausado** y **var** → sigue grabando.
-- **entretiempo** → detener a los **5 s** (si vuelve a corriendo antes, no se detiene). Quedan 2 archivos: 1T y 2T.
-- **finalizado**, otro partido al aire o 3 respuestas seguidas sin partido → detener (ese partido no se vuelve a grabar).
-- **var** → saca el clip del VAR solo (una vez por cada marca), con los minutos elegidos en la pestaña VAR.
-- Sin internet no cambia nada. Botones **● Auto-grabar** y **Auto-VAR** en la barra (verde = encendido).
-- Probado con un cronómetro simulado (partido completo); falta con la página real y el iPhone grabando.
+## Director de escena: estado final
+
+Director con Grabar/Pausar, planilla, Google, MJPEG/SSE, VAR, biblioteca permanente y highlight automático. Sin controles ni pestaña Gimbal: el seguimiento sigue sin ventana y el control manual queda en TOKQI.
+
+Instrucciones actuales: [USO.md](lanzador/USO.md). Para pruebas aisladas usar otro puerto: `node apps/lanzador/cerritos.mjs --sin-dispositivos --puerto 8319`; no cerrar la app del operador en 8099.
+
+El seguimiento tiene un indicador de solo lectura sobre su cámara: dirección e intensidad, estado, pelota y predicción. Añadir `?demo=1` permite verlo sin hardware. Revisión VAR maximizada del clip elegido y prueba reproducible de exportación real: `powershell -NoProfile -File apps/lanzador/probar-media.ps1`.

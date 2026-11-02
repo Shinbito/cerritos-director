@@ -6,6 +6,8 @@ Para retomar en un chat nuevo: leer `ESTADO.md` (foto general), `pipeline/CONTRA
 ---
 
 ## EN CURSO (actualizar al empezar/terminar algo)
+- 02-11 GPT, director-app: TAREA_GPT_DIRECTOR_4 implementada: VAR único de 30 s con selección posterior, reproductor/editor nuevos, nombres legibles y diseño oficial offline. 66/66 pruebas + 21 live; recortes reales 25/60 fps y highlight 1080p60 comprobados. QA visual pendiente por navegador no disponible/rechazo automático de Opera; detalle en tareas/ENTREGA_GPT_DIRECTOR.md y ENTREGA_GPT_REDISENO.md. Sin commits, GPU, pipeline ni cambios en 8099.
+- 02-11 GPT, rama director-app: Director sin controles gimbal; Grabar/Pausar, Google, planilla, MJPEG/SSE, clips permanentes, VAR manual, repeticiones y highlight automatico con CDP/fallback. Suite final 58/58 (incluye archivo con 10 pruebas de partido) y 21 del director correctas. Indicador de seguimiento solo lectura y VAR elegido maximizado. FFmpeg sintetico 1080p60 validado. Siguiente: Google real, diseno oficial y cancha; pruebas VPS 855-857 ya creadas. Entrega en tareas/ENTREGA_GPT_DIRECTOR.md. Sin commits ni GPU.
 - 31-10 ~01:30 (se corto por limite de uso): lote_01 revisado por Claude 145/155 (531 cambios), faltan las
   hojas 144-154: `cd etiquetado\_revision_local; python numerar.py lote_01 144 12`, `listar.py lote_01 "#N"`,
   anotar en correcciones.json, `aplicar.py lote_01`. Despues: dataset/ train/valid/test (lotes dataset_train,

@@ -1,0 +1,149 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cerritos Pro · Director de escena</title>
+  <link rel="stylesheet" href="/fuentes.css">
+  <link rel="stylesheet" href="/director.css">
+</head>
+<body>
+  <header>
+    <img src="/escudo.png" alt="Liga Cerritos">
+    <div class="marca">
+      <span class="etiqueta">Cerritos Pro / Cabina de transmisión</span>
+      <h1>Director de escena</h1>
+    </div>
+    <nav aria-label="Vistas de la cabina">
+      <button id="verDirector" class="on">Director</button>
+      <button id="verVar">Revisar VAR</button>
+      <button id="verPlanilla">Planilla</button>
+    </nav>
+    <div class="modelos" aria-label="Luz de la cancha">
+      <button data-modelo="v3">☀ Día</button>
+      <button data-modelo="v2">☾ Noche</button>
+    </div>
+    <button id="salir" class="discreto">Salir</button>
+  </header>
+  <div id="mensaje" role="alert" hidden></div>
+  <main class="estructura" id="estructura">
+    <section aria-label="Dirección de la transmisión">
+      <div class="caja cabina">
+        <div class="estado">
+          <strong id="grabando" role="status">Esperando cámaras</strong>
+          <span id="conexion" class="suave">Conectando…</span>
+        </div>
+        <p id="partido" class="suave"></p>
+        <div class="controles-cabina">
+          <button id="grabar" class="grabar">● GRABAR <kbd>G</kbd></button>
+          <button id="pausar">Ⅱ PAUSAR <kbd>P</kbd></button>
+          <button id="pedirVar" class="principal">⏪ VAR <kbd>V</kbd></button>
+          <button id="reproducirVar">Revisar clip</button>
+        </div>
+        <p id="fase" class="suave" role="status"></p>
+      </div>
+      <div id="director">
+        <div class="seccion-cabecera">
+          <h2>Cámaras en vivo</h2>
+          <button id="autoDirector">Cortes automáticos <kbd>A</kbd></button>
+        </div>
+        <div id="vacio">
+          <span class="etiqueta">Listos para la cancha</span>
+          <h2>Tu transmisión empieza aquí.</h2>
+          <p>Conecta los iPhones por USB y abre Cerritos Camera.<br>Abre OBS para poner las cámaras al aire.</p>
+          <p class="suave">Puedes practicar con la planilla de ejemplo mientras esperas.</p>
+        </div>
+        <div class="camaras" id="camaras"></div>
+        <p id="info" class="suave"></p>
+        <details class="caja ajustes">
+          <summary>Ajustes de cabina y registro</summary>
+          <div class="barra">
+            <label>Segundos de VAR
+              <input id="segundosVar" type="number" min="3" max="600" value="30">
+            </label>
+            <button data-auto="grabar">Auto-grabar</button>
+            <button data-auto="var">Auto-VAR</button>
+          </div>
+          <div id="cortes" class="suave historial"></div>
+          <div id="registro" class="suave historial"></div>
+        </details>
+      </div>
+      <div id="biblioteca" class="caja"></div>
+    </section>
+    <aside aria-label="Planilla de la liga">
+      <div class="caja planilla">
+        <span class="etiqueta">Mesa de control</span>
+        <h2>Planilla del partido</h2>
+        <div id="simulado" class="aviso">SIMULACIÓN · Datos de ejemplo. Usa un correo y una clave de prueba.</div>
+        <label>Modo de la planilla
+          <select id="modoLiga">
+            <option value="mock">Simulación</option>
+            <option value="real">Liga Cerritos · Real</option>
+          </select>
+        </label>
+        <div id="opcionesLogin">
+          <button id="google" class="principal ancho">Iniciar con Google</button>
+          <p id="googleAviso" class="suave" hidden>
+            <a id="googleEnlace" target="_blank" rel="noreferrer">Abrir Google en el navegador</a>. Al terminar, vuelve a esta ventana.
+          </p>
+        </div>
+        <form id="login">
+          <label>Correo
+            <input id="email" type="email" autocomplete="username" required placeholder="planillero@ejemplo.cl">
+          </label>
+          <label>Clave
+            <input id="clave" type="password" autocomplete="off" required>
+          </label>
+          <button class="principal" id="entrar">Iniciar sesión simulada</button>
+        </form>
+        <div id="sesion" hidden>
+          <div class="fila sesion">
+            <span id="usuario" class="suave"></span>
+            <button id="logout" class="discreto">Cerrar sesión</button>
+          </div>
+          <details>
+            <summary>Elegir partido</summary>
+            <label class="check"><input id="soloPruebas" type="checkbox" checked> Solo partidos PRUEBA APP</label>
+            <select id="elegirFixture" aria-label="Partido para planillar" class="ancho">
+              <option value="">Partido al aire</option>
+            </select>
+            <div class="fila">
+              <input id="fixtureManual" type="number" min="1" placeholder="ID del fixture" aria-label="ID manual del fixture">
+              <button id="usarFixture">Cargar ID</button>
+            </div>
+            <button id="recargarPartidos">Actualizar lista</button>
+          </details>
+          <div id="resumen" class="marcador-planilla"></div>
+          <button id="resetPrueba" hidden>Restablecer partido de prueba</button>
+          <span id="estadoLiga" class="etiqueta"></span>
+          <div class="reloj-planilla">
+            <button data-estado="corriendo">▶ Iniciar / seguir</button>
+            <button data-estado="pausado">Ⅱ Reloj</button>
+            <button data-estado="entretiempo">Entretiempo</button>
+            <button data-estado="finalizado">Finalizar</button>
+          </div>
+          <details class="plantel-planilla"><summary>Planteles y dorsales</summary><div id="planteles"></div></details>
+          <form id="anotar">
+            <h3>Anotar una jugada</h3>
+            <label>Jugador<select id="jugador" required></select></label>
+            <div class="fila">
+              <label>Minuto<input id="minuto" type="number" min="0" max="180" placeholder="Del reloj"></label>
+              <label>Tiempo<select id="periodo"><option value="1">1.º tiempo</option><option value="2">2.º tiempo</option></select></label>
+            </div>
+            <label>Asistencia<select id="asistencia"><option value="">Sin asistencia</option></select></label>
+            <div class="acciones-planilla">
+              <button data-jugada="gol" class="principal">⚽ GOL + ASISTENCIA</button>
+              <button data-jugada="amarilla">🟨 Amarilla</button>
+              <button data-jugada="roja">🟥 Roja</button>
+              <button data-jugada="mvp">★ MVP</button>
+            </div>
+          </form>
+          <div id="eventos"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <dialog id="revision"></dialog>
+  <script type="module" src="/director.mjs"></script>
+</body>
+</html>

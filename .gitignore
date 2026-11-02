@@ -55,3 +55,10 @@ graphify-out/cache/
 
 # contrasena del WebSocket de OBS (Mac)
 apps/lanzador/obs_password.txt
+apps/lanzador/supabase_anon.txt
+
+# Videos sinteticos del Director (segunda pasada)
+apps/lanzador/.prueba-media-director2/
+
+# Pruebas sinteticas del Director (tercera pasada y rediseno)
+apps/lanzador/.prueba-director4/

@@ -1,0 +1,14 @@
+﻿[
+    {
+        "duracion_s":  1.927433,
+        "cuadros":  49,
+        "fps_medido":  "1470000/57823",
+        "origen_fps":  25
+    },
+    {
+        "duracion_s":  1.990233,
+        "cuadros":  120,
+        "fps_medido":  "3600000/59707",
+        "origen_fps":  60
+    }
+]

@@ -1,0 +1,43 @@
+{
+  "fecha": "2026-11-02T03:01:14.290Z",
+  "entorno": "Node v22.17.0 / win32",
+  "fuente": "JPEG sintetico 64x36 a 30 fps; sin OBS, GPU ni decodificacion en navegador",
+  "duracion_por_ruta_ms": 4000,
+  "antes_sondeo_300ms": {
+    "fps": 3.19,
+    "edad_cuadro_mostrado": {
+      "media_ms": 183.05,
+      "p95_ms": 318,
+      "muestras": 256
+    },
+    "captura_a_llegada": {
+      "media_ms": 21.77,
+      "p95_ms": 40,
+      "muestras": 13
+    }
+  },
+  "despues_mjpeg_proxy": {
+    "fps": 21.45,
+    "edad_cuadro_mostrado": {
+      "media_ms": 32.23,
+      "p95_ms": 49,
+      "muestras": 252
+    },
+    "captura_a_llegada": {
+      "media_ms": 1.51,
+      "p95_ms": 8,
+      "muestras": 86
+    }
+  },
+  "sse": {
+    "eventos": 37,
+    "fps": 9.23,
+    "bytes_por_evento": 95.6,
+    "envio_a_llegada": {
+      "media_ms": 0.35,
+      "p95_ms": 1,
+      "muestras": 37
+    }
+  },
+  "limite": "Mide transporte y edad del ultimo cuadro recibido, no latencia fisica ni fps renderizados por un navegador."
+}

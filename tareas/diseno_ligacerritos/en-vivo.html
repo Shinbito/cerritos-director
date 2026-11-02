@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>En vivo — Liga Cerritos</title>
+<link rel="canonical" href="https://ligacerritos.cl/en-vivo.html">
+<meta name="description" content="Los partidos de la Liga Cerritos en vivo por Kick, todos los domingos desde las 17:00.">
+<meta property="og:title" content="En vivo — Liga Cerritos">
+<meta property="og:description" content="Todos los partidos del domingo en vivo por Kick.">
+<meta property="og:image" content="https://ligacerritos.cl/banner-liga-cerritos.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ligacerritos.cl/en-vivo.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cerritos">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="favicon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Arimo:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="letras-sitio.css?v=4">
+<script src="letras-sitio.js?v=2" defer></script>
+<link rel="stylesheet" href="estilos-comunes.css?v=19">
+<link rel="stylesheet" href="videos-comun.css?v=2">
+<style>
+  .ev-salto{position:absolute;left:12px;top:-60px;z-index:1200;padding:10px 14px;background:#111;color:#fff !important;font:600 14px/1 Inter,sans-serif;border-radius:8px}
+  .ev-salto:focus{top:12px}
+  .ev-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:stretch}
+  .ev-tv{display:flex;flex-direction:column;min-height:440px}
+  .ev-tv-in{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:24px 28px}
+  .ev-tv > img.fondo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.18}
+  .ev-badge{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:#242424;font:700 11px/1 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#D1D5DB}
+  .ev-badge i{width:8px;height:8px;border-radius:50%;background:#9CA3AF}
+  .ev-badge.vivo{background:#C1443D;color:#fff}
+  .ev-badge.vivo i{background:#fff;animation:ev-lat 1.2s infinite}
+  @keyframes ev-lat{50%{opacity:.25}}
+  @media (prefers-reduced-motion:reduce){ .ev-badge.vivo i{animation:none} }
+  .ev-prox{display:flex;flex-direction:column;gap:12px}
+  .ev-prox .lc-label{color:#F7B618}
+  .ev-prox h2{margin:0;font:400 54px/1 Anton,Impact,sans-serif;text-transform:uppercase;color:#fff}
+  .ev-prox p{margin:0;font-size:15px;color:#D9D6CE;max-width:56ch}
+  .ev-pie{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13.5px;color:#D1D5DB}
+  .v11 .ev-pie a{color:#F7B618}
+  .ev-pie button{background:none;border:1px solid #3A3A3A;border-radius:10px;color:#E9E6DE;height:38px;padding:0 14px;font:600 13px/1 Inter,sans-serif;cursor:pointer}
+  .ev-pie button:hover{border-color:#F7B618;color:#fff}
+  .ev-player{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+  .ev-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ev-ahora{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#fff}
+  .ev-ahora b{font:400 26px/1.1 Anton,Impact,sans-serif;text-transform:uppercase}
+  .ev-prog{display:flex;flex-direction:column}
+  .ev-prog ul{list-style:none;margin:0;padding:0 20px;flex:1}
+  .ev-prog li{border-top:1px solid var(--lc-sep)}
+  .ev-prog li:first-child{border-top:0}
+  .v11 .ev-prog li a{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:10px;padding:12px 0;color:#141414}
+  .ev-hora{font:700 13px/1 'Space Mono',monospace}
+  .ev-hora.vivo{color:#C1443D}
+  .ev-cruce{display:flex;align-items:center;gap:8px;min-width:0;font:600 14px/1.2 Inter,sans-serif;flex-wrap:wrap}
+  .ev-cruce em{font:700 11px/1 'Space Mono',monospace;font-style:normal;color:#9CA3AF}
+  .ev-cruce strong{font:400 18px/1 Anton,Impact,sans-serif}
+  .ev-prog .lc-btn2{margin:14px 20px 20px}
+  .ev-sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+  @media (max-width:1100px){ .ev-grid{grid-template-columns:1fr} .ev-tv{min-height:0} }
+  @media (max-width:700px){ .ev-tv-in{padding:18px 16px} .ev-prox h2{font-size:36px} }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="busqueda-comun.js?v=1"></script>
+<script src="fichas-rapidas.js?v=1"></script>
+<script src="videos-comun.js?v=1"></script>
+</head>
+<body class="v11">
+  <a href="#envivo" class="ev-salto">Saltar al contenido</a>
+  <nav class="side-nav"></nav>
+  <main id="envivo" class="lc-main">
+    <header class="lc-head"><div>
+      <span class="lc-label">Multimedia</span>
+      <h1 class="lc-h1">En vivo</h1>
+      <p class="lc-lead"><b>Todos los partidos del domingo se transmiten en vivo por Kick.</b> Si te lo pierdes, queda completo en <a href="videos.html">Videos</a>.</p>
+    </div>
+    <a class="lc-btn" href="https://kick.com/ligacerritos" target="_blank" rel="noopener noreferrer">Ver en Kick ↗</a></header>
+
+    <div class="ev-grid">
+      <section class="lc-dark ev-tv" id="ev-tv" aria-label="Transmisión"><img class="fondo" src="banner-liga-cerritos.png" alt="" width="1800" height="900"><div class="ev-tv-in"><p class="lc-cargando" style="color: #D1D5DB">Revisando la transmisión…</p></div></section>
+      <section class="lc-card ev-prog" aria-labelledby="ev-prog-t">
+        <div class="lc-card-h"><h2 class="lc-h2" id="ev-prog-t">Programación</h2><span class="lc-small" id="ev-prog-n"></span></div>
+        <ul id="ev-prog"><li><p class="lc-small lc-cargando" style="margin: 10px 0">Cargando…</p></li></ul>
+        <a class="lc-btn2" href="resultados.html">Ver el fixture completo</a>
+      </section>
+    </div>
+
+    <section aria-labelledby="ev-perd-t" style="display: flex; flex-direction: column; gap: 14px">
+      <div class="ev-sec-h"><h2 class="lc-h2" id="ev-perd-t">Si te lo perdiste</h2><a class="lc-link" href="videos.html">Todos los videos →</a></div>
+      <div class="vd-grid" id="ev-videos"></div>
+    </section>
+  </main>
+
+<section class="footer-social-banner" aria-label="Sigue a Liga Cerritos en redes sociales">
+  <img src="footer-liga-cerritos-v5.jpg" alt="Liga Cerritos - Fútbol de barrio" loading="lazy">
+  <a class="footer-social-link instagram" href="https://www.instagram.com/ligacerritos/" target="_blank" rel="noopener noreferrer" aria-label="Abrir Instagram de Liga Cerritos"></a>
+  <a class="footer-social-link youtube" href="https://www.youtube.com/results?search_query=Liga+Cerritos" target="_blank" rel="noopener noreferrer" aria-label="Buscar Liga Cerritos en YouTube"></a>
+  <a class="footer-social-link email" href="mailto:ligacerritos2024@gmail.com" aria-label="Enviar un correo a Liga Cerritos"></a>
+</section>
+<footer class="lc-pie"><b>Liga Cerritos</b> · Fútbol de barrio · Domingos desde las 17:00</footer>
+
+<script>
+const SUPABASE_URL = 'https://vbaatmyggrsytncseslz.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZiYWF0bXlnZ3JzeXRuY3Nlc2x6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5NTA4MzEsImV4cCI6MjA5NDUyNjgzMX0.8ZUwSwKZo82zIVmKf8DxcYbwKX5LKy13tXyIagIptQM';
+const supabaseClient = window.supabaseClient || window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+window.supabaseClient = supabaseClient;
+const V = window.LigaVideos;
+const $ = id => document.getElementById(id);
+const KICK = 'https://player.kick.com/ligacerritos';
+
+let FIXTURES = [], REPRODUCTOR = false, VIVO_ANTES = null;
+const enVivo = f => V.txt(f.estado_partido).includes('en vivo') || f.en_vivo === true || f.transmision_en_vivo === true;
+const pendiente = f => !V.jugado(f) && !/finaliz|suspend|cancel/.test(V.txt(f.estado_partido));
+/* Un "día" de partidos: cada jornada de liga, y en copas un día de semis y otro de finales. Primer partido 17:00, luego uno por hora. */
+const claveDia = f => (V.esLiga(f) || !V.txt(f.fase).includes('copa')) ? 'liga|' + V.txt(f.etapa) : (V.txt(f.etapa).includes('semi') ? 'copa|semis' : 'copa|finales');
+const ordenDentro = x => { const fa = V.txt(x.fase), e = V.txt(x.etapa); return (fa.includes('bronce') ? 0 : fa.includes('plata') ? 1 : fa.includes('oro') ? 2 : 3) * 10 + (e.includes('semi') ? 0 : (e.includes('3') || e.includes('tercer')) ? 1 : 2); };
+const delDia = clave => FIXTURES.filter(f => claveDia(f) === clave).sort((a, b) => ordenDentro(a) - ordenDentro(b) || (Number(a.numero_partido) || 0) - (Number(b.numero_partido) || 0) || a.id - b.id);
+function hora(f){
+  if(f.fecha_hora){ const d = new Date(f.fecha_hora); if(!isNaN(d)) return d.toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit', hour12:false, timeZone:'America/Santiago' }); }
+  const i = delDia(claveDia(f)).findIndex(x => x.id === f.id); if(i < 0) return '';
+  const m = 17 * 60 + i * 60; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+const nombreDia = clave => clave === 'copa|semis' ? 'Semifinales' : clave === 'copa|finales' ? 'Finales' : 'Jornada ' + ((clave.match(/\d+/) || [''])[0]);
+const ordenDia = clave => clave === 'copa|semis' ? 1000 : clave === 'copa|finales' ? 1001 : Number((clave.match(/\d+/) || [999])[0]);
+
+function diaActual(){
+  const vivo = FIXTURES.find(enVivo);
+  if(vivo) return claveDia(vivo);
+  const pend = FIXTURES.filter(pendiente).sort((a, b) => ordenDia(claveDia(a)) - ordenDia(claveDia(b)));
+  if(pend.length) return claveDia(pend[0]);
+  const dias = [...new Set(FIXTURES.map(claveDia))].sort((a, b) => ordenDia(a) - ordenDia(b));
+  return dias[dias.length - 1] || null;
+}
+function reproductor(){ return `<div class="ev-player"><iframe src="${KICK}" title="Liga Cerritos en vivo por Kick" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`; }
+function renderTV(){
+  const vivo = FIXTURES.find(enVivo);
+  const cont = $('ev-tv').querySelector('.ev-tv-in');
+  if(vivo){
+    const g = V.jugado(vivo) ? `${vivo.goles_local}–${vivo.goles_visitante}` : 'vs';
+    // Solo se vuelve a montar el reproductor si cambia de "fuera del aire" a "en vivo", para no cortar la transmisión.
+    if(VIVO_ANTES !== true || !cont.querySelector('iframe')){
+      cont.innerHTML = `<span class="ev-badge vivo"><i></i>En vivo</span>${reproductor()}<div class="ev-ahora" id="ev-ahora"></div><div class="ev-pie"><span>¿No carga el reproductor? <a href="https://kick.com/ligacerritos" target="_blank" rel="noopener noreferrer">Míralo directo en kick.com/ligacerritos ↗</a></span></div>`;
+    }
+    $('ev-ahora').innerHTML = `<span><span class="lc-label" style="color: #F7B618">Ahora · ${V.esc(nombreDia(claveDia(vivo)))}</span><br><b>${V.esc(V.norm(vivo.equipo_local))} ${g} ${V.esc(V.norm(vivo.equipo_visitante))}</b></span><a class="lc-btn" href="partido-detalle.html?fixture=${encodeURIComponent(vivo.id)}&modo=ver">Seguir el partido</a>`;
+    VIVO_ANTES = true;
+    return;
+  }
+  VIVO_ANTES = false;
+  const dia = diaActual();
+  const partidos = dia ? delDia(dia).filter(pendiente) : [];
+  const primero = partidos[0];
+  const titulo = primero ? `${nombreDia(dia)} · Domingo ${hora(primero)}` : 'Sin partidos programados';
+  const texto = primero ? `Parte con ${V.norm(primero.equipo_local)} vs ${V.norm(primero.equipo_visitante)}. Cuando estén en vivo, el partido aparece acá mismo.` : 'La próxima transmisión se anuncia cuando se publique el fixture.';
+  cont.innerHTML = `<span class="ev-badge"><i></i>Fuera del aire</span>
+    ${REPRODUCTOR ? reproductor() : `<div class="ev-prox"><span class="lc-label">${primero ? 'Próxima transmisión' : 'Liga Cerritos'}</span><h2>${V.esc(titulo)}</h2><p>${V.esc(texto)}</p></div>`}
+    <div class="ev-pie"><span>¿No carga el reproductor? <a href="https://kick.com/ligacerritos" target="_blank" rel="noopener noreferrer">Míralo directo en kick.com/ligacerritos ↗</a></span>${REPRODUCTOR ? '' : '<button type="button" id="ev-abrir">Abrir el reproductor igual</button>'}</div>`;
+  const b = $('ev-abrir'); if(b) b.addEventListener('click', () => { REPRODUCTOR = true; renderTV(); });
+}
+function renderProgramacion(){
+  const dia = diaActual();
+  const lista = dia ? delDia(dia) : [];
+  $('ev-prog-t').textContent = dia ? `Programación · ${nombreDia(dia)}` : 'Programación';
+  $('ev-prog-n').textContent = lista.length ? `${lista.length} ${lista.length === 1 ? 'partido' : 'partidos'}` : '';
+  $('ev-prog').innerHTML = lista.length ? lista.map(f => {
+    const v = enVivo(f), j = V.jugado(f);
+    const href = j || v ? `partido-detalle.html?fixture=${encodeURIComponent(f.id)}&modo=ver` : `resultados.html?previa=${encodeURIComponent(f.id)}`;
+    return `<li><a href="${href}"><span class="ev-hora${v ? ' vivo' : ''}">${v ? '● Vivo' : V.esc(hora(f))}</span>
+      <span class="ev-cruce">${V.escudo(f.equipo_local, 24)}${V.esc(V.norm(f.equipo_local))} ${j ? `<strong>${f.goles_local}–${f.goles_visitante}</strong>` : '<em>vs</em>'} ${V.esc(V.norm(f.equipo_visitante))}${V.escudo(f.equipo_visitante, 24)}</span></a></li>`;
+  }).join('') : '<li><p class="lc-small" style="margin: 10px 0">Todavía no hay partidos programados.</p></li>';
+}
+async function cargarFixtures(){
+  const { data: eds } = await supabaseClient.from('ediciones').select('numero').eq('estado', 'activa').order('numero', { ascending:false }).limit(1);
+  const ed = eds && eds.length ? eds[0].numero : null;
+  let q = supabaseClient.from('fixture').select('*');
+  q = ed ? q.eq('edicion', ed) : q.order('edicion', { ascending:false }).limit(60);
+  const { data, error } = await q;
+  if(error) throw error;
+  FIXTURES = (data || []).filter(f => f.equipo_local && f.equipo_visitante);
+}
+async function refrescar(){
+  try{ await cargarFixtures(); renderTV(); renderProgramacion(); }
+  catch(err){ console.error(err); }
+}
+(async function init(){
+  try{
+    const r = await V.cargar(supabaseClient);
+    const ult = [...r.videos].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || b.id - a.id).slice(0, 3);
+    $('ev-videos').innerHTML = ult.length ? ult.map(v => V.tarjeta(v)).join('') : '<p class="lc-small">Todavía no hay videos.</p>';
+  }catch(err){ console.error(err); $('ev-videos').innerHTML = '<p class="lc-small">No se pudieron cargar los videos.</p>'; }
+  await refrescar();
+  // Se revisa cada 30 segundos si algún partido pasó a en vivo (o terminó).
+  setInterval(refrescar, 30000);
+  try{ supabaseClient.channel('envivo-fixture').on('postgres_changes', { event:'UPDATE', schema:'public', table:'fixture' }, () => refrescar()).subscribe(); }catch(e){}
+})();
+</script>
+<script src="menu-unificado.js?v=13"></script>
+</body>
+</html>
