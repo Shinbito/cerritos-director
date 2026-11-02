@@ -9,7 +9,7 @@ test('OBS repetición: diseños A/B, restaura escena, reutiliza fuentes y termin
  }});
  for(const diseno of ['A','B']){const desde=calls.length;await obs.mostrar({archivo:'clip.mp4',rotulo:'GOL de Ana',diseno});assert.equal(actual,'Repeticion');
   const transforms=calls.slice(desde).filter(c=>c.t==='SetSceneItemTransform'),id=items.find(i=>i.sourceName==='Cerritos Repeticion').sceneItemId;
-  assert.equal(transforms.find(c=>c.d.sceneItemId===id).d.sceneItemTransform.boundsWidth,diseno==='A'?1920:1920*.28);
+  assert.equal(transforms.find(c=>c.d.sceneItemId===id).d.sceneItemTransform.boundsWidth,diseno==='A'?1920:1920*.3);
   await obs.esperar({duracion:1},new AbortController().signal);await obs.volver();assert.equal(actual,'Cancha');
  }
  assert.equal(calls.filter(c=>c.t==='CreateInput').length,2);assert.equal(calls.filter(c=>c.t==='CreateScene').length,1);

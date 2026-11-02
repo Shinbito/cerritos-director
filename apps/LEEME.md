@@ -1,5 +1,7 @@
 # apps/ — transmisión en vivo (gimbal automático, director de cámaras, cámaras para OBS)
 
+**Director 7 (02-11):** cámaras persistentes por UDID con pantalla Asignar cámaras y corte bloqueado si falta imagen; repetición con límites y capas corregidos; planilla con cabecera negra, zona clara y pestañas/columnas según ancho. Partido completo incorpora animaciones configurables y resúmenes oficiales; cierre de grabación de 5 s configurable. YouTube registra el ID en el fixture. Highlights para Instagram vertical/cuadrado de hasta 90 s, sin subida a YouTube. Guía vigente: [USO.md](lanzador/USO.md). Evidencias y límites de hardware: [entrega Director 7](../tareas/ENTREGA_GPT_DIRECTOR.md). Sin commits ni GPU.
+
 Rescatado el 01-11-2026 de la carpeta temporal de Windows, donde lo dejó GPT (se podía borrar sola).
 Los archivos pesados (modelo ONNX de 120 MB y videos de la simulación) quedan en disco pero fuera de git.
 

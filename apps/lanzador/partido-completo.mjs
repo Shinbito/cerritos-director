@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import {resolve,basename} from 'node:path';
 import {Transferencias,recibirDeReceptor,guardarJSON} from './transferencias.mjs';
 import {nombreSeguro} from './biblioteca.mjs';
-import {unirPartido} from './partido-media.mjs';
+import {editarPartido,carpetaAnimaciones} from './partido-edicion.mjs';
+import {abrirCarpeta} from './var.mjs';
 import {metadatosYoutube,SubidaYoutube} from './youtube.mjs';
 export class PartidosCompletos {
- constructor({produccion,liga,oauth,partido,seleccionado,puertos,dir=resolve('apps/lanzador/.local'),log=()=>{},unir=unirPartido,recibir=recibirDeReceptor,subidor}={}){
+ constructor({produccion,liga,oauth,partido,seleccionado,puertos,dir=resolve('apps/lanzador/.local'),log=()=>{},unir=editarPartido,recibir=recibirDeReceptor,subidor}={}){
   Object.assign(this,{produccion,liga,oauth,partido,seleccionado,puertos,dir,log,unir,recibir});this.trabajos=new Map();this.ocupado=false;this.timer=null;
   this.subidor=subidor||new SubidaYoutube({oauth});this.registro=resolve(dir,'partidos-completos.json');
   if(fs.existsSync(this.registro))try{const lista=JSON.parse(fs.readFileSync(this.registro,'utf8'));if(!Array.isArray(lista))throw Error('Formato inválido.');for(const p of lista)try{this.abrir(p,false);}catch(e){this.log('No se pudo recuperar un partido completo: '+e.message);}}catch(e){this.registroOmitido=true;this.log('Registro de partidos dañado; se conserva el archivo para recuperarlo. '+e.message);}
@@ -26,9 +27,14 @@ export class PartidosCompletos {
   if(d.camara&& !/^[\w .()-]{1,161}$/.test(d.camara))throw Error('Cámara inválida.');
   for(const k of ['automatico','highlight','analizar'])if(k in d)c[k]=!!d[k];for(const k of ['privacidad','playlist','camara'])if(k in d)c[k]=d[k];
   if(d.analizar===false)j.d.analisisIntentado=false;
+  if('animaciones'in d){if(typeof d.animaciones!=='string'||d.animaciones.length>1000)throw Error('Carpeta inválida.');c.animaciones=d.animaciones;}
+  for(const k of ['resumenSegundos','cierreSegundos'])if(k in d){const n=Number(d[k]);if(!Number.isFinite(n)||n<0||n>30)throw Error('Duración inválida.');c[k]=n;}
+  c.highlight=false;
   j.d.error=null;j.d.reintentos=0;this.guardar(j);return this.seguro(j);
  }
- pedir(accion){if(!['recibir','unir','subir'].includes(accion))throw Error('Acción inválida.');const j=this.abrir();if(accion!=='recibir'&&j.d.partido.estado!=='finalizado')throw Error('Espera a que termine el partido.');j.d.pedidos[accion]=true;j.d.error=null;j.d.reintentos=0;j.d.estado='En espera';this.guardar(j);this.tick().catch(e=>this.log(e.message));return this.seguro(j);}
+ pedir(accion){if(!['recibir','unir','subir'].includes(accion))throw Error('Acción inválida.');const j=this.abrir();if(accion!=='recibir'&&j.d.partido.estado!=='finalizado')throw Error('Espera a que termine el partido.');if(accion==='unir'){if(this.ocupado)throw Error('Espera a que termine el trabajo actual.');j.d.unido=null;if(j.d.youtube.video){j.d.publicaciones=[...(j.d.publicaciones||[]),j.d.youtube.video];j.d.youtube={};j.d.youtubeRegistrado=false;j.d.analisis=null;j.d.analisisIntentado=false;}}j.d.pedidos[accion]=true;j.d.error=null;j.d.reintentos=0;j.d.estado='En espera';this.guardar(j);this.tick().catch(e=>this.log(e.message));return this.seguro(j);}
+ carpeta(){abrirCarpeta(this.abrir().b.dir);return {ok:true};}
+ cierreSegundos(id){return this.trabajos.get(String(id))?.d.config.cierreSegundos??Number(process.env.CERRITOS_CIERRE_SEG??5);}
  paso(t){
   if(t?.fixture_id){const existente=this.trabajos.get(String(t.fixture_id));if(existente||t.estado==='finalizado'){const j=existente||this.abrir(t);j.d.partido={...j.d.partido,...t};if(String(this.liga.actual?.fixture_id)===String(t.fixture_id))j.d.planilla={fixture_id:t.fixture_id,equipos:structuredClone(this.liga.equipos),goles:structuredClone(this.liga.goles),tarjetas:structuredClone(this.liga.tarjetas),marcador_manual:this.liga.extras?.[String(t.fixture_id)]?.marcador_manual||null};this.guardar(j);}}
   if(this.actual&&this.alAire(this.actual))this.actual.control?.abort(Error('Esperando: hay otro partido al aire.'));
@@ -53,7 +59,7 @@ export class PartidosCompletos {
      if(tiempos.some(ts=>new Set(ts.map(a=>a.segmento)).size!==ts.length))throw Error('Hay segmentos repetidos; revisa la cámara de origen.');
      await this.antes(j);d.estado='Uniendo partido';this.guardar(j);
      const salida=resolve(j.b.dir,nombreSeguro(basename(j.b.dir)+' - Partido completo')+'.mp4');
-     d.unido=await this.unir(tiempos.flat().map(a=>j.t.ruta(a)),salida,{signal:j.control.signal});pedidos.unir=false;
+     d.unido=await this.unir(tiempos.flat().map(a=>j.t.ruta(a)),salida,{signal:j.control.signal,biblioteca:j.b,periodos:tiempos.flat().map(a=>a.periodo),animaciones:c.animaciones||carpetaAnimaciones(),resumenSegundos:c.resumenSegundos??5});pedidos.unir=false;
     }
     if(d.unido&&(c.automatico||pedidos.subir)){
      await this.antes(j);d.estado='Subiendo a YouTube';this.guardar(j);
@@ -62,7 +68,7 @@ export class PartidosCompletos {
      if(!planilla)throw Error('Carga la planilla de este partido antes de subir.');d.planilla=planilla;
      const subir=async(archivo,estado,highlight)=>{const anterior=this.subidor.progreso;this.subidor.progreso=p=>{j.progreso=p;};try{return await this.subidor.subir(archivo,metadatosYoutube(d.partido,planilla,{privacidad:c.privacidad,highlight}),estado,{guardar:()=>this.guardar(j),signal:j.control.signal,antesBloque:()=>this.antes(j),playlist:c.playlist||null});}finally{this.subidor.progreso=anterior;}};
      await subir(d.unido.archivo,d.youtube,false);
-     if(c.highlight&&!d.highlightYoutube.video){const h=j.b.lista().highlight;if(h?.estado!=='listo'||h.obsoleto){d.estado='Partido subido; esperando highlight actualizado';continue;}await subir(j.b.archivo(h.archivo),d.highlightYoutube,true);}
+     if(!d.youtubeRegistrado){await this.liga.registrarYoutube(d.partido,d.youtube.video,metadatosYoutube(d.partido,planilla).snippet.title);d.youtubeRegistrado=true;this.guardar(j);}
      if(c.analizar&&!d.analisis){if(d.youtube.video.privacidad==='private')throw Error('El video es privado; el bot necesita un enlace público o no listado.');if(d.analisisIntentado)throw Error('Envío al bot sin confirmación: revisa la cola antes de reintentar. Si no aparece, desmarca y vuelve a marcar Enviar al bot.');d.analisisIntentado=true;this.guardar(j);d.analisis=await this.liga.encolarAnalisis(d.partido,d.youtube.video.url);this.guardar(j);}
      pedidos.subir=false;d.estado='Listo';c.automatico=false;
     }else if(d.unido)d.estado='Partido unido, listo para subir';

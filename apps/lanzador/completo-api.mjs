@@ -11,6 +11,7 @@ export async function atenderCompleto(q,r,{completos,oauth,abrir}){
   else if(u.pathname==='/youtube/desconectar')json(oauth.desconectar());
   else if(u.pathname==='/partido-completo/config')json(completos.configurar(d));
   else if(u.pathname==='/partido-completo/accion')json(completos.pedir(d.accion));
+  else if(u.pathname==='/partido-completo/carpeta')json(completos.carpeta());
   else if(u.pathname==='/partido-completo/anuncio')json(await completos.abrir().t.anunciar(d));
   else if(bloques)json(await completos.abrir().t.bloque(u.searchParams.get('id'),Number(u.searchParams.get('offset')),body));
   else if(u.pathname==='/partido-completo/confirmar')json(await completos.abrir().t.confirmar(d.id));

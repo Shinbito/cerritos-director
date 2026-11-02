@@ -13,12 +13,12 @@ export function argsUltimos(entrada,salida,segundos,duracion){
 }
 function fuente(){const f=[resolve(process.env.WINDIR||'C:/Windows','Fonts/arial.ttf'),'/System/Library/Fonts/Supplemental/Arial.ttf','/System/Library/Fonts/Helvetica.ttc','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'].find(f=>fs.existsSync(f));return f?"fontfile='"+f.replaceAll('\\','/').replaceAll(':','\\:')+"':":'';}
 const texto=f=>`drawtext=${fuente()}textfile='${f}':fontcolor=white:fontsize=48:x=50:y=h-120:box=1:boxcolor=black@0.65:boxborderw=16`;
-export function argsPreparar(entrada,salida,{duracion,inicio=0,lenta=false,fps=60,rotulo=null,barra=null}={}){
+export function argsPreparar(entrada,salida,{duracion,inicio=0,lenta=false,fps=60,rotulo=null,barra=null,encuadre=null}={}){
  if(!Number.isFinite(duracion)||duracion<=0)throw Error('Duración inválida.');const cola=Math.min(5,duracion),normal=duracion-cola;let filtro;
  if(lenta&&normal>.01)filtro=`[0:v]split[a][b];[a]trim=duration=${normal},setpts=PTS-STARTPTS[n];[b]trim=start=${normal},setpts=2*(PTS-STARTPTS)[s];[n][s]concat=n=2:v=1:a=0[v]`;
  else filtro=`[0:v]setpts=${lenta?2:1}*(PTS-STARTPTS)[v]`;
  filtro=`[0:v]trim=start=${inicio}:duration=${duracion},setpts=PTS-STARTPTS[src];`+filtro.replace('[0:v]','[src]');
- const largo=duracion+(lenta?cola:0);filtro+=`;[v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1${rotulo&&!barra?','+texto(rotulo):''},fade=t=in:st=0:d=0.15,fade=t=out:st=${Math.max(0,largo-.15)}:d=0.15[${barra?'base':'out'}]`;if(barra)filtro+=';[base][1:v]overlay=0:0:eof_action=pass:shortest=0[out]';
+ const largo=duracion+(lenta?cola:0);filtro+=`;[v]${encuadre||'scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2'},setsar=1${rotulo&&!barra?','+(encuadre?texto(rotulo).replace('fontsize=48','fontsize=36').replace('x=50:y=h-120','x=40:y=h-300'):texto(rotulo)):''},fade=t=in:st=0:d=0.15,fade=t=out:st=${Math.max(0,largo-.15)}:d=0.15[${barra?'base':'out'}]`;if(barra)filtro+=';[base][1:v]overlay=0:0:eof_action=pass:shortest=0[out]';
  return ['-i',entrada,...(barra?['-framerate','30','-i',barra]:[]),'-filter_complex',filtro,'-map','[out]','-an','-r',String(fps>=50?60:30),...codec(),'-pix_fmt','yuv420p','-video_track_timescale','60000','-movflags','+faststart',salida];
 }
 export async function prepararAngulos(b,c,salida,{correr=ejecutar,...opciones}={}) {

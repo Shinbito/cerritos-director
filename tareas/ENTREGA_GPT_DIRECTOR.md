@@ -1,5 +1,50 @@
 # Entrega Director — TAREA_GPT_DIRECTOR_5
 
+## Director 7 — 02-11-2026 — Planilla visual
+
+Esta sección reemplaza las limitaciones y comportamientos de Director 6 indicados más abajo. Trabajo en `director-app`, sin commits, sin cambios en `pipeline/`, sin ejecutar modelos/GPU y sin cerrar la app en 8099. Se conservaron la URL de producción de `liga.mjs` y los cambios previos del usuario en la tarea y su lanzador.
+
+**D y E se hicieron primero.** Repetición usa la fuente física de la cámara al aire, mantiene activos los navegadores de OBS fuera de su escena y restablece alineación, recorte, rotación y límites. El elemento grande queda debajo del pequeño en ambos diseños. A: repetición grande/vivo pequeño; B: vivo grande/repetición pequeña. Se desactivan fuentes antiguas y se restaura la escena al salir. Pruebas con OBS simulado verifican transforms y orden de capas. `node apps/lanzador/probar-obs7.mjs horizontal.mp4 vertical.mp4` deja cuatro capturas reales con `GetSourceScreenshot` cuando OBS está conectado; aquí no hay servidor en 4455 y no se afirma haber comprobado el vivo físico.
+
+Las tarjetas se unen por ID/puerto, nunca por posición. La cámara sin imagen dice SIN CÁMARA y no permite Al aire ni su atajo; el servidor también rechaza el corte. **Asignar cámaras** muestra imagen, UDID y puerto, permite nombre, escena, fuente y cámara de seguimiento. Guarda en `apps/lanzador/.local/camaras.json`; al reconectar conserva la asignación aunque cambie el orden USB. La configuración del director se genera en `.local/director-camaras.json`, sin modificar `main.mjs` ni `config.dos.json`. Crea escenas/fuentes si faltan y desactiva otras fuentes de cámara antiguas en una escena reasignada. Soporta N cámaras, con cuatro UDID probados. Cada cámara añade receptor y buffer propios.
+
+**Planilla visual:** cabecera negra; título dentro del panel; reloj centrado con borde y tiempo grande; chips de VAR en una fila, sin partir sus textos; grupo segmentado Iniciar/Pausar/Entretiempo/Finalizar; marcador blanco cursivo con números grandes. Sesión, modo y partido quedan bajo ⚙. El botón secundario ↗ Ventana abre la misma planilla aparte. El restablecimiento PRUEBA APP sólo aparece en modo real; simulación tiene Reiniciar simulación dentro de ajustes. La zona Alineación y goles es clara, con dorsal, nombre, chip negro de goles, tarjetas e insignias. Los botones de gol/autogol desconocido tienen ancho completo y borde discreto. Se conservaron asistencia, alineación, arqueros, jugadas y MVP.
+
+Se reemplazó `@scope` por prefijos CSS ordinarios y se corrigieron selectores rotos `modal-…-:scope`, para que los estilos del admin no dependan de ese soporte del navegador. La adaptación final está en `planilla-visual.css`.
+
+| Ancho del panel | Composición |
+|---|---|
+| 380 px | Pestañas Cuervos / 3 Leches; una lista compacta visible. Cuatro botones del reloj en una fila. |
+| 440 px | Mismas pestañas, más espacio para nombres y controles. |
+| 600 px | Dos equipos en columnas simultáneas; filas compactas. |
+| Ventana aparte | Misma vista; cambia por el ancho de su contenedor. |
+
+**Evidencia visual alternativa autorizada por la tarea:** [comparación HTML](capturas/director7-comparacion.html), con la captura real del admin y tres paneles de 380/440/600 px. [Vista HTML](capturas/director7-planilla.html) usa el HTML/CSS de la app y el render de `planilla-vista.mjs`, con jugadores, gol y tarjeta simulados. Se regenera con `node apps/lanzador/planilla-qa7.mjs`. No es una captura ni prueba de igualdad visual: computer-use informó que no están disponibles el pipe nativo ni el host de navegadores. Se requiere revisión visual final en un navegador habilitado.
+
+## Director 7 — Video completo, resúmenes e Instagram
+
+Comprobación HTTP adicional en 8319: planilla, CSS sin `@scope`, módulos de cámaras, login simulado, listado de asignaciones y rechazo de cortes en modo sin dispositivos. Instancia cerrada; 8099 intacto. La revisión automática rechazó borrar las tres carpetas temporales `tareas/capturas/puente7-*` con «blocked by policy»; se conservaron sus registros de prueba.
+
+Orden implementado: `[inicio.*] + 1T + resumen 1T + 2T + resumen final + [final.*]`. Carpeta predeterminada `apps/lanzador/animaciones/`; configurable en Partido completo o `CERRITOS_ANIMACIONES`. Admite formatos de FFmpeg con/sin audio; si faltan animaciones sigue uniendo. Las animaciones se normalizan al formato del partido, agregando silencio cuando hace falta; los tiempos H.264 compatibles se copian. Si no son compatibles, se conserva el camino de normalización completa de Director 6. Se valida la duración final y se mantienen los originales.
+
+Resúmenes de 5 s por defecto, configurables 0–30 s por fixture: página oficial `gol-obs.html?fixture=ID&ver=entretiempo|final&render=1`, viewport 1280×720, escala 1.5, fuente transparente a 1920×1080. Entretiempo invoca `cuadroEntretiempo(1)` para capturar su placa desplegada. Se superponen al último cuadro del tiempo, desenfocado y oscurecido. Si Chrome o la página fallan, el trabajo muestra el error para reintentar; no publica un partido que omitió silenciosamente las placas. Valor 0 permite omitirlas explícitamente.
+
+El cierre del 1T y del partido deja grabar 5 s antes de detener, configurable en Partido completo o `CERRITOS_CIERRE_SEG`; 0 recupera la pausa inmediata anterior. El 2T vuelve a grabar. No arranca una grabación detenida sólo para cerrar. Al subir el partido se llama `POST /api/app/partido/youtube {fixture_id,youtube_id,titulo}` con la sesión de la liga. Registro idempotente separado de la subida: si falla, reintenta sin volver a subir el mismo archivo.
+
+Los highlights **ya no se suben a YouTube**. Se exportan como Reel 1080×1920 o cuadrado 1080×1080, máximo 90 s, a `Instagram Reel.mp4` / `Instagram Cuadrado.mp4` en la carpeta del partido. Botones Exportar para Instagram y Abrir carpeta; al finalizar se prepara el Reel automáticamente. Respeta orden, cámara(s), recortes y lenta de los clips incluidos; rótulos divididos en líneas y alejados del borde inferior. Se bloquean ediciones durante la exportación y se avisa si cambia la revisión después.
+
+El recorte usa las posiciones normalizadas de pelota ya disponibles en el director y las guarda por clip/cámara en `.cerritos/pelota.json`; interpola el centro sin salir de los límites de la imagen. Se limita el historial en memoria a 130 s/650 puntos por cámara. No ejecuta detección adicional. También acepta ese archivo si ya existe. Sin posiciones válidas usa el centro. La captura de posiciones depende de que el director haya entregado detecciones durante la jugada. No se implementó publicación automática en Instagram; queda fuera de alcance por requerir cuenta Business y app de Meta.
+
+**Pruebas:** 111/111 `node:test` del lanzador; 59 comprobaciones de `apps/gimbal-director/live`. Incluyen un solo receptor, cuatro UDID/reinicio/orden inverso, cámara sin imagen, capas A/B, cierre de 5 s/0 s, POST YouTube exacto contra fetch simulado, render CDP simulado de ambas placas, detecciones existentes y recorte a 90 s. Informe: `tareas/director7-tests.txt`.
+
+**FFmpeg real en CPU:** `powershell -ExecutionPolicy Bypass -File apps/lanzador/probar-director7.ps1`. Usa las funciones de producción con un puente PowerShell porque `spawn` desde Node devuelve EPERM en este entorno. Animaciones sintéticas vertical/horizontal, 24/25 fps, con/sin audio; dos tiempos H.264+AAC 320×180/30 fps y dos placas sintéticas de 0.2 s. Resultado: seis partes, unión por copia, **2.075667 s** para 2 s nominales (padding AAC); sin animaciones **0.821333 s**. Decodificación completa comprobada. Reel **1080×1920/0.4 s** y cuadrado **1080×1080/0.4 s** comprobados con ffprobe. Archivos y [resultado JSON](capturas/director7-media/resultado.json). Las placas oficiales se verificaron por contrato CDP simulado; no se afirma haber renderizado la web real aquí.
+
+**Costo por cámara:** falta medir el M1 de 8 GB porque no está conectado a este entorno. No se inventaron cifras ni un máximo de cámaras soportable. Se dejó `sh apps/lanzador/medir-camaras-mac.sh N 60 > costo-N.csv` para repetir con N=1,2,4; separa CPU/RSS de receptores, buffers, navegador y director. Comparar deltas de 1→2 y 2→4 con las mismas vistas y modelo; cerrar otras ventanas de Chrome/Edge para que el total del navegador sea atribuible a la cabina. No equivale a una medición ya hecha.
+
+**Pendiente de hardware/servicios:** comprobar el vivo pequeño en OBS real y reconexión de los iPhones; medir Mac; render web real de placas; OAuth/subida real y puente Swift/receptor de transferencia de Director 6. No se hicieron publicaciones ni escrituras a la liga. El grafo local se actualizó sin LLM: 3400 nodos/7308 aristas en la primera actualización; avisó extracción parcial de dos archivos ajenos (`constants.d.ts` y `plugin.cpp`) y 66 archivos sin símbolos.
+
+---
+
 02-11-2026. Worktree `D:\futbol-bot-director`, rama `director-app`. **Sin commits.** No se modificó `pipeline/`, no se iniciaron detectores ni trabajos de GPU y no se cerró la instancia 8099. Las instancias propias de medición y prueba HTTP usaron 8199, sin dispositivos, y se cerraron al terminar.
 
 ## Resultado y límite principal

@@ -30,6 +30,7 @@ export class Liga {
  async partidos({pruebas=false}={}){this.#acceso();if(this.mock)return [{id:this.actual.fixture_id,equipo_local:this.actual.equipo_local,equipo_visitante:this.actual.equipo_visitante,es_prueba:true}];return this.#http('partidos-hoy'+(pruebas?'?pruebas=1':''));}
  async elegirPartido(id){this.#acceso();if(this.mock){if(id!==null)this.#fixture(id);}else if(id!==null&&(!Number.isInteger(Number(id))||Number(id)<=0))throw Error('Fixture inválido.');const anterior=this.fixtureElegido;this.fixtureElegido=id===null?null:(this.mock?id:Number(id));try{return await this.partidoActual();}catch(e){this.fixtureElegido=anterior;throw e;}}
  async resetPrueba(fixture_id){this.#escritura();this.#fixture(fixture_id);if(!this.mock){if(!this.actual.es_prueba)throw Error('Solo se puede restablecer un partido PRUEBA APP.');await this.#http('prueba/reset','POST',{fixture_id,borrar:false});}this.goles=[];this.tarjetas=[];this.elegido=null;this.podio=[];this.actual.estado='sin_iniciar';delete this.extras[String(fixture_id)];if(this.archivoLocal)guardarJSON(this.archivoLocal,this.extras);return {ok:true};}
+ async registrarYoutube(p,video,titulo){this.#escritura();if(this.mock)return {ok:true,simulado:true};return this.#http('partido/youtube','POST',{fixture_id:p.fixture_id,youtube_id:video.id,titulo});}
  async login(email,clave){
   if(!email?.trim()||!clave)throw Error('Escribe correo y clave.');
   const version=++this.#version;

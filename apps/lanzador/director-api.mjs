@@ -1,5 +1,5 @@
 // Puente local con lista cerrada de rutas. El navegador nunca recibe sesiones de la liga.
-export async function atenderDirector(q,r,{liga,escudos,iphones,grabacion,flujo,aplicar,log,alResetear,alCerrarSesion,alGol,alCompletarGol}){
+export async function atenderDirector(q,r,{liga,escudos,iphones,grabacion,flujo,aplicar,log,alResetear,alCerrarSesion,alGol,alCompletarGol,cortarCamara}){
  const u=new URL(q.url,'http://127.0.0.1');const json=(d,c=200)=>{r.writeHead(c,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});r.end(JSON.stringify(d));};
  if(!/^\/(liga|control|grabacion)(\/|$)/.test(u.pathname))return false;
  try{
@@ -12,6 +12,7 @@ export async function atenderDirector(q,r,{liga,escudos,iphones,grabacion,flujo,
    const escritura=['/mover','/seguir','/fuente','/cortar','/modo'].includes(clave);
    if(q.method!==(escritura?'POST':'GET')){json({error:'Método inválido.'},405);return true;}
    if(flujo.activo&&panel==='director'&&escritura)throw Error('Reanuda el partido antes de cambiar el director.');
+   if(panel==='director'&&path==='/cortar'&&cortarCamara){json(await cortarCamara(u.searchParams.get('id')));return true;}
    const res=await fetch(`http://127.0.0.1:${panel==='gimbal'?8095:8096}${path}${u.search}`,{method:q.method,headers:q.method==='POST'?{'X-Cerritos':'1'}:{},signal:AbortSignal.timeout(2500)});
    r.writeHead(res.status,{'Content-Type':res.headers.get('content-type')||'text/plain','Cache-Control':'no-store'});r.end(Buffer.from(await res.arrayBuffer()));return true;
   }

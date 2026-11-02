@@ -1,5 +1,6 @@
 import fs from 'node:fs';import {randomUUID} from 'node:crypto';import {argsRecorte,ejecutar} from './media.mjs';
 import {fuentesClip} from './angulos.mjs';
+import {abrirCarpeta} from './var.mjs';
 // Range tambien acepta sufijos, para controles nativos y saltos en el video.
 export function servirVideo(q,r,p){
  let size;try{size=fs.statSync(p).size;}catch{r.writeHead(404);r.end();return;}
@@ -18,7 +19,7 @@ export async function atenderClips(q,r,a){const u=new URL(q.url,'http://127.0.0.
   else if(u.pathname.startsWith('/clips/archivo/')){const nombre=decodeURIComponent(u.pathname.slice('/clips/archivo/'.length));if(!/\.(mp4|jpg)$/i.test(nombre))throw Error('Archivo no permitido.');servirVideo(q,r,b.archivo(nombre));}else json({error:'Ruta desconocida.'},404);return true;}
   if(q.method!=='POST'||q.headers['x-cerritos']!=='1'){json({error:'Orden no autorizada.'},403);return true;}
   let raw='';for await(const x of q){raw+=x;if(raw.length>12000)throw Error('Solicitud grande.');}const d=raw?JSON.parse(raw):{},ruta=u.pathname.slice(7);let resultado;
-  const afecta=['editar','confirmar','borrar','borrarGol','actualizar','cancelar'].includes(ruta);if(afecta&&(ocupados.has(b)||b.lista().highlight?.estado==='armando'))throw Error('Espera a que termine el recorte o el highlight.');
+  const afecta=['editar','confirmar','borrar','borrarGol','actualizar','cancelar'].includes(ruta);if(afecta&&(ocupados.has(b)||(b.lista().highlight?.estado==='armando'||b.lista().highlight?.instagram?.estado==='armando')))throw Error('Espera a que termine el recorte o el highlight.');
   if(afecta&&a.repeticion.actual?.id===d.id)throw Error('Espera a que termine la emisión del clip.');
   if(ruta==='guardar')resultado=await a.guardar('jugada');
   else if(ruta==='aire'){const clip=b.clip(d.id);if(!['A','B'].includes(d.diseno||a.config.diseno))throw Error('Diseño inválido.');fuentesClip(clip,d.angulo||clip.angulo);resultado=a.repeticion.pedir({...structuredClone(clip),angulo:d.angulo||clip.angulo,biblioteca:b,diseno:d.diseno||a.config.diseno});}
@@ -27,8 +28,10 @@ export async function atenderClips(q,r,a){const u=new URL(q.url,'http://127.0.0.
   else if(ruta==='confirmar')resultado=b.confirmar(d.id);
   else if(ruta==='borrarGol'){if(d.confirmado!==true)throw Error('Confirma el borrado del clip del gol.');const afectados=b.lista().clips.filter(c=>String(c.gol_id)===String(d.gol_id));if(afectados.some(c=>a.repeticion.actual?.id===c.id))throw Error('Espera a que termine la emisión del gol.');a.anularGol(d.gol_id);for(const c of b.lista().clips.filter(c=>String(c.gol_id)===String(d.gol_id)))b.borrar(c.id);resultado={ok:true};}
   else if(ruta==='actualizar')resultado=b.actualizar(d.id,d);
-  else if(ruta==='borrar'){if(d.confirmado!==true)throw Error('Confirma que quieres borrar el clip.');if(a.repeticion.actual?.id===d.id||b.lista().highlight?.estado==='armando')throw Error('Espera a que termine la emisión o el highlight.');resultado=b.borrar(d.id);}
+  else if(ruta==='borrar'){if(d.confirmado!==true)throw Error('Confirma que quieres borrar el clip.');if(a.repeticion.actual?.id===d.id||(b.lista().highlight?.estado==='armando'||b.lista().highlight?.instagram?.estado==='armando'))throw Error('Espera a que termine la emisión o el highlight.');resultado=b.borrar(d.id);}
   else if(ruta==='highlight'){if(!b.lista().clips.some(c=>c.incluir))throw Error('Incluye al menos un gol o una jugada.');resultado=a.highlight(b);}
+  else if(ruta==='instagram'){if(!['vertical','cuadrado'].includes(d.formato))throw Error('Formato inválido.');resultado=a.instagram(b,d.formato);}
+  else if(ruta==='carpeta'){abrirCarpeta(b.dir);resultado={ok:true};}
   else if(ruta==='config'){for(const k of ['demora','segundos'])if(k in d){const n=Number(d[k]);if(!Number.isFinite(n)||n<0||n>120)throw Error('Configuración inválida.');a.config[k]=k==='segundos'?Math.max(3,n):n;}if('autoGoles'in d)a.config.autoGoles=!!d.autoGoles;if(['A','B'].includes(d.diseno))a.config.diseno=d.diseno;resultado=a.config;}
   else throw Error('Acción desconocida.');json(resultado||{ok:true});return true;
  }catch(e){json({error:e.message},400);return true;}

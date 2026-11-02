@@ -1,5 +1,19 @@
 # Cerritos · Guía de cabina
 
+## Cambios vigentes de Director 7
+
+Estas reglas reemplazan las indicaciones anteriores sobre pausa inmediata y subida del highlight.
+
+- **Asignar cámaras:** identifica cada teléfono por imagen y UDID. Edita nombre, escena y fuente; marca el que sigue la pelota. La asignación queda en `.local/camaras.json`, conserva su puerto y no cambia por el orden USB. Una cámara sin imagen no permite Al aire. Hay soporte para N cámaras; el límite práctico requiere medir el Mac.
+- **Planilla:** ajustes de sesión/modo/partido bajo ⚙; ↗ Ventana abre una planilla aparte. En paneles de 380/440 px hay pestañas por equipo; desde 500 px, dos columnas. Reiniciar simulación sólo aparece en ajustes; Restablecer partido de prueba sólo en modo real PRUEBA APP.
+- **Partido completo:** pon tus videos en `animaciones/inicio.*` y `final.*`, o elige otra carpeta. Orden: inicio, 1T, resumen 1T, 2T, resumen final, final. Sin animaciones continúa. Resumen y cierre de grabación: 5 s por defecto, configurables 0–30 s por partido. Los resúmenes requieren Chrome/Edge y acceso a `ligacerritos.cl/gol-obs.html`; si fallan, corrige y reintenta. Con duración 0 se omiten explícitamente.
+- **YouTube:** sólo partido completo; después registra su ID en la página del fixture. Si falla ese registro se puede reintentar sin repetir la subida.
+- **Instagram:** elige Reel vertical 9:16 o cuadrado 1:1, pulsa Exportar para Instagram y luego Abrir carpeta. Máximo 90 s, siguiendo la pelota cuando existen detecciones guardadas y centrado cuando faltan. El archivo queda junto al partido. Al finalizar se exporta el Reel. La subida automática a Instagram queda fuera; exige cuenta Business y app de Meta.
+
+Comprobación local: `node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs` y `powershell -ExecutionPolicy Bypass -File apps/lanzador/probar-director7.ps1`. Vista HTML de anchos: `node apps/lanzador/planilla-qa7.mjs`, luego abrir `tareas/capturas/director7-comparacion.html`.
+
+Con OBS conectado: `node apps/lanzador/probar-obs7.mjs horizontal.mp4 vertical.mp4` guarda cuatro capturas de A/B y restaura la escena. En Mac: `sh apps/lanzador/medir-camaras-mac.sh 1 60 > costo-1.csv`; repetir con 2 y 4 cámaras. Aquí no se midió el Mac ni se comprobó el video físico. Reinicia Cerritos después de actualizar los módulos del servidor.
+
 ## Antes del partido
 
 1. Conecta los iPhones por USB y abre Cerritos Camera. El control manual del gimbal queda en TOKQI.

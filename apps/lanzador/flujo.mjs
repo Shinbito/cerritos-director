@@ -6,7 +6,7 @@ export class Grabacion {
  pausar(){this.modo='pausa';}
  sinVar(){return this.modo==='grabar'?true:this.modo==='pausa'?false:this.partidoQuiere;}
  deseado(){return this.var?false:this.sinVar();}
- get motivo(){return this.var?'VAR':this.modo==='auto'&&this.estadoPartido==='entretiempo'?'PAUSADO - ENTRETIEMPO':this.modo==='grabar'?'manual (Grabar)':this.modo==='pausa'?'manual (Pausar)':this.partidoQuiere===null?'sin partido':'automático (partido)';}
+ get motivo(){return this.var?'VAR':this.modo==='auto'&&['entretiempo','finalizado'].includes(this.estadoPartido)?this.partidoQuiere?'CERRANDO - '+this.estadoPartido.toUpperCase():this.estadoPartido==='entretiempo'?'PAUSADO - ENTRETIEMPO':'FINALIZADO':this.modo==='grabar'?'manual (Grabar)':this.modo==='pausa'?'manual (Pausar)':this.partidoQuiere===null?'sin partido':'automático (partido)';}
  iniciarVar(estabaGrabando){this.var=true;this.reanudarGrabando=!!estabaGrabando;}
  terminarVar(){this.var=false;if(this.sinVar()===null&&this.reanudarGrabando)this.modo='grabar';this.reanudarGrabando=false;}
 }

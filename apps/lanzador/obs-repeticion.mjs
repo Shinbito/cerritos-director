@@ -1,7 +1,7 @@
 import {obsPedir} from './var.mjs';
 const pedir=async(t,d)=>{const [r]=await obsPedir([[t,d]]);if(!r.ok)throw Error(r.error);return r.datos;};
 export class RepeticionOBS {
- constructor({pedirFn=pedir}={}){this.pedir=pedirFn;this.anterior=null;this.escena='Repeticion';}
+ constructor({pedirFn=pedir,fuenteVivo=()=>null}={}){this.pedir=pedirFn;this.fuenteVivo=fuenteVivo;this.anterior=null;this.escena='Repeticion';}
  async mostrar({archivo,rotulo,diseno='A'}){
   if(this.anterior)await this.volver();
   this.anterior=(await this.pedir('GetCurrentProgramScene')).currentProgramSceneName;
@@ -11,11 +11,19 @@ export class RepeticionOBS {
   const configurar=async(inputName,inputKind,inputSettings)=>{if(inputs.some(i=>i.inputName===inputName))await this.pedir('SetInputSettings',{inputName,inputSettings,overlay:true});else await this.pedir('CreateInput',{sceneName,inputName,inputKind,inputSettings,sceneItemEnabled:true});};
   await configurar(media,'ffmpeg_source',{is_local_file:true,local_file:archivo,looping:false,restart_on_activate:true,clear_on_media_end:false});
   const kinds=(await this.pedir('GetInputKindList')).inputKinds;await configurar(texto,kinds.includes('text_gdiplus_v2')?'text_gdiplus_v2':'text_ft2_source_v2',{text:rotulo??'Jugada',font:{face:'Arial',size:42,style:'Bold'},color:0xFF18B6F7,outline:true});
+  // Usar la entrada visible del vivo, con navegador activo incluso fuera de su escena.
+  const vivoItems=(await this.pedir('GetSceneItemList',{sceneName:this.anterior})).sceneItems;
+  const fuente=vivoItems.filter(i=>i.sceneItemEnabled!==false&&![media,texto].includes(i.sourceName)).find(i=>inputs.some(k=>k.inputName===i.sourceName&&['browser_source','av_capture_input','dshow_input','ffmpeg_source'].includes(k.inputKind)));
+  const vivo=this.fuenteVivo(this.anterior)||fuente?.sourceName||this.anterior;
+  if(inputs.find(i=>i.inputName===vivo)?.inputKind==='browser_source')await this.pedir('SetInputSettings',{inputName:vivo,inputSettings:{shutdown:false,restart_when_active:false},overlay:true});
   let items=(await this.pedir('GetSceneItemList',{sceneName})).sceneItems;
-  for(const sourceName of [media,texto,this.anterior])if(!items.some(i=>i.sourceName===sourceName))await this.pedir('CreateSceneItem',{sceneName,sourceName});
+  for(const sourceName of [media,texto,vivo])if(!items.some(i=>i.sourceName===sourceName))await this.pedir('CreateSceneItem',{sceneName,sourceName});
   items=(await this.pedir('GetSceneItemList',{sceneName})).sceneItems;const {baseWidth:W,baseHeight:H}=await this.pedir('GetVideoSettings');
-  for(const i of items)await this.pedir('SetSceneItemEnabled',{sceneName,sceneItemId:i.sceneItemId,sceneItemEnabled:[media,texto,this.anterior].includes(i.sourceName)});
-  for(const [sourceName,grande] of [[media,diseno==='A'],[this.anterior,diseno!=='A']]){const id=items.find(i=>i.sourceName===sourceName).sceneItemId;await this.pedir('SetSceneItemTransform',{sceneName,sceneItemId:id,sceneItemTransform:{boundsType:'OBS_BOUNDS_SCALE_INNER',boundsWidth:grande?W:W*.28,boundsHeight:grande?H:H*.28,positionX:grande?0:W*.7,positionY:grande?0:H*.68}});await this.pedir('SetSceneItemIndex',{sceneName,sceneItemId:id,sceneItemIndex:grande?0:1});}
+  for(const i of items)await this.pedir('SetSceneItemEnabled',{sceneName,sceneItemId:i.sceneItemId,sceneItemEnabled:[media,texto,vivo].includes(i.sourceName)});
+  const capas=[[media,diseno==='A'],[vivo,diseno!=='A']].sort((a,b)=>Number(b[1])-Number(a[1]));
+  for(const [sourceName,grande] of capas){const id=items.find(i=>i.sourceName===sourceName).sceneItemId;await this.pedir('SetSceneItemTransform',{sceneName,sceneItemId:id,sceneItemTransform:{alignment:5,boundsAlignment:0,rotation:0,scaleX:1,scaleY:1,cropLeft:0,cropRight:0,cropTop:0,cropBottom:0,boundsType:'OBS_BOUNDS_SCALE_INNER',boundsWidth:grande?W:W*.3,boundsHeight:grande?H:H*.3,positionX:grande?0:W*.6875,positionY:grande?0:H*.67}});}
+  // Aplicar índices después de ambos transforms: mover la capa grande primero.
+  for(const [i,[sourceName]] of capas.entries())await this.pedir('SetSceneItemIndex',{sceneName,sceneItemId:items.find(k=>k.sourceName===sourceName).sceneItemId,sceneItemIndex:items.length-3+i});
   const tid=items.find(i=>i.sourceName===texto).sceneItemId;await this.pedir('SetSceneItemTransform',{sceneName,sceneItemId:tid,sceneItemTransform:{positionX:35,positionY:H-95}});await this.pedir('SetSceneItemIndex',{sceneName,sceneItemId:tid,sceneItemIndex:items.length-1});
   await this.pedir('SetCurrentProgramScene',{sceneName});await this.pedir('TriggerMediaInputAction',{inputName:media,mediaAction:'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART'});
  }

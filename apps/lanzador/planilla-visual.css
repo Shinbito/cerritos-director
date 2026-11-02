@@ -1,0 +1,51 @@
+/* Cabecera negra y planilla clara, como el admin de la liga. */
+.estructura{grid-template-columns:minmax(0,1fr) minmax(380px,min(42%,600px))}
+.estructura.sin-planilla{grid-template-columns:1fr}aside{min-width:0}
+aside .planilla.planilla-admin{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding:0;margin:0;background:#f4f5f7;color:#171717;border-top:3px solid #f7b618;container:planilla / inline-size;color-scheme:light;--pitch-dark:#111;--chalk:#f9fafb;--ink:#111;--amber:#f7b618;--line-dark:#dfe3e8}
+.planilla-admin .planilla-titulo{display:flex;align-items:center;gap:8px;padding:16px 14px 12px;background:#111;color:#fff}
+.planilla-admin .planilla-titulo h2{flex:1;min-width:0;margin:0;color:#fff;font-size:21px;line-height:1.3}
+.planilla-admin button,.planilla-admin input,.planilla-admin select{min-height:30px;padding:5px 8px;letter-spacing:normal;text-transform:none;background:#fff;color:#222;border:1px solid #d1d5db;border-radius:3px;font-size:12px}
+.planilla-admin .planilla-titulo button,.planilla-admin .ventana-planilla{background:transparent;color:#d9d6cc;border:1px solid #555;border-radius:3px;padding:6px 8px;font-size:12px;text-decoration:none;white-space:nowrap}
+.planilla-admin #ajustesPlanilla{padding:12px 14px;border-bottom:1px solid #ddd}
+.planilla-admin #ajustesPlanilla label{color:#333}.planilla-admin #simulado{background:#fff4d5;color:#624600;font-size:11px;padding:8px}
+.planilla-admin .hero{margin:0;padding:8px 12px 18px;background:#111;color:#fff}
+.planilla-admin .timer-badge{border:1px solid #9a9a9a;border-radius:5px;background:#090909;color:#d9d6cc;max-width:310px;padding:10px 8px;margin:0 auto 12px;text-align:center}
+.planilla-admin .timer-badge span{display:block;font:12px 'Space Mono',sans-serif}.planilla-admin .timer-badge strong{display:block;font:26px 'Space Mono',sans-serif;line-height:1.4}
+.planilla-admin .timer-var-indicadores{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:0 0 12px}
+.planilla-admin .var-equipo{display:flex;align-items:center;min-width:0;gap:3px}
+.planilla-admin .var-tag{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #f7b618;border-radius:3px;color:#f7b618;padding:4px;font:9px 'Space Mono',sans-serif}
+.planilla-admin .btn-var-toggle{flex-shrink:0;background:transparent;border:1px solid #6e5920;color:#f7b618;font-size:9px;padding:3px;min-height:23px}
+.planilla-admin .timer-controles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 10px}
+.planilla-admin .btn-timer{min-width:0;border:1px solid #555;border-radius:0;background:#222;color:#ddd;padding:8px 2px;font:10px 'Space Mono',sans-serif;text-transform:uppercase}
+.planilla-admin .btn-timer:first-child{border-radius:4px 0 0 4px;color:#f7b618}.planilla-admin .btn-timer:last-child{border-radius:0 4px 4px 0}
+.planilla-admin .hero .marcador-planilla{display:flex;align-items:center;justify-content:center;gap:10px;border:0;margin:14px 0;padding:4px 0;color:white;font-family:'Anton',Impact,sans-serif;font-style:italic;font-size:21px;line-height:1.3}
+.planilla-admin .marcador-planilla>span{flex:1;min-width:0;overflow-wrap:anywhere;text-align:center}.planilla-admin .marcador-planilla strong{display:flex;align-items:center;gap:8px;font-size:42px;white-space:nowrap}.planilla-admin .marcador-planilla small{font-size:24px}
+.planilla-admin .admin-marcador-edit{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:10px}
+.planilla-admin .admin-marcador-edit input{width:42px;background:#252525;color:white;border-color:#555;text-align:center}
+.planilla-admin .admin-marcador-edit button,.planilla-admin .admin-marcador-edit select{background:#252525;color:white;border-color:#555;font-size:10px}
+.planilla-admin .contenido-planilla{padding:16px 14px}.planilla-admin .section-title-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.planilla-admin .section-title{font:11px 'Space Mono',sans-serif;color:#777;text-transform:uppercase}.planilla-admin .btn-alineacion{border-color:#c5a753;color:#8d690b;font-size:10px}
+.planilla-admin .alineaciones-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:22px}
+.planilla-admin .equipo-columna{min-width:0}.planilla-admin .equipo-columna h3{font:italic 16px 'Anton',sans-serif;border-bottom:2px solid #222;color:#111;padding-bottom:7px;margin:0}
+.planilla-admin .jugador-card{display:flex;flex-wrap:nowrap;gap:4px;padding:8px 0;border-bottom:1px solid #e2e5e9}
+.planilla-admin .jugador-info{min-width:0;flex:1}.planilla-admin .jugador-nombre-fila{display:flex;align-items:center;gap:4px}
+.planilla-admin .input-camiseta{width:32px;min-height:24px;padding:2px;font-size:10px;text-align:center;appearance:textfield}.planilla-admin .input-camiseta::-webkit-inner-spin-button{appearance:none}
+.planilla-admin .btn-jugador-nombre{min-width:0;min-height:24px;padding:0;border:0;background:transparent;text-align:left;font:600 11px 'Inter',Arial,sans-serif}
+.planilla-admin .gol-counter{display:flex;align-items:center;gap:3px;flex-shrink:0;margin:0}.planilla-admin .gol-counter button{padding:2px;min-height:24px;min-width:16px;border:0;background:transparent;font-size:10px}
+.planilla-admin .gol-counter .btn-gol-plus{background:#111;color:#f7b618;min-width:34px;border-radius:4px}.planilla-admin .gol-counter .btn-tarjeta-menos{display:none}
+.planilla-admin .jugador-badges{display:flex;gap:3px;font-size:8px}.planilla-admin .badge{padding:1px 3px;background:#f7b618;color:#111}
+.planilla-admin .fila-goles-desconocidos{display:grid;gap:6px;margin:10px 0}.planilla-admin .btn-autogol-desconocido{width:100%;font:9px 'Space Mono',sans-serif;color:#888;background:transparent;border:1px dashed #ddd;padding:7px 3px;text-transform:uppercase}.planilla-admin .btn-autogol-desconocido.autogol-si{border:1px solid #e6bdb9;color:#c1443d}
+.planilla-admin .equipos-tabs{display:none}.planilla-admin .nota-local{font-size:10px;color:#755000;padding:6px 14px;background:#fff4d5}
+.planilla-admin .jugadas-planilla{margin-bottom:22px}.planilla-admin .historial-row{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #ddd;padding:8px 0;font-size:11px}.planilla-admin .min-input{width:42px}
+.planilla-admin #arqueros{display:grid;gap:10px;margin-bottom:22px;font-size:11px}.planilla-admin dialog{padding:0;color:#111;border:2px solid #f7b618;max-width:min(720px,94vw)}.planilla-admin dialog::backdrop{background:#000a}.planilla-admin dialog:not([open]){display:none}
+.planilla-admin .modal-alineacion-head h2{font-size:24px;color:#f7b618}.planilla-admin .modal-alineacion-head,.planilla-admin .modal-asistencia-head{background:#111;color:#f7b618;padding:14px}.planilla-admin .modal-alineacion-body{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:14px}.planilla-admin .alineacion-item .input-camiseta{width:58px;height:34px}
+.planilla-admin .pendiente-autor{color:#9c4e00;font-size:11px}
+body.planilla-sola .estructura>section,body.planilla-sola header{display:none}body.planilla-sola .estructura{display:block;max-width:960px;margin:0 auto;padding:0}body.planilla-sola aside .planilla.planilla-admin{position:static;max-height:none;overflow:visible}
+body.planilla-sola .planilla-admin .jugador-card{flex-wrap:nowrap}
+@container planilla (max-width:499px){
+ .planilla-admin .equipos-tabs{display:flex;margin-bottom:12px;gap:4px}.planilla-admin .equipos-tabs button{flex:1;border-bottom:2px solid #ddd}.planilla-admin .equipos-tabs button[aria-selected=true]{border-color:#f7b618;background:#fff8e8}
+ .planilla-admin .alineaciones-grid{grid-template-columns:minmax(0,1fr)}.planilla-admin #planteles:not([data-equipo=visita]) [data-lado=visita],.planilla-admin #planteles[data-equipo=visita] [data-lado=local]{display:none}
+ .planilla-admin .gol-counter{gap:6px}.planilla-admin .gol-counter button{min-height:30px;min-width:22px;font-size:12px}.planilla-admin .gol-counter .btn-tarjeta-menos{display:block;font-size:10px;min-width:14px}
+}
+@media(max-width:1050px){.estructura{grid-template-columns:minmax(0,1fr)}}
+.asignacion{border:1px solid #555;padding:12px;margin:12px 0;display:flex;flex-wrap:wrap;gap:8px}.asignacion img{width:220px;max-width:100%;aspect-ratio:16/9;object-fit:contain;background:black}.asignacion p{width:100%;overflow-wrap:anywhere;font-size:11px}.asignacion label{display:flex;gap:5px;align-items:center}

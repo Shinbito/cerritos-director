@@ -1,0 +1,1 @@
+{"exe":"ffmpeg","args":["-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i","D:\\futbol-bot-director\\tareas\\capturas\\director7-media\\sin-animaciones.mp4.concat.txt","-map","0:v:0","-map","0:a?","-c","copy","-movflags","+faststart","D:\\futbol-bot-director\\tareas\\capturas\\director7-media\\sin-animaciones.mp4.parcial.mp4"]}

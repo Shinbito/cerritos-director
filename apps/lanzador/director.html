@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/director.css">
   <link rel="stylesheet" href="/planilla-sitio.css">
   <link rel="stylesheet" href="/planilla-panel.css">
+  <link rel="stylesheet" href="/planilla-visual.css">
 </head>
 <body>
   <header>
@@ -78,8 +79,8 @@
     </section>
     <aside aria-label="Planilla de la liga">
       <div class="caja planilla planilla-admin">
-        <span class="etiqueta">Mesa de control</span>
-        <h2>Planilla del partido</h2>
+        <div class="planilla-titulo"><h2>Planilla del partido</h2><button id="verAjustesPlanilla" aria-expanded="false" aria-controls="ajustesPlanilla" title="Sesión, modo y partido">⚙</button><a class="ventana-planilla" href="/?planilla=1" target="_blank" rel="noopener" title="Abrir planilla en otra ventana">↗ Ventana</a></div>
+        <div id="ajustesPlanilla" hidden>
         <div id="simulado" class="aviso">SIMULACIÓN · Datos de ejemplo. Usa un correo y una clave de prueba.</div>
         <label>Modo de la planilla
           <select id="modoLiga">
@@ -119,15 +120,15 @@
             </div>
             <button id="recargarPartidos">Actualizar lista</button>
           </details>
-          <button id="resetPrueba" hidden>Restablecer partido de prueba</button>
-          <a href="/?planilla=1" target="_blank" rel="noopener">Abrir planilla en otra ventana</a>
+          <button id="resetPrueba" hidden>Restablecer partido de prueba</button><button id="reiniciarSimulacion" class="discreto" hidden>Reiniciar simulación</button>
+        </div></div>
           <p id="camposLocales" class="nota-local" hidden>Alineación, N° camiseta, arqueros, corrección de VAR y marcador manual se guardan sólo en este equipo. Falta su conexión con el VPS.</p>
           <div id="adminPartido" hidden>
             <div class="hero">
               <div id="estadoLiga" class="timer-badge"></div>
               <div id="indicadoresVar" class="timer-var-indicadores"></div>
               <div class="timer-controles">
-                <button class="btn-timer btn-timer-principal" data-estado="corriendo">▶ Iniciar / seguir</button>
+                <button class="btn-timer btn-timer-principal" data-estado="corriendo">▶ Iniciar</button>
                 <button class="btn-timer" data-estado="pausado">Ⅱ Pausar</button>
                 <button class="btn-timer" data-estado="entretiempo">Entretiempo</button>
                 <button class="btn-timer btn-timer-finalizar" data-estado="finalizado">Finalizar</button>
@@ -141,13 +142,12 @@
             </div>
             <div class="contenido-planilla">
               <div class="section-title-row"><h3 class="section-title">Alineación y goles</h3><button id="abrirAlineacion" class="btn-alineacion">📋 Alineación</button></div>
-              <div id="planteles" class="alineaciones-grid"></div>
+              <div id="equiposTabs" class="equipos-tabs" role="tablist" aria-label="Equipo"></div><div id="planteles" class="alineaciones-grid"></div>
               <details class="jugadas-planilla"><summary class="section-title">Jugadas destacadas</summary><div id="eventos" class="historial-jugadas"></div></details>
               <h3 class="section-title">Arquero</h3><div id="arqueros"></div>
               <h3 class="section-title">Podio MVP</h3><p class="mvp-explicacion">Recomendado según goles, asistencias y tarjetas</p><div id="recomendadosMvp" class="card-recomendacion-mvp"></div><div id="podioMvp"></div>
             </div>
           </div>
-        </div>
         <dialog id="modalAlineacion" class="modal-alineacion-panel" aria-labelledby="tituloAlineacion">
           <div class="modal-alineacion-head"><h2 id="tituloAlineacion">¿Quién jugó este partido?</h2><button class="modal-alineacion-cerrar" data-cerrar="modalAlineacion" aria-label="Cerrar">×</button></div>
           <p class="modal-alineacion-nota">Marca a los jugadores que participaron en este partido, aunque no hayan anotado goles ni recibido tarjetas — esto suma un partido jugado a su historial. Un jugador con goles o tarjetas ya registradas no se puede desmarcar desde acá.</p>
@@ -159,6 +159,7 @@
       </div>
     </aside>
   </main>
+  <dialog id="asignaciones"><h2>Asignar cámaras</h2><p>Identifica cada iPhone por su imagen y UDID. La asignación se conserva al reconectar.</p><div class="lista"></div><button data-guardar>Guardar asignación</button><button data-cerrar>Cerrar</button></dialog>
   <dialog id="revision"></dialog>
   <dialog id="ayuda" aria-labelledby="tituloAyuda">
     <h1 id="tituloAyuda">Atajos de cabina</h1>

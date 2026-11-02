@@ -1,5 +1,13 @@
 # Director de escena Cerritos
 
+## Director 7 — 02-11-2026
+
+D/E primero: OBS usa la fuente física al aire, navegador activo y capas/límites restablecidos; Asignaciones conserva UDID→ID/puerto/escena/fuente, soporta N cámaras y genera config local. Tarjetas y atajos por ID, sin prestar imágenes de otro receptor. Planilla con CSS compatible sin @scope, cabecera negra, sesión compacta en ajustes, pestañas a 380/440 y dos columnas a 600. Vista alternativa real de HTML/CSS en `tareas/capturas/director7-comparacion.html` porque no hay navegador disponible para capturas.
+
+`partido-edicion.mjs`: inicio + 1T + resumen + 2T + resumen + final; animaciones configurables y copia de tiempos compatibles. Resúmenes oficiales CDP 1280×720/1.5 y fondo desenfocado; cierres de grabación de 5 s configurables, reemplazando la pausa inmediata de la sexta pasada. POST partido/youtube tras la subida. Instagram 1080×1920 o 1080×1080, hasta 90 s, rótulos y seguimiento con detecciones existentes guardadas por clip; sin modelo extra ni publicación en Instagram/YouTube de highlights.
+
+111/111 pruebas del lanzador y 59 live. FFmpeg CPU real: seis partes por copia, 2.075667 s; sin animaciones 0.821333 s; ambas salidas IG de 0.4 s con dimensiones verificadas. Scripts probar-director7.ps1, probar-obs7.mjs y medir-camaras-mac.sh. Pendientes comprobación física OBS/iPhones, costo M1, render real de placas, OAuth real y puente de transferencia. Entrega completa en `tareas/ENTREGA_GPT_DIRECTOR.md`. Sin commits, GPU, pipeline ni cerrar 8099.
+
 02-11-2026, rama director-app. Director con cámaras, grabación y planilla lateral. Corrección final de la tarea: SIN controles ni pestaña Gimbal; el seguimiento y Bluetooth siguen arrancando sin ventana. El control manual queda en TOKQI. No se tocaron main.mjs, engine.mjs, prueba_gimbal.mjs ni pipeline/.
 
 02-11: vista iPhone por MJPEG continuo; superposición por SSE JSON, con objetivo del gimbal. Respaldo OBS a 640 px/2 fps. Medición local sintética: 3,19 → 21,45 cuadros recibidos/s; edad media del cuadro 183,05 → 32,23 ms. No representa fps renderizados ni latencia física. Script `medir_vista.mjs`; resultado en `tareas/MEDICION_VISTA_DIRECTOR.json`.

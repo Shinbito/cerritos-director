@@ -1,0 +1,1 @@
+{"exe":"ffmpeg","args":["-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i","D:\\futbol-bot-director\\tareas\\capturas\\director7-media\\.cerritos\\instagram-vertical\\concat.txt","-t","90","-c","copy","-movflags","+faststart","D:\\futbol-bot-director\\tareas\\capturas\\director7-media\\.cerritos\\instagram-vertical\\exportando.mp4"]}

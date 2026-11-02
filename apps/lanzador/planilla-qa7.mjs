@@ -1,0 +1,20 @@
+// Genera una vista HTML con el mismo HTML/CSS y el render real de la planilla.
+// Se usa cuando el entorno no permite iniciar un navegador para capturar PNG.
+import fs from 'node:fs';import {resolve} from 'node:path';import {iniciarPlanilla} from './planilla-vista.mjs';import {Liga} from './liga.mjs';
+const dir=resolve('tareas/capturas');fs.mkdirSync(dir,{recursive:true});const liga=new Liga({mock:true});await liga.login('qa@ejemplo.cl','prueba');
+for(const e of Object.values(liga.equipos))for(const j of e.jugadores)j.jugo=true;
+await liga.gol({fixture_id:liga.actual.fixture_id,jugador_id:'l10',asistencia_id:'l7'});await liga.tarjeta({fixture_id:liga.actual.fixture_id,jugador_id:'l7',tipo:'amarilla'});
+const ids=new Map(),get=id=>{if(!ids.has(id))ids.set(id,{innerHTML:'',textContent:'',value:'',hidden:false,dataset:{},getAttribute:()=>null,setAttribute:()=>{},contains:()=>false,addEventListener:()=>{},replaceChildren:()=>{}});return ids.get(id);};
+globalThis.document={getElementById:get,querySelector:()=>get('root'),querySelectorAll:()=>[],activeElement:{matches:()=>false}};
+globalThis.Option=class {};const originalInterval=globalThis.setInterval;globalThis.setInterval=()=>0;
+const errores=[];iniciarPlanilla({error:e=>errores.push(e.message),alPartido:()=>{},api:async ruta=>ruta.startsWith('/liga/partidos')?[]:{sesion:liga.estadoSesion(),partido:liga.actual,planilla:await liga.plantel(liga.actual.fixture_id)}});
+await new Promise(r=>setTimeout(r,20));globalThis.setInterval=originalInterval;if(errores.length)throw Error(errores.join('\n'));
+let html=fs.readFileSync(new URL('./director.html',import.meta.url),'utf8');
+// Sustituir sólo el contenido de nodos que el render llena; todos están vacíos en el HTML base.
+for(const [id,e] of ids){if(e.innerHTML)html=html.replace(new RegExp('(<[^>]+id="'+id+'"[^>]*>)(</[^>]+>)'),(_,a,b)=>a+e.innerHTML+b);}
+html=html.replace('<body>','<body class="planilla-sola">').replace('id="adminPartido" hidden','id="adminPartido"').replace(/<script type="module" src="\/director.mjs"><\/script>/,'');
+html=html.replace(/<link rel="stylesheet" href="\/([^\"]+)">/g,(_,f)=>'<style>'+fs.readFileSync(new URL('./'+f,import.meta.url),'utf8').replace(/url\(['"]?\/fuentes\/([^)'"]+)['"]?\)/g,(_,n)=>"url('../../apps/lanzador/fuentes/"+n+"')")+'</style>');
+html+='<script>document.querySelectorAll("[data-tab-equipo]").forEach(b=>b.onclick=()=>{document.getElementById("planteles").dataset.equipo=b.dataset.tabEquipo;document.querySelectorAll("[data-tab-equipo]").forEach(t=>t.setAttribute("aria-selected",String(t===b)))});document.getElementById("verAjustesPlanilla").onclick=()=>{const e=document.getElementById("ajustesPlanilla");e.hidden=!e.hidden};</script>';
+fs.writeFileSync(resolve(dir,'director7-planilla.html'),html);
+const widths=[380,440,600];fs.writeFileSync(resolve(dir,'director7-comparacion.html'),'<!doctype html><html lang="es"><meta charset="utf-8"><title>Planilla visual · Director 7</title><style>body{font:14px Arial;background:#ddd;color:#111;margin:20px}main{display:flex;align-items:start;gap:20px}figure{margin:0;flex-shrink:0}iframe{border:0;height:1400px}figcaption{margin:10px 0}img{width:310px}p{max-width:900px}</style><h1>Planilla visual</h1><p>Vista HTML de comprobación generada con el render de la app. No es una captura de navegador. A 380 y 440 px: pestañas por equipo; a 600 px: dos columnas. Ajustes bajo ⚙. La ventana aparte usa la misma vista. Los botones de edición de este ejemplo son ilustrativos; abrir la app para guardar cambios.</p><main><figure><figcaption>Referencia real del admin</figcaption><img src="../capturas_admin/admin-824-escritorio.png"></figure>'+widths.map(w=>`<figure><figcaption>Panel ${w} px · <a href="director7-planilla.html" target="_blank">Ventana aparte</a></figcaption><iframe title="Planilla de ${w} px" width="${w}" src="director7-planilla.html"></iframe></figure>`).join('')+'</main></html>');
+console.log('Vista de planilla generada en tareas/capturas/director7-comparacion.html');

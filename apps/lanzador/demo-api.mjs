@@ -30,6 +30,9 @@ export function crearDemoApi() {
   else if(r==='/clips/confirmar'){const c=clips.find(c=>c.id===d.id);c.duracion=c.propuesta.fin-c.propuesta.inicio;c.propuesta=null;}
   else if(r==='/clips/borrar'){const i=clips.findIndex(c=>c.id===d.id);if(i>=0)clips.splice(i,1);}
   else if(r==='/clips/highlight')highlight={estado:'listo',archivo:'demo.mp4',ruta:'DEMO / Highlight.mp4'};
+  else if(r==='/clips/instagram')highlight={...highlight,instagram:{estado:'listo',archivo:'demo.mp4',ruta:'DEMO / Instagram.mp4',formato:d.formato}};
+  else if(r==='/clips/carpeta'||r==='/partido-completo/carpeta')resultado={simulado:true};
+  else if(r==='/camaras/asignaciones')resultado=[1,2].map(i=>({id:'iphone'+i,udid:'DEMO-'+i,dispositivo:'Teléfono de ejemplo '+i,nombre:'iPhone '+i,escena:'Cámara '+i,fuente:'IPhone '+i,puerto:8089+i,gimbal:i===1,conectado:true}));
   else if(r==='/partido-completo/estado')resultado={actual:completo,trabajos:[completo],oauth:{configurado:false,conectado:false}};
   else if(r==='/partido-completo/config')Object.assign(completo.config,d);
   else if(r==='/partido-completo/accion'){completo.estado=d.accion==='recibir'?'Videos recibidos · DEMO':d.accion==='unir'?'Partido unido · DEMO':'Subida simulada · DEMO';}

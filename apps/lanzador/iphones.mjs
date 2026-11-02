@@ -1,8 +1,8 @@
 // Serializa las ordenes y espera confirmacion del receptor (el POST solo encola la orden USB).
 export class Iphones {
- constructor(puertos,{fetchFn=fetch,esperar=ms=>new Promise(r=>setTimeout(r,ms)),intentos=20,contexto=null,alAviso=()=>{}}={}){this.puertos=puertos;this.fetch=fetchFn;this.esperar=esperar;this.intentos=intentos;this.contexto=contexto;this.contextos=new Map();this.contextosEnviados=new Map();this.alAviso=alAviso;this.cola=Promise.resolve();this.estados=[];this.individuales=new Map();this.ultimoDeseado=null;}
+ constructor(puertos,{fetchFn=fetch,esperar=ms=>new Promise(r=>setTimeout(r,ms)),intentos=20,contexto=null,alAviso=()=>{},identidad=()=>null}={}){this.puertos=puertos;this.identidad=identidad;this.fetch=fetchFn;this.esperar=esperar;this.intentos=intentos;this.contexto=contexto;this.contextos=new Map();this.contextosEnviados=new Map();this.alAviso=alAviso;this.cola=Promise.resolve();this.estados=[];this.individuales=new Map();this.ultimoDeseado=null;}
  async estado(){return this.estados=await Promise.all(this.puertos().map(async(p,i)=>{
-  try{const r=await this.fetch(`http://127.0.0.1:${p}/estado`,{signal:AbortSignal.timeout(1500)});if(!r.ok)throw Error('HTTP '+r.status);return {...await r.json(),puerto:p,nombre:'iPhone '+(i+1)};}
+  try{const {conectado:usb,...identidad}=this.identidad(p)||{};const r=await this.fetch(`http://127.0.0.1:${p}/estado`,{signal:AbortSignal.timeout(1500)});if(!r.ok)throw Error('HTTP '+r.status);return {...await r.json(),puerto:p,nombre:'iPhone '+(i+1),...identidad};}
   catch(e){this.contextosEnviados.delete(p);return {puerto:p,nombre:'iPhone '+(i+1),conectado:false,grabando:false,error:e.message};}
  }));}
  async enviarContexto(e,grabar){

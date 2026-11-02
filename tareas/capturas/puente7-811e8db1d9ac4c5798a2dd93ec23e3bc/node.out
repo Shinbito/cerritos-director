@@ -1,0 +1,53 @@
+{
+  "completo": {
+    "archivo": "D:\\futbol-bot-director\\tareas\\capturas\\director7-media\\completo.mp4",
+    "metodo": "copia",
+    "duracion": 2.075667,
+    "avisos": [],
+    "orden": [
+      "animación inicio",
+      "tiempo 1",
+      "resumen 1T",
+      "tiempo 2",
+      "resumen final",
+      "resumen final"
+    ]
+  },
+  "sinAnimaciones": {
+    "archivo": "D:\\futbol-bot-director\\tareas\\capturas\\director7-media\\sin-animaciones.mp4",
+    "metodo": "copia",
+    "duracion": 0.821333,
+    "avisos": [
+      "Sin animación de inicio",
+      "Sin animación final"
+    ],
+    "orden": [
+      "tiempo 1",
+      "tiempo 2"
+    ]
+  },
+  "instagram": [
+    {
+      "archivo": "Instagram Reel.mp4",
+      "ruta": "D:\\futbol-bot-director\\tareas\\capturas\\director7-media\\Instagram Reel.mp4",
+      "formato": "vertical",
+      "revision": 1,
+      "duracion": 0.4,
+      "obsoleto": false,
+      "creado": "2026-11-02T17:40:13.122Z",
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "archivo": "Instagram Cuadrado.mp4",
+      "ruta": "D:\\futbol-bot-director\\tareas\\capturas\\director7-media\\Instagram Cuadrado.mp4",
+      "formato": "cuadrado",
+      "revision": 1,
+      "duracion": 0.4,
+      "obsoleto": false,
+      "creado": "2026-11-02T17:40:13.694Z",
+      "width": 1080,
+      "height": 1080
+    }
+  ]
+}

@@ -1,4 +1,6 @@
-﻿import {crearDemoApi} from '/demo-api.mjs';
+﻿import {unirCamaras} from '/camaras-modelo.mjs';
+import {iniciarAsignaciones} from '/camaras-vista.mjs';
+import {crearDemoApi} from '/demo-api.mjs';
 import {estadoCabina} from '/cabina.mjs';
 import {pintarVideo, conectarVivo} from '/vista.mjs';
 import {iniciarBiblioteca} from '/clips-vista.mjs';
@@ -105,22 +107,22 @@ addEventListener('keydown', e => {
   if (tecla === 'g') $('grabar').click();
   if (tecla === 'p') $('pausar').click();
   if (/^[1-9]$/.test(tecla) && ultimo.flujo?.fase === 'normal') {
-    const camara = director?.camaras?.[+tecla - 1];
+    const tarjeta=unirCamaras(ultimo.camaras||[],director?.camaras||[],ultimo.asignaciones||[])[+tecla-1];
+    const camara=tarjeta?.conectado?tarjeta.obsCam:null;
     if (camara && controlDisponible && !estadoCabina(ultimo).aire) api('/control/director/cortar?id=' + encodeURIComponent(camara.id), {}).catch(error);
   }
 });
 
 function pintarCamaras() {
   const phones = demo ? [
-    {nombre: 'Seguimiento automático · DEMO', puerto: 8090, conectado: true, fps: 30},
-    {nombre: 'Gran angular · DEMO', puerto: 8091, conectado: true, fps: 30}
+    {id:'iPhone 1',nombre: 'Seguimiento automático · DEMO', puerto: 8090, conectado: true, fps: 30},
+    {id:'iPhone 2',nombre: 'Gran angular · DEMO', puerto: 8091, conectado: true, fps: 30}
   ] : ultimo.camaras || [];
-  const camaras = [...phones, ...(director?.camaras || []).slice(phones.length)
-    .map(k => ({obsCam: k, nombre: k.id, conectado: k.edad != null}))];
+  const camaras = unirCamaras(phones,director?.camaras||[],demo?[]:ultimo.asignaciones||[]);
   $('vacio').hidden = camaras.length > 0;
   const presentes = new Set();
   for (const [i, c] of camaras.entries()) {
-    const k = c.obsCam || director?.camaras?.[i];
+    const k = c.obsCam;
     const activa = camaraSeguimiento(k, c.puerto, i, seguimiento);
     const boxId = 'cam' + (c.puerto || k.id);
     presentes.add(boxId);
@@ -138,13 +140,13 @@ function pintarCamaras() {
     box.dataset.puerto = c.puerto || '';
     box.classList.toggle('aire', !!k?.alAire);
     box.querySelector('b').textContent = c.nombre;
-    box.querySelector('.etiqueta').textContent = demo ? 'DEMO' : k?.alAire ? 'AL AIRE' : c.grabando ? '● GRABANDO' : 'EN ESPERA';
+    box.querySelector('.etiqueta').textContent = demo ? 'DEMO' : !c.conectado ? 'SIN C?MARA' : k?.alAire ? 'AL AIRE' : c.grabando ? '● GRABANDO' : 'EN ESPERA';
     const acciones = box.querySelector('.acciones');
     const firma = JSON.stringify([k?.id,k?.alAire,c.grabando,c.conectado,ultimo.obs,ultimo.flujo?.fase,controlDisponible]);
     if (acciones.dataset.firma !== firma) {
     acciones.dataset.firma = firma;acciones.replaceChildren();
     const b = boton(k?.alAire ? 'AL AIRE' : 'AL AIRE (' + (i + 1) + ')', () => api('/control/director/cortar?id=' + encodeURIComponent(k.id), {}));
-    b.className='boton-aire';b.disabled = !controlDisponible || !k || !!k.alAire || !ultimo.obs || ultimo.flujo?.fase !== 'normal'; acciones.append(b);
+    b.className='boton-aire';b.disabled = !controlDisponible || !c.conectado || !k || !!k.alAire || !ultimo.obs || ultimo.flujo?.fase !== 'normal'; acciones.append(b);
     if (c.puerto) {
       const rec = boton(c.grabando ? 'Pausar cámara' : 'Grabar cámara', () =>
         api('/grabacion/orden', {orden: c.grabando ? 'pausar' : 'grabar', puerto: c.puerto}));
@@ -238,3 +240,5 @@ $('reproducirVar').onclick = () => visorVar.abrir().catch(error);
 iniciarBiblioteca({api, error, puedeEmitir:()=>controlDisponible&&!estadoCabina(ultimo).aire, reproducirVar: c => visorVar.abrir(typeof c === 'string' ? c : c?.id)});
 iniciarPlanilla({api, error, boton, alPartido: p => datosPartido = {...datosPartido, ...p}});
 iniciarCompleto({api,error});
+
+iniciarAsignaciones({api,error});
