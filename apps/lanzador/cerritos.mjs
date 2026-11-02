@@ -3,6 +3,7 @@ import {CierreGrabacion} from './cierre-grabacion.mjs';
 import {Asignaciones,prepararCamara,pedirOBS} from './camaras.mjs';
 import {crearEscudos} from './escudos.mjs';
 import {atenderVar} from './var-api.mjs';
+import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,ESCENA_PARTIDO} from './obs-escenas.mjs';import {GrabacionOBS,configurarPerfil} from './obs-grabacion.mjs';import {RegistroTimer} from './marcador-nativo.mjs';import {ejecutar as ffmpegEjecutar} from './media.mjs';
 // Cerritos: TODO en una ventana (Windows y Mac). Arranca y vigila:
 //   - un receptor por iPhone conectado por USB (recibir_iphone.py, puertos 8090, 8091, ...)
 //   - el control del gimbal por Bluetooth (solo Windows: gimbal_ble.py; en el Mac lo hace la app TOKQI)
@@ -71,12 +72,26 @@ async function lanzarDirector(){if(preparandoDirector)return;preparandoDirector=
  const cfg=JSON.parse(fs.readFileSync(resolve(LIVE,'config.dos.json'),'utf8'));
  cfg.model=resolve(LIVE,cfg.model);cfg.cameras=ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>({id:c.id,gimbal:c.gimbal,source:c.fuente,scene:c.escena,url:'http://127.0.0.1:'+c.puerto}));
  for(const c of ASIGNACIONES.lista().filter(c=>c.conectado))await prepararCamara(c,pedirOBS,ASIGNACIONES.lista().map(c=>c.fuente));
+ if(USAR_PARTIDO){cfg.escenaPartido=ESCENA_PARTIDO;await prepararEscenaPartido();}
  fs.mkdirSync(LOCAL_DIR,{recursive:true});fs.writeFileSync(CONFIG_DIRECTOR,JSON.stringify(cfg,null,2));
  lanzar('director','node',['main.mjs','--modelo',modelo,'--config',CONFIG_DIRECTOR],LIVE);
  }catch(e){log('Cámaras OBS: '+e.message);}finally{preparandoDirector=false;}}
+// --- OBS: perfil HQ + bufer, escena "Partido" y grabacion LIMPIA (Source Record) — obs-grabacion.mjs / obs-escenas.mjs
+const USAR_PARTIDO=process.env.CERRITOS_ESCENA_PARTIDO!=='0';let camaraPartido=null;
+let WS_OBS=globalThis.WebSocket;if(!WS_OBS)try{WS_OBS=createRequire(resolve(LIVE,'package.json'))('ws');}catch{}
+const OBS_CLI=new ObsCliente({WebSocketImpl:WS_OBS});const pedirCli=(t,d)=>OBS_CLI.pedir(t,d);
+const GRAB_OBS=new GrabacionOBS({pedir:pedirCli,carpeta:p=>PRODUCCION.biblioteca(p).dir,log,remuxar:async f=>{await ffmpegEjecutar(['-i',f,'-map','0','-c','copy','-movflags','+faststart',f.replace(/\.mkv$/i,'.mp4')]);log('Grabación OBS pasada a MP4: '+f.replace(/\.mkv$/i,'.mp4'));}});
+OBS_CLI.on('CurrentProgramSceneChanged',d=>GRAB_OBS.alCambiarPrograma(d.sceneName).catch(e=>log('OBS: '+e.message)));
+OBS_CLI.on('Conectado',()=>GRAB_OBS.reconectado().then(()=>OBS_CLI.pedir('GetCurrentProgramScene')).then(d=>GRAB_OBS.alCambiarPrograma(d.currentProgramSceneName)).catch(()=>{}));
+async function prepararEscenaPartido(){const r=await prepararPartido(pedirCli,ASIGNACIONES.lista());r.avisos.forEach(a=>log('OBS: '+a));return r;}
+async function prepararObs(){try{await OBS_CLI.conectar();
+  const p=await configurarPerfil(pedirCli);p.cambios.forEach(c=>log('OBS perfil: '+c));p.avisos.forEach(a=>log('OBS: '+a));
+  if(USAR_PARTIDO&&ASIGNACIONES.lista().length)await prepararEscenaPartido();
+  await GRAB_OBS.detectar();
+ }catch(e){log('OBS (grabación limpia): '+e.message);}}
 async function vigilarObs(){while(true){const antes=obsListo;obsListo=await abierto(4455);
  if(obsListo&&!hijos.has('director')&&iphones.length)await lanzarDirector();
- if(obsListo&&!antes)VAR.obsActivarRepeticion().then(log,e=>log('VAR: OBS '+e.message));
+ if(obsListo&&!antes)prepararObs().then(()=>VAR.obsActivarRepeticion()).then(log,e=>log('VAR: OBS '+e.message));
  await sleep(4000);}}
 async function cortarCamara(id){const c=ASIGNACIONES.lista().find(c=>c.id===id),estado=c&&(await CAMARAS.estado()).find(p=>p.puerto===c.puerto);
  if(!c?.conectado||!estado?.conectado)throw Error('Sin cámara: revisa el iPhone y su cable USB.');
@@ -103,14 +118,14 @@ let sharpMini=null;try{sharpMini=createRequire(resolve(LIVE,'package.json'))('sh
 const VIVO=crearVivo({puertos:()=>CAMARAS.puertos(),miniatura:b=>sharpMini?sharpMini(b).resize({width:640,withoutEnlargement:true}).jpeg({quality:65}).toBuffer():b,
  tomar:async()=>{const leer=async(puerto)=>{try{const r=await fetch(`http://127.0.0.1:${puerto}/estado`,{signal:AbortSignal.timeout(500)});return r.ok?await r.json():null;}catch{return null;}};
   const [director,gimbal]=await Promise.all([hijos.has('director')?leer(8096):null,hijos.has('gimbal')?leer(8095):null]);return {director,gimbal};}});
-async function aplicarGrabacion(){if(FLUJO.activo)CAMARAS.individuales.clear();await CAMARAS.aplicar(()=>GRABACION.deseado());}
+async function aplicarGrabacion(){if(FLUJO.activo)CAMARAS.individuales.clear();if(obsListo&&GRAB_OBS.modo)GRAB_OBS.aplicar(GRABACION.deseado(),partido||liga.actual).catch(e=>log('OBS grabación: '+e.message));await CAMARAS.aplicar(()=>GRABACION.deseado());}
 let directorAntes=null,escenaAntes=null;
 async function modoDirector(auto){const r=await fetch('http://127.0.0.1:8096/modo?auto='+auto,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('No se pudo suspender el director.');}
 async function prepararVar(){
  await PRODUCCION.repeticion.interrumpir();
  if(!obsListo)return;
  const r=await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('El director no responde.');
- const d=await r.json();directorAntes=d.auto;escenaAntes=d.escena;await modoDirector(false);
+ const d=await r.json();directorAntes=d.auto;escenaAntes=d.programa||d.escena;await modoDirector(false);
 }
 const FLUJO=new FlujoVar(GRABACION,{
  estaGrabando:async()=>(await CAMARAS.estado()).some(c=>c.grabando),
@@ -121,8 +136,8 @@ const FLUJO=new FlujoVar(GRABACION,{
  volver:async()=>{if(obsListo){await VAR.obsVolver();if(directorAntes!==null)await modoDirector(directorAntes);}directorAntes=null;},
  avisarLiga:async(estado,opciones)=>{if(liga.mock)return liga.cambiarEstado(estado,{...opciones,interno:true});if(!liga.estadoSesion().conectado)throw Error('Inicia sesión en la liga para marcar el VAR.');await liga.partidoActual();await liga.cambiarEstado(estado,opciones);}
 },log);
-const PRODUCCION=crearProduccion({guardarPelota:(b,c,hasta)=>PELOTA_CLIPS.guardar(b,c,hasta),fuenteVivo:escena=>ASIGNACIONES.lista().find(c=>c.escena===escena)?.fuente,partido:()=>partido||liga.actual,extraer:sacarVar,limpiarExtraido:r=>{const dir=resolve(r.carpeta);if(dir.startsWith(resolve(VAR.CLIPS)+sep))fs.rmSync(dir,{recursive:true,force:true});},enVar:()=>FLUJO.activo,log,observar:async()=>{try{if(OPCIONES.sinDispositivos)throw Error('Sin dispositivos.');const d=await(await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(1000)})).json(),c=d.camaras.find(c=>c.alAire),cfg=JSON.parse(fs.readFileSync(CONFIG_DIRECTOR,'utf8')),fuente=cfg.cameras.find(k=>k.id===c?.id),puerto=Number(new URL(fuente?.url||'http://localhost').port),i=CAMARAS.estados.findIndex(c=>c.puerto===puerto);return {camara:i>=0?'iPhone '+(puerto-8089):'Al aire',escena:d.escena,fps:CAMARAS.estados[i]?.fps||60};}catch{return {camara:iphones.length===1?'iPhone '+(ASIGNACIONES.lista().find(c=>c.conectado).puerto-8089):'Al aire',fps:60};}}});
-const finalesHighlight=new Set();
+const PRODUCCION=crearProduccion({guardarPelota:(b,c,hasta)=>PELOTA_CLIPS.guardar(b,c,hasta),fuenteVivo:escena=>escena===ESCENA_PARTIDO?ASIGNACIONES.lista().find(c=>c.escena===camaraPartido)?.fuente||ESCENA_PARTIDO:ASIGNACIONES.lista().find(c=>c.escena===escena)?.fuente,partido:()=>partido||liga.actual,extraer:sacarVar,limpiarExtraido:r=>{const dir=resolve(r.carpeta);if(dir.startsWith(resolve(VAR.CLIPS)+sep))fs.rmSync(dir,{recursive:true,force:true});},enVar:()=>FLUJO.activo,log,observar:async()=>{try{if(OPCIONES.sinDispositivos)throw Error('Sin dispositivos.');const d=await(await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(1000)})).json(),c=d.camaras.find(c=>c.alAire),cfg=JSON.parse(fs.readFileSync(CONFIG_DIRECTOR,'utf8')),fuente=cfg.cameras.find(k=>k.id===c?.id),puerto=Number(new URL(fuente?.url||'http://localhost').port),i=CAMARAS.estados.findIndex(c=>c.puerto===puerto);return {camara:i>=0?'iPhone '+(puerto-8089):'Al aire',escena:d.escena,fps:CAMARAS.estados[i]?.fps||60};}catch{return {camara:iphones.length===1?'iPhone '+(ASIGNACIONES.lista().find(c=>c.conectado).puerto-8089):'Al aire',fps:60};}}});
+const finalesHighlight=new Set();const REG_TIMER=new RegistroTimer(p=>PRODUCCION.biblioteca(p).dir);
 const COMPLETOS=new PartidosCompletos({produccion:PRODUCCION,liga,oauth:YOUTUBE,partido:()=>partido||liga.actual,seleccionado:()=>liga.estadoSesion().conectado?liga.actual:partido||liga.actual,puertos:()=>CAMARAS.puertos(),dir:LOCAL_DIR,log});
 COMPLETOS.iniciar();
 let ultimoPartidoVigente=null;
@@ -130,7 +145,7 @@ async function vigilarPartido(){while(true){let t;
  try{
   // Una sesion simulada usa solo su cronometro: nunca mezcla el fixture demo con el real.
   t=await leerCronometro({liga,sinDispositivos:OPCIONES.sinDispositivos,url:TIMER_URL});
-  partido=t;partidoErr='';
+  partido=t;partidoErr='';if(t&&t.estado!=='no_iniciado')try{REG_TIMER.paso(t);}catch(e){log('Registro del timer: '+e.message);}
  }catch(e){partidoErr=e.message;await aplicarGrabacion().catch(e=>log(e.message));await sleep(2000);continue;}
  try{COMPLETOS.paso(t);}catch(e){log('Partido completo: '+e.message);}
  const d=PARTIDO.paso(t,Date.now(),{autoGrabar:auto.grabar,autoVar:auto.var});d.eventos.forEach(log);CIERRE.segundos=COMPLETOS.cierreSegundos(t?.fixture_id);d.grabar=CIERRE.paso(t,d.grabar,Date.now(),GRABACION.deseado()===true);
@@ -177,7 +192,7 @@ http.createServer(async (q,r)=>{
  if(await atenderVar(q,r,{flujo:FLUJO,config:configVar}))return;
  if(q.url.startsWith('/estado')){const [g,d]=await Promise.all([abierto(8095),abierto(8096)]);
   r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
-   var:[...hijos.keys()].filter(n=>n.startsWith('VAR ')).length,auto,errorLiga:partidoErr,partido:partidoErr?'página de la liga no responde: '+partidoErr:textoPartido(partido),grabando:CAMARAS.estados.some(c=>c.grabando),asignaciones:ASIGNACIONES.lista(),camaras:CAMARAS.estados,grabacion:{deseado:GRABACION.deseado(),motivo:GRABACION.motivo},flujo:FLUJO.resumen(),sesion:liga.estadoSesion(),registro,varMin:configVar.minutos,datosPartido:partido||liga.actual}));}
+   var:[...hijos.keys()].filter(n=>n.startsWith('VAR ')).length,auto,errorLiga:partidoErr,partido:partidoErr?'página de la liga no responde: '+partidoErr:textoPartido(partido),grabando:CAMARAS.estados.some(c=>c.grabando),asignaciones:ASIGNACIONES.lista(),camaras:CAMARAS.estados,grabacion:{deseado:GRABACION.deseado(),motivo:GRABACION.motivo},flujo:FLUJO.resumen(),sesion:liga.estadoSesion(),registro,obsGrabacion:GRAB_OBS.resumen(),varMin:configVar.minutos,datosPartido:partido||liga.actual}));}
  // VAR: pagina, lista de clips, videos (con Range), sacar clip, abrir carpeta
  if(q.url==='/var'||q.url.startsWith('/var?')){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return r.end('<meta http-equiv="refresh" content="0;url=/?var=1">');}
  if(q.url.startsWith('/var/lista')){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(VAR.listarClips()));}
@@ -202,7 +217,7 @@ if(!OPCIONES.sinDispositivos)VAR.limpiarBuffer();ffmpegOk=await VAR.hayFfmpeg();
 log(ffmpegOk?`VAR: guarda los últimos ${VAR.MAX_MIN} min de cada cámara; clips en ${VAR.CLIPS}`:'VAR apagado: ffmpeg no disponible (Mac: brew install ffmpeg)');
 if(WIN&&!process.argv.includes('--sin-dispositivos'))lanzar('control gimbal (Bluetooth)',PY,['-u',resolve(APPS,'gimbal-director/windows/gimbal_ble.py')],resolve(APPS,'gimbal-director/windows'));
 if(!process.argv.includes('--sin-dispositivos')){vigilarIphones();vigilarObs();}vigilarPartido();
-let leyendoPelota=false;setInterval(async()=>{if(leyendoPelota||!hijos.has('director'))return;leyendoPelota=true;try{const r=await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(700)});if(r.ok)PELOTA_CLIPS.observar((await r.json()).camaras,ASIGNACIONES.lista());}catch{}finally{leyendoPelota=false;}},200);
+let leyendoPelota=false;setInterval(async()=>{if(leyendoPelota||!hijos.has('director'))return;leyendoPelota=true;try{const r=await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(700)});if(r.ok){const d=await r.json();if(d.escenaPartido)camaraPartido=d.escena;PELOTA_CLIPS.observar(d.camaras,ASIGNACIONES.lista());}}catch{}finally{leyendoPelota=false;}},200);
 setInterval(()=>CAMARAS.estado().catch(()=>{}),1000);
 for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{COMPLETOS.cerrar();pararTodo();process.exit(0);});
 process.on('exit',pararTodo);

@@ -185,3 +185,9 @@ node apps/lanzador/capturas6.mjs
 ```
 
 Capturas6 guarda un informe, referencia admin local forzada desde el HTML descargado y una comparación lado a lado en `tareas/capturas/director6-comparacion.html`. Sólo tendrá capturas nuevas si Chromium puede arrancar. La referencia bloquea peticiones de escritura al sitio. Es necesario reiniciar la app tras actualizar su servidor para que sirva los módulos y CSS nuevos; no basta recargar una instancia antigua.
+
+## Grabación limpia de OBS (escena "Partido")
+
+Programa normal = escena **Partido**: la cámara elegida (escenas "Cámara N" dentro, una visible) + marcador `gol-obs.html` con las barras de gol encima. Repetición y VAR son escenas aparte. Cerritos arma "Partido" solo al conectar OBS y el director corta la cámara **dentro** de Partido. El filtro **Source Record** ("Cerritos Grabación limpia") graba Partido aunque al aire haya una repetición. Grabar/Pausar/VAR/entretiempo/fin lo controlan igual que a los iPhones. Los archivos quedan en `<carpeta del partido>/obs/<fecha> <Local> vs <Visita> - 1T limpio <hora>.mp4`, y el índice en `.cerritos/obs-grabacion.json`.
+
+Sin el plugin, la cabina muestra **⚠ SIN Source Record**: graba el programa y anota cuándo estuvo al aire Repetición/VAR para quitar esos tramos (esos segundos de juego se pierden). Cómo instalar el plugin y qué ajusta Cerritos en el perfil de OBS: `tareas/ENTREGA_OBS_LIMPIO.md`. Si necesitas desactivar la escena Partido, usa `CERRITOS_ESCENA_PARTIDO=0`. Para probar sin OBS: `node apps/lanzador/probar-obs-limpio.mjs`.

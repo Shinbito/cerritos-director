@@ -207,7 +207,9 @@ async function tick() {
     $('grabando').textContent = !ultimo.grabando && ultimo.grabacion.motivo === 'PAUSADO - ENTRETIEMPO' ? 'PAUSADO - ENTRETIEMPO' : ultimo.grabando ? 'GRABANDO en los iPhones'
       : ultimo.camaras?.some(c => c.conectado) ? 'Ⅱ Grabación pausada' : 'Esperando cámaras';
     $('grabando').classList.toggle('rec', ultimo.grabando);
-    $('conexion').textContent = 'iPhones ' + ultimo.iphones + ' · OBS ' + (ultimo.obs ? 'conectado' : 'sin conectar');
+    const og = ultimo.obsGrabacion; // grabacion de OBS: limpia (Source Record) o programa (respaldo, avisa)
+    $('conexion').textContent = 'iPhones ' + ultimo.iphones + ' · OBS ' + (ultimo.obs ? 'conectado' : 'sin conectar') + (ultimo.obs && og?.modo ? ' · ' + (og.modo === 'limpia' ? 'grabación limpia' : '⚠ SIN Source Record: graba programa') + ' ' + ({grabando: 'REC', pausado: 'pausada', detenido: 'detenida'}[og.estado] || '') : '');
+    $('conexion').title = og?.aviso || '';
     $('partido').textContent = ultimo.partido;
     const nombres = {normal: 'Listo', cortando: 'Deteniendo grabación…', clip: 'VAR: guardando clip…',
       listo: 'VAR listo para el árbitro', reproduciendo: 'Reproduciendo VAR', reanudando: 'Volviendo al partido…', error: 'VAR requiere atención'};
