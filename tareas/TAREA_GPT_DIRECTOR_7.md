@@ -22,3 +22,7 @@ tareas/capturas_admin/admin-824-*.png. Problemas vistos por Claude en la captura
    admin y describe en la entrega como queda en cada ancho.
 Entrega en tareas/ENTREGA_GPT_DIRECTOR.md (seccion "Planilla visual").
 - NO revertir: liga.mjs ya apunta a PRODUCCION por defecto (Claude, 02-11) y los tests usan https://ligacerritos.cl.
+
+## TAMBIEN (quedaron pendientes de la sexta pasada): puntos D y E de TAREA_GPT_DIRECTOR_6.md
+D. ventana chica del partido en vivo NEGRA en la escena "Repeticion" de OBS. E. camaras cruzadas (con UN iPhone, Al aire de
+"iPhone 2" sacaba la escena del iPhone 1) + pantalla "Asignar camaras" por UDID. Hazlos PRIMERO (son bugs de transmision).

@@ -1698,9 +1698,9 @@
     "semantic_hash": ""
   },
   "BITACORA.md": {
-    "mtime": 1793606538.5630767,
-    "seen": 1793606569.5987563,
-    "ast_hash": "6ecabf862e9baf73863131b52df79852",
+    "mtime": 1793626664.6942127,
+    "seen": 1793626906.094316,
+    "ast_hash": "4498d4663b284d56e550e51516cbc1db",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2520,9 +2520,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/cerritos.mjs": {
-    "mtime": 1793606509.7797697,
-    "seen": 1793606569.5157163,
-    "ast_hash": "bdf780fdc1665d0fa93578af10667dd0",
+    "mtime": 1793626664.1578965,
+    "seen": 1793626905.9700904,
+    "ast_hash": "7dec9f993a66983d84370fa0a68406af",
     "semantic_hash": ""
   },
   "apps/lanzador/crear_app_mac.sh": {
@@ -2532,9 +2532,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/director-api.mjs": {
-    "mtime": 1793605610.6294494,
-    "seen": 1793606569.5167162,
-    "ast_hash": "0b18ab9962a118054a374c747591dc36",
+    "mtime": 1793624630.7937686,
+    "seen": 1793625981.0276508,
+    "ast_hash": "9487b75a563e3f97fac93763973e7dc9",
     "semantic_hash": ""
   },
   "apps/lanzador/director-api.test.mjs": {
@@ -2544,9 +2544,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/flujo.mjs": {
-    "mtime": 1793605829.5192347,
-    "seen": 1793606569.5167162,
-    "ast_hash": "648a97d72a18bc78f94ec0213ba80ab5",
+    "mtime": 1793625052.380541,
+    "seen": 1793625981.0316513,
+    "ast_hash": "b69e80cd97fc8965945e78fe4783d9b6",
     "semantic_hash": ""
   },
   "apps/lanzador/flujo.test.mjs": {
@@ -2556,9 +2556,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/iphones.mjs": {
-    "mtime": 1793586555.1255133,
-    "seen": 1793587271.1167064,
-    "ast_hash": "d8a756ed030e08f1f8714aee7b86fff9",
+    "mtime": 1793626247.199492,
+    "seen": 1793626905.9771085,
+    "ast_hash": "dec87b210ea3abfeef3c0656a33bb842",
     "semantic_hash": ""
   },
   "apps/lanzador/iphones.test.mjs": {
@@ -2568,33 +2568,33 @@
     "semantic_hash": ""
   },
   "apps/lanzador/liga-real.test.mjs": {
-    "mtime": 1793587776.262568,
-    "seen": 1793588087.6695886,
-    "ast_hash": "4021218bc51283d8aa438c3610cd1ef1",
+    "mtime": 1793626549.5527072,
+    "seen": 1793626905.9771085,
+    "ast_hash": "d6bc00d9e414927b352caf719d8c9479",
     "semantic_hash": ""
   },
   "apps/lanzador/liga.mjs": {
-    "mtime": 1793604674.5890508,
-    "seen": 1793606569.5177166,
-    "ast_hash": "1eadb95e883bc5ea59b976e3194b7842",
+    "mtime": 1793626539.9218004,
+    "seen": 1793626905.9771085,
+    "ast_hash": "3929977374a9feb875e020484b93700d",
     "semantic_hash": ""
   },
   "apps/lanzador/liga.test.mjs": {
-    "mtime": 1793587775.6957967,
-    "seen": 1793588087.6695886,
+    "mtime": 1793626549.5802462,
+    "seen": 1793626905.9771085,
     "ast_hash": "9833ae7ffcde16ee219abca4b3ec8c65",
     "semantic_hash": ""
   },
   "apps/lanzador/partido.mjs": {
-    "mtime": 1793585816.3703856,
-    "seen": 1793587271.1167064,
-    "ast_hash": "92f7a16b39106bf5746ee1552367a077",
+    "mtime": 1793624313.5633001,
+    "seen": 1793625981.0386791,
+    "ast_hash": "4dd9ed1415be755f39ad490cd9d960ec",
     "semantic_hash": ""
   },
   "apps/lanzador/partido.test.mjs": {
-    "mtime": 1793585816.3703856,
-    "seen": 1793587271.1167064,
-    "ast_hash": "4b28994118e7f2cb5743d6e0bf1cbb25",
+    "mtime": 1793624314.4450138,
+    "seen": 1793625981.0386791,
+    "ast_hash": "f826cbe398ab1fd6431d7cdd3335500d",
     "semantic_hash": ""
   },
   "apps/lanzador/var-obs.test.mjs": {
@@ -2700,9 +2700,9 @@
     "semantic_hash": ""
   },
   "apps/LEEME.md": {
-    "mtime": 1793591547.5627584,
-    "seen": 1793591583.9152725,
-    "ast_hash": "73cfb3bddda40d94aca36a11537420ca",
+    "mtime": 1793626430.1785371,
+    "seen": 1793626906.0958235,
+    "ast_hash": "2091a3ca5cb9d81b39150b7e009575db",
     "semantic_hash": ""
   },
   "apps/gimbal-director/BITACORA.md": {
@@ -2796,9 +2796,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/director.html": {
-    "mtime": 1793605281.8041987,
-    "seen": 1793606569.6032722,
-    "ast_hash": "60c66c4cda507ae0d6d0755f72e82459",
+    "mtime": 1793626864.7736876,
+    "seen": 1793626906.100831,
+    "ast_hash": "9d62431aef7600eb595dc400a139b182",
     "semantic_hash": ""
   },
   "etiquetado/REGLAS.md": {
@@ -2814,9 +2814,9 @@
     "semantic_hash": ""
   },
   "tareas/API_LIGA_VPS.md": {
-    "mtime": 1793588896.0290208,
-    "seen": 1793591124.892801,
-    "ast_hash": "df157bf896026baf4f1082821dcd0b81",
+    "mtime": 1793626556.686885,
+    "seen": 1793626906.1158676,
+    "ast_hash": "ca9873f1088b3ef68d03c7704f842cb2",
     "semantic_hash": ""
   },
   "tareas/CONFIANZA_GPT.md": {
@@ -2886,21 +2886,21 @@
     "semantic_hash": ""
   },
   "apps/lanzador/NOTAS.md": {
-    "mtime": 1793606538.4803827,
-    "seen": 1793606569.6032722,
-    "ast_hash": "9dcc755fd1ac18f1b46fbed3ea9ee1e6",
+    "mtime": 1793626664.874313,
+    "seen": 1793626906.100831,
+    "ast_hash": "4fe2627540f3d9e558baaaa0bc8cacc0",
     "semantic_hash": ""
   },
   "tareas/ENTREGA_GPT_DIRECTOR.md": {
-    "mtime": 1793606509.803767,
-    "seen": 1793606569.61278,
-    "ast_hash": "729da9077cdc27fa02bfb0915f71918b",
+    "mtime": 1793626756.5108092,
+    "seen": 1793626906.1158676,
+    "ast_hash": "26d205cccbbaa87267afb06b09045b44",
     "semantic_hash": ""
   },
   "apps/lanzador/biblioteca.mjs": {
-    "mtime": 1793605708.0144851,
-    "seen": 1793606569.5157163,
-    "ast_hash": "1f4702a39449a88a1093585db78dd4d8",
+    "mtime": 1793624630.2941866,
+    "seen": 1793625981.0236425,
+    "ast_hash": "8abca78a72d08ef4319bc093cec2bd19",
     "semantic_hash": ""
   },
   "apps/lanzador/biblioteca.test.mjs": {
@@ -2910,9 +2910,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/clips-api.mjs": {
-    "mtime": 1793606304.8278813,
-    "seen": 1793606569.5157163,
-    "ast_hash": "0f5b2d7f600f2cd59902d050021b4e48",
+    "mtime": 1793623587.8070972,
+    "seen": 1793624087.2564182,
+    "ast_hash": "bbb592fbdc0d5c2c2a4f3f8a3bdf850c",
     "semantic_hash": ""
   },
   "apps/lanzador/clips-api.test.mjs": {
@@ -2922,9 +2922,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/clips-vista.mjs": {
-    "mtime": 1793605829.518236,
-    "seen": 1793606569.5157163,
-    "ast_hash": "08ba0fb8ae70d6a5ebc97d1245d72c00",
+    "mtime": 1793623507.2768917,
+    "seen": 1793623522.6389334,
+    "ast_hash": "503d605783973b75b1ed5e4288f2367b",
     "semantic_hash": ""
   },
   "apps/lanzador/diseno.mjs": {
@@ -2940,9 +2940,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/media.mjs": {
-    "mtime": 1793606013.9397666,
-    "seen": 1793606569.5177166,
-    "ast_hash": "8b29dee38e4b41456ca2f9a6d75a3153",
+    "mtime": 1793623507.284413,
+    "seen": 1793623522.6469328,
+    "ast_hash": "bec9d35e5c9b1e95d984c931e0d444c8",
     "semantic_hash": ""
   },
   "apps/lanzador/media.test.mjs": {
@@ -2958,9 +2958,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/obs-repeticion.mjs": {
-    "mtime": 1793591309.2043152,
-    "seen": 1793591481.4393468,
-    "ast_hash": "862a465ec686a4d8a6231c284e7a0300",
+    "mtime": 1793623507.284413,
+    "seen": 1793623522.6549325,
+    "ast_hash": "882be7070b144d68b9e4047a8961a791",
     "semantic_hash": ""
   },
   "apps/lanzador/obs-repeticion.test.mjs": {
@@ -2988,9 +2988,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/produccion.mjs": {
-    "mtime": 1793606304.838884,
-    "seen": 1793606569.5197165,
-    "ast_hash": "23fd2661bd9fb24d308f116fb1286330",
+    "mtime": 1793625850.0130486,
+    "seen": 1793625981.0486858,
+    "ast_hash": "91b8cfc04084a3836640a8237f39c642",
     "semantic_hash": ""
   },
   "apps/lanzador/produccion.test.mjs": {
@@ -3000,9 +3000,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/repeticion.mjs": {
-    "mtime": 1793589374.351768,
-    "seen": 1793591124.793486,
-    "ast_hash": "82fb33fa0ee02549ecdd3e0be70038bd",
+    "mtime": 1793623507.2854137,
+    "seen": 1793623522.6669316,
+    "ast_hash": "2166a42090dbadc38f2e6a083d69e408",
     "semantic_hash": ""
   },
   "apps/lanzador/repeticion.test.mjs": {
@@ -3030,15 +3030,15 @@
     "semantic_hash": ""
   },
   "apps/lanzador/var-vista.mjs": {
-    "mtime": 1793606234.979079,
-    "seen": 1793606569.521716,
-    "ast_hash": "a08afa5be1505625bb5f0d2a3dd534aa",
+    "mtime": 1793623507.286414,
+    "seen": 1793623522.6709328,
+    "ast_hash": "d84e4c4998f2ebbc55fe1c3a23bf597b",
     "semantic_hash": ""
   },
   "apps/lanzador/vista.mjs": {
-    "mtime": 1793590424.9007747,
-    "seen": 1793591124.793486,
-    "ast_hash": "aad1b87815d749b0f7ef10d69591bb20",
+    "mtime": 1793623507.286414,
+    "seen": 1793623522.6709328,
+    "ast_hash": "0d094deef73ee371dc62164df893d2c6",
     "semantic_hash": ""
   },
   "apps/lanzador/vivo.mjs": {
@@ -3078,9 +3078,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/USO.md": {
-    "mtime": 1793606509.7937696,
-    "seen": 1793606569.6032722,
-    "ast_hash": "9e91905714761e67db27fa7a21f81270",
+    "mtime": 1793626664.4802296,
+    "seen": 1793626906.100831,
+    "ast_hash": "e364cb8c7faa9a9336a480b617d222b4",
     "semantic_hash": ""
   },
   "tareas/DISENO_OBS_VPS.md": {
@@ -3102,15 +3102,15 @@
     "semantic_hash": ""
   },
   "apps/lanzador/interfaz.test.mjs": {
-    "mtime": 1793605610.668607,
-    "seen": 1793606569.5167162,
-    "ast_hash": "437b18a2149c2fc1c149597416451665",
+    "mtime": 1793623507.2834132,
+    "seen": 1793623522.6439333,
+    "ast_hash": "30d50b7c4b183202522bb635efbc8210",
     "semantic_hash": ""
   },
   "apps/lanzador/director.mjs": {
-    "mtime": 1793606171.3069432,
-    "seen": 1793606569.5167162,
-    "ast_hash": "d2704dc4d97be98fef0e85ba8e9a08b6",
+    "mtime": 1793624942.4699726,
+    "seen": 1793625981.0276508,
+    "ast_hash": "663263fe57edf7e2d02dc7d11e571a80",
     "semantic_hash": ""
   },
   "apps/lanzador/director4.test.mjs": {
@@ -3132,9 +3132,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/planilla-vista.mjs": {
-    "mtime": 1793606171.3079433,
-    "seen": 1793606569.5197165,
-    "ast_hash": "84ed67fb8648f16848ced7497c561362",
+    "mtime": 1793626887.5059755,
+    "seen": 1793626905.9816172,
+    "ast_hash": "30f4cbac7159e11c6cd70f901cb4e331",
     "semantic_hash": ""
   },
   "apps/lanzador/probar-buffer.mjs": {
@@ -3150,15 +3150,15 @@
     "semantic_hash": ""
   },
   "apps/lanzador/reproductor.mjs": {
-    "mtime": 1793604782.9155786,
-    "seen": 1793606569.5207162,
-    "ast_hash": "9bb28346e8c32f75a2ef3b9c2d5882bb",
+    "mtime": 1793623590.16843,
+    "seen": 1793624087.273959,
+    "ast_hash": "fc97223a0a24d0d443bef5037bc534f7",
     "semantic_hash": ""
   },
   "apps/lanzador/reproductor.test.mjs": {
-    "mtime": 1793606235.0201058,
-    "seen": 1793606569.5207162,
-    "ast_hash": "fb29069170ef54b60814c5ddadd81be1",
+    "mtime": 1793623839.9904184,
+    "seen": 1793624087.273959,
+    "ast_hash": "59a34cfc6fdb193cc0c677310dcb491c",
     "semantic_hash": ""
   },
   "apps/lanzador/tercera-pasada.test.mjs": {
@@ -3228,9 +3228,9 @@
     "semantic_hash": ""
   },
   "tareas/diseno_ligacerritos/partido-detalle.html": {
-    "mtime": 1793591716.5252113,
-    "seen": 1793606569.61478,
-    "ast_hash": "9c85d09611d226f3f0c73d5f500343e9",
+    "mtime": 1793623631.9063616,
+    "seen": 1793624087.4438546,
+    "ast_hash": "bb710978e55b71dd7042bd1527deb2ac",
     "semantic_hash": ""
   },
   "tareas/diseno_ligacerritos/banner-liga-cerritos.png": {
@@ -3243,6 +3243,324 @@
     "mtime": 1793591716.506427,
     "seen": 1793606569.6157799,
     "ast_hash": "2cb8e72834efaf9f7343c1ad8dd5b2a2",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/angulos.mjs": {
+    "mtime": 1793623506.557268,
+    "seen": 1793623522.6369317,
+    "ast_hash": "6b9922453475ba50f4a4373277d25368",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/cabina.mjs": {
+    "mtime": 1793622819.8438425,
+    "seen": 1793623522.6389334,
+    "ast_hash": "5b0db2705737352823ac7f421e9c4ebb",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/capturas.mjs": {
+    "mtime": 1793623555.225814,
+    "seen": 1793624087.2564182,
+    "ast_hash": "8d6f01a11556d7479e9bc4a2ebba3ebf",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/demo-api.mjs": {
+    "mtime": 1793624971.6932046,
+    "seen": 1793625981.0276508,
+    "ast_hash": "5ff9813a9e1760741533b877b5a832be",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/director5.test.mjs": {
+    "mtime": 1793623430.6503015,
+    "seen": 1793623522.6409333,
+    "ast_hash": "4d904b6fac66ba5022e0445de49fa381",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/medir-cpu.mjs": {
+    "mtime": 1793623374.6981077,
+    "seen": 1793623522.6479328,
+    "ast_hash": "cf33f7cee52b78a834a5870cfbf916ae",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/navegador-qa.mjs": {
+    "mtime": 1793623066.032937,
+    "seen": 1793623522.6489325,
+    "ast_hash": "546a009a528ed7984c259b6a18493ccc",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/preview-repeticion.mjs": {
+    "mtime": 1793623107.6837444,
+    "seen": 1793623522.6649334,
+    "ast_hash": "0e179199d00a2787bd8656713ddc6624",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/probar-angulos.mjs": {
+    "mtime": 1793623426.1973267,
+    "seen": 1793623522.6649334,
+    "ast_hash": "7f06dbbb268c05400e427ed6384b83af",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/probar-angulos.ps1": {
+    "mtime": 1793623426.4242592,
+    "seen": 1793623522.6649334,
+    "ast_hash": "cd06ee823af427c6a24e929da3339468",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/qa/package.json": {
+    "mtime": 1793623067.7094862,
+    "seen": 1793623522.6669316,
+    "ast_hash": "0c2c2778682280bce57f58b0b025c5d3",
+    "semantic_hash": ""
+  },
+  "tareas/MEDICION_CPU_DIRECTOR5_NODE.json": {
+    "mtime": 1793623371.706995,
+    "seen": 1793623522.7842345,
+    "ast_hash": "4bb34e65689b9e5f5e6a4c9a5720726a",
+    "semantic_hash": ""
+  },
+  "tareas/VALIDACION_ANGULOS_DIRECTOR5.json": {
+    "mtime": 1793623430.181861,
+    "seen": 1793623522.7842345,
+    "ast_hash": "0bbbaa068a804d43e90bedea90182736",
+    "semantic_hash": ""
+  },
+  "tareas/capturas/informe.json": {
+    "mtime": 1793623275.1170795,
+    "seen": 1793623522.78523,
+    "ast_hash": "0b5d6c0b612bff9738a016d4be6484c7",
+    "semantic_hash": ""
+  },
+  "tareas/lanzar_codex5.ps1": {
+    "mtime": 1793622551.93311,
+    "seen": 1793623522.7872279,
+    "ast_hash": "35135033b08d1861004d90b2e03633ed",
+    "semantic_hash": ""
+  },
+  "tareas/lanzar_codex6.ps1": {
+    "mtime": 1793622802.0687597,
+    "seen": 1793623522.7872279,
+    "ast_hash": "fe08324dc36f4c20d721aa707c8fc983",
+    "semantic_hash": ""
+  },
+  "tareas/TAREA_GPT_DIRECTOR_5.md": {
+    "mtime": 1793622650.658175,
+    "seen": 1793623522.816235,
+    "ast_hash": "d407ea39ada05db6bf372938816bd540",
+    "semantic_hash": ""
+  },
+  "tareas/TAREA_GPT_DIRECTOR_6.md": {
+    "mtime": 1793624580.7814565,
+    "seen": 1793625981.2184734,
+    "ast_hash": "78c37642f1c2f66fe91c5253a8360525",
+    "semantic_hash": ""
+  },
+  "tareas/capturas/index.html": {
+    "mtime": 1793623275.1180804,
+    "seen": 1793623522.8191717,
+    "ast_hash": "75ac9e334e6a766ecb3e9f6d69bab8e2",
+    "semantic_hash": ""
+  },
+  "tareas/pruebas-director5.txt": {
+    "mtime": 1793624124.2507422,
+    "seen": 1793625981.2209787,
+    "ast_hash": "4ae3a7bdfe0d05b42f2bf09a93f0ab87",
+    "semantic_hash": ""
+  },
+  "tareas/capturas/LEEME.md": {
+    "mtime": 1793624034.6722507,
+    "seen": 1793624087.4418569,
+    "ast_hash": "1e8ab43b781e492ec33bb1d52a44cf10",
+    "semantic_hash": ""
+  },
+  "tareas/capturas_admin/admin-824-alineacion.png": {
+    "mtime": 1793623605.220413,
+    "seen": 1793624087.444854,
+    "ast_hash": "76f13c5a7c5a7b0099908184dd86c10e",
+    "semantic_hash": ""
+  },
+  "tareas/capturas_admin/admin-824-asistencia.png": {
+    "mtime": 1793623606.913085,
+    "seen": 1793624087.444854,
+    "ast_hash": "991d918f6782b4bf15f4a4bced2679d2",
+    "semantic_hash": ""
+  },
+  "tareas/capturas_admin/admin-824-escritorio.png": {
+    "mtime": 1793623609.0651002,
+    "seen": 1793624087.444854,
+    "ast_hash": "e2926e33905f57e64c18943b0bc8672b",
+    "semantic_hash": ""
+  },
+  "tareas/capturas_admin/admin-824-movil.png": {
+    "mtime": 1793623611.0122938,
+    "seen": 1793624087.444854,
+    "ast_hash": "3a73df91fed5ed82893cfc1da0fe546f",
+    "semantic_hash": ""
+  },
+  "tareas/capturas_admin/admin-855-escritorio.png": {
+    "mtime": 1793623613.0049956,
+    "seen": 1793624087.444854,
+    "ast_hash": "6d296ca3271ae68989c5c636f80e935f",
+    "semantic_hash": ""
+  },
+  "tareas/obs_iphone1.jpg": {
+    "mtime": 1793623878.7166343,
+    "seen": 1793624087.4458544,
+    "ast_hash": "d3b602cc9f07337100024135e029db06",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/capturas6.mjs": {
+    "mtime": 1793626664.3191705,
+    "seen": 1793626905.9700904,
+    "ast_hash": "16bd7d736d63d96b0274e20dffa01809",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/completo-api.mjs": {
+    "mtime": 1793624548.9078634,
+    "seen": 1793625981.0266523,
+    "ast_hash": "1c608de566596092489fad45f9764f6d",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/completo-vista.mjs": {
+    "mtime": 1793625053.141241,
+    "seen": 1793625981.0266523,
+    "ast_hash": "05893642f530c6227341dbca51b479db",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/cronometro.mjs": {
+    "mtime": 1793625333.1679375,
+    "seen": 1793625981.0276508,
+    "ast_hash": "f5f6830ec85730cfdd60eb7c6b73f0a0",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/director6.test.mjs": {
+    "mtime": 1793626247.62688,
+    "seen": 1793626905.974601,
+    "ast_hash": "b942666da1b7f409fb167a146a368fbb",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/partido-completo.mjs": {
+    "mtime": 1793626547.1668496,
+    "seen": 1793626905.9806151,
+    "ast_hash": "59c58e27721f0d200008895f7790ba83",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/partido-media.mjs": {
+    "mtime": 1793625891.1536782,
+    "seen": 1793625981.0386791,
+    "ast_hash": "33829997ed1f93d03ca2185c11afcc0a",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/probar-partido.mjs": {
+    "mtime": 1793625613.183734,
+    "seen": 1793625981.0486858,
+    "ast_hash": "79635b888fd9465962ca95c692e16c5c",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/probar-partido.ps1": {
+    "mtime": 1793625496.9722464,
+    "seen": 1793625981.0486858,
+    "ast_hash": "658599c61faf8e99c50f8841ffcf43f5",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/transferencias.mjs": {
+    "mtime": 1793626279.178969,
+    "seen": 1793626905.9878988,
+    "ast_hash": "c42555dcc9932942b3c46e240f1adfe3",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/youtube.mjs": {
+    "mtime": 1793626496.3501756,
+    "seen": 1793626905.989899,
+    "ast_hash": "41572990839c04c89a3a1dd206d187f2",
+    "semantic_hash": ""
+  },
+  "tareas/VALIDACION_PARTIDO_DIRECTOR6.json": {
+    "mtime": 1793625894.3455622,
+    "seen": 1793625981.1924264,
+    "ast_hash": "7769099bc7c14ef7e01db3994139b430",
+    "semantic_hash": ""
+  },
+  "tareas/capturas/director6-informe.json": {
+    "mtime": 1793626865.0682173,
+    "seen": 1793626906.091316,
+    "ast_hash": "abdc1d97c3e5a084c1c427b4e063cb07",
+    "semantic_hash": ""
+  },
+  "tareas/lanzar_codex7.ps1": {
+    "mtime": 1793624986.4241045,
+    "seen": 1793625981.1944327,
+    "ast_hash": "e1b29bee2dec5424016662404553c1f1",
+    "semantic_hash": ""
+  },
+  "apps/iphone-obs/protocol/TRANSFERENCIA.md": {
+    "mtime": 1793626183.4640152,
+    "seen": 1793626906.100831,
+    "ast_hash": "e0cbab5d2921ab42d3f8040d0931fbae",
+    "semantic_hash": ""
+  },
+  "tareas/TAREA_GPT_DIRECTOR_7.md": {
+    "mtime": 1793626556.8262827,
+    "seen": 1793626906.1198819,
+    "ast_hash": "cc2568d83f9652377cc51b78eadc9bb2",
+    "semantic_hash": ""
+  },
+  "tareas/capturas/director6-admin-referencia.html": {
+    "mtime": 1793626865.0667112,
+    "seen": 1793626906.12189,
+    "ast_hash": "19ce9ea0350a8d62a5c7c2854a2c614f",
+    "semantic_hash": ""
+  },
+  "tareas/capturas/director6-comparacion.html": {
+    "mtime": 1793626865.0692255,
+    "seen": 1793626906.12189,
+    "ast_hash": "5758865bdc154adbac6ee7206053e31f",
+    "semantic_hash": ""
+  },
+  "tareas/pruebas-director6-nuevas.txt": {
+    "mtime": 1793625205.575177,
+    "seen": 1793625981.2209787,
+    "ast_hash": "c24005d5c9d5b7fc883617769e31bedb",
+    "semantic_hash": ""
+  },
+  "tareas/pruebas-director6.txt": {
+    "mtime": 1793626889.3619168,
+    "seen": 1793626906.1244044,
+    "ast_hash": "9a7844ce800cf4e84830746381d4602f",
+    "semantic_hash": ""
+  },
+  "tareas/capturas_admin/app-planilla-usuario-1.png": {
+    "mtime": 1793624986.3332415,
+    "seen": 1793625981.2234898,
+    "ast_hash": "e7506d9d87ddf09f801c66d7e1f99ad7",
+    "semantic_hash": ""
+  },
+  "tareas/obs_repeticion.jpg": {
+    "mtime": 1793624367.8291533,
+    "seen": 1793625981.2254953,
+    "ast_hash": "c0e31379b9ba750d3383e7def0d73145",
+    "semantic_hash": ""
+  },
+  "tareas/obs_repeticion2.jpg": {
+    "mtime": 1793624391.242237,
+    "seen": 1793625981.2254953,
+    "ast_hash": "c0e31379b9ba750d3383e7def0d73145",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/probar-http6.mjs": {
+    "mtime": 1793626081.263754,
+    "seen": 1793626905.9831214,
+    "ast_hash": "225ab2fa40c574cff647545b296325bb",
+    "semantic_hash": ""
+  },
+  "tareas/VALIDACION_HTTP_DIRECTOR6.json": {
+    "mtime": 1793626087.0339377,
+    "seen": 1793626906.0903172,
+    "ast_hash": "f481b227e6f8510aa071d102703c1375",
+    "semantic_hash": ""
+  },
+  "tareas/espacios-director6.txt": {
+    "mtime": 1793626889.5114381,
+    "seen": 1793626906.1244044,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
     "semantic_hash": ""
   },
   "apps/gimbal-director/live/package-lock.json": {
