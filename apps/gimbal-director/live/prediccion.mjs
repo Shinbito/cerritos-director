@@ -1,0 +1,126 @@
+// Prediccion de la pelota para el gimbal (reemplaza al Seguidor de engine.mjs; misma forma de uso).
+//
+// Por que: con ~10 detecciones/s y 100-200 ms entre que se saca la foto y que el gimbal realmente gira, apuntar a la
+// ultima pelota vista llega tarde. Aqui:
+//  1. Se lleva la cuenta de cuanto giro el gimbal con las ordenes que REALMENTE se mandaron (pan/tilt), con su retraso
+//     (Bluetooth + app + motor) y su rampa. Asi una pelota "mundo" = posicion en la imagen + giro acumulado, y el
+//     movimiento propio del gimbal no se confunde con movimiento de la pelota.
+//  2. Filtro de Kalman (posicion + velocidad, aceleracion como ruido) por eje en esas coordenadas, con la hora de la
+//     IMAGEN (no la de la deteccion).
+//  3. Se apunta a donde estara la pelota cuando la orden de ahora llegue al motor (ahora + latencia), en la imagen que
+//     habra entonces (descontando el giro que ya va en camino). Ademas se manda la velocidad de la pelota como
+//     "adelanto" (feedforward): el gimbal acompana el pase en vez de perseguirlo.
+//  4. Pelota perdida: sigue la prediccion (frenando) hasta perdidaMax; despues pasa SUAVE al centro de los jugadores.
+//  5. Detecciones lejos de la prediccion se rechazan (gating de Mahalanobis); si se repiten coherentes (rebote fuerte,
+//     pelotazo) y la pista no recibe nada, se re-engancha a ellas.
+//  6. Salida con limite de velocidad y de aceleracion (sin tirones).
+// Coordenadas: fraccion de la imagen [0,1]; x a la derecha, y hacia abajo. pan>0 gira a la derecha, tilt>0 hacia abajo.
+export const prediccionDefaults={
+ // gimbal (CALIBRAR: ver OPTIMIZACION_MAC.md). campoPan: fraccion del ANCHO de la imagen que barre por segundo con pan=1
+ latencia:0.15,latenciaCamara:0.05,campoPan:0.8,campoTilt:0.8,tauGimbal:0.1,
+ // filtro
+ ruidoAcel:4,ruidoMedida:0.01,gate:3,velMax:3,confMin:0.5,confInmediata:0.8,perdidaMax:0.6,friccion:2,robarTras:0.2,
+ // control (mismos nombres que el Seguidor viejo donde aplica)
+ tiltTarget:0.5,deadzone:0.03,respuesta:3,feedforward:1,maxSpeed:1,maxAccel:6,adelantoMax:0.5,
+ // jugadores
+ transicion:0.7,playersHold:1.5,suavJugadores:0.4,
+};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// Kalman 1D posicion-velocidad con aceleracion aleatoria (ruido q) y medida de posicion (ruido r)
+class Eje{
+ constructor(p,v,pp,vv){this.p=p;this.v=v;this.P=[pp,0,0,vv];}
+ predecir(dt,q){if(dt<=0)return;const [a,b,c,d]=this.P;this.p+=this.v*dt;
+  const q2=q*q,dt2=dt*dt;// P = F P F' + Q
+  this.P=[a+dt*(b+c)+dt2*d+q2*dt2*dt2/4, b+dt*d+q2*dt2*dt/2, c+dt*d+q2*dt2*dt/2, d+q2*dt2];}
+ innov(z,r){return {nu:z-this.p,S:this.P[0]+r*r};}
+ corregir(z,r){const {nu,S}=this.innov(z,r);const k0=this.P[0]/S,k1=this.P[2]/S;this.p+=k0*nu;this.v+=k1*nu;
+  const [a,b,c,d]=this.P;this.P=[(1-k0)*a,(1-k0)*b,c-k1*a,d-k1*b];}
+}
+
+export class SeguidorPredictivo{
+ constructor(o={}){this.c={...prediccionDefaults,...o};this.reset();}
+ reset(){this.ordenes=[];this.registrado=false;// [{t,pan,tilt}] ordenes mandadas de verdad
+  this.g={t:null,ox:0,oy:0,vx:0,vy:0};this.hist=[];// estado del giro simulado e historial (t,ox,oy)
+  this.kx=null;this.ky=null;this.tk=null;this.visto=null;this.foto=null;this.ancla=null;this.hits=0;// pista de la pelota (mundo)
+  this.tent=[];// detecciones sin pista (para confirmar o re-enganchar)
+  this.jug=null;// centro de jugadores en mundo {x,y,t}
+  this.alfa=0;this.pan=0;this.tilt=0;this.last=null;this.target=null;this.kind='quieto';this.ball=null;this.players=null;}
+ // orden que REALMENTE se mando al gimbal (0,0 si el puente no esta conectado o el automatico esta apagado)
+ registrar(pan,tilt,t){this.registrado=true;this.ordenes.push({t,pan,tilt});if(this.ordenes.length>400)this.ordenes.splice(0,100);}
+ ordenEn(t){// orden vigente en el motor a la hora t (mandada antes de t - latencia)
+  const L=this.c.latencia;let o=null;for(let i=this.ordenes.length-1;i>=0;i--)if(this.ordenes[i].t<=t-L){o=this.ordenes[i];break;}return o||{pan:0,tilt:0};}
+ // simula el giro del gimbal (retraso + rampa de primer orden) desde el estado s hasta T
+ avanzar(s,T){if(s.t===null){s.t=T;return s;}const c=this.c;
+  while(s.t<T-1e-9){const dt=Math.min(0.01,T-s.t);const o=this.ordenEn(s.t+dt/2);const a=1-Math.exp(-dt/Math.max(1e-3,c.tauGimbal));
+   s.vx+=(o.pan*c.campoPan-s.vx)*a;s.vy+=(o.tilt*c.campoTilt-s.vy)*a;s.ox+=s.vx*dt;s.oy+=s.vy*dt;s.t+=dt;}return s;}
+ giroHasta(T){this.avanzar(this.g,T);this.hist.push({t:this.g.t,ox:this.g.ox,oy:this.g.oy});if(this.hist.length>300)this.hist.splice(0,100);}
+ giroEn(t){// giro acumulado a la hora t (pasado: interpolado del historial; futuro: simulado con las ordenes ya mandadas)
+  const h=this.hist;if(!h.length)return {ox:0,oy:0};
+  if(t>=h[h.length-1].t){const s=this.avanzar({...this.g},t);return {ox:s.ox,oy:s.oy};}
+  if(t<=h[0].t)return {ox:h[0].ox,oy:h[0].oy};
+  let i=h.length-1;while(i>0&&h[i-1].t>t)i--;const a=h[i-1],b=h[i],u=(t-a.t)/((b.t-a.t)||1);return {ox:a.ox+(b.ox-a.ox)*u,oy:a.oy+(b.oy-a.oy)*u};}
+ predecirPista(t){if(!this.kx||t<=this.tk)return;const dt=t-this.tk,q=this.c.ruidoAcel;this.kx.predecir(dt,q);this.ky.predecir(dt,q*9/16);this.tk=t;}
+ iniciar(z,t,v={x:0,y:0}){const r=this.c.ruidoMedida;this.kx=new Eje(z.x,v.x,r*r,0.5);this.ky=new Eje(z.y,v.y,r*r,0.3);this.tk=t;this.visto=t;this.hits=1;this.tent=[];this.fijar(t);}
+ fijar(t){this.foto={t,x:this.kx.p,y:this.ky.p,vx:this.kx.v,vy:this.ky.v};}
+ // Compatible con Seguidor.observe(ball, players, t). candidatos = TODAS las pelotas del detector (sin filtrar por el
+ // BallTracker viejo: aqui se confirman con la prediccion). t = hora de la IMAGEN.
+ observe(ball,players,t,candidatos){const c=this.c;const ti=t-c.latenciaCamara;const o=this.giroEn(ti);
+  const lista=(candidatos||(ball?[ball]:[])).filter(b=>b&&b.conf>=c.confMin&&Number.isFinite(b.x)&&Number.isFinite(b.y)).map(b=>({x:b.x+o.ox,y:b.y+o.oy,conf:b.conf}));
+  const r=c.ruidoMedida;
+  if(this.kx&&ti-this.visto>c.perdidaMax)this.kx=this.ky=this.foto=null;// pista vencida
+  let usada=null;
+  if(this.kx){this.predecirPista(ti);
+   // gating: distancia de Mahalanobis a la prediccion; la mejor por distancia y confianza
+   let mejor=null,dm=Infinity;for(const z of lista){const a=this.kx.innov(z.x,r),b=this.ky.innov(z.y,r);const d=Math.sqrt(a.nu*a.nu/a.S+b.nu*b.nu/b.S)-z.conf;if(d<dm){dm=d;mejor=z;}}
+   if(mejor&&dm+mejor.conf<=c.gate){this.kx.corregir(mejor.x,r);this.ky.corregir(mejor.y,r);this.kx.v=clamp(this.kx.v,-c.velMax,c.velMax);this.ky.v=clamp(this.ky.v,-c.velMax,c.velMax);this.visto=ti;this.hits++;this.fijar(ti);usada=mejor;}}
+  // detecciones no usadas: confirmar pista nueva (2 coherentes, o 1 muy segura) o re-enganchar si la pista no ve nada
+  const libres=lista.filter(z=>z!==usada);const nuevas=[];
+  for(const z of libres){const prev=this.tent.filter(p=>ti>p.t&&ti-p.t<=0.45&&Math.hypot(z.x-p.x,z.y-p.y)<=0.06+c.velMax*(ti-p.t)).sort((a,b)=>Math.hypot(z.x-a.x,z.y-a.y)-Math.hypot(z.x-b.x,z.y-b.y))[0];
+   nuevas.push({...z,t:ti,hits:prev?prev.hits+1:1,prev:prev?{x:prev.x,y:prev.y,t:prev.t}:null});}
+  const sinPista=!this.kx,pistaCiega=this.kx&&!usada&&ti-this.visto>=c.robarTras;
+  if(sinPista||pistaCiega){const cand=nuevas.filter(z=>z.hits>=2||(sinPista&&z.conf>=c.confInmediata)).sort((a,b)=>b.hits-a.hits||b.conf-a.conf)[0];
+   if(cand){const dt=cand.prev?ti-cand.prev.t:0;this.iniciar(cand,ti,dt>0?{x:clamp((cand.x-cand.prev.x)/dt,-c.velMax,c.velMax),y:clamp((cand.y-cand.prev.y)/dt,-c.velMax,c.velMax)}:undefined);usada=cand;}}
+  this.tent=[...this.tent.filter(p=>ti-p.t<=0.45),...nuevas].slice(-12);
+  // jugadores: mediana de los pies (un jugador suelto en un borde no arrastra), suavizada en coordenadas mundo
+  if(players?.length>=2){const xs=players.map(p=>p.x+o.ox).sort((a,b)=>a-b),ys=players.map(p=>p.y+o.oy).sort((a,b)=>a-b);const m={x:xs[xs.length>>1],y:ys[ys.length>>1]};
+   if(!this.jug||ti-this.jug.t>c.playersHold)this.jug={...m,t:ti};else{const a=1-Math.exp(-(ti-this.jug.t)/c.suavJugadores);this.jug={x:this.jug.x+(m.x-this.jug.x)*a,y:this.jug.y+(m.y-this.jug.y)*a,t:ti};}}
+  // compatibilidad con la pagina (dibuja seguidor.ball / players en la imagen)
+  this.ball=usada?{x:usada.x-o.ox,y:usada.y-o.oy,t}:this.ball;this.players=this.jug?{x:this.jug.x-o.ox,y:this.jug.y-o.oy,t}:null;}
+ // estado de la pelota en mundo a la hora T, desde la ultima correccion. Hasta "gracia" s despues de verla se
+ // extrapola recto (es el hueco normal entre detecciones); de ahi en adelante la velocidad decae con friccion.
+ pelotaEn(T){const s=this.foto;if(!s)return null;const c=this.c,f=c.friccion,gracia=0.3;
+  const tau=clamp(T-s.t,0,c.perdidaMax+c.latencia+gracia),lin=Math.min(tau,gracia),cieg=tau-lin,dec=f>0?(1-Math.exp(-f*cieg))/f:cieg,k=Math.exp(-f*cieg);
+  return {x:s.x+s.vx*(lin+dec),y:s.y+s.vy*(lin+dec),vx:s.vx*k,vy:s.vy*k};}
+ hayPelota(t){return !!this.foto&&!!this.kx&&t-this.visto<=this.c.perdidaMax+this.c.latenciaCamara;}
+ aim(t){const c=this.c;const T=t+c.latencia;const o=this.giroEn(T);
+  const j=this.jug&&t-c.latenciaCamara-this.jug.t<=c.playersHold?this.jug:null,con=this.hayPelota(t);
+  const b=con?this.pelotaEn(T):this.ancla;// sin pelota: se mezcla desde el ultimo punto predicho (sin saltos)
+  const a=this.alfa;let x,y,vx=0,vy=0,kind;
+  if(b&&(a>=0.999||!j)){if(!con&&!j)return null;x=b.x;y=b.y;if(con){vx=b.vx;vy=b.vy;}kind=t-this.visto>0.35?'prediccion':'pelota';}
+  else if(j&&(!b||a<=0.001)){x=j.x;y=j.y;kind='jugadores';}
+  else if(j){x=a*b.x+(1-a)*j.x;y=a*b.y+(1-a)*j.y;if(con){vx=a*b.vx;vy=a*b.vy;}kind='mezcla';}
+  else return null;
+  if(con)this.ancla={x:b.x,y:b.y};
+  return {x:x-o.ox,y:y-o.oy,vx,vy,kind,wx:x,wy:y};}
+ // devuelve {pan,tilt} en [-1,1] (velocidad); llamar seguido (20 veces por segundo) aunque no haya deteccion nueva
+ step(t){const c=this.c;const dt=this.last===null?0.05:clamp(t-this.last,0,0.2);this.last=t;this.giroHasta(t);
+  // mezcla pelota <-> jugadores: sube rapido al volver la pelota, baja en "transicion" segundos al perderla
+  const hay=this.hayPelota(t);this.alfa=clamp(this.alfa+(hay?2:-1)*dt/c.transicion,0,1);if(hay&&!this.jug)this.alfa=1;
+  const a=this.aim(t);let wp=0,wt=0;
+  if(a){this.target={x:clamp(a.x,0,1),y:clamp(a.y,0,1),kind:a.kind};this.kind=a.kind;
+   // error al centro EN EL MOMENTO EN QUE LA ORDEN LLEGUE; zona muerta solo para la correccion (no para el adelanto)
+   const dz=v=>Math.abs(v)<=c.deadzone?0:Math.sign(v)*(Math.abs(v)-c.deadzone);
+   const ex=dz(a.x-0.5),ey=dz(a.y-c.tiltTarget);
+   wp=(c.feedforward*a.vx+c.respuesta*ex)/c.campoPan;wt=(c.feedforward*a.vy+c.respuesta*ey)/c.campoTilt;
+   wp=clamp(wp,-c.maxSpeed,c.maxSpeed);wt=clamp(wt,-c.maxSpeed,c.maxSpeed);}
+  else{this.target=null;this.kind='quieto';}
+  const ramp=(v,w)=>v+clamp(w-v,-c.maxAccel*dt,c.maxAccel*dt);this.pan=ramp(this.pan,wp);this.tilt=ramp(this.tilt,wt);
+  if(Math.abs(this.pan)<0.01&&wp===0)this.pan=0;if(Math.abs(this.tilt)<0.01&&wt===0)this.tilt=0;
+  const r={pan:+this.pan.toFixed(3),tilt:+this.tilt.toFixed(3),kind:this.kind};
+  if(!this.registrado)this.ordenes.push({t,pan:r.pan,tilt:r.tilt}),this.ordenes.length>400&&this.ordenes.splice(0,100);
+  return r;}
+}
+// Elige el seguidor segun config.json: "prediccion": {...} (por defecto activa) o "prediccion": false (el viejo).
+export async function crearSeguidor(cfg){if(cfg.prediccion===false){const {Seguidor}=await import('./engine.mjs');return new Seguidor(cfg.seguidor);}
+ return new SeguidorPredictivo({...(cfg.seguidor||{}),...(cfg.prediccion||{})});}

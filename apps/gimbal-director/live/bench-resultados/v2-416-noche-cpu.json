@@ -1,0 +1,37 @@
+[
+ {
+  "modelo": "v2/rfdetr-medium-416.onnx",
+  "entrada": "416x416",
+  "proveedor": "cpu",
+  "hilo_inferencia": true,
+  "hilos": 2,
+  "sharp": 1,
+  "equipo": "AMD Ryzen 5 3600X 6-Core Processor             ",
+  "fecha": "2026-11-02T03:18:18.277Z",
+  "carga_s": 3.2,
+  "ms_prep": 14.5,
+  "ms_inferencia": 265.2,
+  "ms_inferencia_p90": 296.3,
+  "ms_ciclo_canalizado": 262.2,
+  "imagenes_por_s": 3.8,
+  "rss_mb": 342,
+  "rss_sesion_mb": 253,
+  "clases": "clases.json",
+  "balon@0.3": {
+   "balones": 34,
+   "recall": 0.588,
+   "precision": 0.625,
+   "falsos_por_imagen": 0.267,
+   "conf_media": 0.678,
+   "recall_personas": 0.757
+  },
+  "balon@0.45": {
+   "balones": 34,
+   "recall": 0.471,
+   "precision": 0.615,
+   "falsos_por_imagen": 0.222,
+   "conf_media": 0.756,
+   "recall_personas": 0.757
+  }
+ }
+]

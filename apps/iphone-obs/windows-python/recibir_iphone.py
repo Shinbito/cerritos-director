@@ -179,6 +179,15 @@ def servidor(ultimo, puerto):
                 self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=cuadro")
                 self.send_header("Cache-Control", "no-store"); self.end_headers()
                 visto = -1
+                # Sin acumulacion: con el buffer de envio TCP por defecto (se autoajusta a varios MB) los cuadros se
+                # encolaban si el cliente (OBS/navegador/ffmpeg) leia mas lento y el retraso crecia todo el partido.
+                # Con un buffer chico el write se bloquea apenas el cliente se atrasa y al volver se manda el ULTIMO
+                # cuadro (los intermedios se saltan): el retraso queda acotado a ~1 cuadro.
+                try:
+                    self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 256 * 1024)
+                    self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                except OSError:
+                    pass
                 try:
                     while True:
                         with ultimo.cond:

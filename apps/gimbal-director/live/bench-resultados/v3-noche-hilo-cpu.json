@@ -1,0 +1,142 @@
+[
+ {
+  "modelo": "v3/rfdetr-medium-384.onnx",
+  "entrada": "384x384",
+  "proveedor": "cpu",
+  "hilo_inferencia": true,
+  "hilos": 2,
+  "sharp": 1,
+  "equipo": "AMD Ryzen 5 3600X 6-Core Processor             ",
+  "fecha": "2026-11-02T03:09:40.311Z",
+  "carga_s": 0.8,
+  "ms_prep": 13.7,
+  "ms_inferencia": 205.2,
+  "ms_inferencia_p90": 209.3,
+  "ms_ciclo_canalizado": 203.2,
+  "imagenes_por_s": 4.9,
+  "rss_mb": 305,
+  "rss_sesion_mb": 232,
+  "clases": "clases.json",
+  "balon@0.3": {
+   "balones": 34,
+   "recall": 0.588,
+   "precision": 0.526,
+   "falsos_por_imagen": 0.4,
+   "conf_media": 0.701,
+   "recall_personas": 0.782
+  },
+  "balon@0.45": {
+   "balones": 34,
+   "recall": 0.529,
+   "precision": 0.621,
+   "falsos_por_imagen": 0.244,
+   "conf_media": 0.736,
+   "recall_personas": 0.782
+  }
+ },
+ {
+  "modelo": "v3/rfdetr-medium-416.onnx",
+  "entrada": "416x416",
+  "proveedor": "cpu",
+  "hilo_inferencia": true,
+  "hilos": 2,
+  "sharp": 1,
+  "equipo": "AMD Ryzen 5 3600X 6-Core Processor             ",
+  "fecha": "2026-11-02T03:09:54.045Z",
+  "carga_s": 0.5,
+  "ms_prep": 17.3,
+  "ms_inferencia": 231.4,
+  "ms_inferencia_p90": 237.2,
+  "ms_ciclo_canalizado": 237.7,
+  "imagenes_por_s": 4.2,
+  "rss_mb": 340,
+  "rss_sesion_mb": 218,
+  "clases": "clases.json",
+  "balon@0.3": {
+   "balones": 34,
+   "recall": 0.735,
+   "precision": 0.581,
+   "falsos_por_imagen": 0.4,
+   "conf_media": 0.673,
+   "recall_personas": 0.818
+  },
+  "balon@0.45": {
+   "balones": 34,
+   "recall": 0.588,
+   "precision": 0.625,
+   "falsos_por_imagen": 0.267,
+   "conf_media": 0.751,
+   "recall_personas": 0.818
+  }
+ },
+ {
+  "modelo": "v3/rfdetr-medium-448.onnx",
+  "entrada": "448x448",
+  "proveedor": "cpu",
+  "hilo_inferencia": true,
+  "hilos": 2,
+  "sharp": 1,
+  "equipo": "AMD Ryzen 5 3600X 6-Core Processor             ",
+  "fecha": "2026-11-02T03:10:12.343Z",
+  "carga_s": 2.8,
+  "ms_prep": 12.2,
+  "ms_inferencia": 280.8,
+  "ms_inferencia_p90": 300.8,
+  "ms_ciclo_canalizado": 286.7,
+  "imagenes_por_s": 3.5,
+  "rss_mb": 369,
+  "rss_sesion_mb": 251,
+  "clases": "clases.json",
+  "balon@0.3": {
+   "balones": 34,
+   "recall": 0.735,
+   "precision": 0.714,
+   "falsos_por_imagen": 0.222,
+   "conf_media": 0.724,
+   "recall_personas": 0.825
+  },
+  "balon@0.45": {
+   "balones": 34,
+   "recall": 0.647,
+   "precision": 0.71,
+   "falsos_por_imagen": 0.2,
+   "conf_media": 0.771,
+   "recall_personas": 0.825
+  }
+ },
+ {
+  "modelo": "v3/rfdetr-medium-512.onnx",
+  "entrada": "512x512",
+  "proveedor": "cpu",
+  "hilo_inferencia": true,
+  "hilos": 2,
+  "sharp": 1,
+  "equipo": "AMD Ryzen 5 3600X 6-Core Processor             ",
+  "fecha": "2026-11-02T03:10:33.504Z",
+  "carga_s": 2.1,
+  "ms_prep": 14.7,
+  "ms_inferencia": 420.4,
+  "ms_inferencia_p90": 427.9,
+  "ms_ciclo_canalizado": 383.6,
+  "imagenes_por_s": 2.6,
+  "rss_mb": 407,
+  "rss_sesion_mb": 289,
+  "clases": "clases.json",
+  "balon@0.3": {
+   "balones": 34,
+   "recall": 0.765,
+   "precision": 0.634,
+   "falsos_por_imagen": 0.333,
+   "conf_media": 0.747,
+   "recall_personas": 0.836
+  },
+  "balon@0.45": {
+   "balones": 34,
+   "recall": 0.706,
+   "precision": 0.706,
+   "falsos_por_imagen": 0.222,
+   "conf_media": 0.776,
+   "recall_personas": 0.836
+  }
+ }
+]

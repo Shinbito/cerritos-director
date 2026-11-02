@@ -1,1 +1,3 @@
-import {runTests} from './tests.mjs'; console.log(runTests()+' comprobaciones correctas');
+import {runTests} from './tests.mjs';
+import {runLiveTests} from './tests_vivo.mjs';
+console.log((runTests()+await runLiveTests())+' comprobaciones correctas');

@@ -1,24 +1,28 @@
 {
   "obsUrl": "ws://127.0.0.1:4455",
   "model": "../models/v3/rfdetr-medium.onnx",
-  "captureWidth": 1280,
+  "captureWidth": 960,
   "captureIntervalMs": 250,
   "maxFrameAge": 0.65,
   "cameras": [
     {
       "id": "izquierda",
       "source": "iPhone Izquierda",
-      "scene": "Área izquierda"
+      "scene": "Área izquierda",
+      "url": "http://127.0.0.1:8091"
     },
     {
       "id": "derecha",
       "source": "iPhone Derecha",
-      "scene": "Área derecha"
+      "scene": "Área derecha",
+      "url": "http://127.0.0.1:8092"
     },
     {
       "id": "central",
       "source": "iPhone Gimbal",
-      "scene": "Central"
+      "scene": "Central",
+      "url": "http://127.0.0.1:8090",
+      "gimbal": true
     }
   ],
   "director": {
@@ -27,5 +31,14 @@
     "confirm": 0.6,
     "lossGrace": 0.3,
     "maxAge": 0.65
+  },
+  "modelo": "v3",
+  "resolucion": 448,
+  "fp16": false,
+  "concurrenciaSharp": 1,
+  "prediccion": {
+    "campoPan": 0.9,
+    "campoTilt": 0.9,
+    "latencia": 0.15
   }
 }

@@ -4,8 +4,9 @@
 // Uso: node prueba_gimbal.mjs [--fuente http://127.0.0.1:8090] [--camaras 8090,8091] [--puerto 8095]
 //      y abrir http://127.0.0.1:8095/   (Windows y Mac)
 import fs from 'node:fs/promises';import http from 'node:http';import net from 'node:net';import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
-import sharp from 'sharp';import * as ort from 'onnxruntime-node';
-import {BallTracker,Seguidor} from './engine.mjs';
+import {BallTracker} from './engine.mjs';
+import {crearDetector,rutaModelo,cicloCanalizado} from './detector.mjs';import {crearSeguidor} from './prediccion.mjs';
+import {FuenteMJPEG} from './fuente_mjpeg.mjs';import {Publicador,paquete} from './publicar.mjs';
 const here=dirname(fileURLToPath(import.meta.url));const cfg=JSON.parse(await fs.readFile(resolve(here,'config.json'),'utf8'));
 const arg=(n,d)=>{const i=process.argv.indexOf(n);return i>0?process.argv[i+1]:d;};
 let FUENTE=arg('--fuente','http://127.0.0.1:8090'),PUERTO=+arg('--puerto','8095');
@@ -15,38 +16,31 @@ async function estadoCamaras(){return Promise.all(CAMARAS.map(async (p,i)=>{try{
  return {puerto:p,nombre:'iPhone '+(i+1),...await r.json()};}catch{return {puerto:p,nombre:'iPhone '+(i+1),conectado:false,grabando:false,fps:0,estado:'receptor apagado'};}}));}
 async function ordenar(orden,puertos){return Promise.all(puertos.map(async p=>{try{const r=await fetch(`http://127.0.0.1:${p}/${orden}`,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});
  return {puerto:p,...await r.json()};}catch(e){return {puerto:p,ok:false,error:e.message};}}));}
-const PROVEEDORES=process.platform==='win32'?['dml','cpu']:process.platform==='darwin'?['coreml','cpu']:['cpu'];
-const CLASES={balon:[3],personas:[1,2,7,8],...cfg.clases},LADO=cfg.entrada||576;
 // Modelo: --modelo v3 (dia, por defecto) o --modelo v2 (noche). Medido 01-11 en imagenes nunca vistas (mAP50-95):
 // v3 dia 0.75 / noche 0.52; v2 dia 0.43 / noche 0.59; v1 0.25 / 0.26 (el de GPT, descartado).
-const iMod=process.argv.indexOf('--modelo');const RUTA_MODELO=iMod>0?`../models/${process.argv[iMod+1]}/rfdetr-medium.onnx`:cfg.model;
-// Imagen vertical (iPhone parado): se lleva a 16:9 con bordes negros antes de detectar, porque el modelo aprendio con
-// imagenes horizontales y al estirar una vertical a cuadrado la pelota se deforma. Devuelve como volver a la imagen original.
-async function a169(image){const m=await sharp(image).metadata();const w=m.width,h=m.height;if(!w||!h||w*9>=h*16)return {image,fx:x=>x,fw:v=>v};
- const W=Math.round(h*16/9),off=(W-w)/2;const pad=await sharp(image).extend({left:Math.floor(off),right:Math.ceil(off),background:'#000'}).jpeg({quality:90}).toBuffer();
- return {image:pad,fx:x=>(x*W-off)/w,fw:v=>v*W/w};}
-const model=await ort.InferenceSession.create(resolve(here,RUTA_MODELO),{executionProviders:cfg.proveedores||PROVEEDORES,intraOpNumThreads:6});
-const now=()=>performance.now()/1000,sig=v=>1/(1+Math.exp(-v));
-let tracker=new BallTracker(),seguidor=new Seguidor(cfg.seguidor);
+// --resolucion 448 (o "resolucion" en config.json) usa la exportacion mas liviana (Scripts/exportar_onnx.py); --fp16 su
+// version fp16. --proveedor coreml|coreml-gpu|dml|cpu. Ver OPTIMIZACION_MAC.md.
+const det=await crearDetector({ruta:rutaModelo(here,{modelo:arg('--modelo',null),resolucion:arg('--resolucion',cfg.resolucion),fp16:process.argv.includes('--fp16')||cfg.fp16,porDefecto:cfg.model}),
+ proveedor:arg('--proveedor',cfg.proveedor),hilos:cfg.hilos||6,clases:cfg.clases});
+console.log(`Detector: ${det.ruta} · ${det.W}x${det.H} · ${det.proveedor} · clases ${det.clases.origen} (balon ${det.clases.balon}, personas ${det.clases.personas})`);
+const now=()=>performance.now()/1000;
+// Seguidor con prediccion (prediccion.mjs); "prediccion": false en config.json vuelve al Seguidor viejo
+let tracker=new BallTracker(),seguidor=await crearSeguidor(cfg);
 let estado={pan:0,tilt:0,kind:'quieto',ms:0,fps:0,balon:null,personas:[],objetivo:null},ultimaFoto=null,cuenta=0;
-async function detectar(original){
- const {image:jpeg,fx,fw}=await a169(original);
- const rgb=await sharp(jpeg).resize(LADO,LADO,{fit:'fill'}).removeAlpha().raw().toBuffer();const n=LADO*LADO,x=new Float32Array(n*3);
- const m=[.485,.456,.406],s=[.229,.224,.225];for(let k=0;k<n;k++)for(let c=0;c<3;c++)x[c*n+k]=(rgb[k*3+c]/255-m[c])/s[c];
- const out=await model.run({[model.inputNames[0]]:new ort.Tensor('float32',x,[1,3,LADO,LADO])});
- const L=out[model.outputNames.find(n=>n.includes('labels'))],B=out[model.outputNames.find(n=>n.includes('dets'))],nc=L.dims[2];
- const balones=[],personas=[];
- for(let q=0;q<B.dims[1];q++){let best=-1,p=0;for(const c of [...CLASES.balon,...CLASES.personas]){const v=sig(L.data[q*nc+c]);if(v>p){p=v;best=c;}}
-  const [cx0,cy,w0,h]=Array.from(B.data.slice(q*4,q*4+4));const cx=fx(cx0),w=fw(w0);if(cx<0||cx>1)continue;
-  if(CLASES.balon.includes(best)&&p>.45)balones.push({x:cx,y:cy,conf:p,w,h});
-  else if(CLASES.personas.includes(best)&&p>.5)personas.push({x:cx,y:Math.min(1,cy+h/2),w,h,cy});}
- return {balones,personas};}
-async function cicloDeteccion(){while(true){try{
-  const t=now();const r=await fetch(FUENTE+'/foto.jpg');if(!r.ok)throw Error('sin imagen ('+r.status+')');
-  const jpeg=Buffer.from(await r.arrayBuffer());const d=await detectar(jpeg);
-  const balon=tracker.update(d.balones,t);seguidor.observe(balon,d.personas,t);
-  ultimaFoto=jpeg;cuenta++;Object.assign(estado,{ms:Math.round((now()-t)*1000),balon,personas:d.personas.map(p=>({x:p.x,y:p.cy,w:p.w,h:p.h}))});
- }catch(e){estado.error=e.message;await new Promise(r=>setTimeout(r,500));}}}
+// Entrada: MJPEG continuo del receptor (siempre el ultimo cuadro); /foto.jpg solo si el stream no responde
+let fuente=new FuenteMJPEG(FUENTE),visto=0,pendienteOrden=null;const latencias=[];
+const publicador=new Publicador();
+async function capturar(){try{const f=await fuente.siguiente(visto,1500);visto=f.n;return f;}
+ catch{const t=now(),epoch=Date.now();const r=await fetch(FUENTE+'/foto.jpg',{signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('sin imagen ('+r.status+')');return {jpeg:Buffer.from(await r.arrayBuffer()),t,epoch};}}
+// Deteccion canalizada: mientras el modelo procesa una imagen se trae y prepara la siguiente
+async function cicloDeteccion(){await cicloCanalizado(det,capturar,
+ async(f,d)=>{const balon=tracker.update(d.balls,f.t);seguidor.observe(balon,d.players,f.t,d.balls);pendienteOrden=f.t;
+  ultimaFoto=f.jpeg;cuenta++;Object.assign(estado,{ms:Math.round((now()-f.t)*1000),msInferencia:Math.round(d.msInferencia),balon,personas:d.players.map(p=>({x:p.x,y:p.cy,w:p.w,h:p.h}))});
+  publicador.publicar(paquete({camara:FUENTE.split(':').pop(),f,d,seguidor,orden:estado.orden,ahora:now()}));},
+ {alError:e=>{estado.error=e.message;}});}
+// latencia de punta a punta: cuadro recibido -> primera orden al gimbal calculada con esa deteccion
+setInterval(()=>{if(!latencias.length)return;const s=[...latencias].sort((a,b)=>a-b);estado.latencia_ms=Math.round(s[s.length>>1]);
+ console.log(JSON.stringify({detecciones_por_s:estado.fps,ms_inferencia:estado.msInferencia,latencia_cuadro_a_orden_ms:estado.latencia_ms,p90:Math.round(s[Math.floor(s.length*.9)]),fps_receptor:fuente.fps,sigue:estado.kind}));latencias.length=0;},5000);
 // ---- Control del gimbal real: puente en 127.0.0.1:8766 (Windows: windows/gimbal_ble.py; Mac: app TOKQI) ----
 let puente=null,puenteListo=false,intentoPuente=-9,seguirAuto=false,manual={pan:0,tilt:0,t:-9};
 function conectarPuente(){if(puente||now()-intentoPuente<2)return;intentoPuente=now();puente=net.createConnection({host:'127.0.0.1',port:8766});
@@ -58,6 +52,8 @@ setInterval(()=>{conectarPuente();const g=seguidor.step(now());
  // manual manda mientras se mantenga apretado (la pagina repite cada 100 ms); si no, el automatico si esta activo
  const man=now()-manual.t<0.35;const orden=man?{pan:manual.pan,tilt:manual.tilt}:seguirAuto?{pan:g.pan,tilt:g.tilt}:{pan:0,tilt:0};
  if(puenteListo)puente.write(JSON.stringify(orden)+'\n');estado.control=man?'manual':seguirAuto?'automático':'quieto';estado.seguirAuto=seguirAuto;estado.orden=orden;
+ // el seguidor descuenta el giro que de verdad se mando (manual incluido; nada si el puente esta apagado)
+ seguidor.registrar?.(puenteListo?orden.pan:0,puenteListo?orden.tilt:0,now());if(pendienteOrden!==null){latencias.push((now()-pendienteOrden)*1000);pendienteOrden=null;}
  Object.assign(estado,g,{zona:{dz:seguidor.c.deadzone,ty:seguidor.c.tiltTarget},objetivo:seguidor.target,error:estado.error&&cuenta?null:estado.error});},50);
 setInterval(()=>{estado.fps=cuenta;cuenta=0;},1000);
 const PAGINA=`<!doctype html><html lang="es"><meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Space+Mono:wght@400;700&family=Arimo:wght@400;600;700&display=swap" rel="stylesheet"><title>Cerritos Gimbal</title>
@@ -137,7 +133,7 @@ http.createServer(async (q,r)=>{const json=(d,code=200)=>{r.writeHead(code,{'Con
   if(q.headers['x-cerritos']!=='1')return json({ok:false},403);
   const pu=+new URL(q.url,'http://x').searchParams.get('p');if(!CAMARAS.includes(pu))return json({ok:false},400);
   // camara nueva: se olvida la pelota y el objetivo de la anterior
-  FUENTE='http://127.0.0.1:'+pu;tracker=new BallTracker();seguidor=new Seguidor(cfg.seguidor);return json({ok:true,fuente:FUENTE});}
+  FUENTE='http://127.0.0.1:'+pu;fuente.cerrar();fuente=new FuenteMJPEG(FUENTE);visto=0;tracker=new BallTracker();seguidor=await crearSeguidor(cfg);return json({ok:true,fuente:FUENTE});}
  if(q.method==='POST'&&/^\/(mover|seguir)/.test(q.url)){
   if(q.headers['x-cerritos']!=='1')return json({ok:false},403);
   const u=new URL(q.url,'http://x');const lim=v=>Math.max(-1,Math.min(1,+v||0));
@@ -148,6 +144,7 @@ http.createServer(async (q,r)=>{const json=(d,code=200)=>{r.writeHead(code,{'Con
   // encabezado propio: otra pagina web no puede mandar ordenes
   if(q.headers['x-cerritos']!=='1')return json({ok:false},403);
   const u=new URL(q.url,'http://x');const p=+u.searchParams.get('p');return json(await ordenar(u.pathname.slice(1),p?[p]:CAMARAS));}
+ if(publicador.atender(q,r))return;
  if(q.url.startsWith('/estado')){r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(estado));}
  else if(q.url.startsWith('/foto.jpg')){if(!ultimaFoto){r.writeHead(503);return r.end();}r.writeHead(200,{'Content-Type':'image/jpeg'});r.end(ultimaFoto);}
  else{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(PAGINA);}}).listen(PUERTO,'127.0.0.1');
