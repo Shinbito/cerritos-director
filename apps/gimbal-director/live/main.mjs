@@ -6,14 +6,16 @@ import net from 'node:net';
 import http from 'node:http';
 import WebSocket from 'ws';
 import {crearDetector,rutaModelo} from './detector.mjs';
+import {modelosDisponibles,guardarModelo} from './modelos_config.mjs';
 import {crearSeguidor} from './prediccion.mjs';
 import {FuenteMJPEG} from './fuente_mjpeg.mjs';
-import {Publicador,paquete} from './publicar.mjs';
+import {Publicador,paquete,estadoGimbal} from './publicar.mjs';
+import {ZoomReceptor} from './zoom_receptor.mjs';
 import {ejecutarInferencias,LatenciaOrden} from './flujo_live.mjs';
 import {Director,BallTracker,observation,score} from './engine.mjs';
 const here=dirname(fileURLToPath(import.meta.url));
 // --config otro.json para probar (ej. config.prueba.json con simular_obs.mjs)
-const iCfg=process.argv.indexOf('--config');const cfg=JSON.parse(await fs.readFile(resolve(here,iCfg>0?process.argv[iCfg+1]:'config.json'),'utf8'));
+const iCfg=process.argv.indexOf('--config');const archivoCfg=resolve(here,iCfg>0?process.argv[iCfg+1]:'config.json');const cfg=JSON.parse(await fs.readFile(archivoCfg,'utf8'));
 // auto se puede cambiar desde la pagina del director (boton)
 let auto=process.argv.includes('--auto');const gimbalEnabled=process.argv.includes('--gimbal');
 const now=()=>performance.now()/1000,sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -24,10 +26,10 @@ class OBS {
  request(type,data={}){return new Promise((resolve,reject)=>{const id=String(++this.serial);const timer=setTimeout(()=>{this.pending.delete(id);reject(Error('OBS: tiempo agotado '+type));},4000);this.pending.set(id,{resolve:x=>{clearTimeout(timer);resolve(x)},reject:e=>{clearTimeout(timer);reject(e)}});this.ws.send(JSON.stringify({op:6,d:{requestType:type,requestId:id,requestData:data}}));});}
 }
 const obs=new OBS();
-// Modelo: --modelo v3 (dia, por defecto) o --modelo v2 (noche). Medido 01-11 en imagenes nunca vistas (mAP50-95):
-// v3 dia 0.75 / noche 0.52; v2 dia 0.43 / noche 0.59; v1 0.25 / 0.26 (el de GPT, descartado).
+// --modelo v4_nano --resolucion 448 (o v4_small/v3/v2). El panel guarda la eleccion para el siguiente inicio.
 const arg=(n,d)=>{const i=process.argv.indexOf(n);return i>0?process.argv[i+1]:d;};
 const modelo=arg('--modelo',cfg.modelo);
+let proximoModelo=null,guardandoModelo=false;
 const det=await crearDetector({ruta:rutaModelo(here,{modelo:modelo||(/models[\\/]([^/\\]+)[\\/]/.exec(cfg.model||'')?.[1]),resolucion:arg('--resolucion',cfg.resolucion),fp16:process.argv.includes('--fp16')||cfg.fp16,porDefecto:cfg.model}),proveedor:arg('--proveedor',cfg.proveedor),clases:cfg.clases,hilos:cfg.hilos,concurrenciaSharp:cfg.concurrenciaSharp,hiloInferencia:cfg.hiloInferencia});
 try{await obs.connect();}catch(e){obs.ws?.terminate();await det.session.release();throw e;}
 const director=new Director(cfg.director),publicador=new Publicador(),latencia=new LatenciaOrden();
@@ -36,16 +38,17 @@ console.log(JSON.stringify({modelo:det.ruta,proveedor:det.proveedor,entrada:[det
 // la camara del gimbal ("gimbal": true en config.json, o la de id "central") tiene prioridad en la deteccion
 const gimbalCam=cameras.find(c=>c.gimbal)||cameras.find(c=>c.id==='central');
 const seguidor=await crearSeguidor(cfg);
+const zoomReceptor=gimbalCam?.url?new ZoomReceptor(gimbalCam.url,seguidor):null;
 let ultimaOrden={pan:0,tilt:0};
 let stopped=false,bridge=null,bridgeReady=false,lastBridgeAttempt=-100,escena=null;
-const stats={det:[],edad:[],kind:{},porCamara:{}};
+const stats={det:[],edad:[],prep:[],cola:[],inferencia:[],kind:{},porCamara:{}};
 function sendTarget(pan,tilt){if(bridgeReady)bridge.write(JSON.stringify({pan,tilt})+'\n');}
 function connectBridge(){if(!gimbalEnabled||bridge||now()-lastBridgeAttempt<2)return;lastBridgeAttempt=now();bridge=net.createConnection({host:'127.0.0.1',port:cfg.puentePuerto||8766});bridge.on('connect',()=>bridgeReady=true);bridge.on('error',()=>{});bridge.on('close',()=>{bridgeReady=false;bridge=null;});}
 function stop(){if(stopped)return;stopped=true;sendTarget(0,0);seguidor.registrar?.(0,0,now());bridge?.end();for(const c of cameras)c.fuente?.cerrar();publicador.cerrar();panel.close();obs.ws.close();}
 process.on('SIGINT',stop);process.on('SIGTERM',stop);
 // MJPEG no se vuelve a comprimir ni se hashea. OBS queda como respaldo si no hay URL.
 async function captura(c){
- if(c.fuente){const f=await c.fuente.siguiente(c.visto,1500);c.visto=f.n;return {image:f.jpeg,time:f.t,epoch:f.epoch,n:f.n,frozen:false};}
+ if(c.fuente){const f=await c.fuente.siguiente(c.visto,1500);c.visto=f.n;if(c===gimbalCam)zoomReceptor?.actualizar(f);return {image:f.jpeg,time:f.t,epoch:f.epoch,n:f.n,zoom:f.zoom,zoomNormal:f.zoomNormal,frozen:false};}
  const t=now(),epoch=Date.now();
  const r=await obs.request('GetSourceScreenshot',{sourceName:c.source,imageFormat:'jpg',imageWidth:cfg.captureWidth||960,imageCompressionQuality:85});
  const image=Buffer.from(r.imageData.split(',').pop(),'base64');
@@ -59,17 +62,18 @@ async function captureLoop(c){while(!stopped){try{c.latest=await captura(c);}cat
 async function sceneLoop(){while(!stopped){try{escena=(await obs.request('GetCurrentProgramScene')).currentProgramSceneName;}catch{}await sleep(ESCENA_CADA*1000);}}
 // Giro del gimbal a ritmo fijo (20 por segundo), entre detecciones: suave, adelantado y con limite de aceleracion.
 async function gimbalLoop(){let siguiente=now();while(!stopped){connectBridge();const fuera=escena!==null&&!cameras.some(k=>k.scene===escena);
- const r=fuera?{pan:0,tilt:0,kind:'pausado'}:seguidor.step(now());sendTarget(r.pan,r.tilt);ultimaOrden={pan:bridgeReady?r.pan:0,tilt:bridgeReady?r.tilt:0};seguidor.registrar?.(ultimaOrden.pan,ultimaOrden.tilt,now());if(bridgeReady&&!fuera)latencia.registrar(now(),cfg.maxFrameAge);stats.kind[r.kind]=(stats.kind[r.kind]||0)+1;siguiente=Math.max(siguiente+1/GIMBAL_HZ,now());await sleep(Math.max(0,(siguiente-now())*1000));}}
+ const r=fuera?{pan:0,tilt:0,kind:'pausado'}:seguidor.step(now());sendTarget(r.pan,r.tilt);ultimaOrden={pan:bridgeReady?r.pan:0,tilt:bridgeReady?r.tilt:0};seguidor.registrar?.(ultimaOrden.pan,ultimaOrden.tilt,now());if(bridgeReady&&!fuera){latencia.registrar(now(),cfg.maxFrameAge);zoomReceptor?.ordenar(now());}if(gimbalCam)publicador.ordenar(gimbalCam.id,seguidor,ultimaOrden,now());stats.kind[r.kind]=(stats.kind[r.kind]||0)+1;siguiente=Math.max(siguiente+1/GIMBAL_HZ,now());await sleep(Math.max(0,(siguiente-now())*1000));}}
 async function procesar(c,f,detections){
  const t=now();const fresh=t-f.time<=cfg.maxFrameAge;
  const ball=fresh?c.tracker.update(detections.balls,f.time):null;
  c.observation=observation(c.id,{ball,players:detections.players},c.roi||{x:0,y:0,w:1,h:1},f.time);
  // para la pagina del director: la imagen analizada y lo que se vio en ella
  c.vista={jpeg:f.image,t:f.time,balon:ball?{x:ball.x,y:ball.y}:null,candidatos:detections.balls.map(b=>b.box),personas:detections.players.map(p=>p.box)};
- if(c===gimbalCam&&fresh){seguidor.observe(ball,detections.players,f.time,detections.balls);latencia.observar(f);}
+ if(c===gimbalCam&&fresh){seguidor.observe(ball,detections.players,f.time,detections.balls,f.zoom,f.zoomNormal);latencia.observar(f);}
  publicador.publicar(paquete({camara:c.id,f:{...f,t:f.time},d:detections,seguidor:c===gimbalCam?seguidor:null,orden:c===gimbalCam?ultimaOrden:null,ahora:t}));
  stats.porCamara[c.id]=(stats.porCamara[c.id]||0)+1;
  stats.det.push((detections.msPrep+detections.msInferencia)/1000);stats.edad.push(t-f.time);
+ stats.prep.push(detections.msPrep/1000);stats.cola.push((detections.msCola??0)/1000);stats.inferencia.push(detections.msInferencia/1000);
  const current=cameras.find(k=>k.scene===escena);if(!current)return;
  director.sync(current.id,t);const samples=cameras.map(k=>k.observation).filter(Boolean);
  const allFresh=cameras.every(k=>k.observation&&t-k.observation.time<=cfg.director.maxAge);
@@ -82,8 +86,8 @@ const inferenceLoop=()=>ejecutarInferencias({det,camaras:cameras,gimbal:gimbalCa
 // Resumen cada 2 s (en vez de una linea por imagen): con esto se ve si alcanza para seguir en vivo.
 async function reportLoop(){while(!stopped){await sleep(REPORTE_CADA*1000);const med=a=>a.length?Math.round(1000*a.sort((x,y)=>x-y)[a.length>>1]):null;
  const g=gimbalCam?.observation;const medida=latencia.resumen();ultimoReporte={detecciones_por_s:+(stats.det.length/REPORTE_CADA).toFixed(1),ms_retraso:med([...stats.edad]),latencia_cuadro_a_orden_ms:medida.mediana_ms,latencia_orden:medida,detecciones_por_camara:Object.fromEntries(cameras.map(c=>[c.id,+( (stats.porCamara[c.id]||0)/REPORTE_CADA).toFixed(1)]))};console.log(JSON.stringify({detecciones_por_s:+(stats.det.length/REPORTE_CADA).toFixed(1),ms_deteccion:med(stats.det),ms_retraso:med(stats.edad),
-  latencia_cuadro_a_orden_ms:medida.mediana_ms,latencia_orden:medida,detecciones_por_camara:ultimoReporte.detecciones_por_camara,gimbal:stats.kind,pelota:!!g?.visible,escena,puntajes:Object.fromEntries(cameras.map(c=>[c.id,Math.round(score(c.observation))])),modo:auto?'automático':'observación'}));
- stats.det=[];stats.edad=[];stats.kind={};stats.porCamara={};}}
+  ms_preparar:med(stats.prep),ms_cola_preparada:med(stats.cola),ms_inferencia:med(stats.inferencia),latencia_cuadro_a_orden_ms:medida.mediana_ms,latencia_orden:medida,detecciones_por_camara:ultimoReporte.detecciones_por_camara,gimbal:stats.kind,pelota:!!g?.visible,escena,puntajes:Object.fromEntries(cameras.map(c=>[c.id,Math.round(score(c.observation))])),modo:auto?'automático':'observación'}));
+ stats.det=[];stats.edad=[];stats.prep=[];stats.cola=[];stats.inferencia=[];stats.kind={};stats.porCamara={};}}
 // ---- Pagina del director: http://127.0.0.1:8096/ (puerto: "panelPuerto" en config.json) ----
 const historial=[];let ultimoReporte={};
 const PANEL=`<!doctype html><html lang="es"><meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Space+Mono:wght@400;700&family=Arimo:wght@400;600;700&display=swap" rel="stylesheet"><title>Director de cámaras</title><style>
@@ -106,15 +110,25 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minm
 canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto}.barra{height:8px;background:#292E34;margin:8px 12px}.barra i{display:block;height:100%;background:#B08A2E}
 .dat{padding:0 12px 8px;font:13px monospace;color:#D9D9D4}.cortar{margin:0 12px 10px}.cortar:disabled{background:#ff453a;color:#fff;opacity:1;cursor:default}.k2{font:12px Arial;color:#8D9295}#log{max-height:22vh;overflow:auto;margin:0 14px 14px;background:#1F2328;border:1px solid #3A4047;border-radius:12px;padding:10px 14px;font:13px monospace}
 #log div{padding:3px 0;border-bottom:1px solid #292E34}</style>
-<header><h1>DIRECTOR DE CÁMARAS</h1><span class="k" id="info"></span><span class="k2">Teclado: 1, 2 = poner al aire · A = automático</span><span id="modo"></span></header><main id="cams"></main>
+<header><h1>DIRECTOR DE CÁMARAS</h1><span class="k" id="info"></span><span class="k2">Teclado: 1, 2 = poner al aire · A = automático</span><span id="modo"></span></header>
+<div style="padding:8px 18px"><label>Modelo <select id="modelo"></select></label> <button onclick="elegirModelo()">Guardar para el próximo inicio</button> <span id="modeloEstado" role="status"></span></div><main id="cams"></main>
 <div id="log"><div class="k">CORTES (el más nuevo arriba)</div><div id="cortes"></div></div>
 <script>
 async function modo(v){await fetch('/modo?auto='+v,{method:'POST',headers:{'X-Cerritos':'1'}});}
 async function cortar(id){await fetch('/cortar?id='+encodeURIComponent(id),{method:'POST',headers:{'X-Cerritos':'1'}});}
+async function cargarModelos(){try{const datos=await(await fetch('/modelos')).json(),s=document.getElementById('modelo');
+ for(const m of datos){const o=document.createElement('option');o.value=m.id;o.textContent=m.modelo+' · '+m.resolucion+' · '+(m.fp16?'fp16':'fp32');s.append(o);}
+}catch{document.getElementById('modeloEstado').textContent='No se pudieron leer los modelos';}}
+async function elegirModelo(){try{const r=await fetch('/modelo?id='+encodeURIComponent(document.getElementById('modelo').value),{method:'POST',headers:{'X-Cerritos':'1'}}),d=await r.json();
+ if(!r.ok)throw Error(d.error);document.getElementById('modeloEstado').textContent=d.mensaje;
+}catch(e){document.getElementById('modeloEstado').textContent=e.message;}}
+cargarModelos();let modeloInicializado=false;
 let ultimo=null;onkeydown=e=>{if(!ultimo)return;if(/^[1-9]$/.test(e.key)){const k=ultimo.camaras[+e.key-1];if(k)cortar(k.id);}if(e.key==='a'||e.key==='A')modo(!ultimo.auto);if((e.key==='v'||e.key==='V')&&parent!==window)parent.postMessage({tipo:'var'},'*');};
 addEventListener('message',e=>{const d=e.data;if(d&&d.tipo==='tecla'&&d.evento==='keydown')onkeydown({key:d.key});});
 async function tick(){try{const e=await (await fetch('/estado')).json();ultimo=e;
  document.getElementById('info').textContent='AL AIRE: '+(e.escena||'?')+'  ·  '+e.det+' detecciones/s  ·  retraso '+e.retraso+' ms';
+ if(!modeloInicializado&&document.getElementById('modelo').options.length){const s=document.getElementById('modelo');for(const o of s.options){if(o.value===e.modelo.id)s.value=o.value;}modeloInicializado=true;}
+ if(!e.modelo.requiere_reinicio)document.getElementById('modeloEstado').textContent='En uso: '+e.modelo.nombre;
  const m=document.getElementById('modo');m.innerHTML='';const b=document.createElement('button');
  b.textContent=e.auto?'Automático: ACTIVADO (clic para solo observar)':'Solo observación (clic para activar cortes)';
  if(e.auto)b.className='on';b.onclick=()=>modo(!e.auto);m.append(b);
@@ -136,12 +150,21 @@ async function tick(){try{const e=await (await fetch('/estado')).json();ultimo=e
   r.textContent=h.hora+'  →  '+h.escena+'   ('+h.motivo+', puntaje '+h.puntaje+')'+(h.aplicado?'':'   [solo observación: no se cortó]');l.append(r);}
 }catch(err){}setTimeout(tick,300);}tick();</script>`;
 function estadoPanel(){const t=now();const actual=cameras.find(k=>k.scene===escena);
- return {escena,auto,det:ultimoReporte.detecciones_por_s??0,retraso:ultimoReporte.ms_retraso??0,historial,latencia_cuadro_a_orden_ms:ultimoReporte.latencia_cuadro_a_orden_ms??null,latencia_orden:ultimoReporte.latencia_orden,detecciones_por_camara:ultimoReporte.detecciones_por_camara,gimbal:{habilitado:gimbalEnabled,conectado:bridgeReady,camara:gimbalCam?.id,orden:ultimaOrden,objetivo:seguidor.target},
+ return {escena,auto,modelo:{id:modelosDisponibles(here).find(m=>m.ruta===det.ruta)?.id,nombre:det.ruta.split(/[\\/]/).slice(-2).join('/'),proximo:proximoModelo,requiere_reinicio:!!proximoModelo},det:ultimoReporte.detecciones_por_s??0,retraso:ultimoReporte.ms_retraso??0,historial,latencia_cuadro_a_orden_ms:ultimoReporte.latencia_cuadro_a_orden_ms??null,latencia_orden:ultimoReporte.latencia_orden,detecciones_por_camara:ultimoReporte.detecciones_por_camara,gimbal:{...estadoGimbal(seguidor,ultimaOrden),habilitado:gimbalEnabled,conectado:bridgeReady,camara:gimbalCam?.id,orden:ultimaOrden,error_zoom:zoomReceptor?.error},
   camaras:cameras.map((k,i)=>({id:k.id,tecla:i+1,escena:k.scene,alAire:k===actual,retador:director.challenger===k.id,puntaje:Math.round(score(k.observation)),
    pelota:!!k.observation?.visible,jugadores:k.observation?.players||0,edad:k.vista?Math.round((t-k.vista.t)*1000):null,
    balon:k.vista?.balon,candidatos:k.vista?.candidatos,personas:k.vista?.personas}))};}
 const panel=http.createServer((q,r)=>{
  if(publicador.atender(q,r))return;
+ if(q.method==='GET'&&q.url==='/modelos'){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(modelosDisponibles(here)));}
+ if(q.method==='POST'&&q.url.startsWith('/modelo?')){
+  if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
+  if(guardandoModelo){r.writeHead(409);return r.end(JSON.stringify({error:'Ya se esta guardando otro modelo'}));}
+  guardandoModelo=true;
+  guardarModelo(archivoCfg,here,new URL(q.url,'http://x').searchParams.get('id')).then(m=>{
+   proximoModelo=m;r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify({mensaje:'Guardado. Reinicia el director para usar '+m.modelo+'. Las opciones --modelo/--resolucion prevalecen.'}));
+  }).catch(e=>{r.writeHead(400,{'Content-Type':'application/json'});r.end(JSON.stringify({error:e.message}));}).finally(()=>guardandoModelo=false);return;
+ }
  if(q.url.startsWith('/estado')){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(estadoPanel()));}
  if(q.url.startsWith('/foto/')){const id=decodeURIComponent(q.url.slice(6).split('.jpg')[0]);const k=cameras.find(c=>c.id===id);
   if(!k?.vista){r.writeHead(404);return r.end();}r.writeHead(200,{'Content-Type':'image/jpeg'});return r.end(k.vista.jpeg);}

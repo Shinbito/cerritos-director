@@ -1,0 +1,66 @@
+{
+  "segundos_reales": 15.156000000002678,
+  "correcto": true,
+  "filas": [
+    {
+      "fps_envio": 30,
+      "cliente": "rapido",
+      "cuadros": 162,
+      "fps_recibidos": 29.999999999999996,
+      "edad_mediana_ms": 0.0,
+      "p99_ms": 16.00000000325963,
+      "max_ms": 16.00000000325963,
+      "primeros_ms": 0.0,
+      "ultimos_ms": 0.0,
+      "crecimiento_ms": 0.0,
+      "saltados": 0
+    },
+    {
+      "fps_envio": 30,
+      "cliente": "lento",
+      "cuadros": 43,
+      "fps_recibidos": 7.962962962962963,
+      "edad_mediana_ms": 610.0000000005821,
+      "p99_ms": 672.0000000059372,
+      "max_ms": 672.0000000059372,
+      "primeros_ms": 586.5000000048894,
+      "ultimos_ms": 608.9999999967404,
+      "crecimiento_ms": 22.499999991850927,
+      "saltados": 111
+    },
+    {
+      "fps_envio": 60,
+      "cliente": "rapido",
+      "cuadros": 319,
+      "fps_recibidos": 59.07407407407407,
+      "edad_mediana_ms": 0.0,
+      "p99_ms": 0.0,
+      "max_ms": 15.999999988707714,
+      "primeros_ms": 0.0,
+      "ultimos_ms": 0.0,
+      "crecimiento_ms": 0.0,
+      "saltados": 4
+    },
+    {
+      "fps_envio": 60,
+      "cliente": "lento",
+      "cuadros": 43,
+      "fps_recibidos": 7.962962962962963,
+      "edad_mediana_ms": 609.0000000112923,
+      "p99_ms": 656.0000000026776,
+      "max_ms": 656.9999999919673,
+      "primeros_ms": 554.4999999983702,
+      "ultimos_ms": 570.4999999943539,
+      "crecimiento_ms": 15.999999995983671,
+      "saltados": 284
+    }
+  ],
+  "reconexiones": {
+    "rapido": 1,
+    "lento": 1
+  },
+  "errores": [
+    "TimeoutError"
+  ],
+  "jpeg_bytes": 98304
+}

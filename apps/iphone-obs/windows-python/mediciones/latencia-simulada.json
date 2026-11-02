@@ -1,0 +1,96 @@
+{
+  "tipo": "iPhone simulado en CPU del PC + receptor real + cliente MJPEG; sin usbmux real ni render OBS",
+  "usb_MBps_simulado": 35.0,
+  "segundos": 30.0,
+  "carga_cpu_pc_al_final_pct": 89.2,
+  "resultados": [
+    {
+      "modo": "mjpeg65",
+      "codecs_vistos": [
+        "mjpeg"
+      ],
+      "cuadros_cliente": 1802,
+      "fps_cliente": 60.1,
+      "e2e_p50_ms": 17.5,
+      "e2e_p95_ms": 18.3,
+      "e2e_max_ms": 34.7,
+      "sin_codificar_p50_ms": 9.3,
+      "sin_codificar_p95_ms": 10.0,
+      "codificar_simulado_p50_ms": 8.2,
+      "usb_MB_s": 17.6,
+      "bytes_por_cuadro": 305619,
+      "descartados_ventana": 0,
+      "capturados": 2011,
+      "receptor_cpu_pct": 5.5,
+      "receptor_procesado_p50_ms": 8.31039997865446,
+      "receptor_procesado_p95_ms": 8.91330000013113,
+      "error_simulador": "[WinError 10054] Se ha forzado la interrupción de una conexión existente por el host remoto"
+    },
+    {
+      "modo": "mjpeg90",
+      "codecs_vistos": [
+        "mjpeg"
+      ],
+      "cuadros_cliente": 1787,
+      "fps_cliente": 59.6,
+      "e2e_p50_ms": 36.2,
+      "e2e_p95_ms": 49.8,
+      "e2e_max_ms": 67.7,
+      "sin_codificar_p50_ms": 27.8,
+      "sin_codificar_p95_ms": 41.4,
+      "codificar_simulado_p50_ms": 8.3,
+      "usb_MB_s": 32.7,
+      "bytes_por_cuadro": 571764,
+      "descartados_ventana": 17,
+      "capturados": 2021,
+      "receptor_cpu_pct": 12.9,
+      "receptor_procesado_p50_ms": 16.087800002424046,
+      "receptor_procesado_p95_ms": 16.809200023999438,
+      "error_simulador": "[WinError 10054] Se ha forzado la interrupción de una conexión existente por el host remoto"
+    },
+    {
+      "modo": "h264",
+      "codecs_vistos": [
+        "h264"
+      ],
+      "cuadros_cliente": 1801,
+      "fps_cliente": 60.0,
+      "e2e_p50_ms": 20.5,
+      "e2e_p95_ms": 39.8,
+      "e2e_max_ms": 74.3,
+      "sin_codificar_p50_ms": 14.0,
+      "sin_codificar_p95_ms": 33.1,
+      "codificar_simulado_p50_ms": 6.5,
+      "usb_MB_s": 2.6,
+      "bytes_por_cuadro": 46205,
+      "descartados_ventana": 18,
+      "capturados": 1992,
+      "receptor_cpu_pct": 175.9,
+      "receptor_procesado_p50_ms": 12.994400021852925,
+      "receptor_procesado_p95_ms": 23.437800002284348,
+      "error_simulador": "[WinError 10054] Se ha forzado la interrupción de una conexión existente por el host remoto"
+    },
+    {
+      "modo": "hevc",
+      "codecs_vistos": [
+        "hevc"
+      ],
+      "cuadros_cliente": 1787,
+      "fps_cliente": 59.6,
+      "e2e_p50_ms": 33.2,
+      "e2e_p95_ms": 54.6,
+      "e2e_max_ms": 91.5,
+      "sin_codificar_p50_ms": 25.9,
+      "sin_codificar_p95_ms": 47.2,
+      "codificar_simulado_p50_ms": 6.5,
+      "usb_MB_s": 2.6,
+      "bytes_por_cuadro": 46399,
+      "descartados_ventana": 21,
+      "capturados": 2003,
+      "receptor_cpu_pct": 242.4,
+      "receptor_procesado_p50_ms": 19.71560000674799,
+      "receptor_procesado_p95_ms": 30.716300010681152,
+      "error_simulador": "[WinError 10054] Se ha forzado la interrupción de una conexión existente por el host remoto"
+    }
+  ]
+}

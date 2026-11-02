@@ -1,0 +1,66 @@
+{
+  "tipo": "CPU sintetico; sin GPU, USB, iPhone ni OBS",
+  "python": "3.12.10",
+  "av": "19.0.2",
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "cuadros": 60,
+  "jpeg": {
+    "65": {
+      "p50_ms": 5.5510499951196834,
+      "p95_ms": 62.26930001867004,
+      "fps_secuencial": 86.42728613307101,
+      "bytes": 233968,
+      "MB_s_a_60": 14.03808
+    },
+    "85": {
+      "p50_ms": 6.618949992116541,
+      "p95_ms": 7.308000000193715,
+      "fps_secuencial": 149.6273532353036,
+      "bytes": 532948,
+      "MB_s_a_60": 31.97688
+    },
+    "90": {
+      "p50_ms": 8.058599996729754,
+      "p95_ms": 31.339700013631955,
+      "fps_secuencial": 89.08519306694848,
+      "bytes": 730115,
+      "MB_s_a_60": 43.8069
+    },
+    "92": {
+      "p50_ms": 8.06144998932723,
+      "p95_ms": 12.668999988818541,
+      "fps_secuencial": 115.35781687480477,
+      "bytes": 850334,
+      "MB_s_a_60": 51.02004
+    },
+    "95": {
+      "p50_ms": 9.812650008825585,
+      "p95_ms": 22.602099983487278,
+      "fps_secuencial": 80.83381697661179,
+      "bytes": 1139268,
+      "MB_s_a_60": 68.35608
+    }
+  },
+  "video": {
+    "h264": {
+      "p50_ms": 21.956699987640604,
+      "p95_ms": 37.37060001003556,
+      "fps_secuencial": 41.40722452578624,
+      "bytes_por_cuadro": 39740.166666666664,
+      "MB_s_a_60": 2.38441,
+      "alcance": "solo decodificar CPU y generar JPEG local 95 sin submuestreo; no incluye codificar iPhone/USB/OBS"
+    },
+    "hevc": {
+      "p50_ms": 25.379349986906163,
+      "p95_ms": 82.0751000137534,
+      "fps_secuencial": 19.855437193832387,
+      "bytes_por_cuadro": 39370.45,
+      "MB_s_a_60": 2.362227,
+      "alcance": "solo decodificar CPU y generar JPEG local 95 sin submuestreo; no incluye codificar iPhone/USB/OBS"
+    }
+  },
+  "latencia_extremo_ms": null
+}

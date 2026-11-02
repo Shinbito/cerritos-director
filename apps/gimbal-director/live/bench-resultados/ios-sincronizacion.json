@@ -1,0 +1,54 @@
+﻿{
+    "archivos":  [
+                     {
+                         "archivo":  "CerritosCamera/CameraService.swift",
+                         "sha256_worktree":  "F161E98EC777DB7CEE5BAB7AE6B0C047923AFC48515805D95CDA4FFC11CE2649",
+                         "sha256_repo_ios":  "C2CF4813434AF3A6BAEEA783C9FCD5CB80543B3623E71AA356783C16EA2A9CEB",
+                         "iguales":  false
+                     },
+                     {
+                         "archivo":  "CerritosCamera/CameraWire.swift",
+                         "sha256_worktree":  "9BE18BA45179CE64C08637FC587DFA9D870B0F4B16737272FF3A327254589368",
+                         "sha256_repo_ios":  "9BE18BA45179CE64C08637FC587DFA9D870B0F4B16737272FF3A327254589368",
+                         "iguales":  true
+                     },
+                     {
+                         "archivo":  "CerritosCamera/CerritosCameraApp.swift",
+                         "sha256_worktree":  "16300228AEF3D6742FCF09BA93A9ADEB2336E9E4CD292D9933C526FD58601C04",
+                         "sha256_repo_ios":  "3826394C8249FB3B5B5AB71045A66ADFF3A9D3CC9DAE7B7E9C471027AC12AE5C",
+                         "iguales":  false
+                     },
+                     {
+                         "archivo":  "CerritosCamera/LocalRecorder.swift",
+                         "sha256_worktree":  "98EB4469700FD55616AE6AA9BC95ED9AFAD04EA7E181BC7ED815075720C41AC2",
+                         "sha256_repo_ios":  "CC072D80923249F2C645194842FCD8CA0AEB226A8CFE0EB3B094DF7C4E993A80",
+                         "iguales":  false
+                     },
+                     {
+                         "archivo":  "CerritosCamera/RecordingProfile.swift",
+                         "sha256_worktree":  "B6B15D6DE0631ACC5CBDF76E9431068C91369249DF3089BAE277B23A4D8451AA",
+                         "sha256_repo_ios":  null,
+                         "iguales":  false
+                     },
+                     {
+                         "archivo":  "CerritosCamera.xcodeproj/project.pbxproj",
+                         "sha256_worktree":  "3CD802EEEB96A9841BA7BA09BA23BE649A1F9699CCC7CEE8ADD1460E35B21A6D",
+                         "sha256_repo_ios":  "09840E77C923C721F199D48BF4394342337955DAC327F2917CEFF44FEFB9DD48",
+                         "iguales":  false
+                     },
+                     {
+                         "archivo":  "Scripts/crear_ipa.sh",
+                         "sha256_worktree":  "313D9C8620DB0D98C7DBDB6DAF40FFAF5A2AE00B67E315343452151B14C18ABD",
+                         "sha256_repo_ios":  "A986EFA4CE0AE47A644C79DCAC3029170B6C9A3E709B7695E12E33B9C1DBD6F1",
+                         "iguales":  false
+                     },
+                     {
+                         "archivo":  "Scripts/pruebas_grabacion.swift",
+                         "sha256_worktree":  "D2A5620174C6CF6E95738AD0B219E24389E4AE38ABD1B8E06A9154873B45ED10",
+                         "sha256_repo_ios":  null,
+                         "iguales":  false
+                     }
+                 ],
+    "copiado":  false,
+    "motivo":  "Destino fuera del permiso de escritura del worktree"
+}

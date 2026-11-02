@@ -1,0 +1,38 @@
+[
+  {
+    "p": "cuervos_vs_3_leches_0s-1315s__v3",
+    "compensarVisual": false,
+    "fuera": 0.018694158075601375,
+    "media": 0.24150351263356476
+  },
+  {
+    "p": "cuervos_vs_3_leches_0s-1315s__v3",
+    "compensarVisual": true,
+    "fuera": 0.015624284077892325,
+    "media": 0.23656883433175135
+  },
+  {
+    "p": "whisky_vs_union_la_villa_400s-890s",
+    "compensarVisual": false,
+    "fuera": 0.0721724038183396,
+    "media": 0.3617641036128928
+  },
+  {
+    "p": "whisky_vs_union_la_villa_400s-890s",
+    "compensarVisual": true,
+    "fuera": 0.06421752964998553,
+    "media": 0.34979737476297085
+  },
+  {
+    "p": "img_1679",
+    "compensarVisual": false,
+    "fuera": 0.10945273631840796,
+    "media": 0.4098526178990645
+  },
+  {
+    "p": "img_1679",
+    "compensarVisual": true,
+    "fuera": 0.04643449419568822,
+    "media": 0.3204462585947859
+  }
+]

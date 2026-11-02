@@ -1,0 +1,253 @@
+[
+  {
+    "entrada": "obs",
+    "modelo": "v3",
+    "resolucion": 384,
+    "proveedor": "cpu",
+    "hilo_inferencia": true,
+    "duracion_s": 12,
+    "retardo_obs_simulado_ms": 0,
+    "detecciones_gimbal": 13,
+    "ordenes": 243,
+    "ordenes_por_s": 20,
+    "latencia_cuadro_a_orden_ms": 649,
+    "p90_ms": 798,
+    "muestras": 13,
+    "advertencia": null,
+    "reportes": [
+      {
+        "latencia": {
+          "n": 2,
+          "mediana_ms": 918,
+          "p90_ms": 918
+        },
+        "por_camara": {
+          "izquierda": 0.5,
+          "derecha": 0.5,
+          "central": 1
+        },
+        "ms_preparar": 14,
+        "ms_cola_preparada": 268,
+        "ms_inferencia": 453
+      },
+      {
+        "latencia": {
+          "n": 2,
+          "mediana_ms": 740,
+          "p90_ms": 740
+        },
+        "por_camara": {
+          "izquierda": 1,
+          "derecha": 0.5,
+          "central": 1
+        },
+        "ms_preparar": 10,
+        "ms_cola_preparada": 127,
+        "ms_inferencia": 399
+      },
+      {
+        "latencia": {
+          "n": 3,
+          "mediana_ms": 583,
+          "p90_ms": 639
+        },
+        "por_camara": {
+          "izquierda": 0.5,
+          "derecha": 0.5,
+          "central": 1.5
+        },
+        "ms_preparar": 10,
+        "ms_cola_preparada": 24,
+        "ms_inferencia": 389
+      },
+      {
+        "latencia": {
+          "n": 2,
+          "mediana_ms": 649,
+          "p90_ms": 649
+        },
+        "por_camara": {
+          "izquierda": 0.5,
+          "derecha": 1,
+          "central": 1
+        },
+        "ms_preparar": 9,
+        "ms_cola_preparada": 20,
+        "ms_inferencia": 435
+      },
+      {
+        "latencia": {
+          "n": 2,
+          "mediana_ms": 773,
+          "p90_ms": 773
+        },
+        "por_camara": {
+          "izquierda": 0.5,
+          "derecha": 0,
+          "central": 1
+        },
+        "ms_preparar": 9,
+        "ms_cola_preparada": 18,
+        "ms_inferencia": 501
+      },
+      {
+        "latencia": {
+          "n": 2,
+          "mediana_ms": 797,
+          "p90_ms": 797
+        },
+        "por_camara": {
+          "izquierda": 0.5,
+          "derecha": 0.5,
+          "central": 1
+        },
+        "ms_preparar": 23,
+        "ms_cola_preparada": 101,
+        "ms_inferencia": 530
+      }
+    ],
+    "estado_gimbal": {
+      "pan": 0,
+      "tilt": 0,
+      "estado": "quieto",
+      "objetivo": null,
+      "prediccion": null,
+      "zoom": 2,
+      "zoom_objetivo": 2,
+      "fase": "QUIETO",
+      "habilitado": true,
+      "conectado": true,
+      "camara": "central",
+      "orden": {
+        "pan": 0,
+        "tilt": 0
+      }
+    }
+  },
+  {
+    "entrada": "mjpeg",
+    "modelo": "v3",
+    "resolucion": 384,
+    "proveedor": "cpu",
+    "hilo_inferencia": true,
+    "duracion_s": 12,
+    "retardo_obs_simulado_ms": 0,
+    "detecciones_gimbal": 13,
+    "ordenes": 242,
+    "ordenes_por_s": 20,
+    "latencia_cuadro_a_orden_ms": 517,
+    "p90_ms": 798,
+    "muestras": 13,
+    "advertencia": null,
+    "reportes": [
+      {
+        "latencia": {
+          "n": 2,
+          "mediana_ms": 947,
+          "p90_ms": 947
+        },
+        "por_camara": {
+          "izquierda": 0.5,
+          "derecha": 0.5,
+          "central": 1
+        },
+        "ms_preparar": 14,
+        "ms_cola_preparada": 280,
+        "ms_inferencia": 504
+      },
+      {
+        "latencia": {
+          "n": 2,
+          "mediana_ms": 797,
+          "p90_ms": 797
+        },
+        "por_camara": {
+          "izquierda": 0.5,
+          "derecha": 0.5,
+          "central": 1
+        },
+        "ms_preparar": 18,
+        "ms_cola_preparada": 195,
+        "ms_inferencia": 514
+      },
+      {
+        "latencia": {
+          "n": 2,
+          "mediana_ms": 516,
+          "p90_ms": 516
+        },
+        "por_camara": {
+          "izquierda": 1,
+          "derecha": 0.5,
+          "central": 1
+        },
+        "ms_preparar": 10,
+        "ms_cola_preparada": 23,
+        "ms_inferencia": 417
+      },
+      {
+        "latencia": {
+          "n": 2,
+          "mediana_ms": 546,
+          "p90_ms": 546
+        },
+        "por_camara": {
+          "izquierda": 0.5,
+          "derecha": 0.5,
+          "central": 1.5
+        },
+        "ms_preparar": 10,
+        "ms_cola_preparada": 13,
+        "ms_inferencia": 419
+      },
+      {
+        "latencia": {
+          "n": 3,
+          "mediana_ms": 445,
+          "p90_ms": 499
+        },
+        "por_camara": {
+          "izquierda": 0.5,
+          "derecha": 0.5,
+          "central": 1
+        },
+        "ms_preparar": 11,
+        "ms_cola_preparada": 0,
+        "ms_inferencia": 416
+      },
+      {
+        "latencia": {
+          "n": 2,
+          "mediana_ms": 507,
+          "p90_ms": 507
+        },
+        "por_camara": {
+          "izquierda": 0.5,
+          "derecha": 1,
+          "central": 1
+        },
+        "ms_preparar": 11,
+        "ms_cola_preparada": 0,
+        "ms_inferencia": 421
+      }
+    ],
+    "estado_gimbal": {
+      "pan": 0,
+      "tilt": 0,
+      "estado": "quieto",
+      "objetivo": null,
+      "prediccion": null,
+      "zoom": 2,
+      "zoom_objetivo": 2,
+      "fase": "QUIETO",
+      "habilitado": true,
+      "conectado": true,
+      "camara": "central",
+      "orden": {
+        "pan": 0,
+        "tilt": 0
+      },
+      "error_zoom": null
+    }
+  }
+]

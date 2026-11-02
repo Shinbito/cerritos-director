@@ -15,6 +15,22 @@
       "uptimeNS": "18446744073709551615",
       "headerHex": "4343414d0100001800800000ffffffffffffffffffffffff",
       "ackHex": "ffffffff"
+    },
+    {
+      "name": "zoom-normal-grabando",
+      "jpegLength": 4,
+      "sequence": 2,
+      "uptimeNS": "123456789",
+      "headerHex": "4343414d01430018000000040000000200000000075bcd15",
+      "ackHex": "00000002"
+    },
+    {
+      "name": "ultra-gran-angular",
+      "jpegLength": 4,
+      "sequence": 3,
+      "uptimeNS": "123456789",
+      "headerHex": "4343414d01020018000000040000000300000000075bcd15",
+      "ackHex": "00000003"
     }
   ],
   "invalid": [
@@ -33,6 +49,19 @@
     {
       "name": "demasiado-grande",
       "headerHex": "4343414d0100001800800001000000010000000000000000"
+    }
+  ],
+  "commands": [
+    {
+      "name": "zoom-suave",
+      "hex": "c0de00033f80000040000000",
+      "factor": 1,
+      "rate": 2
+    },
+    {
+      "name": "fps60",
+      "hex": "c0de00040000003c",
+      "fps": 60
     }
   ]
 }

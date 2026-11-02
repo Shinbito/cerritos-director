@@ -1,0 +1,446 @@
+[
+  {
+    "archivo": "models\\v4_nano\\rfdetr-nano-384.onnx",
+    "bytes": 107604840,
+    "sha256": "e43fff1012a1f1b54db5fc815a0164d48af0db06a531ae5b7aac1a40c292f015",
+    "entrada": [
+      1,
+      3,
+      384,
+      384
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_nano\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "ff9e80b5e86c57866e2f7576d9f1b7a3d073b8ba34f1c3c6cd788b264648a4bf",
+    "correcto": true
+  },
+  {
+    "archivo": "models\\v4_nano\\rfdetr-nano-384-fp16.onnx",
+    "bytes": 54007373,
+    "sha256": "eddba5599920ede3be96aa827da8c2d66045c656352ad59522701704bbaa2969",
+    "entrada": [
+      1,
+      3,
+      384,
+      384
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_nano\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "ff9e80b5e86c57866e2f7576d9f1b7a3d073b8ba34f1c3c6cd788b264648a4bf",
+    "correcto": true
+  },
+  {
+    "archivo": "models\\v4_nano\\rfdetr-nano-448.onnx",
+    "bytes": 107927864,
+    "sha256": "0f1ba30cb0edbc7480734163e9bce4b8c9b1dd70e9d8f2854abca21da6071519",
+    "entrada": [
+      1,
+      3,
+      448,
+      448
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_nano\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "ff9e80b5e86c57866e2f7576d9f1b7a3d073b8ba34f1c3c6cd788b264648a4bf",
+    "correcto": true
+  },
+  {
+    "archivo": "models\\v4_nano\\rfdetr-nano-448-fp16.onnx",
+    "bytes": 54168989,
+    "sha256": "560232bb34448032b6a1363c5beff251024cc4f3ae7b086798dc8cade34d711e",
+    "entrada": [
+      1,
+      3,
+      448,
+      448
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_nano\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "ff9e80b5e86c57866e2f7576d9f1b7a3d073b8ba34f1c3c6cd788b264648a4bf",
+    "correcto": true
+  },
+  {
+    "archivo": "models\\v4_nano\\rfdetr-nano-512.onnx",
+    "bytes": 108300586,
+    "sha256": "fdc71f1c714dc7a5f5abff26f05eebfdc1f2a5a23a64470fbe449f290ee59fed",
+    "entrada": [
+      1,
+      3,
+      512,
+      512
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_nano\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "ff9e80b5e86c57866e2f7576d9f1b7a3d073b8ba34f1c3c6cd788b264648a4bf",
+    "correcto": true
+  },
+  {
+    "archivo": "models\\v4_nano\\rfdetr-nano-512-fp16.onnx",
+    "bytes": 54355469,
+    "sha256": "7b2010c683873cf63a81f91555ceed456fc6c356c76e2784b8cb44039c0bd25e",
+    "entrada": [
+      1,
+      3,
+      512,
+      512
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_nano\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "ff9e80b5e86c57866e2f7576d9f1b7a3d073b8ba34f1c3c6cd788b264648a4bf",
+    "correcto": true
+  },
+  {
+    "archivo": "models\\v4_small\\rfdetr-small-384.onnx",
+    "bytes": 113511684,
+    "sha256": "599b0d17a6b75f7156257af59b4c7efb186bab56fa372032ad1dec1f5efae3fa",
+    "entrada": [
+      1,
+      3,
+      384,
+      384
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_small\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "6e0b3c90ae4e8abf1df72b08f42a06dbf7474a9b904b60afc71a25268ffa92d5",
+    "correcto": true
+  },
+  {
+    "archivo": "models\\v4_small\\rfdetr-small-384-fp16.onnx",
+    "bytes": 56975773,
+    "sha256": "a4730035b14183c84d9418eed862d4cbac113f9a6abacf068d2aafc01f61ff26",
+    "entrada": [
+      1,
+      3,
+      384,
+      384
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_small\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "6e0b3c90ae4e8abf1df72b08f42a06dbf7474a9b904b60afc71a25268ffa92d5",
+    "correcto": true
+  },
+  {
+    "archivo": "models\\v4_small\\rfdetr-small-448.onnx",
+    "bytes": 113834708,
+    "sha256": "a19fa1df69f10138778b47255f86d1355728ccc5baaaf4597b9a156e16d7765d",
+    "entrada": [
+      1,
+      3,
+      448,
+      448
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_small\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "6e0b3c90ae4e8abf1df72b08f42a06dbf7474a9b904b60afc71a25268ffa92d5",
+    "correcto": true
+  },
+  {
+    "archivo": "models\\v4_small\\rfdetr-small-448-fp16.onnx",
+    "bytes": 57137389,
+    "sha256": "6e5c2778ec4e4cd5b56d9463997731063e8911f3ea431370baee3cf5e2f0d657",
+    "entrada": [
+      1,
+      3,
+      448,
+      448
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_small\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "6e0b3c90ae4e8abf1df72b08f42a06dbf7474a9b904b60afc71a25268ffa92d5",
+    "correcto": true
+  },
+  {
+    "archivo": "models\\v4_small\\rfdetr-small-512.onnx",
+    "bytes": 114207430,
+    "sha256": "19b635a46a2d0ea5131712f8753ac040e117cb189aa7293a8140dda433d17edf",
+    "entrada": [
+      1,
+      3,
+      512,
+      512
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_small\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "6e0b3c90ae4e8abf1df72b08f42a06dbf7474a9b904b60afc71a25268ffa92d5",
+    "correcto": true
+  },
+  {
+    "archivo": "models\\v4_small\\rfdetr-small-512-fp16.onnx",
+    "bytes": 57323869,
+    "sha256": "ae9ffa8f73eb0fa405d27b6436ba64098953408afcecfdc5b19291312b222eaa",
+    "entrada": [
+      1,
+      3,
+      512,
+      512
+    ],
+    "salidas": [
+      [
+        1,
+        300,
+        4
+      ],
+      [
+        1,
+        300,
+        7
+      ]
+    ],
+    "proveedor": [
+      "CPUExecutionProvider"
+    ],
+    "clases": [
+      "arbitro",
+      "arquero",
+      "balon",
+      "banca",
+      "espectador",
+      "jugador"
+    ],
+    "checkpoint": "D:\\futbol-bot\\resultados_v4_small\\checkpoint_best_total.pth",
+    "sha256_checkpoint": "6e0b3c90ae4e8abf1df72b08f42a06dbf7474a9b904b60afc71a25268ffa92d5",
+    "correcto": true
+  }
+]
