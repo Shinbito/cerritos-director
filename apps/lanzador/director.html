@@ -6,6 +6,8 @@
   <title>Cerritos Pro · Director de escena</title>
   <link rel="stylesheet" href="/fuentes.css">
   <link rel="stylesheet" href="/director.css">
+  <link rel="stylesheet" href="/planilla-sitio.css">
+  <link rel="stylesheet" href="/planilla-panel.css">
 </head>
 <body>
   <header>
@@ -17,7 +19,8 @@
     <nav aria-label="Vistas de la cabina">
       <button id="verDirector" class="on">Director</button>
       <button id="verVar">Revisar VAR</button>
-      <button id="verPlanilla">Planilla</button>
+      <button id="verPlanilla" aria-pressed="true">Planilla</button>
+      <button id="verAyuda" aria-label="Ayuda de teclado">Ayuda <kbd>?</kbd></button>
     </nav>
     <div class="modelos" aria-label="Luz de la cancha">
       <button data-modelo="v3">☀ Día</button>
@@ -26,6 +29,7 @@
     <button id="salir" class="discreto">Salir</button>
   </header>
   <div id="mensaje" role="alert" hidden></div>
+  <div id="avisosConexion" class="aviso conexion-aviso" role="status" hidden></div>
   <main class="estructura" id="estructura">
     <section aria-label="Dirección de la transmisión">
       <div class="caja cabina">
@@ -38,8 +42,9 @@
           <button id="grabar" class="grabar">● GRABAR <kbd>G</kbd></button>
           <button id="pausar">Ⅱ PAUSAR <kbd>P</kbd></button>
           <button id="pedirVar" class="principal">⏪ VAR <kbd>V</kbd></button>
-          <button id="reproducirVar">Revisar clip</button>
+          <button id="repetirJugada">REPETIR JUGADA <kbd>R</kbd></button>
         </div>
+        <button id="reproducirVar" class="discreto">Revisar último VAR</button>
         <p id="fase" class="suave" role="status"></p>
       </div>
       <div id="director">
@@ -69,9 +74,10 @@
         </details>
       </div>
       <div id="biblioteca" class="caja"></div>
+      <div id="partidoCompleto" class="caja"></div>
     </section>
     <aside aria-label="Planilla de la liga">
-      <div class="caja planilla">
+      <div class="caja planilla planilla-admin">
         <span class="etiqueta">Mesa de control</span>
         <h2>Planilla del partido</h2>
         <div id="simulado" class="aviso">SIMULACIÓN · Datos de ejemplo. Usa un correo y una clave de prueba.</div>
@@ -113,37 +119,63 @@
             </div>
             <button id="recargarPartidos">Actualizar lista</button>
           </details>
-          <div id="resumen" class="marcador-planilla"></div>
           <button id="resetPrueba" hidden>Restablecer partido de prueba</button>
-          <span id="estadoLiga" class="etiqueta"></span>
-          <div class="reloj-planilla">
-            <button data-estado="corriendo">▶ Iniciar / seguir</button>
-            <button data-estado="pausado">Ⅱ Reloj</button>
-            <button data-estado="entretiempo">Entretiempo</button>
-            <button data-estado="finalizado">Finalizar</button>
+          <a href="/?planilla=1" target="_blank" rel="noopener">Abrir planilla en otra ventana</a>
+          <p id="camposLocales" class="nota-local" hidden>Alineación, N° camiseta, arqueros, corrección de VAR y marcador manual se guardan sólo en este equipo. Falta su conexión con el VPS.</p>
+          <div id="adminPartido" hidden>
+            <div class="hero">
+              <div id="estadoLiga" class="timer-badge"></div>
+              <div id="indicadoresVar" class="timer-var-indicadores"></div>
+              <div class="timer-controles">
+                <button class="btn-timer btn-timer-principal" data-estado="corriendo">▶ Iniciar / seguir</button>
+                <button class="btn-timer" data-estado="pausado">Ⅱ Pausar</button>
+                <button class="btn-timer" data-estado="entretiempo">Entretiempo</button>
+                <button class="btn-timer btn-timer-finalizar" data-estado="finalizado">Finalizar</button>
+              </div>
+              <div id="resumen" class="marcador-planilla"></div>
+              <div class="admin-marcador-edit">
+                <span class="admin-tag">Marcador</span><input id="marcadorLocal" type="number" min="0" max="99" aria-label="Goles local"><span>–</span><input id="marcadorVisita" type="number" min="0" max="99" aria-label="Goles visita">
+                <button id="guardarMarcador" class="btn-guardar-marcador">Guardar</button>
+                <select id="estadoPartido" aria-label="Estado del partido"><option value="no_jugado">Por jugar</option><option value="en_vivo">En vivo</option><option value="finalizado">Finalizado</option><option value="suspendido">Suspendido</option></select>
+              </div>
+            </div>
+            <div class="contenido-planilla">
+              <div class="section-title-row"><h3 class="section-title">Alineación y goles</h3><button id="abrirAlineacion" class="btn-alineacion">📋 Alineación</button></div>
+              <div id="planteles" class="alineaciones-grid"></div>
+              <details class="jugadas-planilla"><summary class="section-title">Jugadas destacadas</summary><div id="eventos" class="historial-jugadas"></div></details>
+              <h3 class="section-title">Arquero</h3><div id="arqueros"></div>
+              <h3 class="section-title">Podio MVP</h3><p class="mvp-explicacion">Recomendado según goles, asistencias y tarjetas</p><div id="recomendadosMvp" class="card-recomendacion-mvp"></div><div id="podioMvp"></div>
+            </div>
           </div>
-          <details class="plantel-planilla"><summary>Planteles y dorsales</summary><div id="planteles"></div></details>
-          <form id="anotar">
-            <h3>Anotar una jugada</h3>
-            <label>Jugador<select id="jugador" required></select></label>
-            <div class="fila">
-              <label>Minuto<input id="minuto" type="number" min="0" max="180" placeholder="Del reloj"></label>
-              <label>Tiempo<select id="periodo"><option value="1">1.º tiempo</option><option value="2">2.º tiempo</option></select></label>
-            </div>
-            <label>Asistencia<select id="asistencia"><option value="">Sin asistencia</option></select></label>
-            <div class="acciones-planilla">
-              <button data-jugada="gol" class="principal">⚽ GOL + ASISTENCIA</button>
-              <button data-jugada="amarilla">🟨 Amarilla</button>
-              <button data-jugada="roja">🟥 Roja</button>
-              <button data-jugada="mvp">★ MVP</button>
-            </div>
-          </form>
-          <div id="eventos"></div>
         </div>
+        <dialog id="modalAlineacion" class="modal-alineacion-panel" aria-labelledby="tituloAlineacion">
+          <div class="modal-alineacion-head"><h2 id="tituloAlineacion">¿Quién jugó este partido?</h2><button class="modal-alineacion-cerrar" data-cerrar="modalAlineacion" aria-label="Cerrar">×</button></div>
+          <p class="modal-alineacion-nota">Marca a los jugadores que participaron en este partido, aunque no hayan anotado goles ni recibido tarjetas — esto suma un partido jugado a su historial. Un jugador con goles o tarjetas ya registradas no se puede desmarcar desde acá.</p>
+          <div id="alineacionLista" class="modal-alineacion-body"></div>
+        </dialog>
+        <dialog id="modalAsistencia" class="modal-asistencia-panel" aria-labelledby="modalAsistenciaTitulo"><div class="modal-asistencia-head"><span id="modalAsistenciaTitulo">¿Asistencia?</span><button class="modal-asistencia-cerrar" data-cerrar="modalAsistencia" aria-label="Cerrar">×</button></div><div id="modalAsistenciaLista" class="modal-asistencia-body"></div></dialog>
+        <dialog id="modalArquero" class="modal-asistencia-panel" aria-labelledby="tituloArquero"><div class="modal-asistencia-head"><span id="tituloArquero">Arquero</span><button class="modal-asistencia-cerrar" data-cerrar="modalArquero" aria-label="Cerrar">×</button></div><div id="modalArqueroLista" class="modal-asistencia-body"></div></dialog>
+        <dialog id="modalJugador" class="modal-asistencia-panel" aria-labelledby="detalleJugador"><div class="modal-asistencia-head"><span id="detalleJugador"></span><button class="modal-asistencia-cerrar" data-cerrar="modalJugador" aria-label="Cerrar">×</button></div><div id="accionesJugador" class="modal-asistencia-body"></div></dialog>
       </div>
     </aside>
   </main>
   <dialog id="revision"></dialog>
+  <dialog id="ayuda" aria-labelledby="tituloAyuda">
+    <h1 id="tituloAyuda">Atajos de cabina</h1>
+    <p>Los atajos se suspenden mientras escribes o revisas un diálogo.</p>
+    <dl class="atajos">
+      <dt>G / P</dt><dd>Grabar / pausar los iPhones</dd>
+      <dt>V</dt><dd>Pedir VAR o volver a la revisión activa</dd>
+      <dt>R</dt><dd>Guardar la última jugada para repetirla</dd>
+      <dt>1 a 9</dt><dd>Poner la cámara correspondiente AL AIRE</dd>
+      <dt>A</dt><dd>Activar o desactivar los cortes automáticos</dd>
+      <dt>?</dt><dd>Abrir esta ayuda</dd>
+      <dt>Espacio / ← / →</dt><dd>En el reproductor: pausa y saltos de 5 segundos</dd>
+      <dt>, / .</dt><dd>En el reproductor: retroceder / avanzar un cuadro</dd>
+      <dt>Esc</dt><dd>Cerrar un diálogo. Cerrar el VAR no lo resuelve.</dd>
+    </dl>
+    <form method="dialog"><button class="principal">Volver a la cabina</button></form>
+  </dialog>
   <script type="module" src="/director.mjs"></script>
 </body>
 </html>

@@ -94,15 +94,6 @@ aside h2 { margin-top: 8px; font-size: 30px; }
 .marcador-planilla { font-family: 'Anton', sans-serif; font-weight: 900; font-size: 28px; text-align: center; color: var(--oro); padding: 20px 0; border-block: 1px solid var(--borde); margin: 16px 0; }
 .reloj-planilla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
 .reloj-planilla button { font-size: 11px; }
-#anotar { border-top: 1px solid var(--borde); margin-top: 18px; padding-top: 10px; }
-.acciones-planilla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.acciones-planilla [data-jugada=gol] { grid-column: 1/-1; min-height: 52px; }
-.acciones-planilla button { font-size: 12px; }
-#planteles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12px; line-height: 1.8; padding: 12px 0; }
-#planteles b { color: var(--oro); }
-#eventos { display: grid; gap: 10px; font-size: 12px; margin-top: 18px; }
-#eventos div { border-top: 1px solid var(--borde); padding-top: 10px; }
-#eventos button { min-height: 28px; padding: 4px 6px; margin-left: 6px; font-size: 10px; }
 summary { cursor: pointer; color: var(--suave); font-size: 11px; padding: 4px 0; }
 details { margin-top: 12px; }
 details > select, details > .fila, details > button { margin-top: 10px; }
@@ -190,6 +181,53 @@ dialog > .barra { padding-top: 0; }
   .duracion-var { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { #grabando.rec::before { animation: none; } }
+.conexion-aviso { margin: 12px 24px 0; font-size: 13px; }
+.controles-cabina { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.controles-cabina button { font-size: clamp(13px,1.1vw,20px); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; }
+.controles-cabina kbd { margin:0; }
+.controles-cabina .var-activo { box-shadow:inset 0 0 0 3px var(--rojo); }
+.acciones .boton-aire { min-height:52px; font-size:14px; font-weight:700; }
+.cam.aire .boton-aire { background:var(--rojo); color:#141414; }
+.cam .cab b { overflow-wrap:anywhere; }
+.cam .cab .etiqueta { flex-shrink:0; }
+.clip .barra select { width:100%; }
+.clip .barra .emitir-clip { min-height:44px; color:var(--oro); }
+#ayuda { max-width:700px; }
+.preview-clip > p { margin:12px 0; }
+.preview-clip > button { margin-top:16px; }
+.escenario-preview { position:relative; background:#080808; }
+.escenario-preview .vivo-demo { position:absolute; right:2%; bottom:15%; width:28%; height:28%; display:grid; place-items:center; background:repeating-linear-gradient(90deg,#1e3428 0 12%,#263f30 12% 24%); border:2px solid var(--oro); color:#fff; }
+.escenario-preview.diseno-B { min-height:54vh; background:repeating-linear-gradient(90deg,#1e3428 0 12%,#263f30 12% 24%); }
+.diseno-B .reproductor { position:absolute; right:2%; bottom:2%; width:30%; z-index:1; }
+.diseno-B .reproductor video { height:18vh; }
+.diseno-B .vivo-demo { position:static; width:100%; height:34vh; background:transparent; border:0; align-items:start; padding-top:20px; }
+.diseno-B .controles-video { display:none; }
+#ayuda p { margin:16px 0; }
+.atajos { display:grid; grid-template-columns:120px 1fr; gap:16px; line-height:1.5; }
+.atajos dt { color:var(--oro); font-weight:bold; }
+.atajos dd { margin:0; }
+dialog.varmax { display:none; }
+dialog.varmax[open] { display:flex; flex-direction:column; gap:4px; }
+dialog.varmax > div:has(> .reproductor) { flex:1; min-height:160px; }
+dialog.varmax .reproductor { height:100%; display:flex; flex-direction:column; }
+dialog.varmax .reproductor video { flex:1; min-height:120px; height:0; }
+.decisiones-var { bottom:0; flex-shrink:0; }
+.decisiones-var button { min-height:52px; font-size:18px; padding:12px 18px; }
+.decisiones-var button:last-child { margin-left:0; }
+.pedido-var .equipo-var { min-height:74px; }
+.pedido-var .equipos-var { padding:10px 0; }
+@media (max-width:1300px) {
+ header h1 { font-size:27px; }
+ header { gap:10px; }
+ header nav button { padding-inline:10px; }
+ .estructura { gap:16px; padding:16px; }
+ .caja { margin-bottom:16px; }
+}
+@media (max-width:700px) {
+ .controles-cabina { grid-template-columns:1fr 1fr; }
+ .atajos { grid-template-columns:90px 1fr; }
+ dialog.varmax { overflow:auto; }
+}
 /* Deja visibles las manijas y las acciones en pantallas de 800 px de alto. */
 @media (max-height: 850px) {
   .editor-clip .reproductor video { height: 32vh; }

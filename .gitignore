@@ -62,3 +62,8 @@ apps/lanzador/.prueba-media-director2/
 
 # Pruebas sinteticas del Director (tercera pasada y rediseno)
 apps/lanzador/.prueba-director4/
+apps/lanzador/.prueba-director5/
+apps/lanzador/qa/node_modules/
+/.cache/
+apps/lanzador/.local*/
+apps/lanzador/.prueba-director6/

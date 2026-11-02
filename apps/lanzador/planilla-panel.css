@@ -1,0 +1,36 @@
+/* Adaptación del ancho; las clases internas se conservan del sitio. */
+.estructura { grid-template-columns:minmax(0,1fr) minmax(520px,42%); }
+.estructura.sin-planilla { grid-template-columns:1fr; }
+.planilla-admin { --pitch-dark:#111;--pitch:#a67c00;--chalk:#f9fafb;--ink:#111;--amber:#f7b618;--line-dark:rgba(0,0,0,.1);--card-red:#c1443d;color-scheme:light;background:#f9fafb;color:#111;margin-left:0;padding:16px; }
+.planilla-admin h2 { color:#111; }
+.planilla-admin > h2 { margin-bottom:12px; }
+.planilla-admin button,.planilla-admin input,.planilla-admin select { min-height:0;letter-spacing:normal;text-transform:none; }
+.planilla-admin label { color:inherit; }
+.planilla-admin .hero { margin:16px -16px 0;padding:20px 16px; }
+.planilla-admin .hero .marcador-planilla { color:white;font-family:'Anton',sans-serif;font-style:italic;text-align:center;font-size:25px;line-height:1.3; }
+.planilla-admin .contenido-planilla { padding:22px 0 4px; }
+.planilla-admin .contenido-planilla h3 { color:#111; }
+.planilla-admin .equipo-columna h3 { font-style:italic;border-bottom:1px solid #111;padding-bottom:6px; }
+.planilla-admin .jugador-card { flex-wrap:wrap; }
+.planilla-admin .gol-counter { margin-left:auto; }
+.planilla-admin .jugadas-planilla { margin-bottom:24px; }
+.planilla-admin .nota-local { font-size:11px;color:#755000;margin-top:12px; }
+.planilla-admin .pendiente-autor { color:#9c4e00;font:11px 'Space Mono',monospace; }
+.planilla-admin #arqueros { display:flex;flex-direction:column;gap:8px;margin-bottom:24px; }
+.planilla-admin dialog { padding:0;color:#111;border:0; }
+.planilla-admin dialog::backdrop { background:rgba(0,0,0,.65); }
+.planilla-admin dialog.modal-asistencia-panel { border:2px solid #f7b618; }
+.planilla-admin dialog.modal-asistencia-panel:not([open]) { display:none; }
+.planilla-admin .modal-alineacion-head h2,.planilla-admin .modal-asistencia-head { font-style:italic;color:#f7b618; }
+.planilla-admin .modal-asistencia-head { flex-shrink:0; }
+.planilla-admin dialog[open].modal-asistencia-panel { display:flex; }
+.planilla-admin .alineacion-item span { min-width:0; }
+.planilla-admin #simulado { background:#fff4d5;color:#624600; }
+.planilla-admin #login input,.planilla-admin #modoLiga,.planilla-admin #elegirFixture,.planilla-admin #fixtureManual { background:white;color:#111;border-color:#bbb; }
+body.planilla-sola .estructura > section { display:none; }
+body.planilla-sola .estructura { display:block;max-width:960px;margin:auto; }
+body.planilla-sola aside .planilla { position:static;max-height:none;overflow:visible; }
+body.planilla-sola header { display:none; }
+body.planilla-sola .planilla-admin .jugador-card { flex-wrap:nowrap; }
+@media(max-width:1050px) { .estructura { grid-template-columns:1fr; } }
+@media(max-width:600px) { .planilla-admin .alineaciones-grid { grid-template-columns:1fr; }body.planilla-sola .planilla-admin .jugador-card { flex-wrap:wrap; } }

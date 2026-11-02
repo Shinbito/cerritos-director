@@ -1,0 +1,6 @@
+{
+  "name": "cerritos-director-qa",
+  "private": true,
+  "description": "Navegador para capturas y medición; la app no lo necesita",
+  "devDependencies": {"puppeteer": "^24.0.0"}
+}

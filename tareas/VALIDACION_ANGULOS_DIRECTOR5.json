@@ -1,0 +1,19 @@
+{
+  "fecha": "2026-11-02T12:43:50.180Z",
+  "entrada": "Dos fuentes sintéticas CPU de 3 s, 25/60 fps; recorte común 0,5–2 s",
+  "salida": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "avg_frame_rate": "60/1"
+      }
+    ],
+    "format": {
+      "duration": "2.983333"
+    }
+  },
+  "resultado": "Correcto: dos ángulos seguidos, 1,5 s cada uno, 1080p60"
+}

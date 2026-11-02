@@ -3,6 +3,7 @@ const pedir=async(t,d)=>{const [r]=await obsPedir([[t,d]]);if(!r.ok)throw Error(
 export class RepeticionOBS {
  constructor({pedirFn=pedir}={}){this.pedir=pedirFn;this.anterior=null;this.escena='Repeticion';}
  async mostrar({archivo,rotulo,diseno='A'}){
+  if(this.anterior)await this.volver();
   this.anterior=(await this.pedir('GetCurrentProgramScene')).currentProgramSceneName;
   if(this.anterior===this.escena){this.anterior=null;throw Error('Elige una cámara en OBS antes de emitir otra repetición.');}
   const escenas=await this.pedir('GetSceneList');if(!escenas.scenes.some(s=>s.sceneName===this.escena))await this.pedir('CreateScene',{sceneName:this.escena});
@@ -19,7 +20,7 @@ export class RepeticionOBS {
   await this.pedir('SetCurrentProgramScene',{sceneName});await this.pedir('TriggerMediaInputAction',{inputName:media,mediaAction:'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART'});
  }
  async esperar(clip,signal){const fin=Date.now()+((clip.duracion||15)+(clip.lenta?Math.min(5,clip.duracion||15):0)+4)*1000;
-  while(!signal.aborted&&Date.now()<fin){const d=await this.pedir('GetMediaInputStatus',{inputName:'Cerritos Repeticion'});if(['OBS_MEDIA_STATE_ENDED','OBS_MEDIA_STATE_STOPPED','OBS_MEDIA_STATE_ERROR'].includes(d.mediaState))return;await new Promise(r=>setTimeout(r,150));}
+  while(!signal.aborted&&Date.now()<fin){const d=await this.pedir('GetMediaInputStatus',{inputName:'Cerritos Repeticion'});if(d.mediaState==='OBS_MEDIA_STATE_ERROR')throw Error('OBS no pudo reproducir el clip. Sigue guardado para reintentar.');if(['OBS_MEDIA_STATE_ENDED','OBS_MEDIA_STATE_STOPPED'].includes(d.mediaState))return;await new Promise(r=>setTimeout(r,300));}
  }
  async volver(){if(this.anterior){await this.pedir('SetCurrentProgramScene',{sceneName:this.anterior});this.anterior=null;}}
 }

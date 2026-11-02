@@ -1,0 +1,130 @@
+{
+  "fecha": "2026-11-02T12:42:51.706Z",
+  "entorno": "win32 x64 Node v22.17.0",
+  "duracion_s": 300.0103196,
+  "modo": "Solo servidor con sondeo HTTP sintético",
+  "node_cpu_porcentaje_un_nucleo": 0.5729802902419894,
+  "muestras": [
+    {
+      "segundos": 10,
+      "rss_mb": 59.2
+    },
+    {
+      "segundos": 20,
+      "rss_mb": 59.6
+    },
+    {
+      "segundos": 30,
+      "rss_mb": 60.1
+    },
+    {
+      "segundos": 40,
+      "rss_mb": 60.7
+    },
+    {
+      "segundos": 50,
+      "rss_mb": 61.1
+    },
+    {
+      "segundos": 60.1,
+      "rss_mb": 61.8
+    },
+    {
+      "segundos": 70.1,
+      "rss_mb": 62.1
+    },
+    {
+      "segundos": 80.1,
+      "rss_mb": 62.8
+    },
+    {
+      "segundos": 90.1,
+      "rss_mb": 63.1
+    },
+    {
+      "segundos": 100.1,
+      "rss_mb": 63.7
+    },
+    {
+      "segundos": 110.1,
+      "rss_mb": 63.9
+    },
+    {
+      "segundos": 120.2,
+      "rss_mb": 64.3
+    },
+    {
+      "segundos": 130.2,
+      "rss_mb": 64.9
+    },
+    {
+      "segundos": 140.2,
+      "rss_mb": 65.3
+    },
+    {
+      "segundos": 150.2,
+      "rss_mb": 65.3
+    },
+    {
+      "segundos": 160.2,
+      "rss_mb": 66
+    },
+    {
+      "segundos": 170.2,
+      "rss_mb": 66.5
+    },
+    {
+      "segundos": 180.2,
+      "rss_mb": 67
+    },
+    {
+      "segundos": 190.2,
+      "rss_mb": 67.4
+    },
+    {
+      "segundos": 200.3,
+      "rss_mb": 67.3
+    },
+    {
+      "segundos": 210.3,
+      "rss_mb": 67.7
+    },
+    {
+      "segundos": 220.3,
+      "rss_mb": 68
+    },
+    {
+      "segundos": 230.3,
+      "rss_mb": 68
+    },
+    {
+      "segundos": 240.3,
+      "rss_mb": 68
+    },
+    {
+      "segundos": 250.3,
+      "rss_mb": 68.1
+    },
+    {
+      "segundos": 260.3,
+      "rss_mb": 68
+    },
+    {
+      "segundos": 270.3,
+      "rss_mb": 68
+    },
+    {
+      "segundos": 280.3,
+      "rss_mb": 68
+    },
+    {
+      "segundos": 290.3,
+      "rss_mb": 68.1
+    },
+    {
+      "segundos": 300,
+      "rss_mb": 68.2
+    }
+  ],
+  "limite": "Este PC Windows no permite afirmar rendimiento ni memoria en Mac M1 de 8 GB."
+}

@@ -212,7 +212,8 @@
   .alineacion-lista{display:flex; flex-direction:column; gap:2px;}
   .alineacion-item{display:flex; align-items:center; gap:10px; padding:9px 6px; border-bottom:1px solid var(--line-dark); font-size:13.5px; cursor:pointer;}
   .alineacion-item:hover{background:rgba(247,182,24,0.06);}
-  .alineacion-item input{width:17px; height:17px; accent-color:var(--pitch,#A67C00); cursor:pointer; flex-shrink:0;}
+  .alineacion-item input[type=checkbox]{width:17px; height:17px; accent-color:var(--pitch,#A67C00); cursor:pointer; flex-shrink:0;}
+  .alineacion-item .input-camiseta{width:58px; height:34px; font-size:15px; cursor:text;}
   .alineacion-item.bloqueado{cursor:default; opacity:0.7;}
   .alineacion-item.bloqueado:hover{background:none;}
   .alineacion-item small{margin-left:auto; color:#999; font-family:'Space Mono',monospace; font-size:10px; text-transform:uppercase; white-space:nowrap;}
@@ -692,6 +693,11 @@ function htmlCamiseta(j){
   }
   return j.numero_camiseta != null ? `<span class="numero-camiseta-txt">#${j.numero_camiseta}</span>` : '';
 }
+
+// Enter en el N° lo guarda (dispara el 'change' de abajo).
+document.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && e.target.classList && e.target.classList.contains('input-camiseta')){ e.preventDefault(); e.target.blur(); }
+});
 
 document.addEventListener('change', async e => {
   const input = e.target;
@@ -1469,6 +1475,14 @@ function renderModalAlineacionBody(){
       if(keepers.length && !turnosDelEquipo(equipo).length){
         await asegurarTitularArquero(equipo, keepers);
         renderArqueroWidget();
+      }
+
+      // Recién marcado y sin número: dejar el cursor listo en su N° de camiseta.
+      if(chk.checked){
+        const fila = [...document.querySelectorAll('#modal-alineacion-body .check-jugo-partido')]
+          .find(c => c.dataset.jugador === jugadorNorm && c.dataset.equipo === equipo)?.closest('.alineacion-item');
+        const inputNum = fila?.querySelector('.input-camiseta');
+        if(inputNum && inputNum.value === ''){ inputNum.focus(); }
       }
     });
   });

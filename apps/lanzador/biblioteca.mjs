@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import {resolve,basename,sep,dirname} from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {fuentesClip} from './angulos.mjs';
 export const RAIZ_CLIPS=process.env.CERRITOS_CLIPS_DIR||resolve(os.homedir(),process.platform==='darwin'?'Movies':'Videos','Cerritos');
 export function nombreSeguro(s){
  return String(s??'').normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'').slice(0,110)||'Sin nombre';
@@ -42,7 +43,7 @@ export class Biblioteca {
  #guardar(){
   if(!this.dir)throw Error('Elige un partido.');
   fs.mkdirSync(resolve(this.dir,'.cerritos'),{recursive:true});
-  const tmp=resolve(this.dir,'.cerritos/indice.tmp');fs.writeFileSync(tmp,JSON.stringify(this.indice,null,2));fs.renameSync(tmp,resolve(this.dir,'.cerritos/indice.json'));
+  const tmp=resolve(this.dir,'.cerritos/indice.tmp'),fd=fs.openSync(tmp,'w');try{fs.writeFileSync(fd,JSON.stringify(this.indice,null,2));fs.fsyncSync(fd);}finally{fs.closeSync(fd);}fs.renameSync(tmp,resolve(this.dir,'.cerritos/indice.json'));
  }
  #cambio(){this.indice.revision=(this.indice.revision||0)+1;if(this.indice.highlight)this.indice.highlight.obsoleto=true;}
  archivo(nombre){
@@ -81,18 +82,27 @@ export class Biblioteca {
   if(!this.indice)throw Error('Elige el partido antes de guardar un clip.');if(!origen.length)throw Error('No hay video para guardar.');
   const id=randomUUID(),archivos=[];fs.mkdirSync(this.dir,{recursive:true});
   try{for(const [i,entrada] of origen.entries()){
-   const archivo=this.#unico(nombreClip(meta,this.indice.partido)+(i?' - '+nombreSeguro(entrada.camara):''));fs.copyFileSync(entrada.ruta,this.archivo(archivo));archivos.push({camara:entrada.camara,archivo,fps:entrada.fps||meta.fps||null});
+   const archivo=this.#unico(nombreClip(meta,this.indice.partido)+(i?' - '+nombreSeguro(entrada.camara):''));fs.copyFileSync(entrada.ruta,this.archivo(archivo));archivos.push({camara:entrada.camara,archivo,fps:entrada.fps||meta.fps||null,duracion:entrada.duracion||meta.duracion});
   }}catch(e){for(const a of archivos)fs.rmSync(this.archivo(a.archivo),{force:true});throw e;}
   const clip={...structuredClone(meta),id,creado:new Date().toISOString(),orden:meta.orden??(meta.periodo||1)*100000+(meta.seg??this.indice.clips.length),incluir:meta.tipo!=='var',archivos,archivo:archivos[0].archivo,original:archivos[0].archivo,recorte:null,propuesta:null,lenta:!!meta.lenta};
   this.indice.clips.push(clip);this.#cambio();this.#guardar();return structuredClone(clip);
  }
- actualizar(id,cambios){const c=this.clip(id);for(const k of ['incluir','orden','lenta'])if(k in cambios){if(k==='orden'&&!Number.isFinite(cambios[k]))throw Error('Orden inválido.');c[k]=k==='orden'?cambios[k]:!!cambios[k];}this.#cambio();this.#guardar();return structuredClone(c);}
+ actualizar(id,cambios){const c=this.clip(id);if('angulo' in cambios){fuentesClip(c,cambios.angulo);c.angulo=cambios.angulo;}for(const k of ['incluir','orden','lenta'])if(k in cambios){if(k==='orden'&&!Number.isFinite(cambios[k]))throw Error('Orden inválido.');c[k]=k==='orden'?cambios[k]:!!cambios[k];}this.#cambio();this.#guardar();return structuredClone(c);}
  equipoVar(id,lado){
   const c=this.clip(id);c.equipo=lado;
   for(const [i,a] of c.archivos.entries()){
    const nombre=this.#unico(nombreClip(c,this.indice.partido)+(i?' - '+nombreSeguro(a.camara):''));const antes=a.archivo;this.#mover(antes,nombre);a.archivo=nombre;if(c.archivo===antes)c.archivo=nombre;if(c.original===antes)c.original=nombre;
   }
   this.#guardar();return structuredClone(c);
+ }
+ rotularGol(gol_id,meta){
+  for(const c of this.indice.clips.filter(c=>String(c.gol_id)===String(gol_id))){
+   Object.assign(c,structuredClone(meta));
+   for(const [i,a] of c.archivos.entries()){
+    const antes=a.archivo,nombre=this.#unico(nombreClip(c,this.indice.partido)+(i?' - '+nombreSeguro(a.camara):''));this.#mover(antes,nombre);a.archivo=nombre;if(c.archivo===antes)c.archivo=nombre;if(c.original===antes)c.original=nombre;
+   }
+  }
+  this.#cambio();this.#guardar();return {ok:true};
  }
  proponer(id,{archivo,inicio,fin}){
   const c=this.clip(id);this.archivo(archivo);if(!Number.isFinite(inicio)||!Number.isFinite(fin)||inicio<0||fin<=inicio||fin>c.duracion)throw Error('Recorte inválido.');

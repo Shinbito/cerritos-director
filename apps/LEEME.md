@@ -98,3 +98,15 @@ Director con Grabar/Pausar, planilla, Google, MJPEG/SSE, VAR, biblioteca permane
 Instrucciones actuales: [USO.md](lanzador/USO.md). Para pruebas aisladas usar otro puerto: `node apps/lanzador/cerritos.mjs --sin-dispositivos --puerto 8319`; no cerrar la app del operador en 8099.
 
 El seguimiento tiene un indicador de solo lectura sobre su cámara: dirección e intensidad, estado, pelota y predicción. Añadir `?demo=1` permite verlo sin hardware. Revisión VAR maximizada del clip elegido y prueba reproducible de exportación real: `powershell -NoProfile -File apps/lanzador/probar-media.ps1`.
+
+## Partido completo y YouTube (Director 6)
+
+El entretiempo pausa inmediatamente la grabación local; al iniciar 2T vuelve a grabar. La planilla usa los componentes del admin del sitio: alineación y dorsal, gol con selector de asistencia, tarjetas, jugadas, arqueros y podio. Se abre al lado de las cámaras o en otra ventana. Las funciones sin endpoint del VPS quedan identificadas como locales en la pantalla. Un gol sin autor tiene contador de tres minutos y puede completarse después; el clip adopta el autor sin volver a emitirse.
+
+El panel **Partido completo** agrega Recibir videos → Unir partido → Subir a YouTube, selección de cámara, privacidad y modo automático. Recibe bloques reanudables, verifica tamaño/SHA-256 y conserva los originales bajo `partido/`. Espera cierre de 1T y 2T antes de unir; copia sin recomprimir si los formatos coinciden y normaliza con VideoToolbox en Mac si difieren. Si entra otro fixture al aire, espera o interrumpe la unión y la vuelve a preparar después; las subidas conservan su sesión.
+
+**Integración pendiente del otro agente:** [TRANSFERENCIA.md](iphone-obs/protocol/TRANSFERENCIA.md) propone el puente de archivos sobre el mismo túnel USB y la marca de cierre del periodo. El Director está implementado y probado con receptor falso; Swift y el receptor del iPhone deben incorporar ese contrato para recibir videos físicos.
+
+YouTube necesita un cliente OAuth de escritorio en `lanzador/.local/youtube-client.json` y autorizar el canal desde el botón Conectar. El token de renovación se guarda en `.local/youtube-token.json`, con permisos de archivo privados en sistemas POSIX; `.local*/` está ignorado por git y nunca se sirve por HTTP. Callback normal: `http://127.0.0.1:8099/youtube/callback`, con PKCE y estado de un solo uso. No se usaron credenciales reales ni se subieron videos durante estas pruebas.
+
+Guía completa y restricciones de auditoría/cuota: [USO.md](lanzador/USO.md). Tests: `node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs`. Prueba real de unión CPU: `powershell -NoProfile -File apps/lanzador/probar-partido.ps1`. Capturas: `node apps/lanzador/capturas6.mjs` con servidor aislado en 8199 y Puppeteer instalado. El entorno actual impide iniciar Chromium; la igualdad visual final sigue pendiente, registrada en la entrega.

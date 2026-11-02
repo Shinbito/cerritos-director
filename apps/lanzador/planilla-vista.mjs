@@ -1,194 +1,70 @@
-﻿// Planilla: los tokens quedan en Node. Esta vista solo trabaja con datos publicos del partido.
-export function iniciarPlanilla({api,error,boton,alPartido}) {
-  const $ = id => document.getElementById(id);
-  let planilla = null, fixture = null, mvpHistoria = [], sesionAnterior = false, escudos = {}, fixtureEscudos = null;
-  const normalizar = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-
-  function nombre(id) {
-    for (const equipo of Object.values(planilla?.equipos || {})) {
-      const jugador = equipo.jugadores.find(j => j.id === id);
-      if (jugador) return (jugador.numero ?? 'Sin dorsal') + ' · ' + jugador.nombre;
-    }
-    return 'Sin jugador';
-  }
-
-  function asistencia() {
-    const id = $('jugador').value;
-    const equipo = Object.values(planilla.equipos).find(e => e.jugadores.some(j => j.id === id));
-    const anterior = $('asistencia').value;
-    $('asistencia').replaceChildren(new Option('Sin asistencia', ''),
-      ...(equipo?.jugadores || []).filter(j => j.id !== id).map(j =>
-        new Option((j.numero ?? 'Sin dorsal') + ' · ' + j.nombre, j.id)));
-    if ([...$('asistencia').options].some(o => o.value === anterior)) $('asistencia').value = anterior;
-  }
-  $('jugador').onchange = asistencia;
-
-  async function cargar() {
-    const d = await api('/liga/planilla');
-    const ses = d.sesion;
-    if (d.partido) {
-      const p = d.partido;
-      alPartido({...p, logo_local: p.logo_local || escudos[normalizar(p.equipo_local)], logo_visita: p.logo_visita || escudos[normalizar(p.equipo_visitante)]});
-      if (fixtureEscudos !== p.fixture_id) {
-        fixtureEscudos = p.fixture_id;
-        api('/liga/escudos').then(logos => {if(fixtureEscudos!==p.fixture_id)return;escudos = logos; alPartido({...p, logo_local: p.logo_local || logos[normalizar(p.equipo_local)], logo_visita: p.logo_visita || logos[normalizar(p.equipo_visitante)]});}).catch(() => {});
-      }
-    }
-    $('modoLiga').value = ses.simulado ? 'mock' : 'real';
-    $('simulado').textContent = ses.simulado
-      ? 'SIMULACIÓN · Datos de ejemplo. Nada se envía a la liga. Usa un correo y una clave de prueba.'
-      : d.partido?.es_prueba
-        ? 'PRUEBA APP · Recuerda restablecer este partido al terminar.'
-        : 'MODO REAL · Las anotaciones se guardan en este partido de la liga.';
-    $('entrar').textContent = ses.simulado ? 'Iniciar sesión simulada' : 'Iniciar sesión en la liga';
-    $('login').hidden = $('opcionesLogin').hidden = ses.conectado;
-    $('sesion').hidden = !ses.conectado;
-    const nueva = ses.conectado && !sesionAnterior;
-    sesionAnterior = ses.conectado;
-    if (!ses.conectado) return;
-    if (nueva) cargarPartidos().catch(error);
-    $('usuario').textContent = ses.usuario;
-    const anterior = fixture;
-    fixture = d.partido?.fixture_id;
-    if ($('periodo').dataset.actual !== String(d.partido?.periodo)) {
-      $('periodo').value = String(d.partido?.periodo || 1);
-      $('periodo').dataset.actual = String(d.partido?.periodo);
-    }
-    planilla = d.planilla;
-    $('anotar').hidden = !planilla;
-    if (!planilla) {
-      $('resumen').textContent = 'Sin partido disponible';
-      $('planteles').replaceChildren();
-      $('eventos').replaceChildren();
-      $('resetPrueba').hidden = true;
-      return;
-    }
-    $('estadoLiga').textContent = d.partido.estado + ' · ' + d.partido.periodo + 'T';
-    $('resumen').textContent = d.partido.equipo_local + ' ' + planilla.goles.filter(g => g.equipo === 'local').length
-      + ' – ' + planilla.goles.filter(g => g.equipo === 'visita').length + ' ' + d.partido.equipo_visitante;
-    $('resetPrueba').hidden = !d.partido.es_prueba;
-    $('planteles').replaceChildren(...Object.values(planilla.equipos).map(e => {
-      const div = document.createElement('div'), b = document.createElement('b');
-      b.textContent = e.nombre;
-      div.append(b);
-      for (const j of e.jugadores) {
-        const p = document.createElement('div');
-        p.textContent = (j.numero ?? 'Sin dorsal') + ' · ' + j.nombre;
-        div.append(p);
-      }
-      return div;
-    }));
-    if (anterior !== fixture) mvpHistoria = [];
-    if (anterior !== fixture || !$('jugador').options.length) {
-      $('jugador').replaceChildren(...Object.values(planilla.equipos).flatMap(e => e.jugadores.map(j =>
-        new Option(e.nombre + ' · ' + (j.numero ?? 'Sin dorsal') + ' ' + j.nombre, j.id))));
-      asistencia();
-    }
-    pintarEventos();
-  }
-
-  function pintarEventos() {
-    $('eventos').replaceChildren();
-    for (const g of planilla.goles) {
-      const div = document.createElement('div');
-      div.textContent = '⚽ ' + nombre(g.jugador_id) + (g.asistencia_id ? ' · asistencia ' + nombre(g.asistencia_id) : '')
-        + (g.minuto != null ? ' · ' + g.minuto + '′' : '');
-      div.append(boton('Deshacer', async () => {
-        await api('/liga/deshacerGol', {id: g.id});
-        if (confirm('El gol fue deshecho. ¿Borrar también su clip o cancelar la captura pendiente?'))
-          await api('/clips/borrarGol', {gol_id: g.id, confirmado: true});
-        await cargar();
-      }));
-      $('eventos').append(div);
-    }
-    for (const t of planilla.tarjetas) {
-      const div = document.createElement('div');
-      div.textContent = (t.tipo === 'amarilla' ? '🟨 ' : '🟥 ') + nombre(t.jugador_id);
-      div.append(boton('Deshacer', async () => {await api('/liga/deshacerTarjeta', {id: t.id}); await cargar();}));
-      $('eventos').append(div);
-    }
-    if (planilla.mvp) {
-      const div = document.createElement('div');
-      div.textContent = '★ MVP: ' + nombre(planilla.mvp);
-      div.append(boton('Quitar MVP', async () => {
-        const r = await api('/liga/mvp', {fixture_id: fixture, jugador_id: null});
-        mvpHistoria.push(r.anterior);
-        await cargar();
-      }));
-      $('eventos').append(div);
-    }
-    if (mvpHistoria.length) $('eventos').append(boton('Deshacer cambio de MVP', async () => {
-      await api('/liga/mvp', {fixture_id: fixture, jugador_id: mvpHistoria.at(-1)});
-      mvpHistoria.pop();
-      await cargar();
-    }));
-  }
-
-  async function cargarPartidos() {
-    const lista = await api('/liga/partidos?pruebas=' + ($('soloPruebas').checked ? 1 : 0));
-    const antes = $('elegirFixture').value;
-    $('elegirFixture').replaceChildren(new Option('Partido al aire', ''), ...lista.map(p =>
-      new Option((p.es_prueba ? 'PRUEBA · ' : '') + p.id + ' · ' + p.equipo_local + ' vs ' + p.equipo_visitante, String(p.id))));
-    if ([...$('elegirFixture').options].some(o => o.value === antes)) $('elegirFixture').value = antes;
-  }
-  $('recargarPartidos').onclick = $('soloPruebas').onchange = () => cargarPartidos().catch(error);
-  $('elegirFixture').onchange = async () => {
-    try {await api('/liga/elegir', {id: $('elegirFixture').value || null}); await cargar();} catch (e) {error(e);}
-  };
-  $('usarFixture').onclick = async () => {
-    try {
-      if (!$('fixtureManual').value) throw Error('Escribe el ID del fixture.');
-      await api('/liga/elegir', {id: $('fixtureManual').value});
-      await cargar();
-    } catch (e) {error(e);}
-  };
-  $('modoLiga').onchange = async () => {
-    try {
-      await api('/liga/modo', {simulado: $('modoLiga').value === 'mock'});
-      $('clave').value = '';
-      mvpHistoria = [];
-      await cargar();
-    } catch (e) {error(e);}
-  };
-  $('google').onclick = async () => {
-    try {
-      const d = await api('/auth/google', {});
-      $('googleEnlace').href = d.url;
-      $('googleAviso').hidden = false;
-      await cargar();
-      if (!d.abierto) error('No se pudo abrir el navegador. Usa el enlace para iniciar con Google.');
-    } catch (e) {error(e);}
-  };
-  $('resetPrueba').onclick = async () => {
-    if (!confirm('¿Restablecer el partido PRUEBA APP y borrar sus anotaciones de prueba?')) return;
-    try {await api('/liga/reset', {fixture_id: fixture}); mvpHistoria = []; await cargar();} catch (e) {error(e);}
-  };
-  $('login').onsubmit = async e => {
-    e.preventDefault();
-    const clave = $('clave').value;
-    $('clave').value = '';
-    try {await api('/liga/login', {email: $('email').value, clave}); await cargar(); await cargarPartidos();} catch (e) {error(e);}
-  };
-  $('logout').onclick = async () => {
-    try {await api('/liga/logout', {}); await cargar();} catch (e) {error(e);}
-  };
-  $('anotar').onsubmit = e => e.preventDefault();
-  document.querySelectorAll('[data-jugada]').forEach(b => b.onclick = async e => {
-    e.preventDefault();
-    b.disabled = true;
-    try {
-      const tipo = b.dataset.jugada;
-      const d = {fixture_id: fixture, jugador_id: $('jugador').value,
-        minuto: $('minuto').value === '' ? null : +$('minuto').value, periodo: +$('periodo').value};
-      if (tipo === 'gol') await api('/liga/gol', {...d, asistencia_id: $('asistencia').value || null});
-      else if (tipo === 'mvp') {const r = await api('/liga/mvp', d); mvpHistoria.push(r.anterior);}
-      else await api('/liga/tarjeta', {...d, tipo});
-      await cargar();
-    } catch (e) {error(e);} finally {b.disabled = false;}
-  });
-  document.querySelectorAll('[data-estado]').forEach(b => b.onclick = async () => {
-    try {await api('/liga/estado', {estado: b.dataset.estado}); await cargar();} catch (e) {error(e);}
-  });
-  cargar().catch(error);
-  setInterval(() => cargar().catch(() => {}), 4000);
+// Clases y componentes de partido-detalle.html; las sesiones permanecen en Node.
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function iniciarPlanilla({api,error,alPartido}) {
+ const $=id=>document.getElementById(id);let p=null,pl=null,firma='',ocupado=false,modalFixture=null;
+ const jugadores=()=>Object.values(pl?.equipos||{}).flatMap(e=>e.jugadores);
+ const nombre=id=>jugadores().find(j=>j.id===id)?.nombre||'Autor desconocido';
+ const registro=id=>pl.goles.some(g=>g.jugador_id===id)||pl.tarjetas.some(t=>t.jugador_id===id);
+ const disponibles=lado=>Object.entries(pl.equipos).filter(([l])=>!lado||l===lado).flatMap(([,e])=>e.jugadores.filter(j=>j.jugo||registro(j.id)));
+ const opciones=(id='',lado=null,excluir=null)=>'<option value="">Sin definir</option>'+disponibles(lado).filter(j=>j.id!==excluir).map(j=>`<option value="${esc(j.id)}" ${j.id===id?'selected':''}>${esc(j.nombre)}</option>`).join('');
+ const local=(accion,d={})=>api('/liga/datosLocales',{fixture_id:p.fixture_id,accion,...d});
+ const camiseta=j=>`<input class="input-camiseta" type="number" min="0" max="99" placeholder="N°" aria-label="N° camiseta de ${esc(j.nombre)}" data-numero="${esc(j.id)}" value="${esc(j.numero)}">`;
+ const boton=(clase,texto,atributos,disabled=false)=>`<button type="button" class="${clase}" ${atributos} ${disabled?'disabled':''}>${texto}</button>`;
+ async function hacer(fn,b){if(b)b.disabled=true;try{await fn();firma='';await cargar();}catch(e){error(e);}finally{if(b?.isConnected)b.disabled=false;}}
+ function modal(id){modalFixture=p.fixture_id;$(id).showModal();}
+ async function cargar(){if(ocupado)return;ocupado=true;try{
+  const d=await api('/liga/planilla'),s=d.sesion;
+  $('modoLiga').value=s.simulado?'mock':'real';$('simulado').textContent=s.simulado?'SIMULACIÓN · Datos de ejemplo. Nada se envía a la liga.':'MODO REAL · Goles, tarjetas y MVP se guardan en la liga.';
+  $('entrar').textContent=s.simulado?'Iniciar sesión simulada':'Iniciar sesión en la liga';$('login').hidden=$('opcionesLogin').hidden=s.conectado;$('sesion').hidden=!s.conectado;
+  if(d.partido)alPartido(d.partido);if(!s.conectado){firma='';return;}$('usuario').textContent=s.usuario;
+  const anterior=p?.fixture_id;p=d.partido;pl=d.planilla;if(anterior!==p?.fixture_id){document.querySelectorAll('.planilla-admin dialog[open]').forEach(d=>d.close());cargarPartidos().catch(error);}
+  $('adminPartido').hidden=!pl;if(!pl)return;$('resetPrueba').hidden=!p.es_prueba;
+  const f=JSON.stringify([p,pl]);if(f!==firma&&!($('adminPartido').contains(document.activeElement)&&document.activeElement.matches('input,select'))){firma=f;pintar();}reloj();
+ }finally{ocupado=false;}}
+ function reloj(){if(!p||!pl)return;const n=Number(p.segundos??p.segundos_base??0);$('estadoLiga').textContent=`CRONÓMETRO ${p.estado.toUpperCase().replace('_',' ')} (${p.periodo}° ${Math.floor(n/60)}:${String(Math.floor(n%60)).padStart(2,'0')})`;
+  for(const e of document.querySelectorAll('[data-hasta]')){const s=Math.max(0,Math.ceil((+e.dataset.hasta-Date.now())/1000));e.textContent=+e.dataset.hasta?`Pendiente de autor · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'Pendiente de autor';}
+ }
+ function pintar(){
+  const m=pl.marcador_manual||{local:p.goles_local??pl.goles.filter(g=>g.equipo==='local').length,visita:p.goles_visitante??pl.goles.filter(g=>g.equipo==='visita').length};
+  $('resumen').textContent=`${p.equipo_local} ${m.local} – ${m.visita} ${p.equipo_visitante}`;$('marcadorLocal').value=m.local;$('marcadorVisita').value=m.visita;$('estadoPartido').value=pl.estado_partido||'no_jugado';$('camposLocales').hidden=!pl.campos_locales;
+  $('indicadoresVar').innerHTML=['local','visita'].map(l=>`<span class="var-tag disponible">${esc(pl.equipos[l].nombre)}: VAR ${p['var_'+(l==='visita'?'visitante':l)+'_disponible']===false?'USADO':'DISPONIBLE'}</span>`+boton('btn-var-toggle','↶ Corregir',`data-corregir-var="${l}"`)).join('');
+  $('planteles').innerHTML=Object.entries(pl.equipos).map(([lado,e])=>`<div class="equipo-columna"><h3>${esc(e.nombre)}</h3>`+e.jugadores.filter(j=>j.jugo||registro(j.id)).map(j=>{
+   const goles=pl.goles.filter(g=>g.jugador_id===j.id&&!g.en_contra),ts=pl.tarjetas.filter(t=>t.jugador_id===j.id),am=ts.filter(t=>t.tipo==='amarilla').length,roja=ts.some(t=>t.tipo==='roja');
+   return `<div class="jugador-card" data-jugador="${esc(j.id)}"><div class="jugador-info"><div class="jugador-nombre-fila">${camiseta(j)}${boton('btn-jugador-nombre',esc(j.nombre),`data-detalle="${esc(j.id)}"`)}</div><div class="jugador-badges">${am?`<span class="badge badge-amarilla">${am>1?'2A':'A'}</span>`:''}${roja||am>=2?'<span class="badge badge-roja">R</span>':''}${pl.podio?.some(m=>m.jugador_id===j.id)?'<span class="badge badge-mvp">MVP</span>':''}</div></div><div class="gol-counter">`+
+    boton('btn-gol-minus','−',`title="Quitar último gol" data-restar-gol="${esc(j.id)}"`,!goles.length)+boton('btn-gol-plus',`⚽ <span class="gol-count">${goles.length}</span>`,`title="Agregar gol" data-gol="${esc(j.id)}"`)+
+    boton('btn-tarjeta-menos amarilla','−',`title="Quitar amarilla" data-quitar-tarjeta="amarilla" data-j="${esc(j.id)}"`,!am)+boton('btn-tarjeta-rapida amarilla','🟨'+(am||''),`title="Sumar amarilla" data-tarjeta="amarilla" data-j="${esc(j.id)}"`)+
+    boton('btn-tarjeta-menos roja','−',`title="Quitar roja" data-quitar-tarjeta="roja" data-j="${esc(j.id)}"`,!roja)+boton('btn-tarjeta-rapida roja','🟥',`title="Alternar roja" data-tarjeta="roja" data-j="${esc(j.id)}"`)+'</div></div>';
+  }).join('')+`<div class="fila-goles-desconocidos">${boton('btn-autogol-desconocido','+ Gol (autor desconocido)',`data-desconocido="${lado}"`)}${boton('btn-autogol-desconocido autogol-si','+ Autogol (autor desconocido)',`data-desconocido="${lado}" data-contra="1"`)}</div></div>`).join('');
+  $('eventos').innerHTML=pl.goles.map(g=>`<div class="historial-row" data-evento="${esc(g.id)}"><input class="min-input" data-minuto aria-label="Minuto" type="number" min="0" max="180" value="${g.minuto??0}">:<input class="min-input" data-segundo aria-label="Segundo" type="number" min="0" max="59" value="${g.segundo??0}"><span>⚽ ${esc(nombre(g.jugador_id))}</span><label class="autogol-label"><input type="checkbox" data-autogol ${g.en_contra?'checked':''}>Autogol</label><select data-autor aria-label="Autor">${opciones(g.jugador_id,g.en_contra?(g.equipo==='local'?'visita':'local'):g.equipo)}</select><select data-asistencia aria-label="Asistencia">${opciones(g.asistencia_id,g.equipo,g.jugador_id).replace('Sin definir','Sin asistencia')}</select>${!g.jugador_id?`<span class="pendiente-autor" data-hasta="${g.pendiente_hasta||0}">Pendiente de autor</span>${boton('','Completar autor + asistencia',`data-completar="${esc(g.id)}"`)}`:''}${boton('','Guardar',`data-guardar-gol="${esc(g.id)}"`)}${boton('btn-borrar-gol','✕',`aria-label="Borrar gol" data-borrar-gol="${esc(g.id)}"`)}</div>`).join('');
+  $('arqueros').innerHTML=Object.entries(pl.equipos).map(([lado,e])=>{const ts=pl.arqueros?.[lado]||[],actual=ts.length?ts.at(-1).jugador_id:e.jugadores.find(j=>j.es_arquero)?.id;return `<div class="arquero-fila"><b>${esc(e.nombre)} · ARQUERO</b><div class="arquero-turnos"><span class="arquero-turno activo">${esc(actual?nombre(actual):'Sin definir')} <span class="min">${actual?'ATAJANDO':''}</span></span></div><div class="arquero-acciones">${boton('','Elegir arquero',`data-arquero="${lado}"`)}${boton('','Salió del arco',`data-salir-arco="${lado}"`)}${boton('','Deshacer último',`data-deshacer-arco="${lado}"`,!ts.length)}</div></div>`;}).join('');
+  const top=disponibles().map(j=>{const ts=pl.tarjetas.filter(t=>t.jugador_id===j.id),am=ts.filter(t=>t.tipo==='amarilla').length,roja=ts.some(t=>t.tipo==='roja')||am>=2;return {...j,puntos:pl.goles.filter(g=>g.jugador_id===j.id&&!g.en_contra).length*1.5+pl.goles.filter(g=>g.asistencia_id===j.id).length-pl.goles.filter(g=>g.jugador_id===j.id&&g.en_contra).length*.5-(roja&&am===2?0:am)*.5-(roja?3:0)};}).filter(j=>j.puntos!==0).sort((a,b)=>b.puntos-a.puntos).filter((j,i,a)=>a.findIndex(x=>x.puntos===j.puntos)<3);
+  const grupos=[];for(const j of top){const grupo=grupos.at(-1);if(grupo&&grupo[0].puntos===j.puntos)grupo.push(j);else grupos.push([j]);}let puesto=1;const filas=[];for(const grupo of grupos){if(puesto>3)break;const usados=Math.min(grupo.length,4-puesto),label=usados===1?'TOP'+puesto:'TOP'+puesto+'-'+(puesto+usados-1);for(const j of grupo)filas.push(`<div class="recomendacion-mvp-fila"><span class="recomendacion-mvp-top">${label}</span><span class="recomendacion-mvp-nombre">${esc(j.nombre)}</span><span class="recomendacion-mvp-puntos">${j.puntos.toFixed(1)} pts</span></div>`);puesto+=usados;}
+  $('recomendadosMvp').innerHTML='<p class="recomendacion-mvp-titulo mono">⭐ MVP recomendado (solo tú ves esto)</p>'+filas.join('')+'<p class="recomendacion-mvp-disclaimer">Gol +1.5 / asistencia +1 / autogol -0.5 / amarilla -0.5 / roja -3. El podio final se define abajo, a criterio del cuerpo técnico.</p>';
+  $('podioMvp').innerHTML=[1,2,3].map((puesto,i)=>`<div class="podio-fila"><span class="medalla">${['🥇','🥈','🥉'][i]}</span><span class="podio-puntos">${[10,5,3][i]} pts</span><select data-puesto="${puesto}" aria-label="MVP puesto ${puesto}">${opciones(pl.podio?.find(m=>m.puesto===puesto)?.jugador_id||'')}</select></div>`).join('');
+ }
+ function asistencia(id){const j=jugadores().find(j=>j.id===id),lado=Object.entries(pl.equipos).find(([,e])=>e.jugadores.some(j=>j.id===id))[0];$('modalAsistenciaTitulo').textContent='GOL DE '+j.nombre.toUpperCase();$('modalAsistenciaLista').innerHTML=boton('asistencia-item sin-asistencia','⚽ Sin asistencia',`data-asiste="" data-autor-gol="${esc(id)}"`)+disponibles(lado).filter(j=>j.id!==id).map(j=>boton('asistencia-item',esc(j.nombre),`data-asiste="${esc(j.id)}" data-autor-gol="${esc(id)}"`)).join('');modal('modalAsistencia');}
+ $('abrirAlineacion').onclick=()=>{$('alineacionLista').innerHTML=Object.values(pl.equipos).map(e=>`<div class="alineacion-columna"><h3>${esc(e.nombre)}</h3><div class="alineacion-lista">${e.jugadores.map(j=>`<div class="alineacion-item"><input aria-label="Jugó ${esc(j.nombre)}" type="checkbox" data-jugo="${esc(j.id)}" ${j.jugo||registro(j.id)?'checked':''} ${registro(j.id)?'disabled':''}>${camiseta(j)}<span>${esc(j.nombre)}</span>${registro(j.id)?'<small>goles/tarjetas</small>':''}</div>`).join('')}</div></div>`).join('');modal('modalAlineacion');};
+ async function borrarGol(id){if(!id||!confirm('¿Quitar este gol?'))return;await api('/liga/deshacerGol',{id});if(confirm('¿Borrar también su clip o cancelar la captura pendiente?'))await api('/clips/borrarGol',{gol_id:id,confirmado:true});}
+ document.querySelector('.planilla-admin').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.cerrar){$(d.cerrar).close();return;}if(d.gol){document.querySelectorAll('.planilla-admin dialog[open]').forEach(d=>d.close());asistencia(d.gol);return;}
+  if('asiste'in d){if(modalFixture!==p.fixture_id)return;hacer(async()=>{await api('/liga/gol',{fixture_id:modalFixture,jugador_id:d.autorGol,asistencia_id:d.asiste||null,periodo:p.periodo});$('modalAsistencia').close();},b);return;}
+  if(d.detalle){$('detalleJugador').textContent=nombre(d.detalle);$('accionesJugador').innerHTML=boton('asistencia-item','⚽ Agregar gol',`data-gol="${esc(d.detalle)}"`)+['amarilla','roja'].map(t=>boton('asistencia-item',t==='roja'?'🟥 Roja':'🟨 Amarilla',`data-tarjeta="${t}" data-j="${esc(d.detalle)}"`)).join('');modal('modalJugador');return;}
+  if(d.completar){b.closest('[data-evento]').querySelector('[data-autor]').focus();return;}
+  if(d.arquero){$('modalArqueroLista').innerHTML=disponibles(d.arquero).map(j=>boton('asistencia-item',esc(j.nombre),`data-elegir-arquero="${esc(j.id)}" data-lado="${d.arquero}"`)).join('');modal('modalArquero');return;}
+  const acciones={desconocido:()=>api('/liga/gol',{fixture_id:p.fixture_id,lado:d.desconocido,en_contra:!!d.contra,periodo:p.periodo}),restarGol:()=>borrarGol(pl.goles.filter(g=>g.jugador_id===d.restarGol&&!g.en_contra).at(-1)?.id),borrarGol:()=>borrarGol(d.borrarGol),
+   tarjeta:()=>{const ultima=pl.tarjetas.filter(t=>t.jugador_id===d.j&&t.tipo===d.tarjeta).at(-1);return d.tarjeta==='roja'&&ultima?api('/liga/deshacerTarjeta',{id:ultima.id}):api('/liga/tarjeta',{fixture_id:p.fixture_id,jugador_id:d.j,tipo:d.tarjeta,periodo:p.periodo});},
+   quitarTarjeta:()=>api('/liga/deshacerTarjeta',{id:pl.tarjetas.filter(t=>t.jugador_id===d.j&&t.tipo===d.quitarTarjeta).at(-1)?.id}),
+   guardarGol:()=>{const row=b.closest('[data-evento]'),g=pl.goles.find(g=>String(g.id)===d.guardarGol),campos={};if(!pl.campos_locales)Object.assign(campos,{minuto:+row.querySelector('[data-minuto]').value,segundo:+row.querySelector('[data-segundo]').value,en_contra:row.querySelector('[data-autogol]').checked});else if(+row.querySelector('[data-minuto]').value!==(g.minuto??0)||+row.querySelector('[data-segundo]').value!==(g.segundo??0)||row.querySelector('[data-autogol]').checked!==!!g.en_contra)throw Error('TODO VPS: falta edición de tiempo y autogol en la API.');return api('/liga/completarGol',{fixture_id:p.fixture_id,id:d.guardarGol,jugador_id:row.querySelector('[data-autor]').value,asistencia_id:row.querySelector('[data-asistencia]').value||null,...campos});},
+   salirArco:()=>local('arquero',{lado:d.salirArco,jugador_id:null}),deshacerArco:()=>local('deshacerArquero',{lado:d.deshacerArco}),elegirArquero:async()=>{await local('arquero',{lado:d.lado,jugador_id:d.elegirArquero});$('modalArquero').close();},corregirVar:()=>local('var',{lado:d.corregirVar,estado:p['var_'+(d.corregirVar==='visita'?'visitante':d.corregirVar)+'_disponible']===false})};
+  for(const [k,fn] of Object.entries(acciones))if(k in d){hacer(fn,b);break;}
+ });
+ document.querySelector('.planilla-admin').addEventListener('change',e=>{const el=e.target,d=el.dataset;if(el.matches('[data-autor]')){const row=el.closest('[data-evento]'),as=row.querySelector('[data-asistencia]'),antes=as.value,lado=Object.entries(pl.equipos).find(([,e])=>e.jugadores.some(j=>j.id===el.value))?.[0];as.innerHTML=opciones(antes,lado,el.value).replace('Sin definir','Sin asistencia');}if(el.matches('[data-autogol]')){const row=el.closest('[data-evento]'),g=pl.goles.find(g=>String(g.id)===row.dataset.evento),lado=el.checked?(g.equipo==='local'?'visita':'local'):g.equipo;row.querySelector('[data-autor]').innerHTML=opciones('',lado);row.querySelector('[data-asistencia]').value='';row.querySelector('[data-asistencia]').disabled=el.checked;}if(d.numero)hacer(()=>local('numero',{jugador_id:d.numero,numero:el.value===''?null:+el.value}));if(d.jugo)hacer(async()=>{await local('alineacion',{jugador_id:d.jugo,jugo:el.checked});if(el.checked){const n=el.parentElement.querySelector('.input-camiseta');if(!n.value)n.focus();}});if(d.puesto)hacer(()=>api('/liga/mvp',{fixture_id:p.fixture_id,puesto:+d.puesto,jugador_id:el.value||null}));});
+ document.querySelector('.planilla-admin').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.numero){e.preventDefault();e.target.blur();}});
+ $('guardarMarcador').onclick=()=>hacer(()=>local('marcador',{local:+$('marcadorLocal').value,visita:+$('marcadorVisita').value}));$('estadoPartido').onchange=()=>hacer(()=>local('estadoPartido',{estado:$('estadoPartido').value}));
+ async function cargarPartidos(){const lista=await api('/liga/partidos?pruebas='+($('soloPruebas').checked?1:0));$('elegirFixture').replaceChildren(new Option('Partido al aire',''),...lista.map(p=>new Option(p.id+' · '+p.equipo_local+' vs '+p.equipo_visitante,p.id)));}
+ $('recargarPartidos').onclick=$('soloPruebas').onchange=()=>cargarPartidos().catch(error);$('elegirFixture').onchange=()=>hacer(()=>api('/liga/elegir',{id:$('elegirFixture').value||null}));$('usarFixture').onclick=()=>hacer(()=>api('/liga/elegir',{id:$('fixtureManual').value}));
+ $('modoLiga').onchange=()=>hacer(()=>api('/liga/modo',{simulado:$('modoLiga').value==='mock'}));$('google').onclick=()=>hacer(async()=>{const d=await api('/auth/google',{});$('googleEnlace').href=d.url;$('googleAviso').hidden=false;});
+ $('login').onsubmit=e=>{e.preventDefault();const clave=$('clave').value;$('clave').value='';hacer(()=>api('/liga/login',{email:$('email').value,clave}));};$('logout').onclick=()=>hacer(()=>api('/liga/logout',{}));$('resetPrueba').onclick=()=>{if(confirm('¿Restablecer el partido PRUEBA APP?'))hacer(()=>api('/liga/reset',{fixture_id:p.fixture_id}));};
+ document.querySelectorAll('[data-estado]').forEach(b=>b.onclick=()=>{if(b.dataset.estado==='finalizado'&&!confirm('¿Finalizar este partido?'))return;hacer(()=>api('/liga/estado',{estado:b.dataset.estado}),b);});
+ cargar().catch(error);setInterval(()=>{if(!document.hidden)cargar().catch(error);},4000);setInterval(()=>{if(!document.hidden)reloj();},1000);
 }

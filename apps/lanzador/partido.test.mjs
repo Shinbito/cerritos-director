@@ -12,13 +12,13 @@ prueba('partido completo: 1T graba, entretiempo detiene a los 5 s, 2T graba, fin
   [T('entretiempo')],[T('entretiempo')],[T('entretiempo')],[T('entretiempo')],[T('corriendo',{periodo:2})],[T('finalizado',{periodo:2})],[T('finalizado')]]);
  assert.deepEqual(cambios,[true,false,true,false]);assert.equal(p.grabando,false);});
 
-prueba('entretiempo apretado por error (vuelve a corriendo antes de 5 s): no se detiene',()=>{
+prueba('entretiempo breve cierra 1T y al volver abre otra grabación',()=>{
  const {cambios}=correr([[T('corriendo')],[T('entretiempo')],[T('entretiempo')],[T('corriendo')],[T('corriendo')]]);
- assert.deepEqual(cambios,[true]);});
+ assert.deepEqual(cambios,[true,false,true]);});
 
-prueba('entretiempo: a los 4 s sigue grabando, a los 6 s detiene',()=>{
- const p=new Partido();p.paso(T('corriendo'),0);assert.equal(p.paso(T('entretiempo'),1000).grabar,true);
- assert.equal(p.paso(T('entretiempo'),5000).grabar,true);assert.equal(p.paso(T('entretiempo'),7000).grabar,false);});
+prueba('entretiempo: detiene desde la primera respuesta',()=>{
+ const p=new Partido();p.paso(T('corriendo'),0);assert.equal(p.paso(T('entretiempo'),1000).grabar,false);
+ assert.equal(p.paso(T('entretiempo'),5000).grabar,false);assert.equal(p.paso(T('corriendo',{periodo:2}),7000).grabar,true);});
 
 prueba('pausado y var siguen grabando; var saca clip una vez por marca',()=>{
  const {cambios,vars}=correr([[T('corriendo')],[T('var',{ultimo_cambio:'a',var_equipo_activo:'local'})],[T('var',{ultimo_cambio:'a',var_equipo_activo:'local'})],

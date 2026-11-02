@@ -1,0 +1,39 @@
+{
+  "fecha": "2026-11-02T13:42:29.076Z",
+  "base": "http://127.0.0.1:8199",
+  "rutas": [
+    {
+      "ruta": "/",
+      "status": 200,
+      "tipo": "text/html; charset=utf-8"
+    },
+    {
+      "ruta": "/planilla-sitio.css",
+      "status": 200,
+      "tipo": "text/css; charset=utf-8"
+    },
+    {
+      "ruta": "/planilla-panel.css",
+      "status": 200,
+      "tipo": "text/css; charset=utf-8"
+    },
+    {
+      "ruta": "/completo-vista.mjs",
+      "status": 200,
+      "tipo": "text/javascript; charset=utf-8"
+    }
+  ],
+  "entretiempo": {
+    "deseado": false,
+    "motivo": "PAUSADO - ENTRETIEMPO"
+  },
+  "transferencia": {
+    "id": "eeb13ed7da63a777e9762b18c67d18d3b4a1325cd3fb31ab36484eeccd05f82e",
+    "offset": 28,
+    "bytes": 28,
+    "completo": true,
+    "verificado": true,
+    "sha256": "d331503cb1b0238b797e0bd179d14c540bbbb06f0fcec6dacd5d21137cfe3962"
+  },
+  "sinCabecera": 403
+}

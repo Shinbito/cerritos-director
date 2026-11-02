@@ -1,0 +1,8 @@
+{
+  "fecha": "2026-11-02T13:41:04.906Z",
+  "capturas": [],
+  "errores": [
+    "Instala el navegador de QA: npm install --prefix apps/lanzador/qa"
+  ],
+  "limites": []
+}

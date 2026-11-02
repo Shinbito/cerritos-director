@@ -1,7 +1,7 @@
 // Un solo modal de VAR: se abre al pedirlo, incluso mientras se guarda el clip.
 import {crearReproductor} from './reproductor.mjs';
 export function elegirVar(clips,id){const c=clips.find(c=>c.id===id&&c.tipo==='var');if(!c)throw Error('Elige un clip VAR guardado.');return c;}
-export function iniciarRevisionVar({api,error,activo,partido=()=>({}),configurar=()=>{},duracion=()=>30}){
+export function iniciarRevisionVar({api,error,activo,partido=()=>({}),configurar=()=>{},duracion=()=>30,puedeEmitir=()=>true}){
  const panel=document.getElementById('revision');let actual=null,cargando=null,anterior=null,indice=0,revisionActiva=false,inicioPendiente=false;
  panel.setAttribute('aria-labelledby','tituloVar');panel.replaceChildren();
  const barra=document.createElement('div');barra.className='barra';const titulo=document.createElement('h1');titulo.id='tituloVar';titulo.textContent='Revisión VAR';barra.append(titulo);
@@ -43,7 +43,7 @@ export function iniciarRevisionVar({api,error,activo,partido=()=>({}),configurar
   if(e?.fase&&e.fase!=='normal')inicioPendiente=false;
   if(e?.fase==='normal'&&revisionActiva&&!inicioPendiente&&panel.open){cerrar();revisionActiva=false;return;}
   mensaje.textContent=e?.error?'VAR: '+e.error:archivado?'Clip archivado · '+actual.archivo:!actual?(revisionActiva?'VAR: guardando clip…':'Todavía no hay clips VAR guardados. Pide un VAR desde el Director.'):(e?.lado?'VAR pedido por '+(e.lado==='local'?p.equipo_local:p.equipo_visitante)+' · ':'')+actual.duracion.toFixed(1)+' s · '+(actual.fps?actual.fps.toFixed(2)+' fps reales':'FPS sin medir');
-  for(const b of decisiones)b.disabled=!vigente()||!e?.lado||e?.fase==='reanudando';aire.disabled=!vigente();recortar.hidden=!vigente()||Number(segundos.value)>=actual.duracion;recortar.disabled=e?.fase==='reanudando';cancelar.hidden=!!e?.lado;cancelar.disabled=e?.fase==='normal';
+  for(const b of decisiones)b.disabled=!vigente()||!e?.lado||e?.fase==='reanudando';aire.disabled=!vigente()||!puedeEmitir();recortar.hidden=!vigente()||Number(segundos.value)>=actual.duracion;recortar.disabled=e?.fase==='reanudando';cancelar.hidden=!!e?.lado;cancelar.disabled=e?.fase==='normal';
   if(panel.open&&e?.clip?.bibliotecaId&&actual?.id!==e.clip.bibliotecaId&&!archivado)cargar().catch(error);
  }
  async function cargar(id=estado()?.clip?.bibliotecaId){

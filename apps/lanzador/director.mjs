@@ -1,12 +1,17 @@
-﻿import {pintarVideo, conectarVivo} from '/vista.mjs';
+﻿import {crearDemoApi} from '/demo-api.mjs';
+import {estadoCabina} from '/cabina.mjs';
+import {pintarVideo, conectarVivo} from '/vista.mjs';
 import {iniciarBiblioteca} from '/clips-vista.mjs';
 import {iniciarRevisionVar} from '/var-vista.mjs';
 import {iniciarPlanilla} from '/planilla-vista.mjs';
+import {iniciarCompleto} from '/completo-vista.mjs';
 import {normalizarSeguimiento, camaraSeguimiento, demoSeguimiento} from '/seguimiento.mjs';
 
 const $ = id => document.getElementById(id);
 const demo = new URLSearchParams(location.search).get('demo') === '1';
-let seguimiento = normalizarSeguimiento(), ultimoSSE = 0;
+document.body.classList.toggle('planilla-sola',new URLSearchParams(location.search).get('planilla')==='1');
+const apiDemo=demo?crearDemoApi():null;
+let seguimiento = normalizarSeguimiento(), ultimoSSE = 0, controlDisponible = true;
 let ultimo = {}, director = null, gimbal = null, varActivoAntes = false, datosPartido = {};
 
 function error(e) {
@@ -23,8 +28,9 @@ function error(e) {
 }
 
 async function api(url, datos) {
-  const r = await fetch(url, datos === undefined ? {} : {
-    method: 'POST', headers: {'X-Cerritos': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(datos)
+  if(apiDemo)return apiDemo(url,datos);
+  const r = await fetch(url, datos === undefined ? {signal:AbortSignal.timeout(5000)} : {
+    signal: AbortSignal.timeout(120000), method: 'POST', headers: {'X-Cerritos': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(datos)
   });
   const texto = await r.text();
   let json;
@@ -46,7 +52,7 @@ async function configurarVar(segundos) {
   $('segundosVar').value = segundos;
   localStorage.varSegundos = segundos;
 }
-const visorVar = iniciarRevisionVar({api, error, activo: () => ultimo.flujo,
+const visorVar = iniciarRevisionVar({api, error, puedeEmitir:()=>controlDisponible&&!!ultimo.obs, activo: () => ultimo.flujo,
   partido: () => datosPartido, configurar: configurarVar, duracion: () => +$('segundosVar').value});
 
 function vistaVar(ver) {
@@ -67,6 +73,7 @@ async function pedirVar() {
     visorVar.preparar();
     await api('/var/clip?min=' + $('segundosVar').value / 60, {});
     ultimo = await api('/estado');
+    if(demo)director=ultimo.director;
     visorVar.actualizar(ultimo.flujo);
     await visorVar.abrir();
   } catch (e) {error(e);}
@@ -76,6 +83,8 @@ $('segundosVar').value = localStorage.varSegundos || 30;
 $('segundosVar').onchange = () => configurarVar(+$('segundosVar').value).catch(error);
 configurarVar(+$('segundosVar').value).catch(error);
 
+$('verAyuda').onclick = () => $('ayuda').showModal();
+$('repetirJugada').onclick = () => $('guardarJugada').click();
 for (const orden of ['grabar', 'pausar']) $(orden).onclick = () => api('/grabacion/orden', {orden}).catch(error);
 document.querySelectorAll('[data-modelo]').forEach(b => b.onclick = () => api('/modelo?m=' + b.dataset.modelo, {}).catch(error));
 document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () =>
@@ -89,20 +98,22 @@ $('autoDirector').onclick = () => api('/control/director/modo?auto=' + !director
 addEventListener('keydown', e => {
   if (e.target.closest('input,select,textarea,dialog') || document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const tecla = e.key.toLowerCase();
-  if (tecla === 'v') pedirVar();
+  if (tecla === '?') {$('verAyuda').click(); e.preventDefault();}
+  if (tecla === 'r') $('repetirJugada').click();
+  if (tecla === 'v') $('pedirVar').click();
   if (tecla === 'a') $('autoDirector').click();
   if (tecla === 'g') $('grabar').click();
   if (tecla === 'p') $('pausar').click();
   if (/^[1-9]$/.test(tecla) && ultimo.flujo?.fase === 'normal') {
     const camara = director?.camaras?.[+tecla - 1];
-    if (camara) api('/control/director/cortar?id=' + encodeURIComponent(camara.id), {}).catch(error);
+    if (camara && controlDisponible && !estadoCabina(ultimo).aire) api('/control/director/cortar?id=' + encodeURIComponent(camara.id), {}).catch(error);
   }
 });
 
 function pintarCamaras() {
   const phones = demo ? [
-    {nombre: 'Seguimiento automático · DEMO', puerto: 8090, conectado: true, fps: 60},
-    {nombre: 'Gran angular · DEMO', puerto: 8091, conectado: true, fps: 60}
+    {nombre: 'Seguimiento automático · DEMO', puerto: 8090, conectado: true, fps: 30},
+    {nombre: 'Gran angular · DEMO', puerto: 8091, conectado: true, fps: 30}
   ] : ultimo.camaras || [];
   const camaras = [...phones, ...(director?.camaras || []).slice(phones.length)
     .map(k => ({obsCam: k, nombre: k.id, conectado: k.edad != null}))];
@@ -128,24 +139,29 @@ function pintarCamaras() {
     box.classList.toggle('aire', !!k?.alAire);
     box.querySelector('b').textContent = c.nombre;
     box.querySelector('.etiqueta').textContent = demo ? 'DEMO' : k?.alAire ? 'AL AIRE' : c.grabando ? '● GRABANDO' : 'EN ESPERA';
-    const acciones = box.querySelector('.acciones'); acciones.replaceChildren();
+    const acciones = box.querySelector('.acciones');
+    const firma = JSON.stringify([k?.id,k?.alAire,c.grabando,c.conectado,ultimo.obs,ultimo.flujo?.fase,controlDisponible]);
+    if (acciones.dataset.firma !== firma) {
+    acciones.dataset.firma = firma;acciones.replaceChildren();
     const b = boton(k?.alAire ? 'AL AIRE' : 'AL AIRE (' + (i + 1) + ')', () => api('/control/director/cortar?id=' + encodeURIComponent(k.id), {}));
-    b.disabled = demo || !k || !!k.alAire || ultimo.flujo?.fase !== 'normal'; acciones.append(b);
+    b.className='boton-aire';b.disabled = !controlDisponible || !k || !!k.alAire || !ultimo.obs || ultimo.flujo?.fase !== 'normal'; acciones.append(b);
     if (c.puerto) {
       const rec = boton(c.grabando ? 'Pausar cámara' : 'Grabar cámara', () =>
         api('/grabacion/orden', {orden: c.grabando ? 'pausar' : 'grabar', puerto: c.puerto}));
-      rec.disabled = demo || !c.conectado || ultimo.flujo?.fase !== 'normal'; acciones.append(rec);
+      rec.disabled = !controlDisponible || !c.conectado || ultimo.flujo?.fase !== 'normal'; acciones.append(rec);
+    }
     }
     box.querySelector('.datos').textContent = (demo ? 'Vista simulada' : c.conectado
       ? c.grabando ? 'Grabando en Fotos' : c.puerto ? 'Lista · sin grabar' : 'Respaldo OBS · 640 px · máx. 2 fps' : 'Sin imagen')
       + (c.fps ? ' · flujo ' + c.fps + ' fps' : '')
-      + (k ? ' · puntaje ' + k.puntaje + ' · pelota ' + (k.pelota ? 'sí' : 'no') + ' · jugadores ' + k.jugadores + ' · datos de hace ' + k.edad + ' ms' : '');
+      + (k && !demo ? ' · puntaje ' + k.puntaje + ' · pelota ' + (k.pelota ? 'sí' : 'no') + ' · jugadores ' + k.jugadores + ' · datos de hace ' + k.edad + ' ms' : '');
     pintarVideo(box, {puerto: c.puerto, id: k?.id, conectado: c.conectado, camara: k, gimbal, activa, seguimiento, demo});
   }
   for (const box of document.querySelectorAll('.cam')) if (!presentes.has(box.id)) box.remove();
 }
 
-conectarVivo(d => {
+if(!demo)conectarVivo(d => {
+  if(document.hidden)return;
   ultimoSSE = Date.now(); director = d.director; gimbal = d.gimbal;
   if (!demo) seguimiento = normalizarSeguimiento(d);
   for (const box of document.querySelectorAll('.cam')) {
@@ -156,16 +172,37 @@ conectarVivo(d => {
       camara: k, gimbal, activa: box.dataset.seguimiento === 'true', seguimiento, demo});
   }
 });
+// La demo anima solo la superposición. Los controles no se reconstruyen.
 setInterval(() => {
-  if (demo) {seguimiento = normalizarSeguimiento(demoSeguimiento(performance.now())); pintarCamaras();}
-  else if (ultimoSSE && Date.now() - ultimoSSE > 1800) {seguimiento = normalizarSeguimiento(); pintarCamaras();}
-}, 100);
+  if (document.hidden) return;
+  if (demo) {
+    seguimiento = normalizarSeguimiento(demoSeguimiento(performance.now()));
+    for (const box of document.querySelectorAll('.cam')) pintarVideo(box,{demo:true,activa:box.dataset.seguimiento==='true',seguimiento});
+  } else if (ultimoSSE && Date.now() - ultimoSSE > 1800) {
+    ultimoSSE = 0; seguimiento = normalizarSeguimiento(); pintarCamaras();
+  }
+}, 250);
+function conexiones(fallo=false) {
+ controlDisponible=!fallo;
+ const c=estadoCabina(ultimo,fallo,demo);
+ $('avisosConexion').textContent=c.avisos.join(' ? ');$('avisosConexion').hidden=!c.avisos.length;
+ $('grabar').disabled=c.grabar;$('pausar').disabled=c.pausar;
+ $('pedirVar').disabled=c.capturar && !c.activo;
+ $('pedirVar').classList.toggle('var-activo',c.activo);
+ $('pedirVar').setAttribute('aria-pressed',String(c.activo));
+ $('repetirJugada').disabled=c.capturar;
+ for(const id of ['guardarJugada','ultimoGol']) {const b=$(id);if(b)b.disabled=id==='guardarJugada'?c.capturar:c.aire||!document.querySelector('.clip[data-tipo="gol"]');}
+ document.querySelectorAll('.emitir-clip').forEach(b=>b.disabled=c.aire);
+}
+
 
 async function tick() {
   try {
     ultimo = await api('/estado');
+    if(demo)director=ultimo.director;
     const f = ultimo.flujo, activo = f.fase !== 'normal';
-    $('grabando').textContent = ultimo.grabando ? 'GRABANDO en los iPhones'
+    $('pausar').innerHTML = ultimo.grabacion.motivo === 'PAUSADO - ENTRETIEMPO' ? 'PAUSADO - ENTRETIEMPO <kbd>P</kbd>' : 'PAUSAR <kbd>P</kbd>';
+    $('grabando').textContent = !ultimo.grabando && ultimo.grabacion.motivo === 'PAUSADO - ENTRETIEMPO' ? 'PAUSADO - ENTRETIEMPO' : ultimo.grabando ? 'GRABANDO en los iPhones'
       : ultimo.camaras?.some(c => c.conectado) ? 'Ⅱ Grabación pausada' : 'Esperando cámaras';
     $('grabando').classList.toggle('rec', ultimo.grabando);
     $('conexion').textContent = 'iPhones ' + ultimo.iphones + ' · OBS ' + (ultimo.obs ? 'conectado' : 'sin conectar');
@@ -174,7 +211,7 @@ async function tick() {
       listo: 'VAR listo para el árbitro', reproduciendo: 'Reproduciendo VAR', reanudando: 'Volviendo al partido…', error: 'VAR requiere atención'};
     $('fase').textContent = nombres[f.fase] + ' · ' + ultimo.grabacion.motivo + (f.error ? ' · ' + f.error : '');
     $('reproducirVar').disabled = !f.clip;
-    $('grabar').disabled = $('pausar').disabled = activo;
+    conexiones();
     const p = ultimo.datosPartido || {};
     datosPartido = {...datosPartido, ...p, logo_local: p.logo_local || datosPartido.logo_local, logo_visita: p.logo_visita || datosPartido.logo_visita};
     visorVar.actualizar(f);
@@ -192,11 +229,12 @@ async function tick() {
     pintarCamaras();
     document.querySelectorAll('[data-modelo]').forEach(b => b.classList.toggle('on', b.dataset.modelo === ultimo.modelo));
     document.querySelectorAll('[data-auto]').forEach(b => b.classList.toggle('on', ultimo.auto[b.dataset.auto]));
-  } catch (e) {$('conexion').textContent = 'Sin respuesta del control: ' + e.message;}
-  setTimeout(tick, 700);
+  } catch (e) {$('conexion').textContent = 'Sin respuesta del control: ' + e.message; conexiones(true);$('autoDirector').disabled=true;pintarCamaras();}
+  setTimeout(tick, document.hidden ? 5000 : 1500);
 }
 tick();
 if(new URLSearchParams(location.search).has('var'))visorVar.abrir().catch(error);
 $('reproducirVar').onclick = () => visorVar.abrir().catch(error);
-iniciarBiblioteca({api, error, reproducirVar: c => visorVar.abrir(typeof c === 'string' ? c : c?.id)});
+iniciarBiblioteca({api, error, puedeEmitir:()=>controlDisponible&&!estadoCabina(ultimo).aire, reproducirVar: c => visorVar.abrir(typeof c === 'string' ? c : c?.id)});
 iniciarPlanilla({api, error, boton, alPartido: p => datosPartido = {...datosPartido, ...p}});
+iniciarCompleto({api,error});

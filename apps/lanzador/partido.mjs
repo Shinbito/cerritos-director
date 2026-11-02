@@ -1,12 +1,12 @@
 // Decide si los iPhones graban segun el cronometro del partido en la pagina de la liga (GET /api/en-vivo/timer del VPS).
 // Reglas (del usuario, 01-11-2026):
 //   corriendo (1T o 2T) -> grabar; pausado y var siguen grabando;
-//   entretiempo -> detener a los 5 s (si vuelve a corriendo antes, no se detiene: alguien se equivoco al apretar)
+//   entretiempo -> pausar de inmediato (cierra el archivo del 1T)
 //     => 2 archivos por partido, 1T y 2T;
 //   finalizado, otro partido al aire o 3 respuestas seguidas sin partido -> detener y no volver a grabar ese partido;
 //   var -> sacar clip del VAR (una vez por cada marca de VAR).
 // Sin respuesta de la pagina (sin internet) no se cambia nada.
-export const ESPERA_ENTRETIEMPO=5000,NULOS_PARA_DETENER=3;
+export const ESPERA_ENTRETIEMPO=0,NULOS_PARA_DETENER=3;
 
 export class Partido{
  constructor(){this.fixture=null;this.quiereGrabar=false;this.entretiempoDesde=0;this.sinPartido=0;this.ultimoVar='';this.terminados=new Set();}

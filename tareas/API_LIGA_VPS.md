@@ -75,3 +75,20 @@ ids 855 (n 901 Esbirros FC vs Waren FC), 856 (n 902 Cervezeiros FC vs Diuquina),
 edicion 1, fase/etapa "PRUEBA APP", estado no_jugado, numero = null en planillas. iniciar_1t NO los pone al aire.
 VAR/clip: GET /api/en-vivo/timer?fixture_id=855. Lista: /api/app/partidos-hoy?pruebas=1. es_prueba:true.
 RESET al terminar cada sesion: POST /api/app/prueba/reset {"fixture_id":855} (con "borrar":true elimina el partido).
+
+## Gol de autor desconocido diferido (VPS, 02-11; PRUEBA lista, migracion de base PENDIENTE de aprobacion del usuario)
+SQL: /root/scripts/pendientes/20261102-gol-autor-pendiente.sql (+ ROLLBACK). config_obs.espera_autor_seg (180 por defecto).
+goles_partido.autor_pendiente_hasta / autor_completado_en (trigger trg_gol_autor_pendiente). goles_obs() agrega por gol:
+pendiente_autor, espera_restante_seg, aviso_en. Si vencen los 3 min sin autor: barra "GOL · Equipo" UNA vez; si despues
+completan el autor se corrige el dato pero la barra NO vuelve a salir (decision del usuario). render=1 no cambia.
+API: PATCH /api/app/gol/{id} {jugador, asistencia?} -> {gol, marcador, barra_obs:'ahora'|'no (la espera ya habia vencido)'};
+409 si ya tiene autor. GET /api/app/partido: cada gol trae pendiente_autor, espera_restante_seg, autor_pendiente_hasta.
+- 02-11: MIGRACION APLICADA (gol de autor desconocido diferido). Probar: POST /api/app/gol {fixture_id:855, lado:'local'}
+  y luego PATCH /api/app/gol/{id} {jugador, asistencia?} (barra_obs:'ahora' si se completa dentro de la espera).
+  Barra de prueba: https://liga-web.srv1727399.hstgr.cloud/gol-obs.html?fixture=855 . Resetear 855 al terminar.
+
+## PRODUCCION (02-11, aprobado por el usuario)
+Base: https://ligacerritos.cl/api/app/* (y www.) + https://ligacerritos.cl/api/en-vivo/timer[?fixture_id=N]. Mismo contenedor,
+misma base, mismas rutas/CORS/limites; solo admin. El resto de la API del bot (/api/partidos, salud...) NO esta en produccion.
+Google PKCE igual. La app Cerritos usa produccion por defecto (liga.mjs BASE; CERRITOS_LIGA_URL para el sitio de prueba);
+la cola de analisis sigue en el sitio de prueba (BASE_COLA).

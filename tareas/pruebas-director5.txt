@@ -1,0 +1,477 @@
+TAP version 13
+ok - partido completo: 1T graba, entretiempo detiene a los 5 s, 2T graba, finalizado detiene
+ok - entretiempo apretado por error (vuelve a corriendo antes de 5 s): no se detiene
+ok - entretiempo: a los 4 s sigue grabando, a los 6 s detiene
+ok - pausado y var siguen grabando; var saca clip una vez por marca
+ok - cambia el partido al aire (pg_cron pasa al siguiente): detiene y no sigue al nuevo hasta que corra
+ok - un null suelto (Iniciar marca transmision en el mismo clic) no detiene; 3 seguidos si
+ok - partido finalizado no vuelve a grabar aunque reaparezca corriendo
+ok - sin partido o sin iniciar: no se manda nada al iPhone
+ok - auto-grabar apagado: no graba; auto-VAR apagado: no saca clip
+ok - soltar (apagar auto a mano) no vuelve a tomar el mismo partido
+10 pruebas correctas
+# Subtest: HTTP Google: inicia navegador, recibe callback local y no publica tokens
+ok 1 - HTTP Google: inicia navegador, recibe callback local y no publica tokens
+  ---
+  duration_ms: 97.8181
+  type: 'test'
+  ...
+# Subtest: recortes sucesivos acumulan posición y un índice corrupto nunca se sobrescribe
+ok 2 - recortes sucesivos acumulan posición y un índice corrupto nunca se sobrescribe
+  ---
+  duration_ms: 102.5045
+  type: 'test'
+  ...
+# Subtest: biblioteca permanente: varios clips, recorte propuesto, confirmar y recargar indice
+ok 3 - biblioteca permanente: varios clips, recorte propuesto, confirmar y recargar indice
+  ---
+  duration_ms: 42.2642
+  type: 'test'
+  ...
+# Subtest: clips HTTP: recortar sin sustituir, confirmar, ordenar, emitir y borrar con confirmación
+ok 4 - clips HTTP: recortar sin sustituir, confirmar, ordenar, emitir y borrar con confirmación
+  ---
+  duration_ms: 114.0957
+  type: 'test'
+  ...
+# Subtest: HTTP local: login, planteles, gol/asistencia, tarjetas, MVP y deshacer
+ok 5 - HTTP local: login, planteles, gol/asistencia, tarjetas, MVP y deshacer
+  ---
+  duration_ms: 36.6465
+  type: 'test'
+  ...
+# Subtest: migracion de un clip ya recortado conserva el original y los otros angulos
+ok 6 - migracion de un clip ya recortado conserva el original y los otros angulos
+  ---
+  duration_ms: 22.9015
+  type: 'test'
+  ...
+# Subtest: no confirma ni pierde el video si desaparecio una propuesta
+ok 7 - no confirma ni pierde el video si desaparecio una propuesta
+  ---
+  duration_ms: 16.3171
+  type: 'test'
+  ...
+# Subtest: escudos: obtiene solo URLs publicas, normaliza nombres y cachea sin sesiones
+ok 8 - escudos: obtiene solo URLs publicas, normaliza nombres y cachea sin sesiones
+  ---
+  duration_ms: 1.4419
+  type: 'test'
+  ...
+# Subtest: VAR: fallo de equipo no consume la eleccion y permite reintento; resolucion vuelve a grabar
+ok 9 - VAR: fallo de equipo no consume la eleccion y permite reintento; resolucion vuelve a grabar
+  ---
+  duration_ms: 1.602
+  type: 'test'
+  ...
+# Subtest: fuentes de cabina locales y estructura separada, sin dependencia de Google Fonts
+ok 10 - fuentes de cabina locales y estructura separada, sin dependencia de Google Fonts
+  ---
+  duration_ms: 5.446
+  type: 'test'
+  ...
+# Subtest: canvas estable no redibuja; iPhone que vuelve recupera la misma URL MJPEG
+ok 11 - canvas estable no redibuja; iPhone que vuelve recupera la misma URL MJPEG
+  ---
+  duration_ms: 1.1766
+  type: 'test'
+  ...
+# Subtest: cabina bloquea acciones según grabación, VAR, OBS y control desconectado
+ok 12 - cabina bloquea acciones según grabación, VAR, OBS y control desconectado
+  ---
+  duration_ms: 0.4802
+  type: 'test'
+  ...
+# Subtest: ángulos alineados al final, recortes sucesivos y selección inválida
+ok 13 - ángulos alineados al final, recortes sucesivos y selección inválida
+  ---
+  duration_ms: 0.6994
+  type: 'test'
+  ...
+# Subtest: captura conserva las dos cámaras, selección persiste al reiniciar y un fallo no borra clips
+ok 14 - captura conserva las dos cámaras, selección persiste al reiniciar y un fallo no borra clips
+  ---
+  duration_ms: 33.4899
+  type: 'test'
+  ...
+# Subtest: ambas prepara y concatena dos videos con el mismo fps y duración total
+ok 15 - ambas prepara y concatena dos videos con el mismo fps y duración total
+  ---
+  duration_ms: 5.6576
+  type: 'test'
+  ...
+# Subtest: HTTP rechaza cámara inexistente y conserva selección para emisión y highlight
+ok 16 - HTTP rechaza cámara inexistente y conserva selección para emisión y highlight
+  ---
+  duration_ms: 32.7093
+  type: 'test'
+  ...
+# Subtest: iPhone desconectado recupera la grabación deseada al volver, sin afectar al otro
+ok 17 - iPhone desconectado recupera la grabación deseada al volver, sin afectar al otro
+  ---
+  duration_ms: 1.8383
+  type: 'test'
+  ...
+# Subtest: OBS con error informa, restaura escena y permite reintentar el clip guardado
+ok 18 - OBS con error informa, restaura escena y permite reintentar el clip guardado
+  ---
+  duration_ms: 0.4365
+  type: 'test'
+  ...
+# Subtest: cola evita doble emisión y recupera automáticamente la vuelta tras caída breve de OBS
+ok 19 - cola evita doble emisión y recupera automáticamente la vuelta tras caída breve de OBS
+  ---
+  duration_ms: 0.7195
+  type: 'test'
+  ...
+# Subtest: demo completa e independiente: planilla, VAR, decisiones y highlight sin red
+ok 20 - demo completa e independiente: planilla, VAR, decisiones y highlight sin red
+  ---
+  duration_ms: 1.9747
+  type: 'test'
+  ...
+# Subtest: diseño oficial invierte equipo beneficiado solo en autogoles
+ok 21 - diseño oficial invierte equipo beneficiado solo en autogoles
+  ---
+  duration_ms: 0.4057
+  type: 'test'
+  ...
+# Subtest: sin navegador hay fallback explícito; barra oficial se superpone con alpha
+ok 22 - sin navegador hay fallback explícito; barra oficial se superpone con alpha
+  ---
+  duration_ms: 1.1038
+  type: 'test'
+  ...
+# Subtest: CDP oficial: viewport 1280×720, escala 1.5, alpha, placas y barra animada por cuadro
+ok 23 - CDP oficial: viewport 1280×720, escala 1.5, alpha, placas y barra animada por cuadro
+  ---
+  duration_ms: 9.871
+  type: 'test'
+  ...
+# Subtest: VAR final: guarda primero, espera al arbitro y solo reproduce por boton
+ok 24 - VAR final: guarda primero, espera al arbitro y solo reproduce por boton
+  ---
+  duration_ms: 0.681
+  type: 'test'
+  ...
+# Subtest: VAR completo: graba, corta, clip, reproduce, reanuda y graba
+ok 25 - VAR completo: graba, corta, clip, reproduce, reanuda y graba
+  ---
+  duration_ms: 0.5355
+  type: 'test'
+  ...
+# Subtest: VAR desde la pagina, una sola revision y reanudacion desde el timer
+ok 26 - VAR desde la pagina, una sola revision y reanudacion desde el timer
+  ---
+  duration_ms: 0.3239
+  type: 'test'
+  ...
+# Subtest: reanudar durante la extraccion espera el clip y evita reproducirlo tarde
+ok 27 - reanudar durante la extraccion espera el clip y evita reproducirlo tarde
+  ---
+  duration_ms: 4.4853
+  type: 'test'
+  ...
+# Subtest: reanudar durante reproduccion async no deja OBS en VAR despues
+ok 28 - reanudar durante reproduccion async no deja OBS en VAR despues
+  ---
+  duration_ms: 8.0441
+  type: 'test'
+  ...
+# Subtest: error de clip queda visible y permite reanudar
+ok 29 - error de clip queda visible y permite reanudar
+  ---
+  duration_ms: 0.3047
+  type: 'test'
+  ...
+# Subtest: si el iPhone no confirma el corte no se extrae ni reproduce
+ok 30 - si el iPhone no confirma el corte no se extrae ni reproduce
+  ---
+  duration_ms: 0.2304
+  type: 'test'
+  ...
+# Subtest: un null aislado no termina el VAR, tres seguidos si
+ok 31 - un null aislado no termina el VAR, tres seguidos si
+  ---
+  duration_ms: 0.3581
+  type: 'test'
+  ...
+# Subtest: finalizar o cambiar de fixture en VAR no vuelve a grabar
+ok 32 - finalizar o cambiar de fixture en VAR no vuelve a grabar
+  ---
+  duration_ms: 0.3403
+  type: 'test'
+  ...
+# Subtest: pausa manual persiste hasta cambio real de grabacion del partido
+ok 33 - pausa manual persiste hasta cambio real de grabacion del partido
+  ---
+  duration_ms: 0.1013
+  type: 'test'
+  ...
+# Subtest: sin partido recupera la grabacion previa al VAR
+ok 34 - sin partido recupera la grabacion previa al VAR
+  ---
+  duration_ms: 0.1553
+  type: 'test'
+  ...
+# Subtest: fallo al reanudar la liga mantiene VAR y admite reintento
+ok 35 - fallo al reanudar la liga mantiene VAR y admite reintento
+  ---
+  duration_ms: 0.3307
+  type: 'test'
+  ...
+# Subtest: Director sirve módulos existentes y no conserva controles gimbal ni referencias a elementos eliminados
+ok 36 - Director sirve módulos existentes y no conserva controles gimbal ni referencias a elementos eliminados
+  ---
+  duration_ms: 4.1903
+  type: 'test'
+  ...
+# Subtest: espera estado confirmado y no repite ordenes innecesarias
+ok 37 - espera estado confirmado y no repite ordenes innecesarias
+  ---
+  duration_ms: 1.0542
+  type: 'test'
+  ...
+# Subtest: sin confirmacion devuelve error, no finge un corte
+ok 38 - sin confirmacion devuelve error, no finge un corte
+  ---
+  duration_ms: 0.4002
+  type: 'test'
+  ...
+# Subtest: las ordenes individuales persisten y el cambio global de VAR las limpia
+ok 39 - las ordenes individuales persisten y el cambio global de VAR las limpia
+  ---
+  duration_ms: 1.0774
+  type: 'test'
+  ...
+# Subtest: una orden pendiente evalua el deseo actual para no grabar despues del corte
+ok 40 - una orden pendiente evalua el deseo actual para no grabar despues del corte
+  ---
+  duration_ms: 0.2513
+  type: 'test'
+  ...
+# Subtest: adapta la respuesta VPS a planteles, goles, tarjetas y MVP de la interfaz
+ok 41 - adapta la respuesta VPS a planteles, goles, tarjetas y MVP de la interfaz
+  ---
+  duration_ms: 1.6601
+  type: 'test'
+  ...
+# Subtest: envia las formas de escritura y deshacer exactas del VPS
+ok 42 - envia las formas de escritura y deshacer exactas del VPS
+  ---
+  duration_ms: 1.1079
+  type: 'test'
+  ...
+# Subtest: renovacion anticipada concurrente usa el refresh token una sola vez
+ok 43 - renovacion anticipada concurrente usa el refresh token una sola vez
+  ---
+  duration_ms: 0.5801
+  type: 'test'
+  ...
+# Subtest: 401 renueva el token y reintenta una sola vez
+ok 44 - 401 renueva el token y reintenta una sola vez
+  ---
+  duration_ms: 0.4755
+  type: 'test'
+  ...
+# Subtest: VAR exige equipo y resolver exige razon explicita
+ok 45 - VAR exige equipo y resolver exige razon explicita
+  ---
+  duration_ms: 0.8296
+  type: 'test'
+  ...
+# Subtest: fixture manual se conserva en consultas y no permite resetear un partido real
+ok 46 - fixture manual se conserva en consultas y no permite resetear un partido real
+  ---
+  duration_ms: 0.72
+  type: 'test'
+  ...
+# Subtest: mock: sesion explicita, partido y planteles de ambos equipos
+ok 47 - mock: sesion explicita, partido y planteles de ambos equipos
+  ---
+  duration_ms: 0.4042
+  type: 'test'
+  ...
+# Subtest: gol con asistencia, tarjetas y deshacer por ID
+ok 48 - gol con asistencia, tarjetas y deshacer por ID
+  ---
+  duration_ms: 0.6246
+  type: 'test'
+  ...
+# Subtest: MVP se puede reemplazar y deshacer con el valor anterior
+ok 49 - MVP se puede reemplazar y deshacer con el valor anterior
+  ---
+  duration_ms: 0.2969
+  type: 'test'
+  ...
+# Subtest: valida fixture, plantel, asistencia, minuto, periodo y tipo de tarjeta
+ok 50 - valida fixture, plantel, asistencia, minuto, periodo y tipo de tarjeta
+  ---
+  duration_ms: 0.502
+  type: 'test'
+  ...
+# Subtest: sin login no escribe; logout bloquea nuevas modificaciones
+ok 51 - sin login no escribe; logout bloquea nuevas modificaciones
+  ---
+  duration_ms: 0.2225
+  type: 'test'
+  ...
+# Subtest: cronometro simulado diferencia marcas VAR y pasa a segundo tiempo
+ok 52 - cronometro simulado diferencia marcas VAR y pasa a segundo tiempo
+  ---
+  duration_ms: 0.4235
+  type: 'test'
+  ...
+# Subtest: modo real requiere login y rechaza una cuenta sin permisos
+ok 53 - modo real requiere login y rechaza una cuenta sin permisos
+  ---
+  duration_ms: 0.4884
+  type: 'test'
+  ...
+# Subtest: las respuestas son copias; un consumidor no altera el plantel
+ok 54 - las respuestas son copias; un consumidor no altera el plantel
+  ---
+  duration_ms: 0.2162
+  type: 'test'
+  ...
+# Subtest: buffer conserva cuadros originales; lenta solo en el remate sin interpolar
+ok 55 - buffer conserva cuadros originales; lenta solo en el remate sin interpolar
+  ---
+  duration_ms: 1.5174
+  type: 'test'
+  ...
+# Subtest: highlight respeta inclusion, orden, recortes confirmados y lista concat
+ok 56 - highlight respeta inclusion, orden, recortes confirmados y lista concat
+  ---
+  duration_ms: 46.6977
+  type: 'test'
+  ...
+# Subtest: Google PKCE: challenge correcto, canje desde Node y callback de un solo uso
+ok 57 - Google PKCE: challenge correcto, canje desde Node y callback de un solo uso
+  ---
+  duration_ms: 2.5544
+  type: 'test'
+  ...
+# Subtest: Google sin clave pública, cancelado o vencido falla sin canjear códigos
+ok 58 - Google sin clave pública, cancelado o vencido falla sin canjear códigos
+  ---
+  duration_ms: 0.5393
+  type: 'test'
+  ...
+# Subtest: sesion de Google valida admin en /yo y solo expone datos públicos
+ok 59 - sesion de Google valida admin en /yo y solo expone datos públicos
+  ---
+  duration_ms: 0.6057
+  type: 'test'
+  ...
+# Subtest: Google sin rol admin no deja una sesion activa
+ok 60 - Google sin rol admin no deja una sesion activa
+  ---
+  duration_ms: 0.2925
+  type: 'test'
+  ...
+# Subtest: OBS repetición: diseños A/B, restaura escena, reutiliza fuentes y termina automáticamente
+ok 61 - OBS repetición: diseños A/B, restaura escena, reutiliza fuentes y termina automáticamente
+  ---
+  duration_ms: 1.3683
+  type: 'test'
+  ...
+# Subtest: apps\\lanzador\\partido.test.mjs
+ok 62 - apps\\lanzador\\partido.test.mjs
+  ---
+  duration_ms: 0.0636
+  type: 'test'
+  ...
+# Subtest: gol conserva cámara y fixture del momento, y deshacer cancela la captura pendiente
+ok 63 - gol conserva cámara y fixture del momento, y deshacer cancela la captura pendiente
+  ---
+  duration_ms: 41.8253
+  type: 'test'
+  ...
+# Subtest: gol espera, crea clip sin emitir y finalizado arma highlight automaticamente
+ok 64 - gol espera, crea clip sin emitir y finalizado arma highlight automaticamente
+  ---
+  duration_ms: 119.378
+  type: 'test'
+  ...
+# Subtest: repeticion: cola de varios clips sale al aire y vuelve en orden
+ok 65 - repeticion: cola de varios clips sale al aire y vuelve en orden
+  ---
+  duration_ms: 0.5729
+  type: 'test'
+  ...
+# Subtest: VAR interrumpe la repeticion, restaura escena y conserva el clip en cola
+ok 66 - VAR interrumpe la repeticion, restaura escena y conserva el clip en cola
+  ---
+  duration_ms: 117.9693
+  type: 'test'
+  ...
+# Subtest: reproductor nativo: velocidades, cuadro real a 25 fps, saltos acotados y respeta los campos
+ok 67 - reproductor nativo: velocidades, cuadro real a 25 fps, saltos acotados y respeta los campos
+  ---
+  duration_ms: 5.5682
+  type: 'test'
+  ...
+# Subtest: seguimiento acepta contrato nuevo y orden real del panel anterior
+ok 68 - seguimiento acepta contrato nuevo y orden real del panel anterior
+  ---
+  duration_ms: 0.8683
+  type: 'test'
+  ...
+# Subtest: flecha indica dirección e intensidad y demo muestra los cuatro estados
+ok 69 - flecha indica dirección e intensidad y demo muestra los cuatro estados
+  ---
+  duration_ms: 3.6625
+  type: 'test'
+  ...
+# Subtest: puertos alternos y modo sin dispositivos usan buffer independiente
+ok 70 - puertos alternos y modo sin dispositivos usan buffer independiente
+  ---
+  duration_ms: 0.3774
+  type: 'test'
+  ...
+# Subtest: VAR HTTP: pedido concurrente unico, elegir equipo despues, mantener/perder y volver a grabar
+ok 71 - VAR HTTP: pedido concurrente unico, elegir equipo despues, mantener/perder y volver a grabar
+  ---
+  duration_ms: 71.9458
+  type: 'test'
+  ...
+# Subtest: nombres legibles, colisiones, renombrar VAR, reemplazar recorte y metadatos separados
+ok 72 - nombres legibles, colisiones, renombrar VAR, reemplazar recorte y metadatos separados
+  ---
+  duration_ms: 46.6191
+  type: 'test'
+  ...
+# Subtest: VAR completo con mock: queda en biblioteca, árbitro reproduce y mantiene/pierde reanudan grabación
+ok 73 - VAR completo con mock: queda en biblioteca, árbitro reproduce y mantiene/pierde reanudan grabación
+  ---
+  duration_ms: 17.3584
+  type: 'test'
+  ...
+# Subtest: OBS simulado: crea fuente multimedia, reproduce VAR y restaura la escena previa
+ok 74 - OBS simulado: crea fuente multimedia, reproduce VAR y restaura la escena previa
+  ---
+  duration_ms: 8.6715
+  type: 'test'
+  ...
+# Subtest: vista: proxy MJPEG transmite sin recomprimir y rechaza puertos ajenos
+ok 75 - vista: proxy MJPEG transmite sin recomprimir y rechaza puertos ajenos
+  ---
+  duration_ms: 19.7039
+  type: 'test'
+  ...
+# Subtest: vista: SSE lleva solo metadatos JSON con timestamp de envio
+ok 76 - vista: SSE lleva solo metadatos JSON con timestamp de envio
+  ---
+  duration_ms: 12.6526
+  type: 'test'
+  ...
+1..76
+# tests 76
+# suites 0
+# pass 76
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1272.1093

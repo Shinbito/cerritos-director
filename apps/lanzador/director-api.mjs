@@ -1,5 +1,5 @@
 // Puente local con lista cerrada de rutas. El navegador nunca recibe sesiones de la liga.
-export async function atenderDirector(q,r,{liga,escudos,iphones,grabacion,flujo,aplicar,log,alResetear,alCerrarSesion,alGol}){
+export async function atenderDirector(q,r,{liga,escudos,iphones,grabacion,flujo,aplicar,log,alResetear,alCerrarSesion,alGol,alCompletarGol}){
  const u=new URL(q.url,'http://127.0.0.1');const json=(d,c=200)=>{r.writeHead(c,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});r.end(JSON.stringify(d));};
  if(!/^\/(liga|control|grabacion)(\/|$)/.test(u.pathname))return false;
  try{
@@ -41,6 +41,8 @@ export async function atenderDirector(q,r,{liga,escudos,iphones,grabacion,flujo,
   else if(nombre==='elegir')resultado=await liga.elegirPartido(d.id);
   else if(nombre==='reset'){resultado=await liga.resetPrueba(d.fixture_id);await alResetear?.();}
   else if(['gol','tarjeta','mvp'].includes(nombre)){resultado=await liga[nombre](d);if(nombre==='gol')await alGol?.(d,resultado);}
+  else if(nombre==='completarGol'){resultado=await liga.completarGol(d);await alCompletarGol?.(resultado,await liga.plantel(d.fixture_id));}
+  else if(nombre==='datosLocales')resultado=await liga.datosLocales(d);
   else if(['deshacerGol','deshacerTarjeta'].includes(nombre))resultado=await liga[nombre](d.id);
   else if(nombre==='estado'){
    if(d.estado==='var')resultado=await flujo.pedir('app',d.minutos||.5,d);

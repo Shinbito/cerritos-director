@@ -1,82 +1,173 @@
-# Cerritos: Director de escena
+# Cerritos · Guía de cabina
 
-Estado final de la tarea, incluidas las correcciones 5–10. No hay controles manuales ni pestaña Gimbal en esta ventana. Los procesos de seguimiento y Bluetooth siguen arrancando sin ventana; el control manual queda en TOKQI. El Director no depende de abrir una pestaña de gimbal.
+## Antes del partido
 
-## Abrir y probar
+1. Conecta los iPhones por USB y abre Cerritos Camera. El control manual del gimbal queda en TOKQI.
+2. Abre OBS con WebSocket activo y abre Cerritos desde su lanzador o con `node apps/lanzador/cerritos.mjs`.
+3. Abre `http://127.0.0.1:8099/`. Elige Día o Noche. Comprueba imagen, grabación y cámara AL AIRE.
+4. Abre Planilla e inicia sesión. Simulación sirve para practicar; Real requiere administrador. Google abre el navegador del sistema: vuelve a Cerritos al terminar.
+5. Elige el partido correcto antes de anotar. El dominio de pruebas comparte la base real. Usa PRUEBA APP para las pruebas autorizadas.
+
+No hay controles manuales de gimbal en esta ventana. El indicador de seguimiento es de solo lectura.
+
+## Practicar sin dispositivos
 
 ```powershell
-node apps/lanzador/cerritos.mjs
-# http://127.0.0.1:8099/
-
-# Pruebas aisladas: no cerrar la app que usa el operador en 8099
-node apps/lanzador/cerritos.mjs --sin-dispositivos --puerto 8319
-# http://127.0.0.1:8319/
-
-node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs
+node apps/lanzador/cerritos.mjs --sin-dispositivos --puerto 8199
+# http://127.0.0.1:8199/?demo=1
 ```
 
-El puerto alterno y el modo sin dispositivos conservan un búfer temporal independiente. `npm test` en `apps/gimbal-director/live` comprueba las reglas existentes. Para cámaras/OBS se necesitan los modelos y las dependencias de live, como antes. Las pruebas no ejecutan detectores ni usan GPU.
+La demo vive en la memoria de cada pestaña: permite grabar/pausar, cambiar cámara, practicar la planilla, pedir VAR, ver jugadas, probar diseños A/B y preparar un highlight simulado. Sus órdenes no llegan a dispositivos ni a la liga. Recargar borra esa práctica. Los dos ángulos usan el mismo video sintético. Si falta `demo.mp4`, `capturas.mjs` lo genera con FFmpeg.
 
-Para comprobar ffmpeg/ffprobe con videos sintéticos reales en CPU: `powershell -NoProfile -File apps/lanzador/probar-media.ps1`. Genera un highlight 1080p60 con recorte y lenta, y verifica su duración. Los archivos quedan en `.prueba-media-director2/`, ignorada por git. No se comunica con cámaras, OBS o la liga.
+No cierres la instancia 8099 del operador para probar. Los puertos alternos usan un búfer independiente.
 
-## Indicador del seguimiento (solo lectura)
+## Durante el partido
 
-Sobre la cámara del gimbal se dibuja una flecha cuyo sentido y largo representan pan/tilt. Muestra SIGUIENDO, PELOTA PERDIDA, BUSCANDO · GRAN ANGULAR o QUIETO, junto con pelota detectada, objetivo y predicción. Lee `director.gimbal` del contrato nuevo o `orden` del proceso anterior; no manda movimientos. Si se pierde SSE muestra SIN DATOS. La selección de cámara viene de los metadatos; sin identificador usa la primera cámara.
+- GRABAR (G) inicia todos los iPhones conectados. El estado rojo pulsante confirma la grabación del teléfono.
+- PAUSAR (P) cierra el archivo actual en Fotos. Grabar crea otro. Los controles se bloquean durante VAR y cuando no aplican.
+- AL AIRE (1 a 9) cambia de cámara. El borde rojo identifica la emitida. Requiere OBS y director conectados.
+- Cortes automáticos (A) activa o desactiva la selección automática de cámara.
+- REPETIR JUGADA (R) guarda los últimos segundos y agrega la jugada a la biblioteca. Inicialmente son 15 s. Usa Al aire en la tarjeta para emitirla.
 
-Abrir `http://127.0.0.1:8319/?demo=1` muestra un ejemplo animado, marcado DEMO, sin dispositivos. El archivo `live/FORMATO_DETECCIONES.md` aún no estaba en este worktree: hay adaptación al contrato pedido y al estado actual, sin modificar la detección. Al arrancar el proceso propio de seguimiento se activa su modo automático sin abrir su panel. El control manual permanece en TOKQI.
+Si el control deja de responder, aparece un aviso y se bloquean las órdenes mientras se reconecta. Las anotaciones fallidas no se repiten automáticamente, para evitar duplicados.
 
-## Cámara y grabación
+## Planilla
 
-- MJPEG continuo desde cada receptor iPhone, con proxy local sin recomprimir. Las cajas llegan por SSE JSON y se dibujan encima. El video no espera al detector.
-- Otras fuentes de OBS: respaldo de capturas de hasta 640 px, como máximo 2 fps. Requiere sharp para reducir la imagen.
-- Grabar/Pausar todos o cada iPhone. El estado es el confirmado por el teléfono. Pausar cierra el archivo; Grabar crea otro en Fotos.
-- Teclas 1/2: al aire; G: grabar; P: pausar; A: cortes automáticos del Director; V: pedir VAR. Se suspenden atajos mientras se escribe.
-- El búfer conserva los cuadros originales del receptor, incluidos 60 c/s cuando los entrega; no genera cuadros interpolados. ffprobe mide duración/fps al archivar cada clip.
+Iniciar/seguir, pausar reloj, entretiempo y finalizar controlan el reloj. Finalizar pide confirmación y prepara el highlight; el resultado oficial del admin se finaliza por separado.
 
-## Planilla y sesión
+Selecciona jugador, minuto, tiempo y asistencia para un gol. También hay amarilla, roja, MVP y deshacer. Al deshacer un gol puedes borrar su clip o cancelar la captura pendiente. Borrar clips pide confirmación. La liga solo permite deshacer la última tarjeta de cada tipo para un jugador.
 
-Mock por defecto: correo y clave de prueba; no envía anotaciones a la liga. El selector Real exige sesión explícita. Tokens privados solo en memoria de Node y renovación automática; sin almacenamiento de contraseñas. El VPS exige administrador: aún no ofrece rol planillero.
-
-Google usa PKCE: configurar `CERRITOS_SUPABASE_ANON` o `apps/lanzador/supabase_anon.txt` (ignorado por git), pulsar **Iniciar con Google**, completar en el navegador del sistema y volver a Cerritos. Callback local `/auth/callback`. También se mantiene correo/clave. `CERRITOS_LIGA_MOCK=0` inicia en modo real sin sesión; por defecto o con valor 1 inicia en simulación.
-
-Elegir fixture de la lista, filtrar PRUEBA APP o cargar un ID manual. El reloj consulta ese fixture. Pruebas disponibles según el VPS: **855, 856 y 857**, edición 1, sin dorsales. El botón de reset solo aparece con `es_prueba=true`; restablecer al terminar la sesión. La base del dominio de prueba es la misma que producción: los partidos reales muestran aviso fuerte.
-
-Goles con asistencia, amarilla/roja y MVP; deshacer y restaurar el MVP anterior. Al deshacer un gol se pregunta si se elimina también su clip/captura pendiente. El VPS solo puede deshacer la última tarjeta del tipo para el jugador. Finalizar el reloj no finaliza por sí solo el resultado oficial en el admin.
-
-## Jugadas, goles y repeticiones
-
-**Repetir jugada (guardar)** captura los últimos 15 s de la cámara al aire y la deja en la lista; no sale al aire sola. Cada gol anotado captura su clip tras 5 s, marcado GOL con jugador/minuto. Ambos tiempos se pueden configurar. Autoemitir goles está apagado por defecto.
-
-Todos los clips tienen miniatura, período/minuto, cámara, inclusión en highlight, orden, Lenta, Al aire y Borrar con confirmación. Editar recorte abre un diálogo con vídeo grande, miniaturas, dos manijas y tiempos de inicio/fin/duración. Probar recorte reproduce solo la selección; Guardar genera y confirma el archivo. Cancelar conserva el clip anterior. El original se conserva. Lenta reproduce el tramo final del remate a media velocidad, sin interpolación.
-
-OBS crea la escena Repeticion y sus fuentes. Diseño A: repetición grande/vivo chico; B: vivo grande/repetición chica. Regresa sola a la escena previa al terminar. La cola cede prioridad a un VAR y conserva la repetición pendiente.
+Si se corta internet, se conserva la grabación y el último partido conocido. Reintenta las anotaciones que dieron error cuando vuelva la conexión. No cambies el fixture para resolver una caída de red.
 
 ## VAR
 
-Pedir VAR abre de inmediato un modal a pantalla completa con «VAR: guardando clip…» y «¿Quién pidió el VAR?». El clip dura **30 s por defecto**; cambia la duración en Ajustes o en el modal. Otro pedido enfoca la misma revisión y nunca crea un clip adicional. Elegir local/visita marca el cronómetro con ese lado; nombres y escudos vienen de la liga (los escudos requieren red o una URL en los datos del partido).
+1. Pulsa V o VAR. Se abre la revisión y se guarda un único clip, de 30 s por defecto. Otro pedido enfoca el mismo VAR.
+2. Elige quién lo pidió: local o visita. Se marca ese equipo en el cronómetro.
+3. Revisa el video. Las pestañas cambian de ángulo conservando la posición respecto del final. El reproductor funciona sin emitir por OBS.
+4. MANTIENE VAR / PIERDE VAR resuelve, vuelve al partido y reanuda la grabación. Poner al aire es opcional y necesita OBS.
 
-El reproductor HTML5 tiene controles nativos: play/pausa, barra arrastrable, volumen y pantalla completa. Selector 0,25/0,5/1×; espacio reproduce/pausa, flechas saltan ±5 s y coma/punto avanzan un cuadro según los fps medidos. Las pestañas cambian de cámara conservando la posición respecto del final. Si reduces la duración en el modal, «Aplicar duración a este clip» recorta el VAR existente; aumentarla configura el próximo pedido.
+Antes de elegir equipo puedes cancelar y reanudar. Cerrar con Esc o Volver al Director no resuelve el VAR: V lo abre de nuevo. Un error de captura queda visible y permite salir o reintentar la salida.
 
-**MANTIENE VAR / PIERDE VAR** envían `tenia_razon: true/false`, cierran el modal, reanudan el partido y la grabación. «Poner al aire» es opcional. Antes de elegir equipo se puede cancelar y reanudar sin marcar el VAR. Si la captura falla, el mensaje queda visible y sigue disponible esa salida. En modo Real se necesita sesión para elegir el equipo; por defecto se usa la simulación.
+La duración se configura en Ajustes o en el modal. Reducirla permite recortar el clip actual; aumentarla configura el siguiente. Los VAR archivados se revisan sin cambiar el reloj.
 
-Los VAR archivados se revisan sin cambiar el reloj. Solo el clip activo permite resolver. Cerrar la revisión durante un VAR no lo resuelve: V vuelve a enfocar el mismo modal.
+## Jugadas, cámaras y highlight
 
-## Archivo y highlight
+Los goles y las jugadas nuevas conservan los ángulos disponibles, con la cámara al aire como principal. Los clips antiguos con un solo ángulo siguen funcionando.
 
-Archivo permanente: `~/Movies/Cerritos/<fecha> <Local> vs <Visita>/` en Mac; `Videos/Cerritos/...` en Windows. `CERRITOS_CLIPS_DIR` cambia la raíz. Vídeos legibles: `GOL 23' Diego Soto.mp4`, `VAR 12' Cuervos.mp4`, `Jugada 15'.mp4`; los repetidos llevan `(2)`. El recorte reemplaza el mismo nombre. Índice y miniaturas en `.cerritos/`, originales en `.cerritos/respaldo/`. La biblioteca migra los índices anteriores conservando originales y ángulos. El índice JSON guarda tipo, tiempo, jugador/asistencia, cámara, archivos, inclusión, orden y recorte confirmado. Nada se elimina al cerrar.
+El selector de cada tarjeta elige Cámara principal, una cámara guardada o Ambas: una tras otra. La selección queda en el índice y se usa en Ver clip, Al aire y highlight. Con dos iPhones y respaldo OBS, Ambas usa los dos iPhones. Los originales se conservan.
 
-El highlight se arma **automáticamente** al finalizar el reloj o cerrar el seguimiento del partido. Espera los goles pendientes, toma goles/jugadas incluidos en orden y siempre usa el último recorte confirmado. Armar highlight sirve para rehacerlo; un cambio posterior marca el anterior como obsoleto y ofrece rehacerlo. Se avisa al terminar y aparece la ruta del MP4.
+Editar recorte muestra video, miniaturas, manijas y tiempos de inicio/fin. Editas sobre la cámara principal; el mismo intervalo se aplica a los otros ángulos, alineados por el final. Probar reproduce la selección, Guardar confirma y Cancelar conserva el archivo anterior. Lenta reproduce el tramo final a media velocidad, sin interpolación.
 
-Salida 1080p, a 60 c/s si los clips lo son; placa inicial, rótulos y placa final con resumen, fundidos simples y lenta opcional. FFmpeg trabaja con prioridad baja y dos hilos de CPU en Windows; en Mac usa h264_videotoolbox. Las tareas no bloquean el hilo HTTP.
+Diseño A: repetición grande y vivo pequeño. B: vivo grande y repetición pequeña. OBS vuelve automáticamente a la escena anterior. El VAR tiene prioridad y conserva pendiente la repetición interrumpida. Una caída breve al restaurar la escena se reintenta tres veces. Si persiste, revisa OBS y vuelve a emitir el clip guardado.
 
-Diseño oficial según `tareas/DISENO_OBS_VPS.md`: Chrome/Edge sin ventana, CPU, CDP 1280×720 a escala 1,5, fondo transparente; previa/final y barras animadas de `gol-obs.html` superpuestas con ffmpeg. La conversión de autogol distingue beneficiado/autor. Si no se puede ejecutar el navegador o cargar la página, se usa placa simple con paleta de la liga y se deja aviso en el highlight. `CERRITOS_CHROME` permite indicar el ejecutable.
+Los goles se capturan 5 s después de anotarlos. Puedes ajustar espera y duración. Autoemitir goles empieza apagado.
 
-## Comprobaciones y pendientes
+El highlight se arma al finalizar o cerrar el seguimiento del partido. Espera los goles pendientes y respeta inclusión, orden, cámara, recorte confirmado y lenta. Un cambio lo marca obsoleto; Rehacer highlight lo actualiza. Abrir MP4 aparece al terminar. Si falla, se conservan los clips para reintentar.
 
-Entrega y resultados: `tareas/ENTREGA_GPT_DIRECTOR.md`. Medición sintética reproducible: `node apps/lanzador/medir_vista.mjs --guardar`; no equivale a fps renderizados ni latencia física. Falta revisar navegador, Google real, cámaras/OBS y diseño oficial completo en cancha. No se hicieron escrituras reales ni se inició la GPU durante esta implementación.
+## Si algo se desconecta
 
-## Diseño y comprobación del búfer
+- iPhone: revisa cable y Cerritos Camera. Se consulta su estado y se aplica la grabación deseada cuando vuelve. Una cámara que todavía no entregó imagen no aporta video al búfer.
+- OBS: abre OBS con WebSocket. Las cámaras y clips siguen disponibles; la emisión queda bloqueada mientras no responde.
+- Internet / liga: sigue la grabación y se conserva el último partido. Reintenta las anotaciones fallidas; no se envían después por su cuenta.
+- Control local: aparece un aviso persistente. Se bloquean las órdenes hasta que se reconecta; los clips guardados siguen en disco.
 
-HTML, estilos y lógica separados: `director.html`, `director.css`, `director.mjs`, `planilla-vista.mjs`. Archivo cursiva 900, etiquetas Archivo 515 y Arimo desde `fuentes/`, sin Google Fonts ni CDN. Diseño adaptado a 1280×800 y 1920×1080; la revisión visual en navegador sigue pendiente por limitaciones del entorno. Descripción de pantallas en `tareas/ENTREGA_GPT_REDISENO.md`.
+Las consultas y los flujos se recuperan solos. Un video que nunca llegó al PC o una captura pendiente interrumpida al apagarlo no puede recuperarse del búfer: revisa también Fotos. Las pruebas simuladas no sustituyen la prueba física antes del partido.
 
-`powershell -NoProfile -File apps/lanzador/probar-buffer.ps1` crea fuentes MJPEG de 25 y 60 fps, graba 5 s y comprueba recortes de 2 s en CPU. No fuerza la tasa de salida: el valor 1000 de la entrada MJPEG define una base fina de tiempo; wallclock y passthrough conservan los cuadros que llegan. El recorte decodifica antes de buscar para evitar saltos a fotogramas clave de TS. Resultados en `tareas/VALIDACION_BUFFER_DIRECTOR.json`.
+## Atajos y reproductor
+
+Pulsa ? para abrir la ayuda. G/P: grabar/pausar; V: VAR; R: guardar jugada; 1–9: cámara al aire; A: cortes automáticos. Se suspenden mientras escribes o tienes un diálogo abierto.
+
+En el reproductor: espacio reproduce/pausa; flechas saltan ±5 s; coma/punto retroceden/avanzan un cuadro según los fps medidos. Velocidad: 0,25/0,5/1×. Hay volumen, barra y pantalla completa nativos. Esc cierra el diálogo.
+
+## Archivos y cierre
+
+Mac: `~/Movies/Cerritos/<fecha> <Local> vs <Visita>/`. Windows: `Videos/Cerritos/...`. `CERRITOS_CLIPS_DIR` cambia la raíz.
+
+Nombres legibles: `GOL 23' Diego Soto.mp4`, `VAR 12' Cuervos.mp4`, `Jugada 15'.mp4`; los repetidos llevan sufijo. El recorte reemplaza el nombre y conserva el original en `.cerritos/respaldo/`. Índice y miniaturas están en `.cerritos/`. El índice se sincroniza a disco antes de reemplazar el anterior.
+
+Salir pide confirmación. No borra los clips. Las capturas pendientes necesitan que la app permanezca abierta.
+
+## Comprobaciones técnicas
+
+```powershell
+node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs
+npm test --prefix apps/gimbal-director/live
+powershell -NoProfile -File apps/lanzador/probar-media.ps1
+powershell -NoProfile -File apps/lanzador/probar-angulos.ps1
+
+# QA: requiere acceso a npm y permiso para arrancar Chromium
+npm install --prefix apps/lanzador/qa
+node apps/lanzador/capturas.mjs
+node apps/lanzador/medir-cpu.mjs --puerto 8199
+node apps/lanzador/medir-cpu.mjs --puerto 8199 --lento
+node apps/lanzador/medir-cpu.mjs --puerto 8199 --solo-node
+```
+
+Capturas: `tareas/capturas/`, 1280×800 y 1920×1080, con informe y galería. La medición dura cinco minutos; --lento limita la CPU del renderizador 6×, sin equivaler a un Mac específico. La medición arranca su propia instancia y necesita un puerto libre.
+
+Las fuentes oficiales son locales. El highlight intenta renderizar las gráficas de la liga con Chrome/Edge en CPU; si falla, usa placas simples y avisa. `CERRITOS_CHROME` elige el ejecutable. Google necesita `CERRITOS_SUPABASE_ANON` o `supabase_anon.txt`; OBS usa `OBS_PASSWORD` o `obs_password.txt`. No guardes esos archivos privados en git.
+
+Resultados y bloqueos: `tareas/ENTREGA_GPT_DIRECTOR.md`. La revisión visual y las mediciones del navegador/Mac siguen pendientes en este entorno.
+
+## Entretiempo y planilla del sitio
+
+Al pasar el cronómetro a **Entretiempo**, se manda la misma pausa que con el botón Pausar: cierra el archivo del 1T y muestra **PAUSADO - ENTRETIEMPO**. No espera cinco segundos. Iniciar / seguir después del entretiempo inicia la grabación del 2T. Si falla internet, conserva la última orden confirmada y reintenta la lectura. Esto funciona con la sesión simulada y con el timer del fixture elegido, incluidos los PRUEBA APP.
+
+**Planilla** despliega el panel sin cubrir las cámaras. El enlace **Abrir planilla en otra ventana** permite usar todo el ancho para planillar. Primero abre **Alineación**, marca quién jugó y completa **N° camiseta**. Al marcar sin número, el cursor salta al casillero; Enter termina y guarda la edición. Un jugador con goles o tarjetas no se puede desmarcar.
+
+Cada jugador tiene un chip negro de gol: tocarlo abre **GOL DE …**, con **Sin asistencia** y compañeros. Los botones de tarjeta y sus restas funcionan en la misma fila. **Jugadas destacadas** permite revisar/borrar y, en simulación, editar tiempo y autogol. **Arquero** permite elegir quién ataja, anotar Salió del arco y Deshacer último. **Podio MVP** ofrece la recomendación del sitio y tres puestos (10/5/3 puntos).
+
+**Campos locales:** el contrato del VPS todavía no tiene endpoints de alineación, `numero_camiseta`, turnos de arquero, marcador manual/estado administrativo ni corrección libre de disponibilidad VAR. Esos campos se conservan en este equipo, en `.local/planilla-extras.json`; la pantalla lo advierte. No cambian el sitio. Los goles, tarjetas, cronómetro y MVP sí usan la API de la liga. No confundir Guardar marcador manual con finalizar el cronómetro. Faltan endpoints del VPS para editar el minuto/autogol de un gol existente; en modo real se informa ese límite.
+
+**Gol sin autor:** los botones de autor desconocido anotan el marcador y muestran un contador de tres minutos. En Jugadas destacadas, pulsa **Completar autor + asistencia**, elige los nombres y **Guardar**. Se usa `PATCH /api/app/gol/{id} {jugador, asistencia}`. El VPS informó que la migración ya está aplicada el 02-11; falta validarla con una sesión admin real. Si rechaza la operación, la app informa el error y no cambia el clip. El autor y rótulo se corrigen incluso si el clip estaba pendiente de captura. Esto no vuelve a ponerlo al aire. Después de los tres minutos puede completarse el dato; la barra OBS no vuelve a salir, según la regla del VPS.
+
+## Recibir y unir el partido completo
+
+Mantén abiertos Cerritos y el receptor USB. En **Partido completo**:
+
+1. **Recibir videos** consulta los archivos cerrados de cada iPhone. Muestra MB recibidos, MB/s y minutos restantes. Un corte conserva el offset confirmado en disco; volver a recibir continúa desde ahí. El original del iPhone sólo se marca copiado después de verificar tamaño y SHA-256.
+2. Elige la cámara que grabó el partido. Se usa esa misma cámara para 1T y 2T; no se mezclan dos ángulos automáticamente.
+3. Cuando el cronómetro está **finalizado** y llegaron ambos tiempos, pulsa **Unir partido**. Se crea `<fecha> <Local> vs <Visita> - Partido completo.mp4`. Si hubo segmentos por VAR/pausas, espera todos los segmentos consecutivos y la marca de último del periodo. El receptor debe implementarla según `apps/iphone-obs/protocol/TRANSFERENCIA.md`.
+4. La unión usa concat demuxer con copia de video/audio. Si difieren los formatos, normaliza a 1080p60 con H.264 VideoToolbox en Mac y AAC estéreo; conserva la duración completa del video. Los originales permanecen en `partido/`.
+
+La recepción física depende de la implementación de TRANSFERENCIA.md en `vivo-mac`. Si aparece “falta implementar el contrato”, actualizar el receptor; no es un error de cable. Este trabajo no cambia la app Swift ni el receptor Python del otro agente.
+
+## Conectar YouTube una vez
+
+En Google Cloud, habilita YouTube Data API v3, configura el consentimiento OAuth y crea un cliente **Aplicación de escritorio**. Descarga su JSON y guárdalo como `apps/lanzador/.local/youtube-client.json`, conservando el objeto `installed`. No pegues el secreto en la interfaz ni lo subas a git.
+
+Pulsa **Conectar canal de YouTube** y autoriza el canal correcto en el navegador del sistema. La vuelta normal es `http://127.0.0.1:8099/youtube/callback`, protegida con PKCE. En una instancia aislada, la carpeta es `.local-<puerto>/` y el callback usa ese puerto. La sesión de la liga y la del canal son independientes. **Desconectar canal** elimina el token guardado localmente; para revocar también el acceso en Google, usa los permisos de tu cuenta.
+
+El token de acceso sólo está en memoria. El token de renovación queda en `youtube-token.json`, dentro de `.local*/`, ignorado por git y sin ruta HTTP pública. Las sesiones reanudables y los offsets quedan en `.cerritos/completo.json`, junto al partido. No copies esos archivos a una carpeta compartida.
+
+**Auditoría:** los proyectos de API no verificados pueden tener los videos restringidos a **privados** hasta completar la auditoría de YouTube. El valor solicitado por defecto es No listado; la app muestra la privacidad que devuelve Google y no envía al bot un video que Google confirmó como privado. Ver la [regla de proyectos sin verificar](https://developers.google.com/youtube/data/revision_history#july-28-2020).
+
+**Cuota:** la tarea original presupuestaba unas 1600 unidades por subida sobre 10.000/día. Esa es una cifra histórica; la [documentación actual de Google](https://developers.google.com/youtube/data/getting-started) describe un cupo separado para `videos.insert` (100 llamadas/día por defecto), además de 10.000 unidades para otros métodos. Revisa los límites reales del proyecto en Cloud Console antes de una jornada; subir el highlight agrega otra subida. El Director no fija una cifra antigua en código.
+
+Fuentes técnicas: [OAuth de escritorio y PKCE](https://developers.google.com/identity/protocols/oauth2/native-app), [protocolo de subida reanudable](https://developers.google.com/youtube/data/guides/using_resumable_upload_protocol).
+
+## Subir y modo automático
+
+Elige **No listado**, **Privado** o **Público** antes de empezar. **Subir a YouTube** prepara título de equipos/etapa/edición y descripción con marcador, goles y asistencias de la planilla. Envía bloques de 4 MiB y guarda cada avance confirmado. Ante cortes consulta el offset del servidor; con 401 renueva OAuth, con 429/5xx reintenta con espera creciente. Un video ya confirmado no se vuelve a subir al reiniciar.
+
+Para una playlist, pega su ID antes de conectar el canal (se solicita el permiso adicional necesario) o vuelve a autorizar. El ID queda configurado para ese partido/edición. **Subir también el highlight** espera que haya un highlight listo y actualizado, y usa otra sesión reanudable. Las placas inicial/final del partido completo son opcionales y no se agregan en esta versión; los highlights conservan su diseño actual.
+
+**Enviar al bot de análisis** llama a `/api/partidos` con el enlace YouTube y el fixture, usando la sesión de la liga en Node. Necesita un enlace público o no listado. No envía el video al VPS. La cola puede tardar horas y no frena la transmisión.
+
+La planilla y el timer usan `https://ligacerritos.cl` por defecto, según la actualización recibida del VPS; `CERRITOS_LIGA_URL` y `CERRITOS_TIMER_URL` permiten elegir el sitio de prueba. La cola de análisis todavía está sólo en `liga-web.srv1727399.hstgr.cloud`. Si el envío al bot queda sin confirmación, revisa su cola antes de repetirlo. Si no aparece, desmarca y vuelve a marcar la casilla; la app evita reenviarlo automáticamente a ciegas.
+
+**Modo automático** encadena recepción → fin del partido → 1T/2T verificados → unión → subida → opciones marcadas. Guarda su configuración por fixture y la recupera al abrir Cerritos. Si entra otro partido al aire, deja el trabajo esperando; una unión en curso se interrumpe y se prepara de nuevo, y las subidas continúan después desde el ACK. Los subprocesos de FFmpeg usan prioridad baja. Tras seis fallos del trabajo, muestra Requiere atención; corrige la causa y vuelve a activar el modo o pulsa la acción para reintentar. No cierres Cerritos mientras esperas que continúe.
+
+Para verificar sin hardware ni publicaciones:
+
+```powershell
+$env:CERRITOS_CLIPS_DIR='D:/futbol-bot-director/apps/lanzador/.prueba-director6/clips'
+node apps/lanzador/cerritos.mjs --sin-dispositivos --puerto 8199
+# En otra terminal:
+node apps/lanzador/probar-http6.mjs
+node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs
+powershell -NoProfile -File apps/lanzador/probar-partido.ps1
+node apps/lanzador/capturas6.mjs
+```
+
+Capturas6 guarda un informe, referencia admin local forzada desde el HTML descargado y una comparación lado a lado en `tareas/capturas/director6-comparacion.html`. Sólo tendrá capturas nuevas si Chromium puede arrancar. La referencia bloquea peticiones de escritura al sitio. Es necesario reiniciar la app tras actualizar su servidor para que sirva los módulos y CSS nuevos; no basta recargar una instancia antigua.

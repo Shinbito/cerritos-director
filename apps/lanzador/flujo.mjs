@@ -1,12 +1,12 @@
 // El VAR tiene prioridad sobre botones y cronometro. Sin dependencias de hardware.
 export class Grabacion {
- constructor(){this.modo='auto';this.partidoQuiere=null;this.var=false;this.reanudarGrabando=false;}
- partido(q){if(q===null)return;if(q!==this.partidoQuiere)this.modo='auto';this.partidoQuiere=q;}
+ constructor(){this.modo='auto';this.partidoQuiere=null;this.var=false;this.reanudarGrabando=false;this.estadoPartido=null;}
+ partido(q,estado){if(q===null)return;if(q!==this.partidoQuiere||estado==='entretiempo'&&estado!==this.estadoPartido||estado==='corriendo'&&this.estadoPartido==='entretiempo')this.modo='auto';this.partidoQuiere=q;if(estado)this.estadoPartido=estado;}
  grabar(){this.modo='grabar';}
  pausar(){this.modo='pausa';}
  sinVar(){return this.modo==='grabar'?true:this.modo==='pausa'?false:this.partidoQuiere;}
  deseado(){return this.var?false:this.sinVar();}
- get motivo(){return this.var?'VAR':this.modo==='grabar'?'manual (Grabar)':this.modo==='pausa'?'manual (Pausar)':this.partidoQuiere===null?'sin partido':'automático (partido)';}
+ get motivo(){return this.var?'VAR':this.modo==='auto'&&this.estadoPartido==='entretiempo'?'PAUSADO - ENTRETIEMPO':this.modo==='grabar'?'manual (Grabar)':this.modo==='pausa'?'manual (Pausar)':this.partidoQuiere===null?'sin partido':'automático (partido)';}
  iniciarVar(estabaGrabando){this.var=true;this.reanudarGrabando=!!estabaGrabando;}
  terminarVar(){this.var=false;if(this.sinVar()===null&&this.reanudarGrabando)this.modo='grabar';this.reanudarGrabando=false;}
 }
