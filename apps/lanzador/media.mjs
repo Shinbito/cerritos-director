@@ -35,7 +35,7 @@ export async function prepararAngulos(b,c,salida,{correr=ejecutar,...opciones}={
  for(const [i,f] of fuentes.entries()) {
   const nombre=fuentes.length===1?salida:resolve(dir,`angulo-${c.id}-${i}.mp4`);
   nombres.push(nombre);
-  await correr(argsPreparar(f.ruta||b.archivo(f.archivo),nombre,{...opciones,audio:opciones.conAudio?(f.info?.streams.some(s=>s.codec_type==='audio')?'original':'silencio'):false,inicio:f.inicio,duracion:f.duracion,lenta:c.lenta,fps}),opciones);
+  await correr(argsPreparar(f.ruta||b.archivo(f.archivo),nombre,{...opciones,...(f.camara==='Al aire'?{barra:null}:{}),audio:opciones.conAudio?(f.info?.streams.some(s=>s.codec_type==='audio')?'original':'silencio'):false,inicio:f.inicio,duracion:f.duracion,lenta:c.lenta,fps}),opciones);
  }
  if(nombres.length>1) {
   const lista=resolve(dir,'angulos-'+c.id+'.txt');

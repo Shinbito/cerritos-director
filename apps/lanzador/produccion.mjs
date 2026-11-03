@@ -4,7 +4,7 @@ import {exportarInstagram} from './instagram.mjs';
 const pausa=ms=>new Promise(r=>setTimeout(r,ms));
 const reloj=p=>{if(Number.isFinite(p?.segundos))return p.segundos;const cambio=Date.parse(p?.ultimo_cambio);return Number(p?.segundos_base||0)+(p?.estado==='corriendo'&&Number.isFinite(cambio)?Math.max(0,(Date.now()-cambio)/1000):0);};
 export function crearProduccion({partido,observar,extraer,enVar,log,raiz,correr=ejecutar,sonda=sondear,renderizar=renderOficial,limpiarExtraido=()=>{},exportarIG=exportarInstagram,fuenteVivo,guardarPelota=()=>{}}){
- const bibliotecas=new Map(),pendientes=new Set(),exports=new Map(),anulados=new Set(),autores=new Map();const config={demora:Math.max(0,Math.min(120,Number(process.env.CERRITOS_GOL_ESPERA??5)||0)),segundos:Math.max(3,Math.min(120,Number(process.env.CERRITOS_CLIP_SEG)||15)),autoGoles:false,diseno:'A'};
+ const bibliotecas=new Map(),pendientes=new Set(),exports=new Map(),anulados=new Set(),autores=new Map();const config={demora:Math.max(0,Math.min(120,Number(process.env.CERRITOS_GOL_ESPERA??5)||0)),segundos:Math.max(3,Math.min(120,Number(process.env.CERRITOS_CLIP_SEG)||15)),autoGoles:false,diseno:'A',principalAire:process.env.CERRITOS_CLIP_AIRE!=='0'};
  function biblioteca(p=partido()){p=p||{fixture_id:'sin-partido',equipo_local:'Local',equipo_visitante:'Visita'};const id=String(p.fixture_id);if(!bibliotecas.has(id)){const b=new Biblioteca({raiz});b.abrir(p);bibliotecas.set(id,b);}return bibliotecas.get(id);}
  const obs=new RepeticionOBS({fuenteVivo});let modoAntes=null;
  async function modo(v){const r=await fetch('http://127.0.0.1:8096/modo?auto='+v,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('El director no confirmó el cambio de modo.');}
@@ -17,7 +17,7 @@ export function crearProduccion({partido,observar,extraer,enVar,log,raiz,correr=
  async function guardarResultado(tipo,r,meta={},b=biblioteca()){
   if(r.error)throw Error(r.error);const hechos=r.hechos||[];const nombres=tipo==='var'?hechos:(hechos.includes(meta.camara)?[meta.camara]:r.obs?[]:meta.camara?[]:hechos.slice(0,1));
   if(tipo!=='var'&&!nombres.length&&!r.obs)throw Error('No hay buffer de la cámara que estaba al aire: '+(meta.camara||'desconocida')+'.');
-  const ordenados=[...nombres,...hechos.filter(n=>!nombres.includes(n))];const fuentes=ordenados.map(camara=>({camara,ruta:resolve(r.carpeta,camara+'.mp4')}));if(r.obs){const aire={camara:'Al aire',ruta:resolve(r.carpeta,'Al aire.mp4')};if(!nombres.length)fuentes.unshift(aire);else if(tipo==='var')fuentes.push(aire);}
+  const ordenados=[...nombres,...hechos.filter(n=>!nombres.includes(n))];const fuentes=ordenados.map(camara=>({camara,ruta:resolve(r.carpeta,camara+'.mp4')}));if(r.obs){const aire={camara:'Al aire',ruta:resolve(r.carpeta,'Al aire.mp4')};if(!nombres.length||(tipo!=='var'&&config.principalAire))fuentes.unshift(aire);else fuentes.push(aire);}
   let info={};if(fuentes.length)try{info=await sonda(fuentes[0].ruta);}catch(e){log('No se pudo medir duración/fps del clip: '+e.message);}
   for(const f of fuentes)try{Object.assign(f,await sonda(f.ruta));}catch{}
   const p=b.lista().partido;const c=b.guardar(fuentes,{...meta,minuto:meta.minuto??Math.floor(reloj(p)/60),periodo:meta.periodo||p.periodo||1,seg:meta.seg??reloj(p),momento:r.momento,tipo,duracionOriginal:info.duracion||r.segundos||config.segundos,duracion:info.duracion||r.segundos||config.segundos,fps:info.fps||null,rotulo:meta.rotulo||(tipo==='var'?'VAR':'Jugada')});

@@ -11,6 +11,7 @@ import {FuenteMJPEG} from './fuente_mjpeg.mjs';
 import {Publicador,paquete} from './publicar.mjs';
 import {ejecutarInferencias,LatenciaOrden} from './flujo_live.mjs';
 import {Director,BallTracker,observation,score} from './engine.mjs';
+import {cortarEnPartido,camaraEnPartido} from '../../lanzador/obs-escenas.mjs';
 const here=dirname(fileURLToPath(import.meta.url));
 // --config otro.json para probar (ej. config.prueba.json con simular_obs.mjs)
 const iCfg=process.argv.indexOf('--config');const cfg=JSON.parse(await fs.readFile(resolve(here,iCfg>0?process.argv[iCfg+1]:'config.json'),'utf8'));
@@ -37,7 +38,12 @@ console.log(JSON.stringify({modelo:det.ruta,proveedor:det.proveedor,entrada:[det
 const gimbalCam=cameras.find(c=>c.gimbal)||cameras.find(c=>c.id==='central');
 const seguidor=await crearSeguidor(cfg);
 let ultimaOrden={pan:0,tilt:0};
-let stopped=false,bridge=null,bridgeReady=false,lastBridgeAttempt=-100,escena=null;
+let stopped=false,bridge=null,bridgeReady=false,lastBridgeAttempt=-100,escena=null,programa=null;
+// "escenaPartido" (Cerritos, grabacion limpia): el programa normal es esa escena y la camara se elige DENTRO de ella.
+// escena = camara visible dentro de "Partido" (sigue el juego aunque al aire haya Repeticion/VAR); programa = lo que sale al aire.
+const PARTIDO=cfg.escenaPartido||null,escenasCam=cfg.cameras.map(c=>c.scene);
+const req=(t,d)=>obs.request(t,d);
+async function ponerCamara(k){if(PARTIDO){try{await cortarEnPartido(req,k.scene,escenasCam,{escena:PARTIDO});return;}catch(e){console.error('Partido: '+e.message+' (corte por escena de programa)');}}await obs.request('SetCurrentProgramScene',{sceneName:k.scene});programa=k.scene;}
 const stats={det:[],edad:[],kind:{},porCamara:{}};
 function sendTarget(pan,tilt){if(bridgeReady)bridge.write(JSON.stringify({pan,tilt})+'\n');}
 function connectBridge(){if(!gimbalEnabled||bridge||now()-lastBridgeAttempt<2)return;lastBridgeAttempt=now();bridge=net.createConnection({host:'127.0.0.1',port:cfg.puentePuerto||8766});bridge.on('connect',()=>bridgeReady=true);bridge.on('error',()=>{});bridge.on('close',()=>{bridgeReady=false;bridge=null;});}
@@ -56,9 +62,9 @@ async function captura(c){
 async function captureLoop(c){while(!stopped){try{c.latest=await captura(c);}catch(e){c.latest=null;if(!stopped)console.error(c.id+': '+e.message);}
  if(!c.fuente)await sleep(cfg.captureIntervalMs||120);}}
 // Escena al aire: se consulta en segundo plano, no en cada deteccion.
-async function sceneLoop(){while(!stopped){try{escena=(await obs.request('GetCurrentProgramScene')).currentProgramSceneName;}catch{}await sleep(ESCENA_CADA*1000);}}
+async function sceneLoop(){while(!stopped){try{programa=(await obs.request('GetCurrentProgramScene')).currentProgramSceneName;let cam=null;if(PARTIDO)try{cam=await camaraEnPartido(req,escenasCam,{escena:PARTIDO});}catch{}escena=cam&&(programa===PARTIDO||!escenasCam.includes(programa))?cam:programa;}catch{}await sleep(ESCENA_CADA*1000);}}
 // Giro del gimbal a ritmo fijo (20 por segundo), entre detecciones: suave, adelantado y con limite de aceleracion.
-async function gimbalLoop(){let siguiente=now();while(!stopped){connectBridge();const fuera=escena!==null&&!cameras.some(k=>k.scene===escena);
+async function gimbalLoop(){let siguiente=now();while(!stopped){connectBridge();const fuera=programa!==null&&programa!==PARTIDO&&!cameras.some(k=>k.scene===programa);
  const r=fuera?{pan:0,tilt:0,kind:'pausado'}:seguidor.step(now());sendTarget(r.pan,r.tilt);ultimaOrden={pan:bridgeReady?r.pan:0,tilt:bridgeReady?r.tilt:0};seguidor.registrar?.(ultimaOrden.pan,ultimaOrden.tilt,now());if(bridgeReady&&!fuera)latencia.registrar(now(),cfg.maxFrameAge);stats.kind[r.kind]=(stats.kind[r.kind]||0)+1;siguiente=Math.max(siguiente+1/GIMBAL_HZ,now());await sleep(Math.max(0,(siguiente-now())*1000));}}
 async function procesar(c,f,detections){
  const t=now();const fresh=t-f.time<=cfg.maxFrameAge;
@@ -74,7 +80,7 @@ async function procesar(c,f,detections){
  director.sync(current.id,t);const samples=cameras.map(k=>k.observation).filter(Boolean);
  const allFresh=cameras.every(k=>k.observation&&t-k.observation.time<=cfg.director.maxAge);
  const decision=allFresh?director.update(samples,t):null;
- if(decision){const target=cameras.find(k=>k.id===decision.id);if(auto){await obs.request('SetCurrentProgramScene',{sceneName:target.scene});escena=target.scene;director.sync(target.id,now());}
+ if(decision){const target=cameras.find(k=>k.id===decision.id);if(auto){await ponerCamara(target);escena=target.scene;director.sync(target.id,now());}
   historial.unshift({hora:new Date().toLocaleTimeString('es-CL'),escena:target.scene,motivo:decision.reason,aplicado:auto,puntaje:Math.round(decision.score)});historial.length=Math.min(historial.length,30);
   console.log(JSON.stringify({time:+t.toFixed(2),change:target.scene,reason:decision.reason,applied:auto}));}
 }
@@ -136,7 +142,7 @@ async function tick(){try{const e=await (await fetch('/estado')).json();ultimo=e
   r.textContent=h.hora+'  →  '+h.escena+'   ('+h.motivo+', puntaje '+h.puntaje+')'+(h.aplicado?'':'   [solo observación: no se cortó]');l.append(r);}
 }catch(err){}setTimeout(tick,300);}tick();</script>`;
 function estadoPanel(){const t=now();const actual=cameras.find(k=>k.scene===escena);
- return {escena,auto,det:ultimoReporte.detecciones_por_s??0,retraso:ultimoReporte.ms_retraso??0,historial,latencia_cuadro_a_orden_ms:ultimoReporte.latencia_cuadro_a_orden_ms??null,latencia_orden:ultimoReporte.latencia_orden,detecciones_por_camara:ultimoReporte.detecciones_por_camara,gimbal:{habilitado:gimbalEnabled,conectado:bridgeReady,camara:gimbalCam?.id,orden:ultimaOrden,objetivo:seguidor.target},
+ return {escena,programa,escenaPartido:PARTIDO,auto,det:ultimoReporte.detecciones_por_s??0,retraso:ultimoReporte.ms_retraso??0,historial,latencia_cuadro_a_orden_ms:ultimoReporte.latencia_cuadro_a_orden_ms??null,latencia_orden:ultimoReporte.latencia_orden,detecciones_por_camara:ultimoReporte.detecciones_por_camara,gimbal:{habilitado:gimbalEnabled,conectado:bridgeReady,camara:gimbalCam?.id,orden:ultimaOrden,objetivo:seguidor.target},
   camaras:cameras.map((k,i)=>({id:k.id,tecla:i+1,escena:k.scene,alAire:k===actual,retador:director.challenger===k.id,puntaje:Math.round(score(k.observation)),
    pelota:!!k.observation?.visible,jugadores:k.observation?.players||0,edad:k.vista?Math.round((t-k.vista.t)*1000):null,
    balon:k.vista?.balon,candidatos:k.vista?.candidatos,personas:k.vista?.personas}))};}
@@ -148,7 +154,7 @@ const panel=http.createServer((q,r)=>{
  if(q.method==='POST'&&q.url.startsWith('/cortar')){
   if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
   const k=cameras.find(c=>c.id===new URL(q.url,'http://x').searchParams.get('id'));if(!k){r.writeHead(404);return r.end();}
-  obs.request('SetCurrentProgramScene',{sceneName:k.scene}).then(()=>{escena=k.scene;director.sync(k.id,now());
+  ponerCamara(k).then(()=>{escena=k.scene;director.sync(k.id,now());
    historial.unshift({hora:new Date().toLocaleTimeString('es-CL'),escena:k.scene,motivo:'corte manual',aplicado:true,puntaje:Math.round(score(k.observation))});historial.length=Math.min(historial.length,30);
    r.writeHead(200);r.end('ok');}).catch(e=>{r.writeHead(500);r.end(e.message);});return;}
  if(q.method==='POST'&&q.url.startsWith('/modo')){
