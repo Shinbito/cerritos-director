@@ -101,6 +101,8 @@ $('repetirJugada').onclick = () => biblioteca.guardarJugada();
 for (const orden of ['grabar', 'pausar']) $(orden).onclick = () => api('/grabacion/orden', {orden}).catch(error);
 document.querySelectorAll('[data-modelo]').forEach(b => b.onclick = () => api('/modelo?m=' + b.dataset.modelo, {}).catch(error));
 document.querySelectorAll('[data-seguimiento]').forEach(b => b.onclick = () => api('/seguimiento/modo?m=' + b.dataset.seguimiento, {}).catch(error));
+document.querySelectorAll('[data-salida-gimbal]').forEach(b => b.onclick = () => api('/gimbal/salida?s=' + b.dataset.salidaGimbal, {}).catch(error));
+$('gimbalDetener').onclick = () => api('/gimbal/' + (ultimo.gimbalSalida?.detenido ? 'reanudar' : 'detener'), {}).catch(error);
 document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () =>
   api('/auto?' + b.dataset.auto + '=' + (ultimo.auto?.[b.dataset.auto] ? 0 : 1), {}).catch(error));
 $('salir').onclick = async () => {
@@ -246,6 +248,10 @@ async function tick() {
     pintarCamaras();
     document.querySelectorAll('[data-modelo]').forEach(b => b.classList.toggle('on', b.dataset.modelo === ultimo.modelo));
     document.querySelectorAll('[data-seguimiento]').forEach(b => b.classList.toggle('on', b.dataset.seguimiento === ultimo.modoSeguimiento));
+    {const g = ultimo.gimbalSalida || {}; // indicador: 'Gimbal vía iPhone: conectado · latencia X ms'
+     document.querySelectorAll('[data-salida-gimbal]').forEach(b => b.classList.toggle('on', b.dataset.salidaGimbal === g.salida));
+     $('gimbalSalida').textContent = g.texto || ''; $('gimbalSalida').classList.toggle('rec', g.salida === 'iphone' && !g.conectado);
+     $('gimbalDetener').textContent = g.detenido ? 'Reanudar gimbal' : 'Detener gimbal'; $('gimbalDetener').classList.toggle('on', !!g.detenido);}
     document.querySelectorAll('[data-auto]').forEach(b => b.classList.toggle('on', ultimo.auto[b.dataset.auto]));
   } catch (e) {$('conexion').textContent = 'Sin respuesta del control: ' + e.message; conexiones(true);$('autoDirector').disabled=true;pintarCamaras();}
   setTimeout(tick, document.hidden ? 5000 : 1500);

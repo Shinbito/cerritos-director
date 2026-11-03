@@ -20,6 +20,7 @@ import {YoutubeOAuth} from './youtube.mjs';import {PartidosCompletos} from './pa
 import {leerCronometro} from './cronometro.mjs';import {AvisoTransmision} from './transmision.mjs';import {marcadorGoles} from './goles.mjs';
 import {perfilesModelo,argumentosModelo} from '../gimbal-director/live/perfiles_modelo.mjs';
 import {MODOS_SEGUIMIENTO} from '../gimbal-director/live/modo_seguimiento.mjs';
+import {leerSalida,guardarSalida,usarBle,argsReceptor,indicadorGimbal} from './gimbal-salida.mjs';
 // El seguimiento IA usa onnxruntime-node, que no trae binario para Mac Intel. Si no carga, el Director funciona sin IA.
 let rutaModelo=null,iaError=null;try{({rutaModelo}=await import('../gimbal-director/live/detector.mjs'));}catch(e){iaError=String(e.message).split('\n')[0];}
 const IA_NO_DISPONIBLE='Seguimiento IA no disponible en este equipo';
@@ -55,9 +56,18 @@ let modoSeguimiento=(()=>{try{const m=JSON.parse(fs.readFileSync(ARCHIVO_MODO,'u
 async function cambiarModoSeguimiento(m){if(!MODOS_SEGUIMIENTO.includes(m))throw Error('Modo desconocido');modoSeguimiento=m;
  fs.mkdirSync(LOCAL_DIR,{recursive:true});fs.writeFileSync(ARCHIVO_MODO,JSON.stringify({modo:m}));log('seguimiento: modo '+m);
  await Promise.all([[8095,'gimbal'],[8096,'director']].filter(([,n])=>hijos.has(n)).map(([p,n])=>fetch(`http://127.0.0.1:${p}/seguimiento/modo?m=${m}`,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(1500)}).then(r=>{if(!r.ok)log(n+': no acepto el modo '+m);}).catch(()=>log(n+': no respondio al cambio de modo'))));}
+// Salida del gimbal: 'ble' (Bluetooth del PC, como antes) | 'iphone' (por el cable USB al iPhone del gimbal). CCAM-GIMBAL.md
+const ARCHIVO_SALIDA=resolve(LOCAL_DIR,'gimbal-salida.json');let salidaGimbal=leerSalida(ARCHIVO_SALIDA,process.env),estadoSalida=null;
+const GIMBAL_BLE=['-u',resolve(APPS,'gimbal-director/windows/gimbal_ble.py')];
+function aplicarSalidaGimbal(){if(OPCIONES.sinDispositivos||process.argv.includes('--sin-dispositivos'))return;
+ if(usarBle(salidaGimbal,WIN)){if(!hijos.has('control gimbal (Bluetooth)'))lanzar('control gimbal (Bluetooth)',PY,GIMBAL_BLE,resolve(APPS,'gimbal-director/windows'));}else parar('control gimbal (Bluetooth)');
+ // los receptores con otros argumentos (con/sin --gimbal) se reinician en la proxima vuelta de vigilarIphones
+ for(const c of ASIGNACIONES.lista()){const n='iPhone '+(c.puerto-8089);if(hijos.has(n)&&argsHijo.get(n)!==JSON.stringify(argsReceptor(RECEPTOR,c,salidaGimbal)))parar(n);}}
+async function cambiarSalidaGimbal(s){guardarSalida((fs.mkdirSync(LOCAL_DIR,{recursive:true}),ARCHIVO_SALIDA),s);salidaGimbal=s;log('gimbal: salida '+(s==='iphone'?'vía iPhone (USB)':'Bluetooth del PC'));aplicarSalidaGimbal();}
+setInterval(async()=>{try{const r=await fetch('http://127.0.0.1:8767/estado',{signal:AbortSignal.timeout(700)});estadoSalida=r.ok?await r.json():null;}catch{estadoSalida=null;}},1000);
 const YOUTUBE=new YoutubeOAuth({dir:LOCAL_DIR,callback:`http://127.0.0.1:${PUERTO}/youtube/callback`});
 const abrirNavegador=url=>new Promise((ok,fallo)=>{const cmd=WIN?'rundll32':process.platform==='darwin'?'open':'xdg-open';const args=WIN?['url.dll,FileProtocolHandler',url]:[url];try{execFile(cmd,args,{windowsHide:true,timeout:5000},e=>e?fallo(e):ok());}catch(e){fallo(e);}});
-const hijos=new Map();let modelo='v3',iphones=[],obsListo=false;const registro=[];
+const hijos=new Map(),argsHijo=new Map();let modelo='v3',iphones=[],obsListo=false;const registro=[];
 function log(t){const l=new Date().toLocaleTimeString('es-CL')+' '+t;registro.unshift(l);registro.length=Math.min(registro.length,60);console.log(l);}
 function lanzar(nombre,cmd,args,cwd){parar(nombre);let p;try{p=spawn(cmd,args,{cwd,windowsHide:true,stdio:['ignore','pipe','pipe']});}catch(e){log(nombre+': '+e.message);return null;}
  const fin=t=>{if(hijos.get(nombre)===p){hijos.delete(nombre);log(`${nombre} se detuvo${t?': '+t:''}`);}};
@@ -74,7 +84,8 @@ async function vigilarIphones(){while(true){const ahora=await listar(),antes=JSO
  ASIGNACIONES.detectar(ahora);iphones=ahora;
  for(const c of ASIGNACIONES.lista()){const n='iPhone '+(c.puerto-8089);
   if(!c.conectado){parar('VAR '+n);parar(n);continue;}
-  if(!hijos.has(n))lanzar(n,PY,['-u',RECEPTOR,'--udid',c.udid,'--puerto',String(c.puerto)],dirname(RECEPTOR));
+  const args=argsReceptor(RECEPTOR,c,salidaGimbal);if(hijos.has(n)&&argsHijo.get(n)!==JSON.stringify(args))parar(n);
+  if(!hijos.has(n)&&lanzar(n,PY,args,dirname(RECEPTOR)))argsHijo.set(n,JSON.stringify(args));
   if(ffmpegOk&&!hijos.has('VAR '+n)&&await abierto(c.puerto))lanzar('VAR '+n,VAR.FFMPEG,VAR.argsBuffer(c.puerto,VAR.carpetaCam(n)),APPS);
  }
  if(antes!==JSON.stringify(ASIGNACIONES.lista())){if(iphones.length)lanzarGimbal();if(obsListo)await lanzarDirector();}
@@ -214,7 +225,7 @@ http.createServer(async (q,r)=>{
  if(await atenderDirector(q,r,{cortarCamara,liga,escudos,iphones:CAMARAS,grabacion:GRABACION,flujo:FLUJO,aplicar:aplicarGrabacion,log,alCerrarSesion:()=>GOOGLE.cancelar(),alGol:async(d,r)=>{const par=Object.entries(liga.equipos).find(([lado,e])=>e.jugadores.some(j=>j.id===d.jugador_id));const j=par?{...par[1].jugadores.find(j=>j.id===d.jugador_id),lado:par[0],equipo:par[1].nombre}:null;await PRODUCCION.gol({...d,jugador:j},r);},alCompletarGol:(g,pl)=>PRODUCCION.completarGol(g,pl),alResetear:async()=>{Object.assign(PARTIDO,new Partido());finalesHighlight.delete(liga.actual.fixture_id);GRABACION.partido(false);await aplicarGrabacion();}}))return;
  if(await atenderVar(q,r,{flujo:FLUJO,config:configVar}))return;
  if(q.url.startsWith('/estado')){const [g,d]=await Promise.all([abierto(8095),abierto(8096)]);
-  r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,modoSeguimiento,ia:iaError?IA_NO_DISPONIBLE:null,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
+  r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,modoSeguimiento,gimbalSalida:indicadorGimbal(salidaGimbal,estadoSalida),ia:iaError?IA_NO_DISPONIBLE:null,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
    var:[...hijos.keys()].filter(n=>n.startsWith('VAR ')).length,auto,errorLiga:partidoErr,partido:partidoErr?'página de la liga no responde: '+partidoErr:textoPartido(partido),grabando:CAMARAS.estados.some(c=>c.grabando),asignaciones:ASIGNACIONES.lista(),camaras:CAMARAS.estados,grabacion:{deseado:GRABACION.deseado(),motivo:GRABACION.motivo},flujo:FLUJO.resumen(),sesion:liga.estadoSesion(),registro,obsGrabacion:GRAB_OBS.resumen(),varMin:configVar.minutos,datosPartido:partido||liga.actual}));}
  // VAR: pagina, lista de clips, videos (con Range), sacar clip, abrir carpeta
  if(q.url==='/var'||q.url.startsWith('/var?')){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return r.end('<meta http-equiv="refresh" content="0;url=/?var=1">');}
@@ -228,6 +239,10 @@ http.createServer(async (q,r)=>{
   const sp=new URL(q.url,'http://x').searchParams;for(const k of ['grabar','var'])if(sp.has(k))auto[k]=sp.get(k)==='1';
   if(!auto.grabar&&PARTIDO.fixture){log('grabación automática apagada (el iPhone sigue como está)');PARTIDO.soltar();}
   log(`automático: grabar ${auto.grabar?'sí':'no'} · VAR ${auto.var?'sí':'no'}`);r.writeHead(200);return r.end('ok');}
+ if(q.method==='POST'&&q.url.startsWith('/gimbal/salida')){const s=new URL(q.url,'http://x').searchParams.get('s');
+  try{await cambiarSalidaGimbal(s);r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({salida:s}));}catch(e){r.writeHead(400);return r.end(e.message);}}
+ if(q.method==='POST'&&(q.url.startsWith('/gimbal/detener')||q.url.startsWith('/gimbal/reanudar'))){const a=q.url.includes('detener')?'detener':'reanudar';
+  try{const x=await fetch('http://127.0.0.1:8767/'+a,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(1500)});r.writeHead(x.ok?200:502,{'Content-Type':'application/json'});return r.end(await x.text());}catch(e){r.writeHead(502);return r.end('El control del gimbal no responde: '+e.message);}}
  if(q.method==='POST'&&q.url.startsWith('/seguimiento/modo')){const m=new URL(q.url,'http://x').searchParams.get('m');
   try{await cambiarModoSeguimiento(m);r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modo:m}));}catch(e){r.writeHead(400);return r.end(e.message);}}
  if(q.method==='POST'&&q.url.startsWith('/modelo')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
@@ -245,7 +260,7 @@ log('Cerritos listo: http://127.0.0.1:'+PUERTO+'/');
 if(!OPCIONES.sinDispositivos)VAR.limpiarBuffer();ffmpegOk=await VAR.hayFfmpeg();
 if(iaError)log(IA_NO_DISPONIBLE+': '+iaError);
 log(ffmpegOk?`VAR: guarda los últimos ${VAR.MAX_MIN} min de cada cámara; clips en ${VAR.CLIPS}`:'VAR apagado: ffmpeg no disponible (Mac: brew install ffmpeg)');
-if(WIN&&!process.argv.includes('--sin-dispositivos'))lanzar('control gimbal (Bluetooth)',PY,['-u',resolve(APPS,'gimbal-director/windows/gimbal_ble.py')],resolve(APPS,'gimbal-director/windows'));
+aplicarSalidaGimbal();
 if(!process.argv.includes('--sin-dispositivos')){vigilarIphones();vigilarObs();}vigilarPartido();
 let leyendoPelota=false;setInterval(async()=>{if(leyendoPelota||!hijos.has('director'))return;leyendoPelota=true;try{const r=await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(700)});if(r.ok){const d=await r.json();if(d.escenaPartido)camaraPartido=d.escena;PELOTA_CLIPS.observar(d.camaras,ASIGNACIONES.lista());}}catch{}finally{leyendoPelota=false;}},200);
 setInterval(()=>CAMARAS.estado().catch(()=>{}),1000);
