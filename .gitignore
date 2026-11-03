@@ -70,3 +70,6 @@ apps/lanzador/.prueba-director6/
 
 # Prueba del gimbal con video pregrabado (clips, senales, reporte): pesados, se regeneran con prueba_video/correr.mjs
 resultados_prueba_video/
+# App de escritorio (Electron)
+apps/escritorio/node_modules/
+/dist/

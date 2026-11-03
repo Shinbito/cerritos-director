@@ -13,7 +13,7 @@ export const BUFFER=resolve(os.tmpdir(),OPCIONES.buffer);
 export const CLIPS=resolve(os.homedir(),MAC?'Movies':'Videos','Cerritos VAR');
 
 // el .command del Mac no siempre trae el PATH de Homebrew
-export const FFMPEG=['/opt/homebrew/bin/ffmpeg','/usr/local/bin/ffmpeg'].find(p=>fs.existsSync(p))||'ffmpeg';
+export const FFMPEG=process.env.CERRITOS_FFMPEG||['/opt/homebrew/bin/ffmpeg','/usr/local/bin/ffmpeg'].find(p=>fs.existsSync(p))||'ffmpeg';
 export const hayFfmpeg=()=>new Promise(r=>{try{execFile(FFMPEG,['-version'],{windowsHide:true,timeout:10000},e=>r(!e));}catch{r(false);}});
 
 export const carpetaCam=n=>resolve(BUFFER,n.replace(/[^A-Za-z0-9]+/g,''));

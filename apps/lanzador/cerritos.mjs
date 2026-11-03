@@ -17,7 +17,7 @@ import {crearVivo} from './vivo.mjs';import {createRequire} from 'node:module';
 import {crearProduccion} from './produccion.mjs';import {atenderClips,servirVideo} from './clips-api.mjs';
 import {OPCIONES} from './opciones.mjs';
 import {YoutubeOAuth} from './youtube.mjs';import {PartidosCompletos} from './partido-completo.mjs';import {atenderCompleto} from './completo-api.mjs';
-import {leerCronometro} from './cronometro.mjs';import {marcadorGoles} from './goles.mjs';
+import {leerCronometro} from './cronometro.mjs';import {AvisoTransmision} from './transmision.mjs';import {marcadorGoles} from './goles.mjs';
 import {perfilesModelo,argumentosModelo} from '../gimbal-director/live/perfiles_modelo.mjs';
 import {rutaModelo} from '../gimbal-director/live/detector.mjs';
 import {spawn,execFile} from 'node:child_process';import http from 'node:http';import net from 'node:net';import fs from 'node:fs';
@@ -26,6 +26,8 @@ const APPS=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const LIVE=resolve(APPS,'gimbal-director/live'),RECEPTOR=resolve(APPS,'iphone-obs/windows-python/recibir_iphone.py');
 VAR.usarWs(LIVE);let ffmpegOk=false,varOcupado=false;
 const WIN=process.platform==='win32';
+// Node para los procesos hijos (gimbal, director). La app de escritorio pasa su Node embebido (Electron con ELECTRON_RUN_AS_NODE).
+const NODE=process.env.CERRITOS_NODE||'node';
 const PY=WIN&&fs.existsSync('D:/futbol-bot/venv/Scripts/python.exe')?'D:/futbol-bot/venv/Scripts/python.exe':(WIN?'python':'python3');
 // contrasena de OBS: la guardada con setx OBS_PASSWORD (si el programa se abrio sin ella en el entorno)
 if(WIN&&!process.env.OBS_PASSWORD){try{const {execFileSync}=await import('node:child_process');
@@ -36,7 +38,8 @@ if(!process.env.OBS_PASSWORD){try{process.env.OBS_PASSWORD=fs.readFileSync(resol
 const PUERTO=OPCIONES.puerto;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const escudos=crearEscudos();
 const GOOGLE=new GooglePKCE(liga,{callback:`http://127.0.0.1:${PUERTO}/auth/callback`});
-const LOCAL_DIR=resolve(dirname(fileURLToPath(import.meta.url)),'.local'+(OPCIONES.sinDispositivos?'-'+PUERTO:''));
+// Datos locales (tokens, camaras, partidos): junto al programa, o donde diga CERRITOS_LOCAL_DIR (app de escritorio: carpeta del usuario).
+const LOCAL_DIR=resolve(process.env.CERRITOS_LOCAL_DIR||resolve(dirname(fileURLToPath(import.meta.url)),'.local'))+(OPCIONES.sinDispositivos?'-'+PUERTO:'');
 liga.archivoLocal=resolve(LOCAL_DIR,'planilla-extras.json');if(fs.existsSync(liga.archivoLocal))try{liga.extras=JSON.parse(fs.readFileSync(liga.archivoLocal,'utf8'));}catch{console.error('Planilla local dañada: se conserva el archivo. Revisa planilla-extras.json.');liga.archivoLocal=null;}
 const PELOTA_CLIPS=new PelotaClips();
 const ASIGNACIONES=new Asignaciones(resolve(LOCAL_DIR,'camaras.json'));
@@ -67,7 +70,7 @@ async function vigilarIphones(){while(true){const ahora=await listar(),antes=JSO
  await sleep(5000);}}
 const puertosCam=()=>ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>c.puerto).join(',');
 function lanzarGimbal(){if(!iphones.length)return;const c=ASIGNACIONES.lista().find(c=>c.gimbal&&c.conectado);if(!c){parar('gimbal');return;}
- const p=lanzar('gimbal','node',['prueba_gimbal.mjs',...argumentosModelo(modelo),'--fuente','http://127.0.0.1:'+c.puerto,'--camaras',puertosCam(),'--puerto','8095'],LIVE);
+ const p=lanzar('gimbal',NODE,['prueba_gimbal.mjs',...argumentosModelo(modelo),'--fuente','http://127.0.0.1:'+c.puerto,'--camaras',puertosCam(),'--puerto','8095'],LIVE);
  (async()=>{for(let i=0;i<60&&hijos.get('gimbal')===p;i++){await sleep(500);try{const r=await fetch('http://127.0.0.1:8095/seguir?on=true',{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(600)});if(r.ok){log('Seguimiento automático activo; control manual en TOKQI.');return;}}catch{}}})().catch(e=>log(e.message));}
 let preparandoDirector=false;
 async function lanzarDirector(){if(preparandoDirector)return;preparandoDirector=true;try{
@@ -76,7 +79,7 @@ async function lanzarDirector(){if(preparandoDirector)return;preparandoDirector=
  for(const c of ASIGNACIONES.lista().filter(c=>c.conectado))await prepararCamara(c,pedirOBS,ASIGNACIONES.lista().map(c=>c.fuente));
  if(USAR_PARTIDO){cfg.escenaPartido=ESCENA_PARTIDO;await prepararEscenaPartido();}
  fs.mkdirSync(LOCAL_DIR,{recursive:true});fs.writeFileSync(CONFIG_DIRECTOR,JSON.stringify(cfg,null,2));
- lanzar('director','node',['main.mjs',...argumentosModelo(modelo),'--config',CONFIG_DIRECTOR],LIVE);
+ lanzar('director',NODE,['main.mjs',...argumentosModelo(modelo),'--config',CONFIG_DIRECTOR],LIVE);
  }catch(e){log('Cámaras OBS: '+e.message);}finally{preparandoDirector=false;}}
 // --- OBS: perfil HQ + bufer, escena "Partido" y grabacion LIMPIA (Source Record) — obs-grabacion.mjs / obs-escenas.mjs
 const USAR_PARTIDO=process.env.CERRITOS_ESCENA_PARTIDO!=='0';let camaraPartido=null;
@@ -84,6 +87,7 @@ let WS_OBS=globalThis.WebSocket;if(!WS_OBS)try{WS_OBS=createRequire(resolve(LIVE
 const OBS_CLI=new ObsCliente({WebSocketImpl:WS_OBS});const pedirCli=(t,d)=>OBS_CLI.pedir(t,d);
 const GRAB_OBS=new GrabacionOBS({pedir:pedirCli,carpeta:p=>PRODUCCION.biblioteca(p).dir,log,remuxar:async f=>{await ffmpegEjecutar(['-i',f,'-map','0','-c','copy','-movflags','+faststart',f.replace(/\.mkv$/i,'.mp4')]);log('Grabación OBS pasada a MP4: '+f.replace(/\.mkv$/i,'.mp4'));}});
 OBS_CLI.on('CurrentProgramSceneChanged',d=>GRAB_OBS.alCambiarPrograma(d.sceneName).catch(e=>log('OBS: '+e.message)));
+OBS_CLI.on('Conectado',()=>OBS_CLI.pedir('GetStreamStatus').then(d=>{obsTransmitiendo=!!d.outputActive;avisarTransmision();},()=>{}));
 OBS_CLI.on('Conectado',()=>GRAB_OBS.reconectado().then(()=>OBS_CLI.pedir('GetCurrentProgramScene')).then(d=>GRAB_OBS.alCambiarPrograma(d.currentProgramSceneName)).catch(()=>{}));
 async function prepararEscenaPartido(){const r=await prepararPartido(pedirCli,ASIGNACIONES.lista());r.avisos.forEach(a=>log('OBS: '+a));return r;}
 async function prepararObs(){try{await OBS_CLI.conectar();
@@ -120,7 +124,12 @@ let sharpMini=null;try{sharpMini=createRequire(resolve(LIVE,'package.json'))('sh
 const VIVO=crearVivo({puertos:()=>CAMARAS.puertos(),miniatura:b=>sharpMini?sharpMini(b).resize({width:640,withoutEnlargement:true}).jpeg({quality:65}).toBuffer():b,
  tomar:async()=>{const leer=async(puerto)=>{try{const r=await fetch(`http://127.0.0.1:${puerto}/estado`,{signal:AbortSignal.timeout(500)});return r.ok?await r.json():null;}catch{return null;}};
   const [director,gimbal]=await Promise.all([hijos.has('director')?leer(8096):null,hijos.has('gimbal')?leer(8095):null]);return {director,gimbal};}});
-async function aplicarGrabacion(){if(FLUJO.activo)CAMARAS.individuales.clear();if(obsListo&&GRAB_OBS.modo)GRAB_OBS.aplicar(GRABACION.deseado(),partido||liga.actual).catch(e=>log('OBS grabación: '+e.message));await CAMARAS.aplicar(()=>GRABACION.deseado());}
+// Aviso a la liga: el partido esta AL AIRE si OBS transmite o si Cerritos lo graba (la pausa del VAR no corta el aviso).
+let obsTransmitiendo=false;
+const AVISO_TX=new AvisoTransmision({enviar:b=>liga.mock||!liga.estadoSesion().conectado?{omitido:true}:liga.transmisionEstado(b),log});
+const avisarTransmision=()=>{try{AVISO_TX.paso({partido_id:(partido||liga.actual)?.fixture_id,en_vivo:obsTransmitiendo||GRABACION.sinVar()===true});}catch(e){log('Aviso de transmisión: '+e.message);}};
+OBS_CLI.on('StreamStateChanged',d=>{obsTransmitiendo=!!d.outputActive;avisarTransmision();});OBS_CLI.on('Desconectado',()=>{if(obsTransmitiendo){obsTransmitiendo=false;avisarTransmision();}});
+async function aplicarGrabacion(){avisarTransmision();if(FLUJO.activo)CAMARAS.individuales.clear();if(obsListo&&GRAB_OBS.modo)GRAB_OBS.aplicar(GRABACION.deseado(),partido||liga.actual).catch(e=>log('OBS grabación: '+e.message));await CAMARAS.aplicar(()=>GRABACION.deseado());}
 let directorAntes=null,escenaAntes=null;
 async function modoDirector(auto){const r=await fetch('http://127.0.0.1:8096/modo?auto='+auto,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('No se pudo suspender el director.');}
 async function prepararVar(){

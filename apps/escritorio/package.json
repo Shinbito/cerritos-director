@@ -1,0 +1,193 @@
+{
+  "name": "cerritos-escritorio",
+  "productName": "Cerritos",
+  "version": "1.0.0",
+  "description": "Cerritos: Director de transmisión de la Liga Cerritos (app de escritorio)",
+  "author": "Liga Cerritos",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64",
+    "dist:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "43.8.6",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "cl.ligacerritos.cerritos",
+    "productName": "Cerritos",
+    "copyright": "Liga Cerritos",
+    "directories": {
+      "output": "../../dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "build/icon.png",
+      "package.json"
+    ],
+    "icon": "build/icon.png",
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "extraResources": [
+        {
+          "from": "../lanzador",
+          "to": "apps/lanzador",
+          "filter": [
+            "**/*",
+            "!.local*/**",
+            "!.prueba*/**",
+            "!qa/**",
+            "!*.test.mjs",
+            "!demo.mp4",
+            "!*.exe",
+            "!*.cs",
+            "!*.ps1",
+            "!*.command",
+            "!*.sh",
+            "!supabase_anon.txt",
+            "!obs_password.txt",
+            "!probar*.mjs",
+            "!capturas*.mjs",
+            "!planilla-qa*.mjs",
+            "!medir*.mjs",
+            "!navegador-qa.mjs"
+          ]
+        },
+        {
+          "from": "../gimbal-director/live",
+          "to": "apps/gimbal-director/live",
+          "filter": [
+            "**/*",
+            "!bench-resultados/**",
+            "!node_modules/**"
+          ]
+        },
+        {
+          "from": "../gimbal-director/live/node_modules",
+          "to": "apps/gimbal-director/live/node_modules",
+          "filter": [
+            "**/*",
+            "!onnxruntime-node/bin/napi-v6/{linux,darwin}/**",
+            "!onnxruntime-node/bin/napi-v6/win32/arm64/**"
+          ]
+        },
+        {
+          "from": "../iphone-obs/windows-python",
+          "to": "apps/iphone-obs/windows-python",
+          "filter": [
+            "*.py",
+            "requirements*.txt"
+          ]
+        },
+        {
+          "from": "../gimbal-director/windows",
+          "to": "apps/gimbal-director/windows",
+          "filter": [
+            "*.py"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Cerritos.exe",
+      "unpackDirName": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Cerritos",
+      "artifactName": "Cerritos-Instalador-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.sports",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "minimumSystemVersion": "12.0",
+      "artifactName": "Cerritos-${version}-${arch}.${ext}",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Cerritos usa las cámaras para la transmisión.",
+        "NSMicrophoneUsageDescription": "Cerritos usa el micrófono para la transmisión.",
+        "NSLocalNetworkUsageDescription": "Cerritos se conecta a OBS y a los iPhones en esta red."
+      },
+      "extraResources": [
+        {
+          "from": "../lanzador",
+          "to": "apps/lanzador",
+          "filter": [
+            "**/*",
+            "!.local*/**",
+            "!.prueba*/**",
+            "!qa/**",
+            "!*.test.mjs",
+            "!demo.mp4",
+            "!*.exe",
+            "!*.cs",
+            "!*.ps1",
+            "!*.command",
+            "!*.sh",
+            "!supabase_anon.txt",
+            "!obs_password.txt",
+            "!probar*.mjs",
+            "!capturas*.mjs",
+            "!planilla-qa*.mjs",
+            "!medir*.mjs",
+            "!navegador-qa.mjs"
+          ]
+        },
+        {
+          "from": "../gimbal-director/live",
+          "to": "apps/gimbal-director/live",
+          "filter": [
+            "**/*",
+            "!bench-resultados/**",
+            "!node_modules/**"
+          ]
+        },
+        {
+          "from": "../gimbal-director/live/node_modules",
+          "to": "apps/gimbal-director/live/node_modules",
+          "filter": [
+            "**/*",
+            "!onnxruntime-node/bin/napi-v6/{linux,win32}/**"
+          ]
+        },
+        {
+          "from": "../iphone-obs/windows-python",
+          "to": "apps/iphone-obs/windows-python",
+          "filter": [
+            "*.py",
+            "requirements*.txt"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "Cerritos"
+    }
+  }
+}

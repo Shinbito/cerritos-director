@@ -1,0 +1,52 @@
+# App de escritorio Cerritos (Electron) para Mac: arm64 (M1) e Intel x64 (macOS 12+), sin firma (ad-hoc).
+# Cada arquitectura se compila en su propio runner para que npm instale los binarios nativos correctos
+# (sharp, onnxruntime-node). Se lanza a mano (Actions > Escritorio > Run workflow) o al cambiar la app.
+name: Escritorio
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/escritorio/**'
+      - 'apps/lanzador/**'
+      - 'apps/gimbal-director/live/**'
+      - '.github/workflows/escritorio.yml'
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14        # Apple Silicon
+            arch: arm64
+          - runner: macos-15-intel  # Intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Dependencias del director (sharp, onnxruntime-node, ws)
+        working-directory: apps/gimbal-director/live
+        run: npm ci
+      - name: Pruebas (informativas: no detienen la compilación)
+        continue-on-error: true
+        run: |
+          node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs
+          (cd apps/gimbal-director/live && npm test)
+      - name: Dependencias de la app
+        working-directory: apps/escritorio
+        run: npm ci
+      - name: Compilar (sin firma de Apple, ad-hoc)
+        working-directory: apps/escritorio
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --mac --${{ matrix.arch }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cerritos-mac-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: error
