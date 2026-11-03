@@ -2,7 +2,7 @@
 export function crearDemoApi() {
  const partido={fixture_id:'demo-5',fecha:'2026-11-02',equipo_local:'Cuervos',equipo_visitante:'3 Leches',estado:'corriendo',periodo:1,es_prueba:true};
  const equipos={local:{nombre:'Cuervos',jugadores:[{id:'l10',numero:10,nombre:'Diego Soto'},{id:'l7',numero:7,nombre:'Matías Rojas'}]},visita:{nombre:'3 Leches',jugadores:[{id:'v9',numero:9,nombre:'Pablo Díaz'},{id:'v5',numero:5,nombre:'Luis Vera'}]}};
- let conectado=false,grabando=true,lado=null,fase='normal',highlight=null,diseno='A',emitiendo=false,numero=2,camaraAire='iPhone 1',automatico=false;
+ let conectado=false,grabando=true,lado=null,fase='normal',highlight=null,diseno='A',emitiendo=false,numero=2,camaraAire='iPhone 1',automatico=false,modoSeguimiento='preciso';
  const config={segundos:15,demora:5,autoGoles:false,diseno:'A'};
  const goles=[{id:'g1',equipo:'local',jugador_id:'l10',minuto:13}];
  const nuevo=(tipo,id)=>({id,tipo,rotulo:tipo==='gol'?'GOL de #10 Diego Soto, min 13':tipo==='var'?'VAR 13′':'Jugada 13′',creado:'2026-11-02T12:00:00Z',minuto:13,periodo:1,camara:'iPhone 1',duracion:12,duracionOriginal:12,fps:30,incluir:tipo!=='var',orden:numero++,archivo:'demo.mp4',archivos:[{camara:'iPhone 1',archivo:'demo.mp4',duracion:12,fps:30},{camara:'iPhone 2',archivo:'demo.mp4',duracion:12,fps:30}]});
@@ -13,7 +13,8 @@ export function crearDemoApi() {
  return async function api(ruta,d) {
   const u=new URL(ruta,'http://demo'),r=u.pathname;
   let resultado={ok:true};
-  if(r==='/estado')resultado={director:{auto:automatico,escena:camaraAire,det:0,camaras:[1,2].map(i=>({id:'iPhone '+i,alAire:camaraAire==='iPhone '+i}))},flujo:flujo(),datosPartido:partido,grabando,camaras:[1,2].map(i=>({nombre:'iPhone '+i,puerto:8089+i,conectado:true,grabando,fps:30})),iphones:2,obs:true,var:2,grabacion:{motivo:partido.estado==='entretiempo'?'PAUSADO - ENTRETIEMPO':'Demo aislada'},partido:'DEMO · Cuervos vs 3 Leches',auto:{grabar:true,var:true},registro:[],modelo:'v3'};
+  if(r==='/estado')resultado={director:{auto:automatico,escena:camaraAire,det:0,camaras:[1,2].map(i=>({id:'iPhone '+i,alAire:camaraAire==='iPhone '+i}))},flujo:flujo(),datosPartido:partido,grabando,camaras:[1,2].map(i=>({nombre:'iPhone '+i,puerto:8089+i,conectado:true,grabando,fps:30})),iphones:2,obs:true,var:2,grabacion:{motivo:partido.estado==='entretiempo'?'PAUSADO - ENTRETIEMPO':'Demo aislada'},partido:'DEMO · Cuervos vs 3 Leches',auto:{grabar:true,var:true},registro:[],modelo:'v3',modoSeguimiento};
+  else if(r==='/seguimiento/modo')modoSeguimiento=u.searchParams.get('m')==='suave'?'suave':'preciso';
   else if(r==='/control/director/cortar')camaraAire=u.searchParams.get('id');
   else if(r==='/control/director/modo')automatico=u.searchParams.get('auto')==='true';
   else if(r==='/grabacion/orden')grabando=d.orden==='grabar';

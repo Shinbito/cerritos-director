@@ -37,6 +37,7 @@
   "fp16": false,
   "concurrenciaSharp": 1,
   "prediccion": {
+    "modo": "preciso",
     "busqueda": true,
     "campoPan": 0.9,
     "campoTilt": 0.9,

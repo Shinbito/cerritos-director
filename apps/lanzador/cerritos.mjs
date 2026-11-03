@@ -19,6 +19,7 @@ import {OPCIONES} from './opciones.mjs';
 import {YoutubeOAuth} from './youtube.mjs';import {PartidosCompletos} from './partido-completo.mjs';import {atenderCompleto} from './completo-api.mjs';
 import {leerCronometro} from './cronometro.mjs';import {marcadorGoles} from './goles.mjs';
 import {perfilesModelo,argumentosModelo} from '../gimbal-director/live/perfiles_modelo.mjs';
+import {MODOS_SEGUIMIENTO} from '../gimbal-director/live/modo_seguimiento.mjs';
 import {rutaModelo} from '../gimbal-director/live/detector.mjs';
 import {spawn,execFile} from 'node:child_process';import http from 'node:http';import net from 'node:net';import fs from 'node:fs';
 import {resolve,dirname,sep} from 'node:path';import {fileURLToPath} from 'node:url';import * as VAR from './var.mjs';import {Partido,texto as textoPartido} from './partido.mjs';
@@ -41,6 +42,13 @@ liga.archivoLocal=resolve(LOCAL_DIR,'planilla-extras.json');if(fs.existsSync(lig
 const PELOTA_CLIPS=new PelotaClips();
 const ASIGNACIONES=new Asignaciones(resolve(LOCAL_DIR,'camaras.json'));
 const CONFIG_DIRECTOR=resolve(LOCAL_DIR,'director-camaras.json');
+// Modo del seguimiento del gimbal (preciso | suave): se guarda aqui y se pasa al gimbal y al director; cambia en vivo.
+const ARCHIVO_MODO=resolve(LOCAL_DIR,'seguimiento.json');
+let modoSeguimiento=(()=>{try{const m=JSON.parse(fs.readFileSync(ARCHIVO_MODO,'utf8')).modo;if(MODOS_SEGUIMIENTO.includes(m))return m;}catch{}
+ try{const m=JSON.parse(fs.readFileSync(resolve(LIVE,'config.json'),'utf8')).prediccion?.modo;if(MODOS_SEGUIMIENTO.includes(m))return m;}catch{}return 'preciso';})();
+async function cambiarModoSeguimiento(m){if(!MODOS_SEGUIMIENTO.includes(m))throw Error('Modo desconocido');modoSeguimiento=m;
+ fs.mkdirSync(LOCAL_DIR,{recursive:true});fs.writeFileSync(ARCHIVO_MODO,JSON.stringify({modo:m}));log('seguimiento: modo '+m);
+ await Promise.all([[8095,'gimbal'],[8096,'director']].filter(([,n])=>hijos.has(n)).map(([p,n])=>fetch(`http://127.0.0.1:${p}/seguimiento/modo?m=${m}`,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(1500)}).then(r=>{if(!r.ok)log(n+': no acepto el modo '+m);}).catch(()=>log(n+': no respondio al cambio de modo'))));}
 const YOUTUBE=new YoutubeOAuth({dir:LOCAL_DIR,callback:`http://127.0.0.1:${PUERTO}/youtube/callback`});
 const abrirNavegador=url=>new Promise((ok,fallo)=>{const cmd=WIN?'rundll32':process.platform==='darwin'?'open':'xdg-open';const args=WIN?['url.dll,FileProtocolHandler',url]:[url];try{execFile(cmd,args,{windowsHide:true,timeout:5000},e=>e?fallo(e):ok());}catch(e){fallo(e);}});
 const hijos=new Map();let modelo='v3',iphones=[],obsListo=false;const registro=[];
@@ -67,7 +75,7 @@ async function vigilarIphones(){while(true){const ahora=await listar(),antes=JSO
  await sleep(5000);}}
 const puertosCam=()=>ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>c.puerto).join(',');
 function lanzarGimbal(){if(!iphones.length)return;const c=ASIGNACIONES.lista().find(c=>c.gimbal&&c.conectado);if(!c){parar('gimbal');return;}
- const p=lanzar('gimbal','node',['prueba_gimbal.mjs',...argumentosModelo(modelo),'--fuente','http://127.0.0.1:'+c.puerto,'--camaras',puertosCam(),'--puerto','8095'],LIVE);
+ const p=lanzar('gimbal','node',['prueba_gimbal.mjs',...argumentosModelo(modelo),'--modo',modoSeguimiento,'--fuente','http://127.0.0.1:'+c.puerto,'--camaras',puertosCam(),'--puerto','8095'],LIVE);
  (async()=>{for(let i=0;i<60&&hijos.get('gimbal')===p;i++){await sleep(500);try{const r=await fetch('http://127.0.0.1:8095/seguir?on=true',{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(600)});if(r.ok){log('Seguimiento automático activo; control manual en TOKQI.');return;}}catch{}}})().catch(e=>log(e.message));}
 let preparandoDirector=false;
 async function lanzarDirector(){if(preparandoDirector)return;preparandoDirector=true;try{
@@ -75,6 +83,7 @@ async function lanzarDirector(){if(preparandoDirector)return;preparandoDirector=
  cfg.model=resolve(LIVE,cfg.model);cfg.cameras=ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>({id:c.id,gimbal:c.gimbal,source:c.fuente,scene:c.escena,url:'http://127.0.0.1:'+c.puerto}));
  for(const c of ASIGNACIONES.lista().filter(c=>c.conectado))await prepararCamara(c,pedirOBS,ASIGNACIONES.lista().map(c=>c.fuente));
  if(USAR_PARTIDO){cfg.escenaPartido=ESCENA_PARTIDO;await prepararEscenaPartido();}
+ if(cfg.prediccion!==false)cfg.prediccion={...(cfg.prediccion||{}),modo:modoSeguimiento};
  fs.mkdirSync(LOCAL_DIR,{recursive:true});fs.writeFileSync(CONFIG_DIRECTOR,JSON.stringify(cfg,null,2));
  lanzar('director','node',['main.mjs',...argumentosModelo(modelo),'--config',CONFIG_DIRECTOR],LIVE);
  }catch(e){log('Cámaras OBS: '+e.message);}finally{preparandoDirector=false;}}
@@ -193,7 +202,7 @@ http.createServer(async (q,r)=>{
  if(await atenderDirector(q,r,{cortarCamara,liga,escudos,iphones:CAMARAS,grabacion:GRABACION,flujo:FLUJO,aplicar:aplicarGrabacion,log,alCerrarSesion:()=>GOOGLE.cancelar(),alGol:async(d,r)=>{const par=Object.entries(liga.equipos).find(([lado,e])=>e.jugadores.some(j=>j.id===d.jugador_id));const j=par?{...par[1].jugadores.find(j=>j.id===d.jugador_id),lado:par[0],equipo:par[1].nombre}:null;await PRODUCCION.gol({...d,jugador:j},r);},alCompletarGol:(g,pl)=>PRODUCCION.completarGol(g,pl),alResetear:async()=>{Object.assign(PARTIDO,new Partido());finalesHighlight.delete(liga.actual.fixture_id);GRABACION.partido(false);await aplicarGrabacion();}}))return;
  if(await atenderVar(q,r,{flujo:FLUJO,config:configVar}))return;
  if(q.url.startsWith('/estado')){const [g,d]=await Promise.all([abierto(8095),abierto(8096)]);
-  r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
+  r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,modoSeguimiento,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
    var:[...hijos.keys()].filter(n=>n.startsWith('VAR ')).length,auto,errorLiga:partidoErr,partido:partidoErr?'página de la liga no responde: '+partidoErr:textoPartido(partido),grabando:CAMARAS.estados.some(c=>c.grabando),asignaciones:ASIGNACIONES.lista(),camaras:CAMARAS.estados,grabacion:{deseado:GRABACION.deseado(),motivo:GRABACION.motivo},flujo:FLUJO.resumen(),sesion:liga.estadoSesion(),registro,obsGrabacion:GRAB_OBS.resumen(),varMin:configVar.minutos,datosPartido:partido||liga.actual}));}
  // VAR: pagina, lista de clips, videos (con Range), sacar clip, abrir carpeta
  if(q.url==='/var'||q.url.startsWith('/var?')){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return r.end('<meta http-equiv="refresh" content="0;url=/?var=1">');}
@@ -207,6 +216,8 @@ http.createServer(async (q,r)=>{
   const sp=new URL(q.url,'http://x').searchParams;for(const k of ['grabar','var'])if(sp.has(k))auto[k]=sp.get(k)==='1';
   if(!auto.grabar&&PARTIDO.fixture){log('grabación automática apagada (el iPhone sigue como está)');PARTIDO.soltar();}
   log(`automático: grabar ${auto.grabar?'sí':'no'} · VAR ${auto.var?'sí':'no'}`);r.writeHead(200);return r.end('ok');}
+ if(q.method==='POST'&&q.url.startsWith('/seguimiento/modo')){const m=new URL(q.url,'http://x').searchParams.get('m');
+  try{await cambiarModoSeguimiento(m);r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modo:m}));}catch(e){r.writeHead(400);return r.end(e.message);}}
  if(q.method==='POST'&&q.url.startsWith('/modelo')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
   const m=new URL(q.url,'http://x').searchParams.get('m');
   if(!Object.hasOwn(perfilesModelo,m)){r.writeHead(400);return r.end('Modelo desconocido');}

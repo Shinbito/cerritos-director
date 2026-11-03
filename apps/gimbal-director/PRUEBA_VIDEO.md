@@ -187,3 +187,78 @@ Sensibilidad al campo del gimbal (Cuervos):
   pero ningún tope mecánico.
 - `sin pelota` del seguidor viejo vale 100 % porque no tiene fases; esa columna no aplica en su caso.
 - Hay dos partidos. Paltas (`paltas_vs_pulmone_1230s-1850s__v3full`) no se corrió por tiempo: basta un comando.
+
+## Modo "Suave" (03-11-2026)
+
+Lo pidió el usuario: "no tiene que ser perfecto la pelota en el centro, puede estar en un cuadro grande en el centro".
+
+### Qué hace
+- **Zona central grande.** Por defecto es el 50 % del ancho por el 45 % del alto de la imagen, centrada en `tiltTarget`.
+  Mientras la pelota predicha esté dentro, no se corrige; solo se acompaña su movimiento con un adelanto chico
+  (`feedforwardZona` 0,3, con una zona muerta de velocidad `velZona` 0,1 para que el ruido de una pelota quieta no mueva
+  la cámara).
+- **Al salir de la zona** se corrige suave (`respuestaSuave` 1,5, `feedforwardSuave` 0,5, `maxAccelSuave` 1,2) hasta que
+  la pelota vuelva a la línea de **retorno** (`retorno` 0,5, o sea a la mitad del camino entre el borde de la zona y el
+  centro), no al centro exacto. Esa histéresis evita la oscilación en el borde.
+- **Urgencia.** Entre el borde de la zona y `bordeUrgente` (0,4 = a un 10 % del borde de la imagen), la ganancia, el
+  adelanto y la aceleración suben de forma continua hacia `respuestaUrgente` 3, `feedforward` 1 y `maxAccelUrgente` 3.
+  Así una jugada rápida no se pierde.
+- **Tilt** con un 60 % de la ganancia de pan (`tiltSuave`).
+- **Filtros de candidatos** (`filtro_pelota.mjs`; en Suave vienen activados, en Preciso son opcionales con `filtroCancha`
+  / `filtroEstaticos`):
+  - *Fuera de la cancha*: se pasa el candidato a metros con la calibración del gimbal (`calibracion_gimbal.json`, inversa
+    de `aMundo`) y se descarta si cae a más de `camaraFija.margenCancha` (3 m) de la cancha. Si no hay calibración, o si
+    el punto está sobre el horizonte (un globo), no se filtra.
+  - *Estáticos*: un candidato que no se mueve en 2 s y está a más de 0,25 anchos del centro de los jugadores se ignora
+    mientras siga ahí. Sin jugadores a la vista no se descarta nada.
+- **Selector.** En `config.json` va `"prediccion": {"modo": "preciso"}` (por defecto, sin cambios) o `"suave"`; cada
+  modo se puede ajustar con `"prediccion": {"modos": {"suave": {...}}}`. En vivo hay botones **◎ Preciso / ≈ Suave** en
+  la cabecera de Cerritos, junto al modelo. El cambio llega con `POST /seguimiento/modo?m=...` al director (`main.mjs`,
+  8096) y al gimbal (`prueba_gimbal.mjs`, 8095) sin reiniciar, y conserva la pista de la pelota. Se guarda en
+  `apps/lanzador/.local/seguimiento.json` (el director lo recibe en su config). El paquete de detecciones publica
+  `gimbal.modo`.
+
+### Medición (prueba de video, gimbal virtual con el mismo campo que el video)
+`node prueba_video/comparar_modos.mjs --cache ...` deja `comparacion_modos.json`. Reporte y clips del Suave:
+`node prueba_video/correr.mjs --cache ... --modo suave`, que escribe en `resultados_prueba_video/<partido>/suave/`.
+
+| | humano | Preciso | Suave | Suave sin filtros |
+|---|---|---|---|---|
+| **Cuervos** rapidez pan (°/s) | 8,1 | 15,7 | **7,8** | 8,6 |
+| brusquedad: jerk pan / tilt | 79 / 24 | 248 / 112 | **113 / 33** | 120 / 35 |
+| rapidez tilt (°/s) | 1,0 | 4,7 | **1,0** | 1,1 |
+| correlación pan con el humano | – | 0,49 | **0,54** | 0,54 |
+| mismo sentido de pan | – | 78 % | 66 % | 69 % |
+| pelota en la zona central | 67 % | 93 % | 85 % | 84 % |
+| pelota fuera del recorte | – | 0,6 % | **0,7 %** | 1,0 % |
+| sin pelota (PERDIDA/BUSCANDO) | – | 27 % | 34 % | 27 % |
+| **Whisky** rapidez pan (°/s) | 8,1 | 17,1 | **9,2** | 9,5 |
+| brusquedad: jerk pan / tilt | 56 / 18 | 284 / 149 | **137 / 60** | 140 / 58 |
+| rapidez tilt (°/s) | 1,3 | 6,8 | 2,2 | 2,2 |
+| correlación pan con el humano | – | 0,40 | **0,48** | 0,47 |
+| mismo sentido de pan | – | 70 % | 60 % | 59 % |
+| pelota en la zona central | 57 % | 79 % | 80 % | 77 % |
+| pelota fuera del recorte | – | 4,4 % | **1,8 %** | 2,5 % |
+| sin pelota (PERDIDA/BUSCANDO) | – | 34 % | 41 % | 33 % |
+
+Preciso con los filtros: en Whisky la pelota fuera del recorte baja de 4,4 % a 1,5 %. El tramo del objeto rojo
+detrás de la reja (cerca del segundo 800) pasa de 71 % de pelota fuera a 0 % con el filtro de estáticos. En Cuervos no
+cambia.
+
+### Conclusiones
+- **Velocidad: meta cumplida.** El Suave se mueve como el humano: 7,8–9,2 °/s contra 8,1 °/s; Preciso va a 16–17 °/s. En
+  tilt queda igual que el humano en Cuervos (1,0 °/s) y a menos de la mitad que Preciso en Whisky.
+- **Brusquedad: baja a la mitad, pero sigue siendo 1,4 a 2,4 veces la del humano.** El jerk de pan va de 248–284 a
+  113–137 (humano 56–79). Lo que queda viene de las correcciones al salir de la zona y de la urgencia. Bajar más
+  `maxAccelSuave` o `maxAccelUrgente` lo reduce, pero la pelota se escapa más.
+- **Correlación con el humano: sube un poco** (0,49→0,54 en Cuervos, 0,40→0,48 en Whisky). En cambio, "mismo sentido"
+  baja (78→66 %), porque dentro de la zona el gimbal se queda quieto mientras el humano sigue paneando.
+- **Pelota fuera del recorte: no empeora.** Cuervos queda en 0,7 % (Preciso 0,6 %) y Whisky mejora de 4,4 % a 1,8 %:
+  al no perseguir cada toque, no se va detrás de un falso positivo. La pelota queda dentro de la zona central el 80–85 %
+  del tiempo; el humano, el 57–67 %.
+- **Costo de los filtros en esta prueba.** "Sin pelota" sube 7–8 puntos. En la prueba, el filtro de cancha usa la
+  homografía del pipeline, que es ruidosa: el 13 % de la pelota real cae a más de 3 m afuera, y por eso aquí el margen
+  es de 10 m. En vivo se usa la calibración del gimbal, que no se pudo probar con video. Si en cancha se pierde la
+  pelota de más, poner `"modos": {"suave": {"filtroCancha": false}}`.
+- **Ojo con el ajuste.** Los parámetros del Suave se eligieron mirando Cuervos y Whisky a la vez (unas 20 variantes), así
+  que no hay un partido de validación independiente. Paltas sería el siguiente: un comando.

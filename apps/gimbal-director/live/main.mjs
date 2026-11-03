@@ -19,6 +19,8 @@ import {CalibracionGimbal,modeloPrevio} from './calibracion_gimbal.mjs';
 import {BarridoGimbal} from './barrido_gimbal.mjs';
 import {prepararVista} from './lineas_cancha.mjs';
 import {crearRutasCamaraFija} from './rutas_camara_fija.mjs';
+import {aMetros,filtroCancha} from './filtro_pelota.mjs';
+import {guardarModo,validarModo} from './modo_seguimiento.mjs';
 const here=dirname(fileURLToPath(import.meta.url));
 // --config otro.json para probar (ej. config.prueba.json con simular_obs.mjs)
 const iCfg=process.argv.indexOf('--config');const archivoCfg=resolve(here,iCfg>0?process.argv[iCfg+1]:'config.json');const cfg=JSON.parse(await fs.readFile(archivoCfg,'utf8'));
@@ -54,6 +56,8 @@ const calibracion=new CalibracionGimbal({archivo:resolve(here,cfgFija.archivoCal
 if(await calibracion.cargar())console.log('Calibracion del gimbal cargada ('+calibracion.cancha+', '+calibracion.modelo.tipo+', '+calibracion.fecha+'). Si el gimbal no partio en la misma pose: "Reanclar".');
 const fusion=new FusionCamaraFija({entrada:entradaFija,calibracion,...(cfgFija.fusion||{})});
 if(cfgFija.activa!==false)seguidor.usarCamaraFija?.(T=>fusion.en(T));
+// Modo suave: descarta pelotas fuera de la cancha si hay calibracion del gimbal (sin calibracion no filtra)
+seguidor.usarFiltroCancha?.(filtroCancha((wx,wy)=>calibracion.modelo?aMetros(calibracion.modelo,wx-fusion.deriva.x,wy-fusion.deriva.y):undefined,{...dimCancha,margen:cfgFija.margenCancha??3}));
 const barrido=new BarridoGimbal({campoPan:seguidor.c?.campoPan??0.8,campoTilt:seguidor.c?.campoTilt??0.8,...(cfgFija.barrido||{})});
 let procesandoVista=false;
 const giroAhora=()=>{const t=now(),g=seguidor.giroEn?.(t)??{ox:0,oy:0};return {...g,escala:(seguidor.zoomNormal||2)/(seguidor.zoom||2)};};
@@ -215,6 +219,12 @@ const panel=http.createServer((q,r)=>{
    proximoModelo=m;r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify({mensaje:'Guardado. Reinicia el director para usar '+m.modelo+'. Las opciones --modelo/--resolucion prevalecen.'}));
   }).catch(e=>{r.writeHead(400,{'Content-Type':'application/json'});r.end(JSON.stringify({error:e.message}));}).finally(()=>guardandoModelo=false);return;
  }
+ // modo del seguimiento, en vivo: POST /seguimiento/modo?m=preciso|suave (se guarda en config.json)
+ if(q.method==='POST'&&q.url.startsWith('/seguimiento/modo')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
+  const m=new URL(q.url,'http://x').searchParams.get('m');
+  try{validarModo(m);if(!seguidor.setModo)throw Error('El seguidor viejo no tiene modos');seguidor.setModo(m);}catch(e){r.writeHead(400,{'Content-Type':'application/json'});return r.end(JSON.stringify({error:e.message}));}
+  console.log('Seguimiento: modo '+m);guardarModo(archivoCfg,m).catch(e=>console.error('No se pudo guardar el modo: '+e.message));
+  r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modo:m}));}
  if(q.url.startsWith('/estado')){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(estadoPanel()));}
  if(q.url.startsWith('/foto/')){const id=decodeURIComponent(q.url.slice(6).split('.jpg')[0]);const k=cameras.find(c=>c.id===id);
   if(!k?.vista){r.writeHead(404);return r.end();}r.writeHead(200,{'Content-Type':'image/jpeg'});return r.end(k.vista.jpeg);}
