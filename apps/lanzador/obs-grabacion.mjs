@@ -128,10 +128,12 @@ export class GrabacionOBS {
   if(!EXT[formato]||formato==='m3u8'||formato==='flv')formato='hybrid_mp4';
   // sin un codificador por hardware conocido se deja el que Source Record toma del perfil (y se avisa)
   const calidad=encoder?{encoder,...calidadLimpia(encoder)}:{};if(!encoder)this.log('Grabación limpia: sin codificador por hardware en el perfil; revisa el filtro '+this.filtro+' en OBS.');
-  const base={path:barras(dir),rec_format:formato};
+  // split_file en false: con él activo Source Record corta cada max_time_sec (15 min por defecto) o max_size_mb (2 GB)
+  // y el segmento quedaría partido en archivos que el índice no conoce. Un tiempo de juego debe ser un solo archivo.
+  const base={path:barras(dir),rec_format:formato,split_file:false};
   if(!filtro){await this.pedir('CreateSourceFilter',{sourceName:this.escena,filterName:this.filtro,filterKind:'source_record_filter',filterSettings:{record_mode:MODO_SR.ninguno,stream_mode:0,replay_buffer:false,...calidad,...base,cerritos:1}});}
   else{const s=filtro.filterSettings||{};const extra=s.cerritos?{}:{...calidad,cerritos:1};
-   // un filtro hecho a mano se respeta salvo carpeta/formato; record_mode nunca "Recording"/"Streaming": lo maneja la app
+   // un filtro hecho a mano se respeta salvo carpeta/formato/split_file; record_mode nunca "Recording"/"Streaming": lo maneja la app
    await this.pedir('SetSourceFilterSettings',{sourceName:this.escena,filterName:this.filtro,filterSettings:{...base,...extra,...(s.record_mode>1?{record_mode:0}:{})},overlay:true});
    if(filtro.filterEnabled===false)await this.pedir('SetSourceFilterEnabled',{sourceName:this.escena,filterName:this.filtro,filterEnabled:true});}
   this.formato=formato;return formato;
