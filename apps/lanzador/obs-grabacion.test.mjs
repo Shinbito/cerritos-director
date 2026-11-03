@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import {join} from 'node:path';
 import {crearObsFalso} from './obs-falso.mjs';import {ObsCliente} from './obs-cliente.mjs';
 import {prepararPartido,cortarEnPartido,camaraEnPartido,MARCADOR} from './obs-escenas.mjs';
-import {GrabacionOBS,configurarPerfil,tramosConservados,listaConcat,segmentosPartido,nombreSegmento,FILTRO} from './obs-grabacion.mjs';
+import {GrabacionOBS,configurarPerfil,tramosConservados,listaConcat,segmentosPartido,nombreSegmento,FILTRO,candidatosEncoder,ENCODER_ID} from './obs-grabacion.mjs';
 
 const CAMS=[{escena:'Cámara 1',fuente:'IPhone 1'},{escena:'Cámara 2',fuente:'IPhone 2'}];
 async function conCamaras(obs){for(const c of CAMS){await obs.pedir('CreateScene',{sceneName:c.escena});await obs.pedir('CreateInput',{sceneName:c.escena,inputName:c.fuente,inputKind:'browser_source',inputSettings:{url:'http://127.0.0.1:8090/'}});}
@@ -47,7 +47,7 @@ test('grabación LIMPIA con Source Record: grabar, pausar, VAR, entretiempo, 2T 
   assert.equal(await g.detectar(),'limpia');assert.equal(g.aviso,'');
   await g.aplicar(true,partido());
   const f=obs.estado.filtros.get('Partido').find(f=>f.filterName===FILTRO);
-  assert.equal(f.filterKind,'source_record_filter');assert.equal(f.filterSettings.record_mode,1);const mac=process.platform==='darwin';assert.equal(f.filterSettings.encoder,mac?'apple_hevc':'amd_hevc');assert.equal(f.filterSettings.rate_control,mac?'ABR':'CQP');
+  assert.equal(f.filterKind,'source_record_filter');assert.equal(f.filterSettings.record_mode,1);const mac=process.platform==='darwin';assert.equal(f.filterSettings.encoder,mac?(process.arch==='arm64'?'apple_hevc':'com.apple.videotoolbox.videoencoder.h264.gva'):'amd_hevc');assert.equal(f.filterSettings.rate_control,mac?'ABR':'CQP');
   assert.equal(f.filterSettings.rec_format,'hybrid_mp4');assert.equal(f.filterSettings.path,join(dir,'obs').replace(/\\/g,'/'));
   assert.match(f.filterSettings.filename_formatting,/^\d{4}-\d\d-\d\d Cuervos vs 3 Leches - 1T limpio %hh-%mm-%ss$/);
   await g.aplicar(true,partido());assert.equal(obs.estado.sourceRecord.length,1,'repetir la orden no reinicia');
@@ -104,21 +104,69 @@ test('lista concat sin recomprimir: quita los tramos con margen de cuadro clave'
 
 test('perfil del Mac: HQ apple_hevc, hybrid_mp4, búfer 30 s y 60 c/s, sin tocar el stream',async()=>{
  const obs=crearObsFalso({perfil:{SimpleOutput:{RecEncoder:'apple_h264',RecQuality:'Stream',RecFormat2:'mkv',RecRB:'false',VBitrate:'4500',StreamEncoder:'apple_h264'}}});
- const r=await configurarPerfil(obs.pedir,{plataforma:'darwin'});const p=obs.estado.perfil.SimpleOutput;
+ const r=await configurarPerfil(obs.pedir,{plataforma:'darwin',arch:'arm64'});const p=obs.estado.perfil.SimpleOutput;
  assert.deepEqual([p.RecQuality,p.RecEncoder,p.RecFormat2,p.RecRB,p.RecRBTime,p.RecRBSize],['HQ','apple_hevc','hybrid_mp4','true','30','2048']);
  assert.equal(p.VBitrate,'4500');assert.equal(p.StreamEncoder,'apple_h264');assert.equal(obs.estado.video.fpsNumerator,60);
  assert.equal(r.reiniciar,true);assert.ok(r.avisos.some(a=>/cierra y abre OBS/.test(a)));
  // transmitiendo: no cambia los c/s (afectaría el stream), solo avisa
- const vivo=crearObsFalso({transmitiendo:true});const r2=await configurarPerfil(vivo.pedir,{plataforma:'darwin'});assert.equal(vivo.estado.video.fpsNumerator,30);assert.ok(r2.avisos.some(a=>/30 c\/s/.test(a)));
+ const vivo=crearObsFalso({transmitiendo:true});const r2=await configurarPerfil(vivo.pedir,{plataforma:'darwin',arch:'arm64'});assert.equal(vivo.estado.video.fpsNumerator,30);assert.ok(r2.avisos.some(a=>/30 c\/s/.test(a)));
 });
 
 test('perfil de Windows ya configurado (Sin Título): no cambia nada',async()=>{
  const obs=crearObsFalso({perfil:{SimpleOutput:{RecEncoder:'amd_hevc',RecQuality:'HQ',RecFormat2:'hybrid_mp4',RecRB:'true',RecRBTime:'30',RecRBSize:'2048'}}});obs.estado.video.fpsNumerator=60;
  const r=await configurarPerfil(obs.pedir,{plataforma:'win32'});assert.deepEqual(r.cambios,[]);assert.equal(r.reiniciar,false);assert.equal(r.encoder,'amd_hevc');
- const adv=crearObsFalso({perfil:{Output:{Mode:'Advanced'},AdvOut:{RecEncoder:'none'}}});const r2=await configurarPerfil(adv.pedir,{plataforma:'darwin'});
+ const adv=crearObsFalso({perfil:{Output:{Mode:'Advanced'},AdvOut:{RecEncoder:'none'}}});const r2=await configurarPerfil(adv.pedir,{plataforma:'darwin',arch:'arm64'});
  assert.equal(adv.estado.perfil.AdvOut.RecEncoder,'com.apple.videotoolbox.videoencoder.ave.hevc');assert.ok(r2.avisos.some(a=>/Salida avanzada/.test(a)));
 });
 
+const HEVC_M1=ENCODER_ID.apple_hevc,H264_INTEL=ENCODER_ID.intel_h264,INTEL=candidatosEncoder({plataforma:'darwin',arch:'x64'});
+const avanzado=(enc,o={})=>crearObsFalso({plugin:false,perfil:{Output:{Mode:'Advanced',FilenameFormatting:'%CCYY-%MM-%DD %hh-%mm-%ss'},AdvOut:{RecEncoder:enc}},...o});
+const sinEspera=()=>Promise.resolve();
+test('Mac Intel: candidatos H.264 por hardware y software; salida avanzada sin el HEVC de Apple Silicon; simple no se toca',async()=>{
+ assert.deepEqual(INTEL,[H264_INTEL,'com.apple.videotoolbox.videoencoder.h264']);assert.equal(candidatosEncoder({plataforma:'darwin',arch:'arm64'})[0],HEVC_M1);
+ assert.deepEqual(candidatosEncoder({plataforma:'win32',arch:'x64'}),[]);
+ const adv=avanzado('none');const r=await configurarPerfil(adv.pedir,{plataforma:'darwin',arch:'x64'});assert.equal(adv.estado.perfil.AdvOut.RecEncoder,H264_INTEL);assert.equal(r.encoder,'intel_h264');
+ const simple=crearObsFalso({perfil:{SimpleOutput:{RecEncoder:'x264',RecQuality:'Stream',RecFormat2:'mkv'}}});const r2=await configurarPerfil(simple.pedir,{plataforma:'darwin',arch:'x64'});
+ assert.equal(simple.estado.perfil.SimpleOutput.RecEncoder,'x264');assert.ok(r2.avisos.some(a=>/Mac Intel: usa Salida avanzada/.test(a)));
+});
+test('programa: si OBS acepta StartRecord pero no graba, reaplica el perfil y pasa al siguiente codificador',async()=>{
+ const obs=avanzado(HEVC_M1,{encodersOk:[H264_INTEL]});const dir=tmp(),logs=[];
+ try{const g=new GrabacionOBS({pedir:obs.pedir,carpeta:()=>dir,log:t=>logs.push(t),encoders:INTEL,esperar:sinEspera});await g.detectar();
+  const r=await g.aplicar(true,partido());assert.equal(r.estado,'grabando');assert.equal(r.error,null);assert.equal(obs.estado.grabacion.activa,true);
+  assert.equal(obs.estado.perfil.AdvOut.RecEncoder,H264_INTEL);assert.equal(obs.estado.encoderAplicado,H264_INTEL);
+  assert.deepEqual(obs.estado.perfiles,['Sin Título'],'el perfil temporal se borra');assert.equal(obs.estado.perfilActual,'Sin Título');
+  assert.ok(logs.some(l=>l.includes('OBS graba con '+H264_INTEL)));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('programa: codificador recién cambiado sin reiniciar OBS se aplica cambiando de perfil, sin probar otro',async()=>{
+ const obs=avanzado(HEVC_M1,{encodersOk:[H264_INTEL],perfiles:['Sin Título','score']});await obs.pedir('SetProfileParameter',{parameterCategory:'AdvOut',parameterName:'RecEncoder',parameterValue:H264_INTEL});
+ const dir=tmp();try{const g=new GrabacionOBS({pedir:obs.pedir,carpeta:()=>dir,encoders:INTEL,esperar:sinEspera});await g.detectar();
+  assert.equal((await g.aplicar(true,partido())).estado,'grabando');assert.equal(obs.estado.cambiosPerfil,2);assert.equal(obs.estado.perfilActual,'Sin Título');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('programa: si ningún codificador graba no cree que graba, muestra el error y no reintenta en bucle',async()=>{
+ let reloj=1_000_000;const obs=avanzado(HEVC_M1,{encodersOk:[]});const dir=tmp();
+ try{const g=new GrabacionOBS({pedir:obs.pedir,carpeta:()=>dir,ahora:()=>reloj,encoders:INTEL,esperar:sinEspera,reintentoMs:30000});await g.detectar();
+  await assert.rejects(g.aplicar(true,partido()),/la grabación no arranca/);const r=g.resumen();
+  assert.equal(r.estado,'detenido');assert.match(r.error,/OBS NO graba/);assert.match(r.aviso,/OBS NO graba/);assert.equal(segmentosPartido(dir,901)[1]?.length||0,0);
+  const fallos=obs.estado.grabacion.fallos;await g.aplicar(true,partido());assert.equal(obs.estado.grabacion.fallos,fallos,'no reintenta antes de 30 s');
+  reloj+=31000;await assert.rejects(g.aplicar(true,partido()));assert.ok(obs.estado.grabacion.fallos>fallos);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('programa con OBS asíncrono: el archivo lleva el nombre del segmento y el formato del usuario se restaura después',async()=>{
+ const obs=crearObsFalso({plugin:false,inicioDiferido:true});const dir=tmp();
+ try{const g=new GrabacionOBS({pedir:obs.pedir,carpeta:()=>dir,esperar:sinEspera});await g.detectar();await g.aplicar(true,partido());
+  assert.match(obs.estado.grabacion.archivo,/Cuervos vs 3 Leches - 1T programa/);assert.equal(obs.estado.perfil.Output.FilenameFormatting,'%CCYY-%MM-%DD %hh-%mm-%ss');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('programa: si OBS ignoró el nombre, al detener renombra el archivo al del segmento sin pisar otro',async()=>{
+ const obs=crearObsFalso({plugin:false});const dir=tmp();
+ try{const g=new GrabacionOBS({pedir:obs.pedir,carpeta:()=>dir,esperar:sinEspera});await g.detectar();
+  const original=obs.pedir;let ruta;g.pedir=async(t,d)=>{if(t==='SetProfileParameter'&&d.parameterName==='FilenameFormatting')return {};const r=await original(t,d);if(t==='StopRecord'){ruta=r.outputPath;fs.mkdirSync(join(dir,'obs'),{recursive:true});fs.writeFileSync(ruta,'video');}return r;};
+  await g.aplicar(true,partido());await g.aplicar(false,partido({estado:'finalizado'}));
+  const [s]=segmentosPartido(dir,901)[1];assert.match(s.archivo,/Cuervos vs 3 Leches - 1T programa\.mkv$/);assert.ok(fs.existsSync(s.archivo));assert.ok(!fs.existsSync(ruta));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
 test('cliente persistente: pedidos, eventos, errores y nombre de archivo seguro',async()=>{
  const obs=crearObsFalso();const c=new ObsCliente({WebSocketImpl:obs.WebSocket,reintentar:0});const ev=[];c.on('CurrentProgramSceneChanged',d=>ev.push(d.sceneName));
  await obs.pedir('CreateScene',{sceneName:'Partido'});await c.pedir('SetCurrentProgramScene',{sceneName:'Partido'});await new Promise(r=>setTimeout(r,5));

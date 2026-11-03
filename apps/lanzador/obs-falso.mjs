@@ -4,11 +4,18 @@
 //   new ObsCliente({WebSocketImpl:obs.WebSocket})                  -> cliente persistente con eventos, en proceso
 //   node apps/lanzador/obs-falso.mjs [puerto] [--sin-plugin]       -> servidor WebSocket real (requiere 'ws' de gimbal-director/live)
 // Patron tomado de apps/gimbal-director/live/simular_obs.mjs.
-export function crearObsFalso({plugin=true,perfil={},ahora=()=>Date.now(),version='31.0.0',transmitiendo=false,pausaSourceRecord=true}={}){
+export function crearObsFalso({plugin=true,perfil={},ahora=()=>Date.now(),version='31.0.0',transmitiendo=false,pausaSourceRecord=true,encodersOk=null,inicioDiferido=false,perfiles=['Sin Título']}={}){
+ // encodersOk: ids que de verdad graban (como un Mac Intel sin el HEVC de Apple Silicon): con otro, StartRecord responde
+ // bien pero la salida no arranca. El codificador del perfil se aplica al crear OBS o al cambiar de perfil, como en OBS real.
+ // inicioDiferido: StartRecord arranca la salida recién en el siguiente GetRecordStatus (OBS real es asíncrono).
  const estado={escenas:new Map(),entradas:new Map(),filtros:new Map(),programa:null,perfil:structuredClone({SimpleOutput:{RecEncoder:'x264',RecQuality:'Stream',RecFormat2:'mkv',RecRB:'false',RecRBTime:'20',RecRBSize:'512',FilePath:'C:/Videos'},Output:{Mode:'Simple',FilenameFormatting:'%CCYY-%MM-%DD %hh-%mm-%ss'},Video:{FPSType:'0',FPSCommon:'30'},...perfil}),
   video:{baseWidth:1920,baseHeight:1080,outputWidth:1920,outputHeight:1080,fpsNumerator:30,fpsDenominator:1},
   grabacion:{activa:false,pausada:false,desde:0,pausadoMs:0,pausaDesde:0,dir:'C:/Videos',archivo:null,n:0},replay:{activo:false,disponible:true,ultimo:null},stream:{activo:transmitiendo},
-  registro:[],sourceRecord:[],idItem:0};
+  registro:[],sourceRecord:[],idItem:0,perfiles:[...perfiles],perfilActual:perfiles[0],cambiosPerfil:0};
+ const encoderPerfil=()=>/^adv/i.test(estado.perfil.Output?.Mode||'')?estado.perfil.AdvOut?.RecEncoder:estado.perfil.SimpleOutput?.RecEncoder;
+ estado.encoderAplicado=encoderPerfil();
+ const arrancar=()=>{const g=estado.grabacion;g.pendiente=false;if(encodersOk&&!encodersOk.includes(estado.encoderAplicado)){g.fallos=(g.fallos||0)+1;return;}
+  Object.assign(g,{activa:true,pausada:false,desde:ahora(),pausadoMs:0,archivo:`${g.dir}/${estado.perfil.Output.FilenameFormatting}${g.n++?' ('+g.n+')':''}.${ext[estado.perfil.SimpleOutput.RecFormat2]||'mkv'}`});emitir('RecordStateChanged',{outputActive:true,outputState:'OBS_WEBSOCKET_OUTPUT_STARTED',outputPath:g.archivo});};
  const oyentes=new Set();const emitir=(eventType,eventData)=>{for(const f of oyentes)f({op:5,d:{eventType,eventIntent:0,eventData}});};
  const err=(code,comment)=>{const e=Error(comment);e.code=code;throw e;};
  const escena=n=>estado.escenas.get(n)||err(600,'No existe la escena '+n);
@@ -51,10 +58,14 @@ export function crearObsFalso({plugin=true,perfil={},ahora=()=>Date.now(),versio
   GetProfileParameter:({parameterCategory:c,parameterName:n})=>({parameterValue:estado.perfil[c]?.[n]??null,defaultParameterValue:null}),
   SetProfileParameter:({parameterCategory:c,parameterName:n,parameterValue:v})=>{(estado.perfil[c]??={})[n]=v;return {};},
   GetStreamStatus:()=>({outputActive:estado.stream.activo}),
-  GetRecordStatus:()=>({outputActive:estado.grabacion.activa,outputPaused:estado.grabacion.pausada,outputDuration:duracion(),outputTimecode:tc(duracion()),outputBytes:0}),
+  GetProfileList:()=>({currentProfileName:estado.perfilActual,profiles:[...estado.perfiles]}),
+  SetCurrentProfile:({profileName})=>{if(!estado.perfiles.includes(profileName))err(600,'No existe el perfil');if(estado.grabacion.activa||estado.stream.activo||estado.replay.activo)err(500,'Outputs activos');estado.perfilActual=profileName;estado.cambiosPerfil++;estado.encoderAplicado=encoderPerfil();return {};},
+  CreateProfile:({profileName})=>{if(estado.perfiles.includes(profileName))err(601,'Ya existe');estado.perfiles.push(profileName);return R.SetCurrentProfile({profileName});},
+  RemoveProfile:({profileName})=>{if(profileName===estado.perfilActual)err(500,'Perfil activo');estado.perfiles=estado.perfiles.filter(n=>n!==profileName);return {};},
+  GetRecordStatus:()=>{if(estado.grabacion.pendiente)arrancar();return {outputActive:estado.grabacion.activa,outputPaused:estado.grabacion.pausada,outputDuration:duracion(),outputTimecode:tc(duracion()),outputBytes:0};},
   SetRecordDirectory:({recordDirectory})=>{estado.grabacion.dir=recordDirectory;return {};},
   GetRecordDirectory:()=>({recordDirectory:estado.grabacion.dir}),
-  StartRecord:()=>{const g=estado.grabacion;if(g.activa)err(500,'Ya graba');Object.assign(g,{activa:true,pausada:false,desde:ahora(),pausadoMs:0,archivo:`${g.dir}/${estado.perfil.Output.FilenameFormatting}${g.n++?' ('+g.n+')':''}.${ext[estado.perfil.SimpleOutput.RecFormat2]||'mkv'}`});emitir('RecordStateChanged',{outputActive:true,outputState:'OBS_WEBSOCKET_OUTPUT_STARTED',outputPath:g.archivo});return {};},
+  StartRecord:()=>{const g=estado.grabacion;if(g.activa)err(500,'Ya graba');if(inicioDiferido)g.pendiente=true;else arrancar();return {};},
   PauseRecord:()=>{const g=estado.grabacion;if(!g.activa||g.pausada)err(501,'No graba');g.pausada=true;g.pausaDesde=ahora();emitir('RecordStateChanged',{outputActive:true,outputState:'OBS_WEBSOCKET_OUTPUT_PAUSED'});return {};},
   ResumeRecord:()=>{const g=estado.grabacion;if(!g.pausada)err(501,'No pausada');g.pausadoMs+=ahora()-g.pausaDesde;g.pausada=false;emitir('RecordStateChanged',{outputActive:true,outputState:'OBS_WEBSOCKET_OUTPUT_RESUMED'});return {};},
   StopRecord:()=>{const g=estado.grabacion;if(!g.activa)err(501,'No graba');g.activa=false;g.pausada=false;emitir('RecordStateChanged',{outputActive:false,outputState:'OBS_WEBSOCKET_OUTPUT_STOPPED',outputPath:g.archivo});return {outputPath:g.archivo};},

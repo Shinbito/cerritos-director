@@ -220,7 +220,7 @@ async function tick() {
       : ultimo.camaras?.some(c => c.conectado) ? 'Ⅱ Grabación pausada' : 'Esperando cámaras';
     $('grabando').classList.toggle('rec', ultimo.grabando);
     const og = ultimo.obsGrabacion; // grabacion de OBS: limpia (Source Record) o programa (respaldo, avisa)
-    $('conexion').textContent = 'iPhones ' + ultimo.iphones + ' · OBS ' + (ultimo.obs ? 'conectado' : 'sin conectar') + (ultimo.obs && og?.modo ? ' · ' + (og.modo === 'limpia' ? 'grabación limpia' : '⚠ SIN Source Record: graba programa') + ' ' + ({grabando: 'REC', pausado: 'pausada', detenido: 'detenida'}[og.estado] || '') : '') + (ultimo.ia ? ' · ⚠ ' + ultimo.ia : '');
+    $('conexion').textContent = 'iPhones ' + ultimo.iphones + ' · OBS ' + (ultimo.obs ? 'conectado' : 'sin conectar') + (ultimo.obs && og?.modo ? ' · ' + (og.error ? '⚠ ' + og.error : og.modo === 'limpia' ? 'grabación limpia' : '⚠ SIN Source Record: graba programa') + ' ' + ({grabando: 'REC', pausado: 'pausada', detenido: 'detenida'}[og.estado] || '') : '') + (ultimo.ia ? ' · ⚠ ' + ultimo.ia : '');
     $('conexion').title = og?.aviso || '';
     $('partido').textContent = ultimo.partido;
     const nombres = {normal: 'Listo', cortando: 'Deteniendo grabación…', clip: 'VAR: guardando clip…',

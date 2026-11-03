@@ -7,19 +7,28 @@
 //    (tiempo del archivo) en que estuvo al aire Repeticion/VAR para recortarlos despues: esos tramos del juego se pierden.
 // Grabar -> grabar; Pausar / VAR -> pausa (mismo archivo); entretiempo / fin / otro partido -> detener (1T y 2T separados).
 // Indice por partido: <carpeta del partido>/.cerritos/obs-grabacion.json
-import fs from 'node:fs';import {resolve,dirname,basename} from 'node:path';
+import fs from 'node:fs';import {resolve,dirname,basename,extname} from 'node:path';
 import {ESCENA_PARTIDO} from './obs-escenas.mjs';
 export const FILTRO=process.env.CERRITOS_FILTRO_LIMPIO||'Cerritos Grabación limpia';
 export const ESCENAS_FUERA=['Repeticion','VAR'];
 export const MODO_SR={ninguno:0,siempre:1};
 const EXT={hybrid_mp4:'mp4',fragmented_mp4:'mp4',mp4:'mp4',hybrid_mov:'mov',fragmented_mov:'mov',mov:'mov',mkv:'mkv',ts:'ts',flv:'flv',m3u8:'m3u8'};
 // Alias simples de OBS (los mismos de Ajustes > Salida simple y de Source Record) -> id del codificador en modo avanzado
-export const ENCODER_ID={amd_hevc:'h265_texture_amf',amd:'h264_texture_amf',apple_hevc:'com.apple.videotoolbox.videoencoder.ave.hevc',apple_h264:'com.apple.videotoolbox.videoencoder.ave.avc',nvenc_hevc:'obs_nvenc_hevc_tex',nvenc:'obs_nvenc_h264_tex',qsv:'obs_qsv11_v2',x264:'obs_x264'};
-const HARDWARE=new Set(Object.keys(ENCODER_ID).filter(k=>k!=='x264'));
+export const ENCODER_ID={amd_hevc:'h265_texture_amf',amd:'h264_texture_amf',apple_hevc:'com.apple.videotoolbox.videoencoder.ave.hevc',apple_h264:'com.apple.videotoolbox.videoencoder.ave.avc',nvenc_hevc:'obs_nvenc_hevc_tex',nvenc:'obs_nvenc_h264_tex',qsv:'obs_qsv11_v2',x264:'obs_x264',
+ intel_h264:'com.apple.videotoolbox.videoencoder.h264.gva',intel_h264_sw:'com.apple.videotoolbox.videoencoder.h264'};
+// Orden de preferencia en el Mac. Apple Silicon: HEVC del motor de medios. Mac Intel: no existe ese HEVC (OBS lo acepta en el
+// perfil pero no graba) y el HEVC de Intel (hevc.vcp) es por software: medido en un MacBook Air 2015 codifica ~5 s por minuto.
+// Por eso Intel usa H.264 por hardware (h264.gva) y, si falla, H.264 por software de VideoToolbox. Windows no cambia.
+export function candidatosEncoder({plataforma=process.platform,arch=process.arch}={}){
+ if(plataforma!=='darwin')return [];
+ return (arch==='arm64'?['apple_hevc','apple_h264']:['intel_h264','intel_h264_sw']).map(k=>ENCODER_ID[k]);
+}
+const aliasDe=id=>Object.keys(ENCODER_ID).find(k=>ENCODER_ID[k]===id)||id;
+const HARDWARE=new Set(Object.keys(ENCODER_ID).filter(k=>!['x264','intel_h264_sw'].includes(k)));
 // Calidad del filtro Source Record (sus ajustes de codificador van en los mismos ajustes del filtro). Los valores por
 // defecto del codificador serian CBR 2500 kb/s: muy bajo. Alta calidad independiente del stream:
 export function calidadLimpia(encoder){
- if(/^apple/.test(encoder))return {rate_control:'ABR',bitrate:40000,keyint_sec:2};          // VideoToolbox: 40 Mb/s
+ if(/^(apple|intel)|videotoolbox/.test(encoder))return {rate_control:'ABR',bitrate:40000,keyint_sec:2};          // VideoToolbox: 40 Mb/s
  if(/^(amd|nvenc|qsv)/.test(encoder))return {rate_control:'CQP',cqp:18,keyint_sec:2,preset:'quality'};
  return {rate_control:'CRF',crf:18,keyint_sec:2,preset:'veryfast'};
 }
@@ -35,22 +44,24 @@ export const horaArchivo=d=>`${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSe
 export function archivoReciente(dir,nombre){try{const l=fs.readdirSync(dir).filter(f=>f.startsWith(nombre+' ')&&/\.(mp4|mkv|mov|ts)$/i.test(f)).map(f=>({f,t:fs.statSync(resolve(dir,f)).mtimeMs})).sort((a,b)=>b.t-a.t);return l[0]?barras(resolve(dir,l[0].f)):null;}catch{return null;}}
 
 // ---------- Perfil de OBS: grabacion HQ por hardware + bufer de repeticion (sin tocar el stream) ----------
-export function perfilHQ({plataforma=process.platform,actual=null,rbSeg=Number(process.env.CERRITOS_OBS_RB_SEG)||30,rbMB=2048}={}){
+export function perfilHQ({plataforma=process.platform,arch=process.arch,actual=null,rbSeg=Number(process.env.CERRITOS_OBS_RB_SEG)||30,rbMB=2048}={}){
  const env=process.env.CERRITOS_OBS_ENCODER;
- const encoder=env||(plataforma==='darwin'?'apple_hevc':HARDWARE.has(actual)?actual:'amd_hevc');
+ const encoder=env||(plataforma==='darwin'?aliasDe(candidatosEncoder({plataforma,arch})[0]):HARDWARE.has(actual)?actual:'amd_hevc');
  return {encoder,formato:'hybrid_mp4',fps:60,rbSeg,rbMB};
 }
 // Devuelve {cambios, avisos, reiniciar}. reiniciar=true: OBS lee el codificador/bufer nuevo al reiniciar sus salidas
 // (cerrar y abrir OBS una vez, sin transmitir). Claves del stream (VBitrate, StreamEncoder, servicio) no se tocan.
-export async function configurarPerfil(pedir,{plataforma=process.platform,fps=true}={}){
+export async function configurarPerfil(pedir,{plataforma=process.platform,arch=process.arch,fps=true}={}){
  const cambios=[],avisos=[];const leer=async(c,n)=>(await pedir('GetProfileParameter',{parameterCategory:c,parameterName:n})).parameterValue;
  const poner=async(c,n,v)=>{const antes=await leer(c,n);if(String(antes)===String(v))return;await pedir('SetProfileParameter',{parameterCategory:c,parameterName:n,parameterValue:String(v)});cambios.push(`${c}.${n}: ${antes??'(vacío)'} → ${v}`);};
  const modo=(await leer('Output','Mode'))||'Simple';const avanzado=/^adv/i.test(modo);
- const p=perfilHQ({plataforma,actual:await leer(avanzado?'AdvOut':'SimpleOutput','RecEncoder')});
+ const p=perfilHQ({plataforma,arch,actual:await leer(avanzado?'AdvOut':'SimpleOutput','RecEncoder')});
  let activo=false;try{activo=(await pedir('GetRecordStatus')).outputActive;}catch{}
  if(activo)avisos.push('OBS está grabando: los ajustes de grabación se revisan la próxima vez.');
  else if(!avanzado){
-  await poner('SimpleOutput','RecQuality','HQ');await poner('SimpleOutput','RecEncoder',p.encoder);await poner('SimpleOutput','RecFormat2',p.formato);
+  // La salida simple sólo conoce los HEVC/H.264 de Apple Silicon: en un Mac Intel no se toca su codificador
+  const intel=/^intel/.test(p.encoder);if(intel)avisos.push('Mac Intel: usa Salida avanzada en Ajustes > Salida para grabar con H.264 por hardware (la salida simple no lo ofrece).');
+  await poner('SimpleOutput','RecQuality','HQ');if(!intel)await poner('SimpleOutput','RecEncoder',p.encoder);await poner('SimpleOutput','RecFormat2',p.formato);
   await poner('SimpleOutput','RecRB','true');await poner('SimpleOutput','RecRBTime',p.rbSeg);await poner('SimpleOutput','RecRBSize',p.rbMB);
  }else{
   await poner('AdvOut','RecType','Standard');await poner('AdvOut','RecEncoder',ENCODER_ID[p.encoder]||p.encoder);await poner('AdvOut','RecFormat2',p.formato);
@@ -64,6 +75,15 @@ export async function configurarPerfil(pedir,{plataforma=process.platform,fps=tr
  const reiniciar=cambios.some(c=>/Rec(Encoder|RB|Quality|Format)/.test(c));
  if(reiniciar)avisos.push('Perfil de OBS actualizado: cierra y abre OBS una vez (sin transmitir) para que use el codificador y el búfer de repetición nuevos.');
  return {modo,encoder:p.encoder,cambios,avisos,reiniciar};
+}
+
+// OBS lee el codificador de grabación al crear sus salidas: al abrir o al cambiar de perfil. Ir a otro perfil y volver
+// lo aplica sin reiniciar OBS (probado en OBS 30.2). Sin otro perfil se crea uno temporal. Falla si hay salidas activas.
+export async function refrescarPerfil(pedir,{esperar=ms=>new Promise(r=>setTimeout(r,ms))}={}){
+ const {currentProfileName:actual,profiles}=await pedir('GetProfileList');let otro=profiles.find(n=>n!==actual),temporal=null;
+ if(!otro){temporal=otro='Cerritos temporal';await pedir('CreateProfile',{profileName:temporal});}else await pedir('SetCurrentProfile',{profileName:otro});
+ await esperar(800);await pedir('SetCurrentProfile',{profileName:actual});await esperar(1200);
+ if(temporal)await pedir('RemoveProfile',{profileName:temporal}).catch(()=>{});
 }
 
 // ---------- Tramos a quitar (modo programa) ----------
@@ -83,11 +103,11 @@ export function listaConcat(segmentos,{margen=Number(process.env.CERRITOS_MARGEN
 
 // ---------- Controlador ----------
 export class GrabacionOBS {
- constructor({pedir,carpeta,log=()=>{},ahora=()=>Date.now(),escena=ESCENA_PARTIDO,filtro=FILTRO,fuera=ESCENAS_FUERA,remuxar=null}={}){
-  Object.assign(this,{pedir,carpeta,log,ahora,escena,filtro,fuera,remuxar});
+ constructor({pedir,carpeta,log=()=>{},ahora=()=>Date.now(),escena=ESCENA_PARTIDO,filtro=FILTRO,fuera=ESCENAS_FUERA,remuxar=null,encoders=candidatosEncoder(),esperar=ms=>new Promise(r=>setTimeout(r,ms)),reintentoMs=30000}={}){
+  Object.assign(this,{pedir,carpeta,log,ahora,escena,filtro,fuera,remuxar,encoders,esperar,reintentoMs});this.error='';this.falloHasta=0;
   this.modo=null;this.estado='detenido';this.seg=null;this.aviso='';this.programa=null;this.cola=Promise.resolve();this.pausaVendor=true;this.preparada=null;this.formato='hybrid_mp4';
  }
- resumen(){return {modo:this.modo,estado:this.estado,archivo:this.seg?.archivo||null,periodo:this.seg?.periodo||null,aviso:this.aviso,tramosQuitados:this.seg?.quitar?.length||0};}
+ resumen(){return {modo:this.modo,estado:this.estado,archivo:this.seg?.archivo||null,periodo:this.seg?.periodo||null,aviso:this.error||this.aviso,error:this.error||null,tramosQuitados:this.seg?.quitar?.length||0};}
  #serie(fn){const r=this.cola.then(fn,fn);this.cola=r.catch(()=>{});return r;}
  // Source Record instalado? (GetSourceFilterKindList existe desde obs-websocket 5.4; si no, se prueba creando el filtro)
  async detectar(){
@@ -101,7 +121,7 @@ export class GrabacionOBS {
  }
  async #prepararFiltro(dir){
   let filtro=null;try{filtro=await this.pedir('GetSourceFilter',{sourceName:this.escena,filterName:this.filtro});}catch{}
-  let encoder=process.env.CERRITOS_OBS_ENCODER||(process.platform==='darwin'?'apple_hevc':null),formato='hybrid_mp4';
+  let encoder=process.env.CERRITOS_OBS_ENCODER||(process.platform==='darwin'?(process.arch==='arm64'?'apple_hevc':this.encoders[0]):null),formato='hybrid_mp4';
   try{const modo=(await this.pedir('GetProfileParameter',{parameterCategory:'Output',parameterName:'Mode'})).parameterValue||'Simple',cat=/^adv/i.test(modo)?'AdvOut':'SimpleOutput';
    const e=(await this.pedir('GetProfileParameter',{parameterCategory:'SimpleOutput',parameterName:'RecEncoder'})).parameterValue;if(!encoder&&HARDWARE.has(e))encoder=e;
    formato=(await this.pedir('GetProfileParameter',{parameterCategory:cat,parameterName:'RecFormat2'})).parameterValue||formato;}catch{}
@@ -130,7 +150,7 @@ export class GrabacionOBS {
   const fixture=p?.fixture_id??null,periodo=p?.periodo===2?2:1;
   const cierre=!p||['entretiempo','finalizado'].includes(p?.estado);
   if(this.seg&&(String(this.seg.fixture)!==String(fixture)||(quiere&&this.seg.periodo!==periodo)))await this.#detener('cambió el partido o el tiempo');
-  if(quiere){if(this.estado==='pausado')await this.#reanudar();else if(this.estado==='detenido')await this.#iniciar(p,periodo);}
+  if(quiere){if(this.estado==='pausado')await this.#reanudar();else if(this.estado==='detenido'&&this.ahora()>=this.falloHasta)await this.#iniciar(p,periodo);}
   else if(this.estado==='grabando'){if(cierre)await this.#detener(p?.estado||'sin partido');else await this.#pausar();}
   else if(this.estado==='pausado'&&cierre)await this.#detener(p?.estado||'sin partido');
   return this.resumen();
@@ -154,11 +174,34 @@ export class GrabacionOBS {
   if(seg.modo==='programa'){
    let antes=null;try{await this.pedir('SetRecordDirectory',{recordDirectory:barras(dir)});}catch(e){this.log('OBS no permite elegir la carpeta ('+e.message+'): queda la de Ajustes > Salida.');}
    try{antes=(await this.pedir('GetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting'})).parameterValue;await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting',parameterValue:nombre});}catch{}
-   try{await this.pedir('StartRecord');}finally{if(antes!=null)await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting',parameterValue:antes}).catch(()=>{});}
+   // El formato se restaura cuando la salida ya arrancó: OBS lee el nombre de forma asíncrona tras StartRecord.
+   try{await this.#arrancarPrograma();}catch(e){this.falloHasta=this.ahora()+this.reintentoMs;this.error='OBS NO graba: '+e.message;this.log(this.error);throw e;}
+   finally{if(antes!=null)await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting',parameterValue:antes}).catch(()=>{});}
+   this.error='';
    if(this.programa&&this.fuera.includes(this.programa))seg.quitar.push({desde:0,hasta:null,escena:this.programa});
   }
   this.seg=seg;this.estado='grabando';this.#registrar();this.log(`OBS graba ${this.modo==='limpia'?'LIMPIO (Partido)':'el PROGRAMA'}: ${nombre}`);
  }
+ async #activa(ms=3000){for(let t=0;t<=ms;t+=100){try{if((await this.pedir('GetRecordStatus')).outputActive)return true;}catch{}await this.esperar(100);}return false;}
+ // StartRecord puede responder bien aunque la salida no arranque (codificador inexistente): se verifica outputActive.
+ // Si no graba: se reaplica el perfil (codificador recién cambiado sin reiniciar OBS) y luego se prueba el siguiente
+ // codificador de candidatosEncoder (sólo en salida avanzada, la que usa ids completos).
+ async #arrancarPrograma(){
+  await this.pedir('StartRecord');if(await this.#activa())return;
+  const leer=async(c,n)=>{try{return (await this.pedir('GetProfileParameter',{parameterCategory:c,parameterName:n})).parameterValue;}catch{return null;}};
+  const avanzado=/^adv/i.test(await leer('Output','Mode')||''),actual=avanzado?await leer('AdvOut','RecEncoder'):null;
+  const lista=avanzado?[actual,...this.encoders.filter(e=>e!==actual)]:[null];
+  for(const e of lista){
+   if(e&&e!==actual){await this.pedir('SetProfileParameter',{parameterCategory:'AdvOut',parameterName:'RecEncoder',parameterValue:e});this.log('OBS no grabó con '+(actual||'el codificador del perfil')+': se prueba '+e+'.');}
+   try{await refrescarPerfil(this.pedir,{esperar:this.esperar});}catch(err){throw Error('no se pudo reaplicar el perfil ('+err.message+'); cierra y abre OBS');}
+   await this.pedir('StartRecord');if(await this.#activa()){if(e&&e!==actual)this.log('OBS graba con '+e+' (este equipo no tiene '+actual+').');return;}
+  }
+  throw Error('la grabación no arranca'+(actual?' con el codificador '+actual:'')+'. Revisa Ajustes > Salida > Grabación en OBS');
+ }
+ // Respaldo del nombre: si OBS usó otro formato, el archivo se renombra al del segmento (sin pisar otro).
+ #renombrar(seg,ruta){if(!ruta)return null;const nombre=basename(ruta);if(nombre.startsWith(seg.nombre))return barras(ruta);
+  const destino=resolve(dirname(ruta),seg.nombre+extname(ruta));if(fs.existsSync(destino))return barras(ruta);
+  try{fs.renameSync(ruta,destino);this.log('Grabación renombrada: '+nombre+' → '+basename(destino));return barras(destino);}catch(e){this.log('No se pudo renombrar '+nombre+': '+e.message);return barras(ruta);}}
  async #pausar(){
   if(this.seg.modo==='limpia'){
    if(this.pausaVendor)try{await this.#vendor('record_pause');this.estado='pausado';this.seg.pausas++;this.#registrar();return;}catch(e){this.pausaVendor=false;this.log('Source Record sin pausa ('+e.message+'): cada pausa cierra el archivo.');}
@@ -174,7 +217,7 @@ export class GrabacionOBS {
  async #detener(motivo){
   if(!this.seg){this.estado='detenido';return;}const seg=this.seg;
   try{if(seg.modo==='limpia'){try{await this.#vendor('record_stop');}catch{await this.pedir('SetSourceFilterSettings',{sourceName:this.escena,filterName:this.filtro,filterSettings:{record_mode:MODO_SR.ninguno},overlay:true});}}
-   else{await this.#cerrarTramo();const r=await this.pedir('StopRecord');if(r.outputPath)seg.archivo=barras(r.outputPath);}}
+   else{await this.#cerrarTramo();const r=await this.pedir('StopRecord');if(r.outputPath)seg.archivo=this.#renombrar(seg,r.outputPath);}}
   finally{if(seg.modo==='limpia'){const real=archivoReciente(seg.carpeta,seg.nombre);if(real)seg.archivo=real;}seg.fin=new Date(this.ahora()).toISOString();this.#registrar();this.seg=null;this.estado='detenido';}
   this.log('OBS detuvo la grabación ('+motivo+'): '+(seg.archivo?basename(seg.archivo):seg.nombre));
   if(this.remuxar&&seg.archivo&&/\.mkv$/i.test(seg.archivo))this.remuxar(seg.archivo).catch(e=>this.log('Remux a MP4: '+e.message));
