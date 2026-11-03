@@ -47,8 +47,9 @@ Carpeta del usuario (`userData`): Windows `%APPDATA%\Cerritos`, Mac `~/Library/A
 - `logs/cerritos.log` (y `.anterior`): salida del servidor.
 - `logs/app.log`: pasos de la app con tiempos (arranque, puerto, servidor listo, ventana visible, cierre). Sirve para
   ver qué tarda al abrir o por qué no cerró.
-- `cerritos.pid`: proceso y puerto de la app abierta. Si se abre otra vez y la anterior no responde en ~5 s, avisa y
-  ofrece cerrarla (antes la segunda apertura se cerraba en silencio).
+- Abrir Cerritos cuando ya está abierto trae su ventana al frente. Si su servidor no responde en 5 s (quedó a medio
+  cerrar o colgado), la app abierta se reinicia sola (queda en `app.log`). Un proceso congelado del todo lo cierra
+  Chromium al no contestar.
 - `models/` (opcional): modelos ONNX. **No van en el paquete (≈2 GB).** Se buscan en `CERRITOS_MODELOS`,
   `userData/models`, `~/futbol-bot/apps/gimbal-director/models`, `~/Documents/Cerritos/models` y
   `D:/futbol-bot/apps/gimbal-director/models` (Windows, como siempre).

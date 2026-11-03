@@ -22,34 +22,23 @@ const T0=Date.now();let regApp=null;
 function registro(t){try{if(!regApp){const d=path.join(app.getPath('userData'),'logs');fs.mkdirSync(d,{recursive:true});regApp=path.join(d,'app.log');
   try{if(fs.existsSync(regApp)&&fs.statSync(regApp).size>1e6)fs.renameSync(regApp,regApp+'.anterior');}catch{}}
  fs.appendFileSync(regApp,`${new Date().toISOString()} +${((Date.now()-T0)/1000).toFixed(1)}s pid ${process.pid} ${t}\n`);}catch{}}
-const PID=()=>path.join(app.getPath('userData'),'cerritos.pid');
+
 const origen=()=>`http://127.0.0.1:${puerto}`;
 const esLocal=u=>{try{const x=new URL(u);return (x.hostname==='127.0.0.1'||x.hostname==='localhost')&&Number(x.port||80)===puerto;}catch{return false;}};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-if(!app.requestSingleInstanceLock()){
- // Ya hay un Cerritos: normalmente se le pasa el foco. Si está colgado (no responde en ~5 s) se avisa en vez de
- // cerrarse en silencio, y se ofrece cerrarlo para abrir uno nuevo.
- app.whenReady().then(otraInstancia).catch(()=>app.exit(0));
-}
+// Ya hay un Cerritos: esta segunda apertura termina enseguida (en Electron, sin el candado nunca llega 'ready') y la
+// primera recibe 'second-instance'. Ahí se decide: si su servidor responde, trae la ventana al frente; si no responde
+// en 5 s (quedó a medio cerrar o colgado), se reinicia sola en vez de ignorar la apertura.
+if(!app.requestSingleInstanceLock()){app.exit(0);}
 else{
- app.on('second-instance',()=>{if(ventana){if(ventana.isMinimized())ventana.restore();ventana.show();ventana.focus();}});
+ app.on('second-instance',async()=>{
+  const responde=!!servidor&&!cerrando&&await fetch(origen()+'/estado',{signal:AbortSignal.timeout(5000)}).then(r=>r.ok,()=>false);
+  registro('segunda apertura: el servidor '+(responde?'responde':'NO responde'));
+  if(responde&&ventana&&!ventana.isDestroyed()){if(ventana.isMinimized())ventana.restore();ventana.show();ventana.focus();return;}
+  if(cerrando)return;app.relaunch();cerrar('reinicio: se abrió de nuevo y el servidor no respondía');});
  if(WIN)app.setAppUserModelId('cl.ligacerritos.cerritos');
  app.whenReady().then(iniciar).catch(e=>{dialog.showErrorBox('Cerritos',String(e?.stack||e));salir(1);});
-}
-
-async function otraInstancia(){
- let info=null;try{info=JSON.parse(fs.readFileSync(PID(),'utf8'));}catch{}
- const vivo=pid=>{try{process.kill(pid,0);return true;}catch{return false;}};
- if(!info||!vivo(info.pid)){registro('segunda apertura: sin datos de la primera');return app.exit(0);}
- const responde=await fetch(`http://127.0.0.1:${info.puerto}/estado`,{signal:AbortSignal.timeout(5000)}).then(r=>r.ok,()=>false);
- registro(`segunda apertura: la primera (pid ${info.pid}, puerto ${info.puerto}) ${responde?'responde':'NO responde'}`);
- if(responde)return app.exit(0);
- const {response}=await dialog.showMessageBox({type:'warning',title:'Cerritos',buttons:['Cerrar el anterior y abrir','Cancelar'],defaultId:0,cancelId:1,
-  message:'Hay un Cerritos abierto que no responde.',detail:`Proceso ${info.pid}. Puede haber quedado colgado al cerrar.`});
- if(response!==0)return app.exit(0);
- for(const pid of [info.servidor,info.pid].filter(Boolean))try{process.kill(pid,'SIGKILL');}catch{}
- registro('segunda apertura: se cerró la anterior y se reabre');await sleep(1500);app.relaunch();app.exit(0);
 }
 
 // ---------- datos del usuario (app empaquetada) ----------
@@ -105,7 +94,6 @@ function arrancar(args){
  const log=abrirLog();
  servidor=spawn(process.execPath,[CERRITOS,...args],{cwd:path.dirname(CERRITOS),env:entorno(),stdio:['ignore','pipe','pipe'],windowsHide:true});
  servidor.stdout.pipe(log);servidor.stderr.pipe(log);registro(`servidor pid ${servidor.pid}: ${args.join(' ')}`);
- try{fs.writeFileSync(PID(),JSON.stringify({pid:process.pid,servidor:servidor.pid,puerto}));}catch{}
  servidor.on('exit',(codigo,senal)=>{registro(`servidor terminó (código ${codigo}${senal?', '+senal:''})`);servidor=null;if(cerrando)return;
   // "Salir" en la interfaz apaga el servidor (codigo 0): la app se cierra con el
   if(codigo&&codigo!==0)dialog.showErrorBox('Cerritos se detuvo',`El servidor terminó (código ${codigo}).\n\n${colaLog()}\n\nRegistro: ${logArchivo}`);
@@ -128,7 +116,7 @@ async function cerrar(motivo=''){if(cerrando)return;cerrando=true;registro('cerr
  setTimeout(()=>{registro('cierre forzado por tiempo');process.exit(0);},20000).unref();
  for(const w of BrowserWindow.getAllWindows())try{w.hide();}catch{}
  await apagarServidor().catch(e=>registro('apagar servidor: '+e.message));salir(0);}
-function salir(codigo){registro('salir '+codigo);try{fs.rmSync(PID(),{force:true});}catch{}
+function salir(codigo){registro('salir '+codigo);
  app.exit(codigo);
  // app.exit no siempre termina el proceso principal en macOS (quedaba vivo tras "Salir"): respaldo.
  setTimeout(()=>process.exit(codigo),1500).unref();}
