@@ -408,7 +408,8 @@ def crear_servidor(ultimo, puerto):
                     pass
                 try:
                     # Un cliente detenido se reconecta: no se puede retirar un JPEG parcial de TCP.
-                    self.connection.settimeout(0.75)
+                    # ?espera=N (0.75-10 s): clientes que graban (VAR) prefieren esperar a cortarse; OBS usa 0.75 s.
+                    self.connection.settimeout(espera_cliente(self.path))
                     while True:
                         with ultimo.cond:
                             ultimo.cond.wait_for(lambda: ultimo.n != visto, timeout=5)
@@ -427,6 +428,16 @@ def crear_servidor(ultimo, puerto):
 
     # solo en este PC (127.0.0.1): no se publica la camara en la red
     return ThreadingHTTPServer(("127.0.0.1", puerto), H)
+
+
+def espera_cliente(ruta, defecto=0.75):
+    """Segundos que un cliente de /stream.mjpg puede atrasarse antes de cortarlo (?espera=N, entre 0.75 y 10)."""
+    from urllib.parse import urlsplit, parse_qs
+    try:
+        valor = float(parse_qs(urlsplit(ruta).query).get("espera", [defecto])[0])
+    except (TypeError, ValueError):
+        return defecto
+    return min(10.0, max(defecto, valor)) if math.isfinite(valor) else defecto
 
 
 def servidor(ultimo, puerto):

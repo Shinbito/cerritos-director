@@ -22,7 +22,11 @@ export function limpiarBuffer(){fs.rmSync(BUFFER,{recursive:true,force:true});fs
 // MJPEG crudo permite una base fina de tiempo. Wallclock + passthrough conserva la tasa que llega.
 export function argsBuffer(puerto,dir,fps=60){fs.mkdirSync(dir,{recursive:true});
  const codec=MAC?['-c:v','h264_videotoolbox','-b:v','8M','-realtime','1']:['-c:v','libx264','-preset','veryfast','-crf','21'];
- return ['-hide_banner','-loglevel','error','-f','mjpeg','-framerate','1000','-use_wallclock_as_timestamps','1','-i',`http://127.0.0.1:${puerto}/stream.mjpg`,
+ return ['-hide_banner','-loglevel','error','-f','mjpeg','-framerate','1000','-use_wallclock_as_timestamps','1',
+  // Con la CPU al 100% el ffmpeg del VAR puede atrasarse: pide al receptor 5 s de espera (OBS sigue con 0,75 s) y, si
+  // igual se corta, se reconecta solo en vez de terminar (antes el lanzador lo relanzaba cada 15-20 s).
+  '-reconnect','1','-reconnect_streamed','1','-reconnect_at_eof','1','-reconnect_delay_max','1',
+  '-i',`http://127.0.0.1:${puerto}/stream.mjpg?espera=5`,
   '-an','-vf','scale=in_range=full:out_range=tv,format=yuv420p','-fps_mode','passthrough',...codec,'-enc_time_base','1:60000','-g',String(fps>=50?60:30),'-f','segment','-segment_time',String(SEG),
   '-segment_wrap',String(Math.ceil(MAX_MIN*60/SEG)+2),resolve(dir,'seg%03d.ts')];}
 
