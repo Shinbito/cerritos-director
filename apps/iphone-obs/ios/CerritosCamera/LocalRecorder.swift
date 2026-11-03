@@ -1,7 +1,7 @@
 import AVFoundation
 import Photos
 
-/// Graba en el iPhone una copia en alta calidad (H.264, 1080p a 60 o 30 fps, 24 o 12 Mbit/s) con los MISMOS cuadros de la cámara,
+/// Graba los cuadros originales en HEVC: por defecto 1080p60, 18 Mbit/s. 4K requiere activar Ajustes.
 /// mientras la app sigue enviando la imagen por USB. Al detener, el video pasa a Fotos; si no hay permiso, queda en
 /// la carpeta de la app (visible en la app Archivos > En mi iPhone > CerritosCamera).
 /// Se usa solo desde la cola de la cámara (no es seguro llamarla desde otros hilos).
@@ -13,23 +13,25 @@ final class LocalRecorder {
     private(set) var isRecording = false
     private(set) var startDate: Date?
 
-    /// Empieza un archivo nuevo. width/height: tamaño de los cuadros de la cámara (ya orientados en horizontal).
-    func start(width: Int, height: Int, fps: Int) throws {
+    /// El perfil es el formato realmente elegido por la camara, incluido su respaldo a 30 fps/720p.
+    func start(profile: RecordingProfile, horizontal: Bool) throws {
         guard !isRecording else { return }
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let name = "Cerritos-" + Self.stamp.string(from: Date()) + ".mp4"
         let file = folder.appendingPathComponent(name)
         let writer = try AVAssetWriter(outputURL: file, fileType: .mp4)
+        let size = profile.dimensions(horizontal: horizontal)
         let settings: [String: Any] = [
-            AVVideoCodecKey: AVVideoCodecType.h264,
-            AVVideoWidthKey: width,
-            AVVideoHeightKey: height,
+            AVVideoCodecKey: AVVideoCodecType.hevc,
+            AVVideoWidthKey: size.width,
+            AVVideoHeightKey: size.height,
             AVVideoCompressionPropertiesKey: [
-                AVVideoAverageBitRateKey: fps >= 60 ? 24_000_000 : 12_000_000,
-                AVVideoExpectedSourceFrameRateKey: fps,
-                AVVideoMaxKeyFrameIntervalKey: fps * 2,
+                AVVideoAverageBitRateKey: profile.bitrate,
+                AVVideoExpectedSourceFrameRateKey: profile.fps,
+                AVVideoMaxKeyFrameIntervalKey: profile.fps * 2,
             ],
         ]
+        guard writer.canApply(outputSettings: settings, forMediaType: .video) else { throw RecorderError.noHEVC }
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         input.expectsMediaDataInRealTime = true
         guard writer.canAdd(input) else { throw RecorderError.cannotAdd }
@@ -103,11 +105,12 @@ final class LocalRecorder {
     }()
 
     enum RecorderError: LocalizedError {
-        case cannotAdd, cannotStart
+        case cannotAdd, cannotStart, noHEVC
         var errorDescription: String? {
             switch self {
             case .cannotAdd: return "El grabador no acepta este formato"
             case .cannotStart: return "No se pudo empezar a grabar"
+            case .noHEVC: return "Este iPhone no admite HEVC con el formato elegido; prueba HD en Ajustes"
             }
         }
     }

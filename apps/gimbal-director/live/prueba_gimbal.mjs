@@ -6,7 +6,8 @@
 import fs from 'node:fs/promises';import http from 'node:http';import net from 'node:net';import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
 import {BallTracker} from './engine.mjs';
 import {crearDetector,rutaModelo,cicloCanalizado} from './detector.mjs';import {crearSeguidor} from './prediccion.mjs';
-import {FuenteMJPEG} from './fuente_mjpeg.mjs';import {Publicador,paquete} from './publicar.mjs';
+import {FuenteMJPEG} from './fuente_mjpeg.mjs';import {Publicador,paquete,estadoGimbal as telemetriaGimbal} from './publicar.mjs';
+import {ZoomReceptor} from './zoom_receptor.mjs';
 const here=dirname(fileURLToPath(import.meta.url));const cfg=JSON.parse(await fs.readFile(resolve(here,'config.json'),'utf8'));
 const arg=(n,d)=>{const i=process.argv.indexOf(n);return i>0?process.argv[i+1]:d;};
 let FUENTE=arg('--fuente','http://127.0.0.1:8090'),PUERTO=+arg('--puerto','8095');
@@ -26,15 +27,16 @@ console.log(`Detector: ${det.ruta} · ${det.W}x${det.H} · ${det.proveedor} · c
 const now=()=>performance.now()/1000;
 // Seguidor con prediccion (prediccion.mjs); "prediccion": false en config.json vuelve al Seguidor viejo
 let tracker=new BallTracker(),seguidor=await crearSeguidor(cfg);
+let zoomReceptor=new ZoomReceptor(FUENTE,seguidor);
 let estado={pan:0,tilt:0,kind:'quieto',ms:0,fps:0,balon:null,personas:[],objetivo:null},ultimaFoto=null,cuenta=0;
 // Entrada: MJPEG continuo del receptor (siempre el ultimo cuadro); /foto.jpg solo si el stream no responde
 let fuente=new FuenteMJPEG(FUENTE),visto=0,pendienteOrden=null;const latencias=[];
 const publicador=new Publicador();
-async function capturar(){try{const f=await fuente.siguiente(visto,1500);visto=f.n;return f;}
+async function capturar(){try{const f=await fuente.siguiente(visto,1500);visto=f.n;zoomReceptor.actualizar(f);return f;}
  catch{const t=now(),epoch=Date.now();const r=await fetch(FUENTE+'/foto.jpg',{signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('sin imagen ('+r.status+')');return {jpeg:Buffer.from(await r.arrayBuffer()),t,epoch};}}
 // Deteccion canalizada: mientras el modelo procesa una imagen se trae y prepara la siguiente
 async function cicloDeteccion(){await cicloCanalizado(det,capturar,
- async(f,d)=>{const balon=tracker.update(d.balls,f.t);seguidor.observe(balon,d.players,f.t,d.balls);pendienteOrden=f.t;
+ async(f,d)=>{const balon=tracker.update(d.balls,f.t);seguidor.observe(balon,d.players,f.t,d.balls,f.zoom,f.zoomNormal);pendienteOrden=f.t;
   ultimaFoto=f.jpeg;cuenta++;Object.assign(estado,{ms:Math.round((now()-f.t)*1000),msInferencia:Math.round(d.msInferencia),balon,personas:d.players.map(p=>({x:p.x,y:p.cy,w:p.w,h:p.h}))});
   publicador.publicar(paquete({camara:FUENTE.split(':').pop(),f,d,seguidor,orden:estado.orden,ahora:now()}));},
  {alError:e=>{estado.error=e.message;}});}
@@ -54,6 +56,8 @@ setInterval(()=>{conectarPuente();const g=seguidor.step(now());
  if(puenteListo)puente.write(JSON.stringify(orden)+'\n');estado.control=man?'manual':seguirAuto?'automático':'quieto';estado.seguirAuto=seguirAuto;estado.orden=orden;
  // el seguidor descuenta el giro que de verdad se mando (manual incluido; nada si el puente esta apagado)
  seguidor.registrar?.(puenteListo?orden.pan:0,puenteListo?orden.tilt:0,now());if(pendienteOrden!==null){latencias.push((now()-pendienteOrden)*1000);pendienteOrden=null;}
+ const enviada={pan:puenteListo?orden.pan:0,tilt:puenteListo?orden.tilt:0};estado.gimbal=telemetriaGimbal(seguidor,enviada);
+ publicador.ordenar(FUENTE.split(':').pop(),seguidor,enviada,now());if(puenteListo&&seguirAuto&&!man)zoomReceptor.ordenar(now());
  Object.assign(estado,g,{zona:{dz:seguidor.c.deadzone,ty:seguidor.c.tiltTarget},objetivo:seguidor.target,error:estado.error&&cuenta?null:estado.error});},50);
 setInterval(()=>{estado.fps=cuenta;cuenta=0;},1000);
 const PAGINA=`<!doctype html><html lang="es"><meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Space+Mono:wght@400;700&family=Arimo:wght@400;600;700&display=swap" rel="stylesheet"><title>Cerritos Gimbal</title>
@@ -133,7 +137,7 @@ http.createServer(async (q,r)=>{const json=(d,code=200)=>{r.writeHead(code,{'Con
   if(q.headers['x-cerritos']!=='1')return json({ok:false},403);
   const pu=+new URL(q.url,'http://x').searchParams.get('p');if(!CAMARAS.includes(pu))return json({ok:false},400);
   // camara nueva: se olvida la pelota y el objetivo de la anterior
-  FUENTE='http://127.0.0.1:'+pu;fuente.cerrar();fuente=new FuenteMJPEG(FUENTE);visto=0;tracker=new BallTracker();seguidor=await crearSeguidor(cfg);return json({ok:true,fuente:FUENTE});}
+  FUENTE='http://127.0.0.1:'+pu;fuente.cerrar();fuente=new FuenteMJPEG(FUENTE);visto=0;tracker=new BallTracker();seguidor=await crearSeguidor(cfg);zoomReceptor=new ZoomReceptor(FUENTE,seguidor);return json({ok:true,fuente:FUENTE});}
  if(q.method==='POST'&&/^\/(mover|seguir)/.test(q.url)){
   if(q.headers['x-cerritos']!=='1')return json({ok:false},403);
   const u=new URL(q.url,'http://x');const lim=v=>Math.max(-1,Math.min(1,+v||0));

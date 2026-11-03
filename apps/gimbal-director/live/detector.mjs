@@ -29,7 +29,8 @@ export function carpetasModelos(here){return [process.env.CERRITOS_MODELOS,resol
 export function rutaModelo(here,{modelo,resolucion,fp16,porDefecto}={}){
  if(modelo&&(modelo.endsWith('.onnx')||isAbsolute(modelo)))return resolve(here,modelo);
  if(!modelo)return resolve(here,porDefecto);
- const nombres=[];if(resolucion)nombres.push(`rfdetr-medium-${resolucion}${fp16?'-fp16':''}.onnx`);if(!resolucion||+resolucion===576)nombres.push('rfdetr-medium.onnx');
+ const variante=modelo.endsWith('_small')?'small':modelo.endsWith('_nano')?'nano':'medium';
+ const nombres=[];if(resolucion)nombres.push(`rfdetr-${variante}-${resolucion}${fp16?'-fp16':''}.onnx`);if(!resolucion||+resolucion===576)nombres.push(`rfdetr-${variante}.onnx`);
  for(const c of carpetasModelos(here))for(const n of nombres){const p=join(c,modelo,n);if(fs.existsSync(p))return p;}
  throw Error(`No encuentro el modelo ${modelo} ${resolucion||''}${fp16?' fp16':''} (busque ${nombres.join(', ')} en ${carpetasModelos(here).join(' ; ')}). Exportarlo con Scripts/exportar_onnx.py`);
 }

@@ -24,6 +24,9 @@ export const prediccionDefaults={
  tiltTarget:0.5,deadzone:0.03,respuesta:3,feedforward:1,maxSpeed:1,maxAccel:6,adelantoMax:0.5,
  // jugadores
  transicion:0.7,playersHold:1.5,suavJugadores:0.4,
+ // Histeresis del gran angular. Las velocidades campo* se calibran a zoom normal.
+ busqueda:false,busquedaJugadores:true,perdidaTras:0.18,buscarTras:0.5,confirmarTras:0.45,angularMin:1.2,zoomRate:2,
+ compensarVisual:false,
 };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -45,7 +48,40 @@ export class SeguidorPredictivo{
   this.kx=null;this.ky=null;this.tk=null;this.visto=null;this.foto=null;this.ancla=null;this.hits=0;// pista de la pelota (mundo)
   this.tent=[];// detecciones sin pista (para confirmar o re-enganchar)
   this.jug=null;// centro de jugadores en mundo {x,y,t}
-  this.alfa=0;this.pan=0;this.tilt=0;this.last=null;this.target=null;this.kind='quieto';this.ball=null;this.players=null;}
+  this.alfa=0;this.pan=0;this.tilt=0;this.last=null;this.target=null;this.kind='quieto';this.ball=null;this.players=null;
+  this.estado='quieto';this.fase='QUIETO';this.zoom=2;this.zoomNormal=2;this.zoomDeseado=2;this.zoomT=-Infinity;
+  this.inicio=null;this.abierta=null;this.reencuentro=null;this.prediccion=null;this.visual=null;}
+ compensarCamara(players,t,o,escala){if(!this.c.compensarVisual||!players?.length)return;
+  const puntos=players.map(p=>({x:(p.x-.5)*escala+.5+o.ox,y:(p.y-.5)*escala+.5+o.oy}));
+  const anterior=this.visual,med=a=>a.sort((x,y)=>x-y)[a.length>>1];
+  if(anterior&&t>anterior.t&&t-anterior.t<.3&&puntos.length>=4){
+   const usados=new Set(),deltas=[];
+   for(const p of puntos){let k=-1,dist=.12;for(let i=0;i<anterior.puntos.length;i++){if(usados.has(i))continue;const q=anterior.puntos[i],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<dist){dist=d;k=i;}}
+    if(k>=0){usados.add(k);const q=anterior.puntos[k];deltas.push({x:p.x-q.x,y:p.y-q.y});}}
+   if(deltas.length>=4&&deltas.length>=puntos.length*.6){let dx=med(deltas.map(d=>d.x)),dy=med(deltas.map(d=>d.y));
+    const mad=med(deltas.map(d=>Math.hypot(d.x-dx,d.y-dy)));
+    if(mad<.015){
+     // Solo corregir deriva en la direccion del giro ordenado (ganancia excesiva o tope).
+     if(dx*this.g.vx<=0||Math.abs(dx)<.008)dx=0;if(dy*this.g.vy<=0||Math.abs(dy)<.008)dy=0;
+     if(dx||dy){this.g.ox-=dx;this.g.oy-=dy;for(const h of this.hist)if(h.t>=t){h.ox-=dx;h.oy-=dy;}o.ox-=dx;o.oy-=dy;for(const p of puntos){p.x-=dx;p.y-=dy;}}
+    }
+   }
+  }
+  this.visual={t,puntos};
+ }
+ actualizarZoom(zoom,normal=2,t=0){if(Number.isFinite(zoom)&&zoom>0&&Number.isFinite(normal)&&normal>=1&&t>=this.zoomT){this.zoom=zoom;this.zoomNormal=normal;this.zoomT=t;}}
+ estadoEn(t){const c=this.c;if(this.inicio===null)this.inicio=t;
+  const edad=this.visto===null?Infinity:Math.max(0,t-this.visto-c.latenciaCamara);
+  const buscando=c.busqueda&&t-this.inicio>=c.buscarTras&&edad>=c.buscarTras;
+  if(buscando){if(this.abierta===null)this.abierta=t;this.reencuentro=null;this.fase='BUSCANDO';this.estado='buscando';this.zoomDeseado=1;}
+  else if(this.abierta!==null&&edad<c.perdidaTras){
+   this.reencuentro??=t;this.fase='REENCONTRADA';this.estado='siguiendo';
+   const centrada=this.target&&Math.abs(this.target.x-.5)<.2&&Math.abs(this.target.y-c.tiltTarget)<.2;
+   this.zoomDeseado=t-this.reencuentro>=c.confirmarTras&&t-this.abierta>=c.angularMin&&centrada?this.zoomNormal:1;
+   if(this.zoomDeseado===this.zoomNormal&&this.zoom>=this.zoomNormal*.97){this.abierta=null;this.reencuentro=null;this.fase='SIGUIENDO';}
+  }else if(edad<c.perdidaTras){this.fase='SIGUIENDO';this.estado='siguiendo';this.zoomDeseado=this.zoomNormal;}
+  else{this.reencuentro=null;this.fase=this.visto===null?'QUIETO':'PERDIDA';this.estado=this.visto===null?'quieto':'perdida';if(this.abierta===null)this.zoomDeseado=this.zoomNormal;}
+ }
  // orden que REALMENTE se mando al gimbal (0,0 si el puente no esta conectado o el automatico esta apagado)
  registrar(pan,tilt,t){this.registrado=true;this.ordenes.push({t,pan,tilt});if(this.ordenes.length>400)this.ordenes.splice(0,100);}
  ordenEn(t){// orden vigente en el motor a la hora t (mandada antes de t - latencia)
@@ -65,8 +101,10 @@ export class SeguidorPredictivo{
  fijar(t){this.foto={t,x:this.kx.p,y:this.ky.p,vx:this.kx.v,vy:this.ky.v};}
  // Compatible con Seguidor.observe(ball, players, t). candidatos = TODAS las pelotas del detector (sin filtrar por el
  // BallTracker viejo: aqui se confirman con la prediccion). t = hora de la IMAGEN.
- observe(ball,players,t,candidatos){const c=this.c;const ti=t-c.latenciaCamara;const o=this.giroEn(ti);
-  const lista=(candidatos||(ball?[ball]:[])).filter(b=>b&&b.conf>=c.confMin&&Number.isFinite(b.x)&&Number.isFinite(b.y)).map(b=>({x:b.x+o.ox,y:b.y+o.oy,conf:b.conf}));
+ observe(ball,players,t,candidatos,zoom=this.zoom,normal=this.zoomNormal){const c=this.c;const ti=t-c.latenciaCamara;const o=this.giroEn(ti),escala=normal/zoom;
+  this.compensarCamara(players,ti,o,escala);
+  const mundo=(v,eje)=>(v-.5)*escala+.5+(eje==='x'?o.ox:o.oy);
+  const lista=(candidatos||(ball?[ball]:[])).filter(b=>b&&b.conf>=c.confMin&&Number.isFinite(b.x)&&Number.isFinite(b.y)).map(b=>({x:mundo(b.x,'x'),y:mundo(b.y,'y'),conf:b.conf}));
   const r=c.ruidoMedida;
   if(this.kx&&ti-this.visto>c.perdidaMax)this.kx=this.ky=this.foto=null;// pista vencida
   let usada=null;
@@ -83,10 +121,10 @@ export class SeguidorPredictivo{
    if(cand){const dt=cand.prev?ti-cand.prev.t:0;this.iniciar(cand,ti,dt>0?{x:clamp((cand.x-cand.prev.x)/dt,-c.velMax,c.velMax),y:clamp((cand.y-cand.prev.y)/dt,-c.velMax,c.velMax)}:undefined);usada=cand;}}
   this.tent=[...this.tent.filter(p=>ti-p.t<=0.45),...nuevas].slice(-12);
   // jugadores: mediana de los pies (un jugador suelto en un borde no arrastra), suavizada en coordenadas mundo
-  if(players?.length>=2){const xs=players.map(p=>p.x+o.ox).sort((a,b)=>a-b),ys=players.map(p=>p.y+o.oy).sort((a,b)=>a-b);const m={x:xs[xs.length>>1],y:ys[ys.length>>1]};
+  if(players?.length>=2){const xs=players.map(p=>mundo(p.x,'x')).sort((a,b)=>a-b),ys=players.map(p=>mundo(p.y,'y')).sort((a,b)=>a-b);const m={x:xs[xs.length>>1],y:ys[ys.length>>1]};
    if(!this.jug||ti-this.jug.t>c.playersHold)this.jug={...m,t:ti};else{const a=1-Math.exp(-(ti-this.jug.t)/c.suavJugadores);this.jug={x:this.jug.x+(m.x-this.jug.x)*a,y:this.jug.y+(m.y-this.jug.y)*a,t:ti};}}
   // compatibilidad con la pagina (dibuja seguidor.ball / players en la imagen)
-  this.ball=usada?{x:usada.x-o.ox,y:usada.y-o.oy,t}:this.ball;this.players=this.jug?{x:this.jug.x-o.ox,y:this.jug.y-o.oy,t}:null;}
+  this.ball=usada?{x:(usada.x-o.ox-.5)/escala+.5,y:(usada.y-o.oy-.5)/escala+.5,t}:this.ball;this.players=this.jug?{x:(this.jug.x-o.ox-.5)/escala+.5,y:(this.jug.y-o.oy-.5)/escala+.5,t}:null;}
  // estado de la pelota en mundo a la hora T, desde la ultima correccion. Hasta "gracia" s despues de verla se
  // extrapola recto (es el hueco normal entre detecciones); de ahi en adelante la velocidad decae con friccion.
  pelotaEn(T){const s=this.foto;if(!s)return null;const c=this.c,f=c.friccion,gracia=0.3;
@@ -107,14 +145,18 @@ export class SeguidorPredictivo{
  step(t){const c=this.c;const dt=this.last===null?0.05:clamp(t-this.last,0,0.2);this.last=t;this.giroHasta(t);
   // mezcla pelota <-> jugadores: sube rapido al volver la pelota, baja en "transicion" segundos al perderla
   const hay=this.hayPelota(t);this.alfa=clamp(this.alfa+(hay?2:-1)*dt/c.transicion,0,1);if(hay&&!this.jug)this.alfa=1;
-  const a=this.aim(t);let wp=0,wt=0;
-  if(a){this.target={x:clamp(a.x,0,1),y:clamp(a.y,0,1),kind:a.kind};this.kind=a.kind;
+  this.estadoEn(t);const a=this.aim(t);let wp=0,wt=0;const ratio=this.zoom/this.zoomNormal;
+  if(a){this.target={x:clamp((a.x-.5)*ratio+.5,0,1),y:clamp((a.y-.5)*ratio+.5,0,1),kind:a.kind};this.kind=a.kind;
+   const futura=hay?this.pelotaEn(t+c.latencia):null,og=this.giroEn(t+c.latencia);
+   this.prediccion=futura?{x:(futura.x-og.ox-.5)*ratio+.5,y:(futura.y-og.oy-.5)*ratio+.5}:null;
    // error al centro EN EL MOMENTO EN QUE LA ORDEN LLEGUE; zona muerta solo para la correccion (no para el adelanto)
-   const dz=v=>Math.abs(v)<=c.deadzone?0:Math.sign(v)*(Math.abs(v)-c.deadzone);
-   const ex=dz(a.x-0.5),ey=dz(a.y-c.tiltTarget);
+   const dz=v=>Math.abs(v)<=c.deadzone/ratio?0:Math.sign(v)*(Math.abs(v)-c.deadzone/ratio);
+   const ex=dz(a.x-0.5),ey=dz(a.y-(c.tiltTarget-.5)/ratio-.5);
    wp=(c.feedforward*a.vx+c.respuesta*ex)/c.campoPan;wt=(c.feedforward*a.vy+c.respuesta*ey)/c.campoTilt;
    wp=clamp(wp,-c.maxSpeed,c.maxSpeed);wt=clamp(wt,-c.maxSpeed,c.maxSpeed);}
-  else{this.target=null;this.kind='quieto';}
+  else{this.target=null;this.kind='quieto';this.prediccion=null;}
+  // Sin pelota se abre primero; no barrer a ciegas durante la busqueda.
+  if(c.busqueda&&this.fase==='BUSCANDO'&&!c.busquedaJugadores)wp=wt=0;
   const ramp=(v,w)=>v+clamp(w-v,-c.maxAccel*dt,c.maxAccel*dt);this.pan=ramp(this.pan,wp);this.tilt=ramp(this.tilt,wt);
   if(Math.abs(this.pan)<0.01&&wp===0)this.pan=0;if(Math.abs(this.tilt)<0.01&&wt===0)this.tilt=0;
   const r={pan:+this.pan.toFixed(3),tilt:+this.tilt.toFixed(3),kind:this.kind};

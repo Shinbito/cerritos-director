@@ -13,14 +13,14 @@ export function elegirCamara(camaras,gimbal,t,{maxAge=.65,maxFrameAge=.65,anteri
 
 // Preparar N+1 mientras infiere N. Solo hay dos tensores vivos y nunca dos inferencias.
 export async function ejecutarInferencias({det,camaras,gimbal,cfg,procesar,seguir,alError=()=>{},reloj=ahora}){
- let anterior=null,estInf=30,estPrep=10;
+ let anterior=null,estInf=30,estPrep=10,inferencias=0;
  const traer=async()=>{
   while(seguir()){
    const c=elegirCamara(camaras,gimbal,reloj(),{...cfg,anterior});
    if(!c){await dormir(3);continue;}
    const f=c.latest;c.lastUsed=f.n;c.ultimaDeteccion=f.time;anterior=c;
    try{const t=performance.now();const prep=await det.preparar(f.image);estPrep=.8*estPrep+.2*(performance.now()-t);
-    return {c,f,prep,msPrep:performance.now()-t};
+    return {c,f,prep,msPrep:performance.now()-t,preparadoEn:reloj()};
    }catch(e){alError(c,e);}
   }
   return null;
@@ -29,10 +29,13 @@ export async function ejecutarInferencias({det,camaras,gimbal,cfg,procesar,segui
  try{while(seguir()){
   const v=await pendiente;if(!v)break;
   if(reloj()-v.f.time>cfg.maxFrameAge){pendiente=traer();continue;}
-  const t=performance.now(),inf=det.inferir(v.prep);
+  // Una inferencia inesperadamente lenta puede dejar viejo el tensor ya preparado.
+  // Preparar el ultimo cuadro cuesta menos que perseguir durante otra inferencia esa imagen atrasada.
+  if(reloj()-v.preparadoEn>(cfg.maxPreparedWait??.05)){pendiente=traer();continue;}
+  const msCola=Math.max(0,(reloj()-v.preparadoEn)*1000),t=performance.now(),inf=det.inferir(v.prep);
   // Dar tiempo a que llegue un cuadro mas nuevo antes de preparar el siguiente.
   pendiente=dormir(Math.max(0,estInf-estPrep-3)).then(traer);
-  try{const d=await inf;estInf=.8*estInf+.2*(performance.now()-t);await procesar(v.c,v.f,{...d,msPrep:v.msPrep});}
+  try{const d=await inf;const medida=performance.now()-t;estInf=inferencias++===0?medida:.8*estInf+.2*medida;await procesar(v.c,v.f,{...d,msPrep:v.msPrep,msCola});}
   catch(e){alError(v.c,e);}
  }}finally{await pendiente;}
 }

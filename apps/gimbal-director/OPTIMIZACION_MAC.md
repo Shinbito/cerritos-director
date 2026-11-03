@@ -1,5 +1,9 @@
 # Optimizacion del seguimiento para el Mac (M1, 8 GB): estado y traspaso
 
+**Actualizacion tercera pasada (02-11): seccion 9 al final.** Las secciones anteriores conservan la historia;
+los pesos finales Small/Nano ya existen y los 12 ONNX estan exportados y medidos. Las cifras nuevas y las
+tablas completas estan en [TERCERA_PASADA.md](live/bench-resultados/TERCERA_PASADA.md).
+
 Escrito por Claude el 01-11-2026 (noche) en el worktree `D:\futbol-bot-vivo` (rama `vivo-mac`), sin commits. Lo continua
 otro agente (Codex). Mac de la cancha: **Apple Silicon M1 (2020), GPU de 8 nucleos, Neural Engine de 16, 8 GB de RAM**
 compartidos con OBS, 3 receptores de camara, ffmpeg del VAR y la app. `onnxruntime-node 1.31.1` solo trae binario
@@ -305,3 +309,208 @@ El entorno nego borrar la carpeta temporal vacia `models/v3/exp_onnx_9cac9xgd` c
 sin contenido util y sin uso en la ejecucion. El exportador ya usa mkdir normal y las exportaciones finales estan validadas.
 No se hicieron commits. Faltan mediciones reales de CoreML/ANE, memoria completa en el M1, vista de la otra rama y
 calibracion del gimbal fisico; requieren el hardware que no esta accesible desde este Windows.
+
+## 8. Segunda pasada GPT (02-11-2026, sin commits)
+
+**La meta <3% NO esta cumplida en validacion.** Se implementaron transmision, telemetria y busqueda;
+el barrido mejora Cuervos, pero sus parametros no generalizan a Whisky/IMG. No se copio ese ajuste a config.json.
+Se mantiene busqueda conservadora (0.5 s sin pelota, apertura suave rate=2, minimo 1.2 s abierta).
+El detalle de parametros y todas las medidas esta en `live/bench-resultados/calibracion.json`.
+
+### Seguimiento y simulador
+- `prediccion.mjs`: SIGUIENDO -> PERDIDA -> BUSCANDO -> REENCONTRADA; histeresis, confirmacion y centrado
+  antes de cerrar. Predice durante la perdida breve; al buscar sigue el centro de jugadores (configurable
+  para detenerse). Coordenadas del filtro en campo normal, convertidas por el zoom REAL de cada cuadro;
+  ordenes y puntos publicados en coordenadas de la imagen actual.
+- `zoom_receptor.mjs`: una peticion HTTP en vuelo; reintentos, error visible y recuperacion si iPhone
+  reconecta con otro zoom. Se usa en main y en prueba_gimbal. No inicia un segundo detector.
+- `simulacion_gimbal.mjs`: recorte mas grande durante la rampa, metricas de reencuentro y cobertura;
+  corregido el origen de cuadros absolutos (Whisky comienza en 9600, antes repetia un tramo falso).
+- Calibracion separada: Cuervos completo 1315 s, 27 candidatos sin zoom + 27 con zoom; seleccion solo
+  con Cuervos, a 20/25 det/s y 150 ms. Validacion: Whisky 490 s e IMG 41 s, sin volver a elegir parametros.
+  Pulpos no tiene pelota.parquet; no se inventaron trayectorias. No hay partido nocturno completo con pelota
+  refinada en este cache. Son coordenadas refinadas del bot, **no verdad anotada a mano**.
+- Solo se puntuan posiciones validas dentro del video: cobertura ~83% Cuervos, ~71% Whisky y ~74% IMG;
+  el tiempo sin referencia no se cuenta como acierto. La simulacion de zoom conserva las detecciones del
+  video original: mide geometria, no la perdida de recall al ver el balon mas chico. Los bordes de la fuente
+  limitan el recorte virtual; el modelo de giro no tiene realimentacion de topes, otra limitacion del ensayo.
+- El paso del barrido es 10 ms y el control 20 Hz. Antes conserva parametros anteriores; despues es el
+  mejor ajuste SIN zoom; zoom es el mejor ajuste CON zoom. Son candidatos distintos, ambos congelados
+  antes de leer validacion. No sumar sus mejoras ni presentar el resultado de calibracion como validacion.
+
+Cada celda: **fuera de cuadro / error medio** (porcentaje del ancho normal); reencuentro medio en segundos.
+
+| Partido | det/s | latencia motor s | Antes | Despues sin zoom | Con zoom | Reencuentro s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cuervos (cal.) | 10 | 0.1 | 26.1% / 33.3% | 21.1% / 30.1% | 2.4% / 24.7% | 0.55 |
+| Cuervos (cal.) | 15 | 0.1 | 22.0% / 30.0% | 19.7% / 29.2% | 2.2% / 23.5% | 0.38 |
+| Cuervos (cal.) | 20 | 0.1 | 21.3% / 29.8% | 16.9% / 26.6% | 2.4% / 22.4% | 0.56 |
+| Cuervos (cal.) | 25 | 0.1 | 23.0% / 30.9% | 16.8% / 26.2% | 2.4% / 22.5% | 0.52 |
+| Cuervos (cal.) | 30 | 0.1 | 20.8% / 29.6% | 16.5% / 25.6% | 2.3% / 21.8% | 0.53 |
+| Cuervos (cal.) | 10 | 0.2 | 27.4% / 35.4% | 22.0% / 30.8% | 2.5% / 26.6% | 0.55 |
+| Cuervos (cal.) | 15 | 0.2 | 26.3% / 34.4% | 20.7% / 30.4% | 1.8% / 24.8% | 0.37 |
+| Cuervos (cal.) | 20 | 0.2 | 24.2% / 32.3% | 19.2% / 28.7% | 2.3% / 23.9% | 0.55 |
+| Cuervos (cal.) | 25 | 0.2 | 23.1% / 32.2% | 18.9% / 27.9% | 2.6% / 24.5% | 0.53 |
+| Cuervos (cal.) | 30 | 0.2 | 23.4% / 32.2% | 19.5% / 28.9% | 2.4% / 23.8% | 0.53 |
+| Whisky (val.) | 10 | 0.1 | 34.3% / 41.1% | 33.3% / 38.4% | 5.3% / 35.1% | 0.60 |
+| Whisky (val.) | 15 | 0.1 | 34.0% / 40.5% | 36.0% / 42.2% | 6.5% / 36.2% | 0.32 |
+| Whisky (val.) | 20 | 0.1 | 33.9% / 40.7% | 41.5% / 45.0% | 7.3% / 33.3% | 0.44 |
+| Whisky (val.) | 25 | 0.1 | 33.6% / 40.3% | 35.9% / 39.8% | 8.7% / 35.4% | 0.39 |
+| Whisky (val.) | 30 | 0.1 | 38.8% / 44.7% | 43.7% / 47.8% | 8.0% / 35.0% | 0.42 |
+| Whisky (val.) | 10 | 0.2 | 34.9% / 41.5% | 36.2% / 40.5% | 6.0% / 37.0% | 0.60 |
+| Whisky (val.) | 15 | 0.2 | 41.2% / 47.1% | 42.4% / 46.7% | 6.7% / 37.7% | 0.33 |
+| Whisky (val.) | 20 | 0.2 | 37.9% / 44.4% | 40.4% / 43.8% | 8.5% / 35.4% | 0.44 |
+| Whisky (val.) | 25 | 0.2 | 36.9% / 43.1% | 44.6% / 47.3% | 8.5% / 36.1% | 0.38 |
+| Whisky (val.) | 30 | 0.2 | 34.5% / 42.3% | 47.2% / 48.8% | 8.3% / 35.5% | 0.41 |
+| IMG (val.) | 10 | 0.1 | 12.1% / 24.3% | 41.1% / 49.7% | 2.2% / 32.1% | 0.77 |
+| IMG (val.) | 15 | 0.1 | 9.8% / 22.5% | 41.1% / 50.4% | 9.4% / 39.8% | 0.20 |
+| IMG (val.) | 20 | 0.1 | 11.6% / 23.4% | 40.0% / 50.5% | 11.0% / 37.1% | 0.38 |
+| IMG (val.) | 25 | 0.1 | 6.4% / 20.6% | 43.2% / 51.5% | 19.4% / 48.3% | 0.27 |
+| IMG (val.) | 30 | 0.1 | 16.7% / 26.6% | 40.8% / 50.2% | 22.1% / 47.5% | 0.27 |
+| IMG (val.) | 10 | 0.2 | 11.3% / 25.9% | 20.6% / 38.3% | 2.5% / 33.4% | 0.77 |
+| IMG (val.) | 15 | 0.2 | 18.5% / 30.2% | 42.5% / 53.7% | 0.7% / 30.8% | 0.22 |
+| IMG (val.) | 20 | 0.2 | 11.1% / 24.8% | 18.7% / 37.2% | 9.9% / 38.6% | 0.40 |
+| IMG (val.) | 25 | 0.2 | 9.3% / 24.5% | 45.9% / 53.6% | 10.5% / 40.2% | 0.30 |
+| IMG (val.) | 30 | 0.2 | 9.6% / 24.1% | 46.4% / 52.8% | 21.6% / 48.7% | 0.26 |
+
+### Transmision y protocolo
+- `recibir_iphone.py`: SO_SNDBUF 16 KiB (antes 256 KiB), TCP_NODELAY, ultimo cuadro por cliente,
+  cierre si una escritura demora >750 ms. Un JPEG parcial no se puede reemplazar dentro de TCP.
+  El retraso incluye los buffers del cliente; **no equivale necesariamente a un solo cuadro**.
+- `prueba_larga.py`: ensayo HTTP real de 1800 s, 900 s a 30 y 900 s a 60, JPEG sintetico de 96 KiB,
+  clientes rapido, lento (~8 c/s) y detenido. No mide captura, compresion ni render de OBS/iPhone.
+  Resultado y comando exacto se registran en tareas/ENTREGA_GPT_VIVO.md al finalizar.
+- iOS: 60 c/s por defecto, ventana de tres cuadros, ACK en orden y plazo por cuadro de dos segundos.
+  POST /fps {"fps":30} permite bajar a 30 sin cambiar grabacion local. No se ha medido la temperatura
+  ni el rendimiento fisico del iPhone: la prueba HTTP demuestra el receptor, no ese hardware.
+- Dual-wide con respaldo wide, zoom por rampa AVFoundation, orden binaria ZOOM y estado real cuantizado
+  en flags v1. Grabacion local sigue usando los cuadros originales de la camara; cambia su lente al buscar.
+  Actualizar tambien el receptor C++ si se usa: antes rechazaba incluso el flag de grabacion.
+- `/estado` y SSE: pan/tilt enviados al puente [-1,1], estado, objetivo, prediccion, zoom; un paquete por
+  orden a 20 Hz, conservando cajas/n de la ultima deteccion. `t_orden` nuevo, v=1. La prueba de latencia
+  se actualizo para no contar esos paquetes repetidos ni ordenes que no usan detecciones vigentes.
+
+### Modelos livianos y CPU
+- Exportador listo para v4_small / v4_nano (RFDETRSmall/RFDETRNano), archivos con su variante real,
+  384/448/512, fp32/fp16 y clases.json. `rutaModelo` encuentra esos nombres, sin fingir que son Medium.
+- No estaban los checkpoint_best_total.pth solicitados al revisar. No se exportaron checkpoints EMA
+  intermedios mientras Claude entrena. Ejecutar `Scripts/medir_livianos.ps1`: omite pesos ausentes,
+  exporta solo CPU y compara cada modelo/resolucion/precision/luz en proceso separado con v3 448.
+  `-SoloEstado` comprueba disponibilidad sin cargar torch ni tocar modelos.
+- Bench CPU nuevo (dos hilos, sharp=1, entrenamiento ajeno en curso): v3 448 dia preparacion 22.4 ms,
+  inferencia 848.5 ms, canal 697 ms, RSS 335 MB; noche 21.8 / 468.5 / 438.7 ms, RSS 343 MB.
+  Recall @0.45: dia 16/18, noche 22/34. Variacion grande por carga compartida: NO es una mejora medida
+  frente al bench anterior ni una estimacion de los ms del M1. JSON: segunda-cpu-dia/noche.json.
+  Inferencia en hilo mantiene control y SSE a 20 Hz incluso cuando CPU no logra detecciones rapidas.
+
+### Probar en el M1 / iPhone / OBS
+1. Compilar con Xcode el proyecto `apps/iphone-obs/ios/CerritosCamera.xcodeproj`, esquema CerritosCamera,
+   destino iPhone fisico, equipo de firma del usuario. Aqui no hay Xcode/SDK iOS: Swift revisado, sin compilar.
+   Usar iPhone 12: verificar vista inicial 1x, POST /zoom factor=1 abre 0.5x y factor=2 vuelve con rampa;
+   grabar durante varias transiciones y comprobar el MP4 en Fotos. En wide comprobar que sigue a 1x.
+2. Receptor: `python recibir_iphone.py --udid UDID --puerto 8090`. Medir GET /estado cada segundo durante
+   30 min, grabando local a 1080p60: comparar fps inicial/final y observar temperatura. Probar POST /fps
+   30/60. Sin esa prueba no se garantiza que el iPhone entregue 60 JPEG/s sostenidos.
+3. OBS: preferir **fuente Navegador**, URL http://127.0.0.1:8090/, 1920x1080, FPS personalizado 60;
+   bajar a 30 desde /fps si el enlace no alcanza. Evitar caches y fuentes duplicadas del mismo stream.
+   La pagina reconecta tras error de imagen. Medir con reloj filmado principio/final de 30 min.
+4. Fuente multimedia MJPEG puede asignar 25/30 fps a un flujo sin PTS y formar su propia cola. Si se
+   prueba, desactivar buffering y fijar tasa real si la version de OBS lo admite; comparar con Navegador
+   mediante ese mismo reloj. Si crece solo en multimedia, usar Navegador. **OBS real no fue ensayado aqui**.
+   Para diagnostico ffmpeg: entrada `-fflags nobuffer -flags low_delay -f mpjpeg -i URL/stream.mjpg`;
+   esto no establece por si solo marcas de tiempo de captura. No se modifico var.mjs ni apps/lanzador/.
+5. Director: solo main.mjs con --gimbal; npm test; comprobar SSE entre detecciones (mismo n, nuevo t_orden),
+   /estado, desconexion del puente (orden cero), desconexion del iPhone y retorno del zoom al reconectar.
+6. Modelo: correr bench.mjs con --proveedor coreml y fp32/fp16 en el M1; no extrapolar la CPU de Windows.
+
+### Ensayo adicional de compensacion visual (experimental)
+Se probo corregir deriva del giro simulado cuando >=4 jugadores coherentes indican que el movimiento
+ordenado no ocurrio (ganancia excesiva/topes). `compensarVisual` queda **false** por defecto. A 25 det/s,
+150 ms y mejorZoom, Cuervos pasa de 1.87 a 1.56% fuera; Whisky de 7.22 a 6.42%; IMG de 10.95 a 4.64%.
+No alcanza <3% en los tres. Este ensayo fue posterior a consultar validacion: es exploratorio, no un
+nuevo resultado ciego. Reproducir con `node ensayo_compensacion.mjs`; datos en compensacion-visual.json.
+El director ahora registra ms_preparar, ms_cola_preparada y ms_inferencia por separado cada dos segundos.
+Graphify actualizado localmente: advertencias de acceso a carpeta temporal ONNX ajena y parseo parcial
+preexistente de vendor/constants.d.ts y obs-windows/src/plugin.cpp. No se usaron agentes secundarios.
+
+### Cierre de pruebas de segunda pasada
+- 77 comprobaciones del director, 3 casos unittest Python (HTTP y CCAM reales) y 18 vectores del protocolo pasan.
+- Receptor, 1803.6 s reales: lectura rapida 29.9 / 54.3 c/s (objetivo 30 / 60), p99 de edad 16 ms;
+  lector lento 7.9 / 7.8 c/s, edad mediana 609 / 625 ms, crecimiento entre primer/ultimo quintil
+  0 / -15 ms, maximo 735 / 812 ms. El lector detenido no freno a los otros. Sin reconexiones durante
+  la medicion; el TimeoutError de la salida corresponde al cierre del lector rapido al apagar el productor.
+  Resultado: `receptor-30min.json`. El bucle HTTP ensayado es el mismo con SO_SNDBUF=16 KiB y timeout=.75;
+  despues se agregaron metadatos ZOOM. Prueba final de 30 s con esos metadatos: edad acotada, pero 53.6 c/s
+  a objetivo 60, por debajo del requisito del test (90% = 54); por eso correcto=false. No se oculto el fallo.
+  **No se certifican 60 c/s sostenidos** bajo esta carga ni en el iPhone. 60 queda como objetivo configurable.
+- Se separo el veredicto de no acumulacion del de ritmo en prueba_larga.py, conservando correcto como ambos.
+- CPU, v3 384, OBS/MJPEG simulados: antes de descartar tensores en espera, mediana 649/517 ms y p90
+  798/798 ms; con descarte a los 50 ms: ver segunda-latencia-cpu-sin-cola.json. La inferencia usa hilo,
+  control 20 ordenes/s en ambos. Ahora una primera inferencia lenta ajusta de inmediato la estimacion;
+  no se reutiliza un tensor que espero demasiado mientras ORT estaba ocupado. La prueba de regresion
+  verifica que despues de un pico se toma una imagen reciente. Las cargas entre corridas varian.
+- Actualizar `maxFrameAge` solo tras medir: si CPU tarda mas de .65 s, main descarta detecciones viejas;
+  no subir ese limite para aparentar que el seguimiento funciona. El bench usa 1.5 s para observar esa carga.
+
+## 9. Tercera pasada GPT (02-11-2026, rama vivo-mac, sin commits)
+
+Tabla completa de modelos y seguimiento, generada desde JSON:
+[live/bench-resultados/TERCERA_PASADA.md](live/bench-resultados/TERCERA_PASADA.md).
+
+### Modelos finales, exportacion y eleccion
+- Checkpoints finales v4_small y v4_nano disponibles. Exportador usa RFDETRSmall/RFDETRNano y solo CPU.
+  Se exportaron 384/448/512 fp32 y fp16: 12 ONNX, clases.json con balon=2, personas=[1,5].
+- `Scripts/validar_livianos.py`: checker, carga e inferencia CPU; entrada [1,3,H,W], salidas [1,300,4]/[1,300,7],
+  IO fp32 y valores finitos. Manifiesto `exportaciones-livianos.json` con SHA256 de ONNX y checkpoint.
+- `Scripts/medir_livianos.ps1 -SinExportar`: 28 procesos de bench, 20 repeticiones, CPU 2 hilos, sharp=1,
+  imagenes dia/noche etiquetadas. Maneja los avisos de stderr de ORT sin confundirlos con un fallo del programa;
+  falla si falta un ONNX o el proceso devuelve error. SinExportar evita repetir una exportacion ya validada.
+- Nano 448 fp32: dia 16/18 balones, 1 falsa, 235 ms, RSS 350 MB; v3 Medium 448: 16/18, 3 falsas, 243 ms, 365 MB.
+  Es candidato inicial DE DIA, con mejora CPU pequena. Small 448 da 17/18 con tiempo similar: comparar ambos en M1.
+  Nano 448 noche 14/34 frente a Medium 22/34: no se recomienda sustituirlo de noche. Config general conserva v3.
+  384 pierde balon; 512 tarda mas sin mejorar dia. fp16 aumenta tiempo/RSS en CPU aunque reduce disco.
+- `main.mjs --gimbal --modelo v4_nano --resolucion 448` funciona; panel muestra modelos instalados, guarda la
+  eleccion para el proximo inicio sin cargar otra sesion. Las opciones de linea de comandos prevalecen.
+- Cambio acotado en `apps/lanzador/cerritos.mjs`: selector Nano/Small, validacion de disponibilidad, resolucion 448
+  explicita para ambos auxiliares. No se modifica var.mjs. Su arquitectura anterior sigue usando dos auxiliares:
+  para probar una sola sesion en el M1 detener esos auxiliares e iniciar solo main.mjs --gimbal.
+
+### Calibracion y limites de la meta
+- `node calibrar_vivo_3.mjs`: 54 candidatos SOLO con Cuervos (1315 s). Seis finalistas se contrastan a 20/25/30
+  det/s del mismo partido; gana filtro45. Parametros congelados antes de abrir validacion en esa corrida.
+  Whisky e IMG ya se habian consultado antes: son regresion conocida, no prueba ciega.
+- A 20-30 det/s y motor 0.1/0.2 s: Cuervos 1.8-2.2% fuera (antes con config 5.5-6.6%); Whisky 7.2-8.6%;
+  IMG 2.0-22.3%. **Meta <3% NO cumplida en validacion**. No se aplican estos parametros a la app.
+- No hay dos partidos completos con pelota refinada en este cache. Cuervos completo tiene detecciones sin
+  pelota.parquet; Pulpos esta incompleto (5400 cuadros). Lo evaluable: un tiempo de Cuervos, clip Whisky 490 s,
+  IMG 41 s. El inventario del JSON documenta las ausencias; no se fabricaron referencias.
+- Referencia refinada del bot, no anotacion humana. Cobertura valida Cuervos 83%, Whisky 71%, IMG 74%.
+  El tiempo sin referencia no se cuenta como acierto. Zoom mide geometria, no recall en angular. 30 det/s en
+  fuentes de 24 fps es un remuestreo, no 30 cuadros independientes. Se conservan los limites de recorte anteriores.
+
+### Pruebas y proximo paso fisico
+- 94 comprobaciones del vivo; 4 casos Python del receptor (incluido 30->60 con ACK/ZOOM); 18 vectores CCAM;
+  10 pruebas del cronometro del lanzador. Pasan. Sintaxis de main, bench y lanzador comprobada.
+- Integracion real HTTP/WS/TCP con servicios simulados y Nano 448 CPU: OBS 350 ms / MJPEG 284 ms de cuadro
+  a orden, p90 429/318 ms, control 20.1/20.0 Hz. Ver `tercera-latencia-nano.json`. Seleccion valida/invalida,
+  autorizacion local, persistencia, misma sesion activa y detecciones v1 comprobadas. No es latencia fisica.
+- Punto 4 agregado durante la tarea: grabacion local HD1080p60 HEVC a 18 Mbit/s por defecto, 4K solo con Ajustes
+  activado (60/30 si se soporta), con respaldo HD/720 y formato real visible. USB sigue hasta 1080p a 30/60 c/s,
+  independiente del MP4. No se cambia calidad mientras graba. HEVC no soportado da error explicito.
+- Swift cambiado: CameraService, LocalRecorder, CerritosCameraApp y nuevo RecordingProfile; proyecto Xcode corregido
+  (LocalRecorder no estaba en Sources). Chequeo de las cinco fuentes pasa. Nueve pruebas Swift se ejecutaran antes
+  del IPA con crear_ipa.sh; aqui no hay Swift/Xcode y no se compilaron. La copia a D:/cerritos-camera-ios esta fuera
+  del permiso de escritura: usar ios/Scripts/sincronizar_ios.ps1 fuera de esta sesion, con SHA256 de ocho archivos.
+  Estado y hashes en ios-sincronizacion.json. Claude hace push/compilacion en GitHub, repo privado
+  Shinbito/cerritos-camera-ios, workflow build.yml y artefacto CerritosCamera-ipa. No se dispararon Actions aqui.
+- Tree-sitter: sintaxis de cinco fuentes de la app, pruebas_grabacion.swift y crear_ipa.sh sin errores. Esto no
+  verifica tipos ni SDK. Git Bash no pudo iniciar por permisos del entorno Windows; no se simulo una compilacion.
+- [PRUEBA_IPHONE.md](PRUEBA_IPHONE.md) deja el procedimiento completo: IPA, dual-wide/wide, zoom manual/automatico,
+  centrado antes de cerrar, reconexion, 60->30->60, grabacion local, OBS y 30 minutos de temperatura/ritmo/demora.
+  Las pruebas locales no certifican 60 c/s sostenidos ni <3% en cancha.
+- Modelos exportados en D:/futbol-bot-vivo/apps/gimbal-director/models/v4_small y v4_nano (ignorados por git).
+  La escritura en el destino pedido D:/futbol-bot/apps/gimbal-director/models esta fuera del permiso de esta sesion.
+  `Scripts/entregar_modelos.ps1` prepara esa copia y verifica SHA256; ejecutarlo fuera del entorno restringido.
+  No se cambiaron pipeline/ ni el entrenamiento/analisis ajeno. No se uso GPU ni se hicieron commits.
+- Graphify actualizado localmente. Avisos previos: temporal ONNX v3 sin acceso, parseo parcial de
+  vendor/hyparquet/types/constants.d.ts y obs-windows/src/plugin.cpp; no corresponden al Swift cambiado.

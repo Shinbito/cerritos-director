@@ -24,7 +24,8 @@ inline Header parse_header(const uint8_t *p, std::size_t size)
     if (size != header_size) throw std::runtime_error("Cabecera CCAM incompleta");
     if (p[0] != 'C' || p[1] != 'C' || p[2] != 'A' || p[3] != 'M')
         throw std::runtime_error("Magic CCAM incorrecto");
-    if (p[4] != 1 || p[5] != 0 || p[6] != 0 || p[7] != header_size)
+    // Flags v1: grabacion, dual-wide y zoom cuantizado; no cambian el largo del paquete.
+    if (p[4] != 1 || (!(p[5] & 2) && (p[5] >> 2)) || p[6] != 0 || p[7] != header_size)
         throw std::runtime_error("Version, flags o tamano CCAM no compatibles");
     Header out{read_be32(p + 8), read_be32(p + 12), 0};
     for (unsigned i = 16; i < 24; ++i) out.capture_uptime_ns = (out.capture_uptime_ns << 8) | p[i];

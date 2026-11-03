@@ -1,0 +1,19 @@
+{
+  "zip_sha256": "5abf64c5280a15967b19d5fdbde1db12db98b299306e78907b8b5d599a1c9f87",
+  "archivos": {
+    "CerritosCamera/CameraService.swift": "94767769660f64bcc95baed6e5222e4c64dd8fa71a57fcfa36647e1508d22ff7",
+    "CerritosCamera/CameraWire.swift": "33d17b46545eefacf83a16dc093dd5f7a85fc8a2f8d3d74dbef9aa562d25c038",
+    "CerritosCamera/CerritosCameraApp.swift": "81ced560cf5c3c0afeae947e79693bf67d4fb656ac979fee7993bee9fdc8fdc7",
+    "CerritosCamera/Info.plist": "e39ea10b4e6c089cd66e92ab16b561914226dc8cd38e3707d1a08907d52da20e",
+    "CerritosCamera/LocalRecorder.swift": "98eb4469700fd55616ae6aa9bc95ed9afad04ea7e181bc7ed815075720c41ac2",
+    "CerritosCamera/RecordingProfile.swift": "b6b15d6de0631acc5cbdf76e9431068c91369249df3089bae277b23a4d8451aa",
+    "CerritosCamera/USBVideoEncoder.swift": "949e75a14d09f248068237886d18f65be30e30dd0276b4f9803d63c02c95e89e",
+    "CerritosCamera.xcodeproj/project.pbxproj": "3ac56af1c515d9f684b022f57637144d7a83e0c4613d251ecf6ceb43746074df",
+    "CerritosCamera.xcodeproj/xcshareddata/xcschemes/CerritosCamera.xcscheme": "7606c5c3240f7d979ec98359797b0063ffe5670d92f836eca7a3adfdccc06816",
+    "Scripts/crear_ipa.sh": "ba5db0cc416b05c6b5e0f497f27eb3c4b594123515b0776277e4c7b261d58698",
+    "Scripts/pruebas_grabacion.swift": "d2a5620174c6cf6e95738ad0b219e24389e4ae38abd1b8e06a9154873b45ed10",
+    "Scripts/pruebas_usb.swift": "8937ec96b5fa80fd43ba9ad83541a57ea94980a177e011e3d62e1f495b330f01",
+    "Scripts/sincronizar_ios.ps1": "9cc28de38c93caeb630bc9ef3a80af6fe2c5c74bda10ade23c04833edfaa597a",
+    "Scripts/verificar_proyecto.py": "ca8925e215367e9592b8614ab786629931be5dddd9f27da85bd1e59850900339"
+  }
+}

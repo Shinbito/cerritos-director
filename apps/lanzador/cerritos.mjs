@@ -18,6 +18,8 @@ import {crearProduccion} from './produccion.mjs';import {atenderClips,servirVide
 import {OPCIONES} from './opciones.mjs';
 import {YoutubeOAuth} from './youtube.mjs';import {PartidosCompletos} from './partido-completo.mjs';import {atenderCompleto} from './completo-api.mjs';
 import {leerCronometro} from './cronometro.mjs';
+import {perfilesModelo,argumentosModelo} from '../gimbal-director/live/perfiles_modelo.mjs';
+import {rutaModelo} from '../gimbal-director/live/detector.mjs';
 import {spawn,execFile} from 'node:child_process';import http from 'node:http';import net from 'node:net';import fs from 'node:fs';
 import {resolve,dirname,sep} from 'node:path';import {fileURLToPath} from 'node:url';import * as VAR from './var.mjs';import {Partido,texto as textoPartido} from './partido.mjs';
 const APPS=resolve(dirname(fileURLToPath(import.meta.url)),'..');
@@ -65,7 +67,7 @@ async function vigilarIphones(){while(true){const ahora=await listar(),antes=JSO
  await sleep(5000);}}
 const puertosCam=()=>ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>c.puerto).join(',');
 function lanzarGimbal(){if(!iphones.length)return;const c=ASIGNACIONES.lista().find(c=>c.gimbal&&c.conectado);if(!c){parar('gimbal');return;}
- const p=lanzar('gimbal','node',['prueba_gimbal.mjs','--modelo',modelo,'--fuente','http://127.0.0.1:'+c.puerto,'--camaras',puertosCam(),'--puerto','8095'],LIVE);
+ const p=lanzar('gimbal','node',['prueba_gimbal.mjs',...argumentosModelo(modelo),'--fuente','http://127.0.0.1:'+c.puerto,'--camaras',puertosCam(),'--puerto','8095'],LIVE);
  (async()=>{for(let i=0;i<60&&hijos.get('gimbal')===p;i++){await sleep(500);try{const r=await fetch('http://127.0.0.1:8095/seguir?on=true',{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(600)});if(r.ok){log('Seguimiento automático activo; control manual en TOKQI.');return;}}catch{}}})().catch(e=>log(e.message));}
 let preparandoDirector=false;
 async function lanzarDirector(){if(preparandoDirector)return;preparandoDirector=true;try{
@@ -74,7 +76,7 @@ async function lanzarDirector(){if(preparandoDirector)return;preparandoDirector=
  for(const c of ASIGNACIONES.lista().filter(c=>c.conectado))await prepararCamara(c,pedirOBS,ASIGNACIONES.lista().map(c=>c.fuente));
  if(USAR_PARTIDO){cfg.escenaPartido=ESCENA_PARTIDO;await prepararEscenaPartido();}
  fs.mkdirSync(LOCAL_DIR,{recursive:true});fs.writeFileSync(CONFIG_DIRECTOR,JSON.stringify(cfg,null,2));
- lanzar('director','node',['main.mjs','--modelo',modelo,'--config',CONFIG_DIRECTOR],LIVE);
+ lanzar('director','node',['main.mjs',...argumentosModelo(modelo),'--config',CONFIG_DIRECTOR],LIVE);
  }catch(e){log('Cámaras OBS: '+e.message);}finally{preparandoDirector=false;}}
 // --- OBS: perfil HQ + bufer, escena "Partido" y grabacion LIMPIA (Source Record) — obs-grabacion.mjs / obs-escenas.mjs
 const USAR_PARTIDO=process.env.CERRITOS_ESCENA_PARTIDO!=='0';let camaraPartido=null;
@@ -158,7 +160,7 @@ async function vigilarPartido(){while(true){let t;
  if(GRABACION.deseado()!==null)await aplicarGrabacion().catch(e=>log(e.message));
  await sleep(2000);
 }}
-function cambiarModelo(m){if(m===modelo)return;modelo=m;log('modelo '+m+(m==='v2'?' (noche)':' (día)'));
+function cambiarModelo(m){if(m===modelo)return;modelo=m;log('modelo '+m+' ('+perfilesModelo[m]+')');
  if(hijos.has('gimbal'))lanzarGimbal();if(hijos.has('director'))lanzarDirector();}
 
 const PAGINA=fs.readFileSync(new URL('./director.html',import.meta.url),'utf8');
@@ -206,7 +208,10 @@ http.createServer(async (q,r)=>{
   if(!auto.grabar&&PARTIDO.fixture){log('grabación automática apagada (el iPhone sigue como está)');PARTIDO.soltar();}
   log(`automático: grabar ${auto.grabar?'sí':'no'} · VAR ${auto.var?'sí':'no'}`);r.writeHead(200);return r.end('ok');}
  if(q.method==='POST'&&q.url.startsWith('/modelo')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
-  const m=new URL(q.url,'http://x').searchParams.get('m');if(m==='v2'||m==='v3')cambiarModelo(m);r.writeHead(200);return r.end('ok');}
+  const m=new URL(q.url,'http://x').searchParams.get('m');
+  if(!Object.hasOwn(perfilesModelo,m)){r.writeHead(400);return r.end('Modelo desconocido');}
+  if(m.startsWith('v4_')){try{rutaModelo(LIVE,{modelo:m,resolucion:448});}catch(e){r.writeHead(400);return r.end(e.message);}}
+  cambiarModelo(m);r.writeHead(200);return r.end('ok');}
  if(q.url.startsWith('/escudo.png')){r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=86400'});return r.end(fs.readFileSync(resolve(dirname(fileURLToPath(import.meta.url)),'escudo-cerritos-pro.png')));}
  r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(PAGINA);
 }).listen(PUERTO,'127.0.0.1');

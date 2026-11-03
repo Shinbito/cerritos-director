@@ -1,14 +1,15 @@
-"""Exporta el detector RF-DETR Medium a ONNX liviano para el vivo (Mac con CoreML, Windows con DirectML).
+"""Exporta RF-DETR Medium/Small/Nano a ONNX para el vivo, solo CPU.
 
 Uso (en el PC, NO usa la GPU: exporta en CPU):
   venv/Scripts/python.exe apps/gimbal-director/Scripts/exportar_onnx.py v3 448 512
   venv/Scripts/python.exe apps/gimbal-director/Scripts/exportar_onnx.py v2 448
   venv/Scripts/python.exe apps/gimbal-director/Scripts/exportar_onnx.py v4 448        (cuando exista resultados_v4)
+  ... v4_small 384 448 512   (RFDETRSmall; idem v4_nano)
   ... v3 352x640   (alto x ancho, ambos multiplos de 32: entrada 16:9 sin estirar)
 
-Escribe en D:/futbol-bot/apps/gimbal-director/models/<version>/ (fuera de git):
-  rfdetr-medium-<res>.onnx        fp32, forma fija 1x3xHxW, listo para CoreML (MLProgram) / DirectML / CPU
-  rfdetr-medium-<res>-fp16.onnx   pesos y calculo en fp16, entrada/salida fp32 (DirectML lo aprovecha; en CoreML
+Escribe en ../models/<version>/ (fuera de git), o en CERRITOS_MODELOS si se define:
+  rfdetr-<variante>-<res>.onnx        fp32, forma fija 1x3xHxW, listo para CoreML (MLProgram) / DirectML / CPU
+  rfdetr-<variante>-<res>-fp16.onnx   pesos y calculo en fp16, entrada/salida fp32 (DirectML lo aprovecha; en CoreML
                                   MLProgram ya calcula en fp16 en la GPU/ANE, asi que ahi suele no hacer falta)
   clases.json                     nombres de las clases en el orden de salida del modelo (v4 junta los equipos)
 
@@ -27,7 +28,7 @@ os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 os.environ["HIP_VISIBLE_DEVICES"] = "-1"
 import sys, json, shutil, uuid, collections
 
-RAIZ = r"D:\futbol-bot"
+RAIZ = os.environ.get("CERRITOS_BOT", r"D:\futbol-bot")
 sys.path.append(os.path.join(RAIZ, "etiquetado", "_trabajo_dia", "paquetes"))
 SALIDA = os.environ.get("CERRITOS_MODELOS", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models")))
 NO_COREML = {"TopK", "GatherElements", "Expand", "Gather", "NonZero", "ScatterND", "Range", "ConstantOfShape",
@@ -90,6 +91,7 @@ def optimizar(cruda, final, nombres, version, h, w):
     import onnx, onnxruntime as ort
     tmp = final + ".tmp.onnx"
     so = ort.SessionOptions()
+    so.intra_op_num_threads = 2
     so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
     so.optimized_model_filepath = tmp
     ort.InferenceSession(cruda, so, providers=["CPUExecutionProvider"])
@@ -134,6 +136,10 @@ def main():
         print(__doc__)
         sys.exit(1)
     version, tamanos = sys.argv[1], sys.argv[2:]
+    variante = "small" if version.endswith("_small") else "nano" if version.endswith("_nano") else "medium"
+    pesos = os.path.join(RAIZ, "resultados_" + version, "checkpoint_best_total.pth")
+    if not os.path.isfile(pesos):
+        raise FileNotFoundError(f"Todavia no existe {pesos}; exportacion preparada para {variante}.")
     print('cargando torch (solo CPU)...', flush=True)
     import torch
     torch.set_num_threads(2)
@@ -143,9 +149,9 @@ def main():
     print('cargando RF-DETR...', flush=True)
     sys.path.insert(0, os.path.join(RAIZ, "pipeline"))
     from comun import clases_pesos, salir
-    from rfdetr import RFDETRMedium
-    pesos = os.path.join(RAIZ, "resultados_" + version, "checkpoint_best_total.pth")
-    modelo = RFDETRMedium(pretrain_weights=pesos, num_classes=clases_pesos(pesos), device="cpu")
+    from rfdetr import RFDETRMedium, RFDETRSmall, RFDETRNano
+    constructor = {"medium": RFDETRMedium, "small": RFDETRSmall, "nano": RFDETRNano}[variante]
+    modelo = constructor(pretrain_weights=pesos, num_classes=clases_pesos(pesos), device="cpu")
     nombres = nombres_clases(modelo)
     dest = os.path.join(SALIDA, version)
     os.makedirs(dest, exist_ok=True)
@@ -156,7 +162,7 @@ def main():
         if min(h, w) <= 0 or h % 32 or w % 32:
             raise ValueError("alto y ancho deben ser multiplos positivos de 32")
         etiqueta = str(h) if h == w else f"{h}x{w}"
-        final = os.path.join(dest, f"rfdetr-medium-{etiqueta}.onnx")
+        final = os.path.join(dest, f"rfdetr-{variante}-{etiqueta}.onnx")
         # mkdir normal hereda los permisos del worktree en el entorno restringido de Windows.
         tmpdir = os.path.join(dest, "exp_onnx_" + uuid.uuid4().hex)
         os.makedirs(tmpdir)
@@ -174,8 +180,8 @@ def main():
         try:
             a_fp16(final, fp16)
             print(f"  {fp16}", flush=True)
-        except Exception as e:  # fp16 es opcional
-            print("  fp16 fallo:", e, flush=True)
+        except Exception as e:
+            raise RuntimeError(f"Fallo fp16 de {final}; exportacion incompleta") from e
     salir(0)
 
 

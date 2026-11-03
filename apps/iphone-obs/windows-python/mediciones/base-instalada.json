@@ -1,0 +1,8 @@
+{
+  "medicion_realizada": false,
+  "errores": [
+    "el iPhone rechazo la conexion (codigo 3): abre Cerritos Camera y pulsa Iniciar"
+  ],
+  "muestras": [],
+  "latencia_optica_ms": null
+}

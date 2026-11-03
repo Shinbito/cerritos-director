@@ -33,12 +33,15 @@ int main()
             "4343414d0200001800000004000000010000000000000000",
             "4343414d0100001800000000000000010000000000000000",
             "4343414d0100001800800001000000010000000000000000",
-            "4343414d0101001800000004000000010000000000000000",
+            "4343414d0104001800000004000000010000000000000000",
             "4343414d0100001900000004000000010000000000000000"}) {
             auto bytes = hex(text);
             rejects([&] { ccam::parse_header(bytes.data(), bytes.size()); });
         }
         rejects([&] { ccam::parse_header(first.data(), 23); });
+        auto zoom = first;
+        zoom[5] = 0x43; // grabando + dual-wide + zoom 2
+        check(ccam::parse_header(zoom.data(), zoom.size()).sequence == 1, "Flags zoom v1");
         const auto acknowledgement = ccam::ack(0x01020304u);
         check(acknowledgement == std::array<uint8_t, 4>{1, 2, 3, 4}, "ACK no es big endian");
         check(ccam::newer_sequence(0, 0xffffffffu), "Wrap uint32 no valido");

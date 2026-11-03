@@ -44,3 +44,15 @@ Planilla con clases/CSS copiados del admin descargado, en panel lateral o ventan
 Módulos nuevos: transferencias.mjs, partido-media.mjs, youtube.mjs, partido-completo.mjs y sus API/vista. Bloques de 4 MiB con ACK durable, tamaño/hash final, reanudación de receptor y subida, concat con audio, normalización con VideoToolbox sólo en Mac. Trabajo por fixture guardado en disco, espera otro partido al aire y suspende la unión/subida. Cliente/token OAuth en .local*/ ignorado, sin rutas HTTP públicas. Propuesta para el otro agente en ../iphone-obs/protocol/TRANSFERENCIA.md; ese agente aún debe implementar el puente.
 
 100/100 node:test, 21 live. FFmpeg real CPU: copia 320×180/30 fps y normalizado 1920×1080/60 fps, ambos H.264+AAC y 2,021333 s para 2 s pedidos. HTTP aislado 8199: CSS/módulos, pausa y transferencia verificada. Scripts probar-partido.ps1, probar-http6.mjs, capturas6.mjs. Evidencias y límites en entrega. Capturas nuevas: 0, por npm sin red y Edge/acceso nativo bloqueados; comparación preparada en tareas/capturas/director6-comparacion.html. No se afirma igualdad visual final, medición Mac ni OAuth/hardware real. Sin commits ni GPU/pipeline.
+
+## Cambio acotado para los modelos del vivo (02-11-2026)
+
+- El selector Modelo agrega v4_nano y v4_small; ambos pasan `--resolucion 448` a los auxiliares.
+- Se rechazan nombres desconocidos y modelos livianos ausentes antes de reiniciar procesos.
+- Se conservan Dia/v3 y Noche/v2. No se modifica var.mjs ni el cronometro del partido.
+- Argumentos comunes en `../gimbal-director/live/perfiles_modelo.mjs`, cubiertos por `npm test` del vivo.
+- Sintaxis del lanzador y las 10 pruebas de partido pasan. No se arranco el lanzador real: su limpieza inicial
+  cierra procesos de sesiones anteriores del usuario.
+- Sigue la arquitectura previa de dos auxiliares (gimbal/director). Para medir una unica sesion ONNX en M1,
+  iniciar solo `main.mjs --gimbal` como indica `../gimbal-director/PROBAR_EN_MAC.md`.
+- Sin commits. Detalle de modelos y mediciones: `../gimbal-director/live/bench-resultados/TERCERA_PASADA.md`.

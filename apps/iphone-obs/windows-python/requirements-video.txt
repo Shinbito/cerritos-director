@@ -1,0 +1,7 @@
+# Opcional; instalar solo en el venv del receptor. MJPEG v1 no los necesita.
+# Con av instalado el receptor pide H.264 por defecto (--codec auto); sin av sigue en MJPEG.
+av>=14,<20
+# Solo pruebas (test_calidad_usb.py) y el iPhone simulado (simular_iphone.py, medir_latencia_simulada.py).
+Pillow>=10,<14
+numpy
+psutil

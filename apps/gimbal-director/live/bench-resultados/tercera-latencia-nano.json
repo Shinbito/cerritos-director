@@ -1,0 +1,207 @@
+[
+  {
+    "entrada": "obs",
+    "modelo": "v4_nano",
+    "resolucion": 448,
+    "proveedor": "cpu",
+    "hilo_inferencia": true,
+    "duracion_s": 8,
+    "retardo_obs_simulado_ms": 0,
+    "detecciones_gimbal": 16,
+    "ordenes": 162,
+    "ordenes_por_s": 20.1,
+    "latencia_cuadro_a_orden_ms": 350,
+    "p90_ms": 429,
+    "muestras": 16,
+    "advertencia": null,
+    "reportes": [
+      {
+        "latencia": {
+          "n": 3,
+          "mediana_ms": 362,
+          "p90_ms": 411
+        },
+        "por_camara": {
+          "izquierda": 1,
+          "derecha": 1,
+          "central": 1.5
+        },
+        "ms_preparar": 9,
+        "ms_cola_preparada": 0,
+        "ms_inferencia": 243
+      },
+      {
+        "latencia": {
+          "n": 5,
+          "mediana_ms": 348,
+          "p90_ms": 412
+        },
+        "por_camara": {
+          "izquierda": 1,
+          "derecha": 1,
+          "central": 2.5
+        },
+        "ms_preparar": 6,
+        "ms_cola_preparada": 0,
+        "ms_inferencia": 231
+      },
+      {
+        "latencia": {
+          "n": 4,
+          "mediana_ms": 398,
+          "p90_ms": 428
+        },
+        "por_camara": {
+          "izquierda": 1,
+          "derecha": 1,
+          "central": 2
+        },
+        "ms_preparar": 6,
+        "ms_cola_preparada": 0,
+        "ms_inferencia": 231
+      },
+      {
+        "latencia": {
+          "n": 4,
+          "mediana_ms": 347,
+          "p90_ms": 428
+        },
+        "por_camara": {
+          "izquierda": 1.5,
+          "derecha": 1,
+          "central": 2
+        },
+        "ms_preparar": 6,
+        "ms_cola_preparada": 0,
+        "ms_inferencia": 231
+      }
+    ],
+    "estado_gimbal": {
+      "pan": 0,
+      "tilt": 0,
+      "estado": "quieto",
+      "objetivo": null,
+      "prediccion": null,
+      "zoom": 2,
+      "zoom_objetivo": 2,
+      "fase": "QUIETO",
+      "habilitado": true,
+      "conectado": true,
+      "camara": "central",
+      "orden": {
+        "pan": 0,
+        "tilt": 0
+      }
+    },
+    "seleccion_modelo": {
+      "correcto": true,
+      "activo": "v4_nano/rfdetr-nano-448.onnx",
+      "guardado": "v4_small:384:false",
+      "requiere_reinicio": true,
+      "formato_detecciones": 1
+    }
+  },
+  {
+    "entrada": "mjpeg",
+    "modelo": "v4_nano",
+    "resolucion": 448,
+    "proveedor": "cpu",
+    "hilo_inferencia": true,
+    "duracion_s": 8,
+    "retardo_obs_simulado_ms": 0,
+    "detecciones_gimbal": 16,
+    "ordenes": 161,
+    "ordenes_por_s": 20,
+    "latencia_cuadro_a_orden_ms": 284,
+    "p90_ms": 318,
+    "muestras": 16,
+    "advertencia": null,
+    "reportes": [
+      {
+        "latencia": {
+          "n": 4,
+          "mediana_ms": 284,
+          "p90_ms": 299
+        },
+        "por_camara": {
+          "izquierda": 1,
+          "derecha": 1,
+          "central": 2
+        },
+        "ms_preparar": 6,
+        "ms_cola_preparada": 0,
+        "ms_inferencia": 232
+      },
+      {
+        "latencia": {
+          "n": 4,
+          "mediana_ms": 283,
+          "p90_ms": 298
+        },
+        "por_camara": {
+          "izquierda": 1,
+          "derecha": 1,
+          "central": 2
+        },
+        "ms_preparar": 6,
+        "ms_cola_preparada": 0,
+        "ms_inferencia": 231
+      },
+      {
+        "latencia": {
+          "n": 4,
+          "mediana_ms": 318,
+          "p90_ms": 334
+        },
+        "por_camara": {
+          "izquierda": 1.5,
+          "derecha": 1,
+          "central": 2
+        },
+        "ms_preparar": 6,
+        "ms_cola_preparada": 0,
+        "ms_inferencia": 230
+      },
+      {
+        "latencia": {
+          "n": 4,
+          "mediana_ms": 297,
+          "p90_ms": 315
+        },
+        "por_camara": {
+          "izquierda": 1,
+          "derecha": 1,
+          "central": 2
+        },
+        "ms_preparar": 6,
+        "ms_cola_preparada": 0,
+        "ms_inferencia": 231
+      }
+    ],
+    "estado_gimbal": {
+      "pan": 0,
+      "tilt": 0,
+      "estado": "quieto",
+      "objetivo": null,
+      "prediccion": null,
+      "zoom": 2,
+      "zoom_objetivo": 2,
+      "fase": "QUIETO",
+      "habilitado": true,
+      "conectado": true,
+      "camara": "central",
+      "orden": {
+        "pan": 0,
+        "tilt": 0
+      },
+      "error_zoom": null
+    },
+    "seleccion_modelo": {
+      "correcto": true,
+      "activo": "v4_nano/rfdetr-nano-448.onnx",
+      "guardado": "v4_small:384:false",
+      "requiere_reinicio": true,
+      "formato_detecciones": 1
+    }
+  }
+]
