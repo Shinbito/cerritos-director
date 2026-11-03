@@ -17,7 +17,14 @@
 //  7. Camara fija (camara_fija.mjs): si el gimbal no ve la pelota hace mas de fijaTras s y la camara fija si, se apunta
 //     a la posicion de la camara fija (en mundo, con su velocidad); al reencontrarla vuelve al seguimiento propio.
 //     Estado "camara_fija". Las detecciones del gimbal cerca de ese punto se aceptan al tiro (re-enganche rapido).
+//  8. Modos (config.json "prediccion": {"modo": "preciso" | "suave"}; se cambia en vivo con setModo):
+//     - preciso: pelota siempre al centro (lo de siempre).
+//     - suave: zona central grande (zonaAncho x zonaAlto de la imagen). Dentro no se corrige; al salir se corrige
+//       suave hasta que vuelva a una linea interior (retorno), con histeresis. Cerca del borde (bordeUrgente) la
+//       ganancia sube hacia la de una jugada rapida para no perderla. Tilt mas tranquilo (tiltSuave). Ademas activa
+//       los filtros de candidatos (filtro_pelota.mjs): fuera de la cancha y objetos estaticos lejos del juego.
 // Coordenadas: fraccion de la imagen [0,1]; x a la derecha, y hacia abajo. pan>0 gira a la derecha, tilt>0 hacia abajo.
+import {FiltroEstaticos} from './filtro_pelota.mjs';
 export const prediccionDefaults={
  // gimbal (CALIBRAR: ver OPTIMIZACION_MAC.md). campoPan: fraccion del ANCHO de la imagen que barre por segundo con pan=1
  latencia:0.15,latenciaCamara:0.05,campoPan:0.8,campoTilt:0.8,tauGimbal:0.1,
@@ -33,7 +40,15 @@ export const prediccionDefaults={
  // camara fija: s sin ver la pelota antes de usarla, adelanto de su velocidad, radio (mundo) para re-enganchar,
  // zoom mientras se usa (null = lo que decida la busqueda)
  fijaTras:0.5,fijaFeedforward:0.7,radioFija:0.15,zoomFija:null,
+ // modo y filtros (los parametros de zona solo se usan en modo suave)
+ modo:'preciso',filtroCancha:false,filtroEstaticos:false,
+ // (ajustados con la prueba de video, prueba_video/comparar_modos.mjs: ver PRUEBA_VIDEO.md)
+ zonaAncho:0.5,zonaAlto:0.45,retorno:0.5,respuestaSuave:1.5,feedforwardSuave:0.5,feedforwardZona:0.3,velZona:0.1,maxAccelSuave:1.2,
+ bordeUrgente:0.4,respuestaUrgente:3,maxAccelUrgente:3,tiltSuave:0.6,
 };
+// Lo que cambia cada modo sobre prediccionDefaults + config. config.json puede ajustar cada uno: "prediccion": {"modos": {"suave": {...}}}
+export const MODOS={preciso:{},suave:{filtroCancha:true,filtroEstaticos:true}};
+export const nombresModo=Object.keys(MODOS);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // Kalman 1D posicion-velocidad con aceleracion aleatoria (ruido q) y medida de posicion (ruido r)
@@ -48,7 +63,13 @@ class Eje{
 }
 
 export class SeguidorPredictivo{
- constructor(o={}){this.c={...prediccionDefaults,...o};this.reset();}
+ constructor(o={}){this.base={...o};this.c=this.parametros(o.modo);this.reset();}
+ parametros(modo){const m=nombresModo.includes(modo)?modo:'preciso';return {...prediccionDefaults,...MODOS[m],...this.base,...(this.base.modos?.[m]||{}),modo:m};}
+ // Cambia de modo en vivo (sin perder la pista de la pelota ni el giro contado)
+ setModo(modo){if(!nombresModo.includes(modo))throw Error('Modo desconocido: '+modo+' (usa '+nombresModo.join(' o ')+')');
+  const c=this.parametros(modo);for(const k of Object.keys(this.c))delete this.c[k];Object.assign(this.c,c);this.corrige={x:false,y:false};return modo;}
+ // fn(wx,wy,t) -> true para descartar un candidato (fuera de la cancha). Solo se usa con c.filtroCancha.
+ usarFiltroCancha(fn){this.fueraCancha=typeof fn==='function'?fn:null;}
  reset(){this.ordenes=[];this.registrado=false;// [{t,pan,tilt}] ordenes mandadas de verdad
   this.g={t:null,ox:0,oy:0,vx:0,vy:0};this.hist=[];// estado del giro simulado e historial (t,ox,oy)
   this.kx=null;this.ky=null;this.tk=null;this.visto=null;this.foto=null;this.ancla=null;this.hits=0;// pista de la pelota (mundo)
@@ -56,7 +77,8 @@ export class SeguidorPredictivo{
   this.jug=null;// centro de jugadores en mundo {x,y,t}
   this.alfa=0;this.pan=0;this.tilt=0;this.last=null;this.target=null;this.kind='quieto';this.ball=null;this.players=null;
   this.estado='quieto';this.fase='QUIETO';this.zoom=2;this.zoomNormal=2;this.zoomDeseado=2;this.zoomT=-Infinity;
-  this.inicio=null;this.abierta=null;this.reencuentro=null;this.prediccion=null;this.visual=null;this.fija=null;}
+  this.inicio=null;this.abierta=null;this.reencuentro=null;this.prediccion=null;this.visual=null;this.fija=null;
+  this.corrige={x:false,y:false};this.estaticos=new FiltroEstaticos(this.c.estaticos);this.descartadas=0;}
  // fn(T) -> {x,y,vx,vy} en coordenadas mundo (FusionCamaraFija.en) o null. Sin fn: comportamiento de siempre.
  usarCamaraFija(fn){this.externa=typeof fn==='function'?fn:null;}
  sinVer(t){return this.visto===null?Infinity:t-this.c.latenciaCamara-this.visto;}
@@ -113,7 +135,11 @@ export class SeguidorPredictivo{
  observe(ball,players,t,candidatos,zoom=this.zoom,normal=this.zoomNormal){const c=this.c;const ti=t-c.latenciaCamara;const o=this.giroEn(ti),escala=normal/zoom;
   this.compensarCamara(players,ti,o,escala);
   const mundo=(v,eje)=>(v-.5)*escala+.5+(eje==='x'?o.ox:o.oy);
-  const lista=(candidatos||(ball?[ball]:[])).filter(b=>b&&b.conf>=c.confMin&&Number.isFinite(b.x)&&Number.isFinite(b.y)).map(b=>({x:mundo(b.x,'x'),y:mundo(b.y,'y'),conf:b.conf}));
+  let lista=(candidatos||(ball?[ball]:[])).filter(b=>b&&b.conf>=c.confMin&&Number.isFinite(b.x)&&Number.isFinite(b.y)).map(b=>({x:mundo(b.x,'x'),y:mundo(b.y,'y'),conf:b.conf}));
+  const n0=lista.length;
+  if(c.filtroCancha&&this.fueraCancha)lista=lista.filter(z=>!this.fueraCancha(z.x,z.y,ti));
+  if(c.filtroEstaticos)lista=this.estaticos.filtrar(lista,ti,this.jug);
+  this.descartadas+=n0-lista.length;
   const r=c.ruidoMedida;
   if(this.kx&&ti-this.visto>c.perdidaMax)this.kx=this.ky=this.foto=null;// pista vencida
   let usada=null;
@@ -168,19 +194,36 @@ export class SeguidorPredictivo{
    const futura=hay?this.pelotaEn(t+c.latencia):null,og=this.giroEn(t+c.latencia);
    this.prediccion=futura?{x:(futura.x-og.ox-.5)*ratio+.5,y:(futura.y-og.oy-.5)*ratio+.5}:null;
    // error al centro EN EL MOMENTO EN QUE LA ORDEN LLEGUE; zona muerta solo para la correccion (no para el adelanto)
-   const dz=v=>Math.abs(v)<=c.deadzone/ratio?0:Math.sign(v)*(Math.abs(v)-c.deadzone/ratio);
+   if(c.modo==='suave'){const s=controlSuave(this.corrige,(a.x-0.5)*ratio,(a.y-.5)*ratio-(c.tiltTarget-.5),c,a.vx,a.vy);
+    // errores de la zona en imagen -> coordenadas de giro (a zoom normal)
+    wp=(s.fx+s.kx*s.ex/ratio)/c.campoPan;wt=(s.fy+s.ky*s.ey/ratio)/c.campoTilt;this.acel=s.acel;}
+   else{const dz=v=>Math.abs(v)<=c.deadzone/ratio?0:Math.sign(v)*(Math.abs(v)-c.deadzone/ratio);
    const ex=dz(a.x-0.5),ey=dz(a.y-(c.tiltTarget-.5)/ratio-.5);
-   wp=(c.feedforward*a.vx+c.respuesta*ex)/c.campoPan;wt=(c.feedforward*a.vy+c.respuesta*ey)/c.campoTilt;
+   wp=(c.feedforward*a.vx+c.respuesta*ex)/c.campoPan;wt=(c.feedforward*a.vy+c.respuesta*ey)/c.campoTilt;this.acel=c.maxAccel;}
    wp=clamp(wp,-c.maxSpeed,c.maxSpeed);wt=clamp(wt,-c.maxSpeed,c.maxSpeed);}
   else{this.target=null;this.kind='quieto';this.prediccion=null;}
   // Sin pelota se abre primero; no barrer a ciegas durante la busqueda.
   if(c.busqueda&&this.fase==='BUSCANDO'&&!c.busquedaJugadores)wp=wt=0;
-  const ramp=(v,w)=>v+clamp(w-v,-c.maxAccel*dt,c.maxAccel*dt);this.pan=ramp(this.pan,wp);this.tilt=ramp(this.tilt,wt);
+  const acel=a&&c.modo==='suave'?this.acel:c.maxAccel;
+  const ramp=(v,w)=>v+clamp(w-v,-acel*dt,acel*dt);this.pan=ramp(this.pan,wp);this.tilt=ramp(this.tilt,wt);
   if(Math.abs(this.pan)<0.01&&wp===0)this.pan=0;if(Math.abs(this.tilt)<0.01&&wt===0)this.tilt=0;
   const r={pan:+this.pan.toFixed(3),tilt:+this.tilt.toFixed(3),kind:this.kind};
   if(!this.registrado)this.ordenes.push({t,pan:r.pan,tilt:r.tilt}),this.ordenes.length>400&&this.ordenes.splice(0,100);
   return r;}
 }
+// Ley de control del modo suave, por eje. ex, ey: posicion del objetivo respecto del centro de la zona, en fraccion de
+// la imagen actual. corrige {x,y}: histeresis (se modifica). Devuelve el error a corregir (hasta la linea de retorno,
+// no hasta el centro), ganancias, adelanto y aceleracion maxima, que suben con la urgencia (cerca del borde).
+// vx, vy: velocidad de la pelota (mundo/s). Dentro de la zona solo se acompana su movimiento (feedforwardZona) si pasa
+// de velZona (el ruido de una pelota quieta no mueve la camara). fx, fy: termino de adelanto ya multiplicado.
+export function controlSuave(corrige,ex,ey,c,vx=0,vy=0){const r={acel:c.maxAccelSuave};let urg=0;
+ const sinRuido=v=>Math.abs(v)<=(c.velZona??0.1)?0:v-Math.sign(v)*(c.velZona??0.1);
+ for(const [eje,e,mitad,suav,v] of [['x',ex,c.zonaAncho/2,1,vx],['y',ey,c.zonaAlto/2,c.tiltSuave,vy]]){const m=Math.abs(e);
+  if(m>mitad)corrige[eje]=true;else if(m<=mitad*c.retorno)corrige[eje]=false;
+  const u=clamp((m-mitad)/Math.max(1e-6,c.bordeUrgente-mitad),0,1);urg=Math.max(urg,u);
+  const k=(c.respuestaSuave+(c.respuestaUrgente-c.respuestaSuave)*u)*suav,ff=(c.feedforwardSuave+(c.feedforward-c.feedforwardSuave)*u)*suav;
+  r['e'+eje]=corrige[eje]?Math.sign(e)*Math.max(0,m-mitad*c.retorno):0;r['k'+eje]=k;r['f'+eje]=corrige[eje]?ff*v:(c.feedforwardZona??0)*suav*sinRuido(v);}
+ const au=c.maxAccelUrgente??c.maxAccel;r.acel=c.maxAccelSuave+(au-c.maxAccelSuave)*urg;r.urgencia=urg;return r;}
 // Elige el seguidor segun config.json: "prediccion": {...} (por defecto activa) o "prediccion": false (el viejo).
 export async function crearSeguidor(cfg){if(cfg.prediccion===false){const {Seguidor}=await import('./engine.mjs');return new Seguidor(cfg.seguidor);}
  return new SeguidorPredictivo({...(cfg.seguidor||{}),...(cfg.prediccion||{})});}

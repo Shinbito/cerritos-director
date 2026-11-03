@@ -126,6 +126,11 @@ def hacer_clip(ruta, video, meta, sen, mov, pel, balones, fila, etiqueta):
             cv2.polylines(img, [np.array([lienzo(e, W) for e in esq], np.int32)], True, col, 2, cv2.LINE_AA)
         else:
             cv2.putText(img, "recorte abierto (gran angular): mas ancho que el video", (8, 46), cv2.FONT_HERSHEY_SIMPLEX, 0.5, col, 1, cv2.LINE_AA)
+        if sen.get("modo") == "suave":  # zona central (dentro no se corrige): mitad del ancho x 45 % del alto del recorte
+            zx, zy = sen.get("zona", [0.5, 0.45])
+            esq = [a_video(pose, cx + sx * zx / z, cy + sy * zy / z, sen, W, H) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            if all(e is not None for e in esq):
+                cv2.polylines(img, [np.array([lienzo(e, W) for e in esq], np.int32)], True, (200, 200, 200), 1, cv2.LINE_AA)
         c = a_video(pose, cx, cy, sen, W, H)
         if c is not None:
             cv2.drawMarker(img, lienzo(c, W), col, cv2.MARKER_CROSS, 16, 2)
@@ -232,7 +237,7 @@ def reporte(salida, meta, res, sen, filas, clips):
 table{{border-collapse:collapse;font-size:12.5px}}td,th{{border:1px solid #333;padding:3px 6px;text-align:right;vertical-align:middle}}th{{background:#222}}td:first-child{{text-align:left}}
 .ley{{font-size:12px;color:#bbb}}.kpi{{display:inline-block;background:#202328;border:1px solid #333;border-radius:8px;padding:8px 14px;margin:4px}}.kpi b{{display:block;font-size:20px}}
 details{{margin-top:10px}}a{{color:#8cc8ff}}</style>
-<h1>Prueba del gimbal automático con video pregrabado: {html.escape(res['partido'])}</h1>
+<h1>Prueba del gimbal automático con video pregrabado: {html.escape(res['partido'])} · modo {html.escape(str(res.get('modo', 'preciso')).upper())}</h1>
 <p>{res['duracion_s']:.0f} s de video. Seguidor real de la app (<code>crearSeguidor(config.json)</code>) en lazo cerrado con un gimbal virtual en un mundo
 estabilizado con el movimiento del camarógrafo. Campo de visión supuesto del video {res['fov_video']:.0f}°, recorte del gimbal {res['ventana']:.2f}× ese ancho
 ({res['campo_gimbal_grados']['h']:.0f}°), detector a {res['fps_detector']} det/s, motor con retraso {res['real']['latencia']} s.
@@ -243,6 +248,8 @@ Velocidad máxima del gimbal: pan {res['vel_max_gimbal_dps']['pan']:.0f} °/s, t
 <div class="kpi">rapidez media pan humano / gimbal<b>{num(g['pan_orden']['rapidez_humano'], 1)} / {num(g['pan_orden']['rapidez_gimbal'], 1)} °/s</b></div>
 <div class="kpi">error pelota-centro gimbal / humano<b>{pct(s['error_medio'])} / {pct(g['humano']['error_medio'])}</b></div>
 <div class="kpi">pelota fuera del recorte<b>{pct(s['fuera'])}</b></div>
+<div class="kpi">pelota en la zona central (50 % x 45 %) gimbal / humano<b>{pct(s.get('dentro_zona'))} / {pct(g['humano'].get('dentro_zona'))}</b></div>
+<div class="kpi">brusquedad (jerk pan) humano / gimbal<b>{num(g['pan_orden']['jerk_humano'], 0)} / {num(g['pan_orden']['jerk_gimbal'], 0)}</b></div>
 <h2>Señales en el tiempo (promedio por segundo)</h2>{leyenda}
 <h3>Pan (°/s, + = a la derecha)</h3>{graf_pan}<h3>Tilt (°/s, + = hacia abajo)</h3>{graf_tilt}
 <h3>Puntaje de seguimiento por ventana de {filas[0]['t1'] - filas[0]['t0']:.0f} s (alto = peor; verde &lt; 0.15, rojo &gt; 0.35; gris = sin pelota del pipeline)</h3>{''.join(barras)}
@@ -271,6 +278,7 @@ def main():
     ap.add_argument("--salida", required=True)
     ap.add_argument("--video")
     ap.add_argument("--sin-clips", action="store_true")
+    ap.add_argument("--movimiento", help="carpeta con movimiento_humano.parquet (por defecto --salida)")
     a = ap.parse_args()
     meta = json.load(open(os.path.join(a.cache, "meta.json"), encoding="utf8"))
     video = a.video or meta["video"]
@@ -283,7 +291,7 @@ def main():
         for viejo in os.listdir(os.path.join(a.salida, "clips")):
             if viejo.endswith(".mp4"):
                 os.remove(os.path.join(a.salida, "clips", viejo))
-        mov = pd.read_parquet(os.path.join(a.salida, "movimiento_humano.parquet"), columns=["pan_rad", "tilt_rad", "f_px"]).values
+        mov = pd.read_parquet(os.path.join(a.movimiento or a.salida, "movimiento_humano.parquet"), columns=["pan_rad", "tilt_rad", "f_px"]).values
         p = pd.read_parquet(os.path.join(a.cache, "pelota.parquet"))
         p = p[(p.visible | p.interpolada) & p.x.notna()]
         pel = dict(zip(p.frame.astype(int), zip(p.x, p.y)))

@@ -5,7 +5,7 @@
 //      y abrir http://127.0.0.1:8095/   (Windows y Mac)
 import fs from 'node:fs/promises';import http from 'node:http';import net from 'node:net';import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
 import {BallTracker} from './engine.mjs';
-import {crearDetector,rutaModelo,cicloCanalizado} from './detector.mjs';import {crearSeguidor} from './prediccion.mjs';
+import {crearDetector,rutaModelo,cicloCanalizado} from './detector.mjs';import {validarModo} from './modo_seguimiento.mjs';import {crearSeguidor} from './prediccion.mjs';
 import {FuenteMJPEG} from './fuente_mjpeg.mjs';import {Publicador,paquete,estadoGimbal as telemetriaGimbal} from './publicar.mjs';
 import {ZoomReceptor} from './zoom_receptor.mjs';
 const here=dirname(fileURLToPath(import.meta.url));const cfg=JSON.parse(await fs.readFile(resolve(here,'config.json'),'utf8'));
@@ -26,6 +26,8 @@ const det=await crearDetector({ruta:rutaModelo(here,{modelo:arg('--modelo',null)
 console.log(`Detector: ${det.ruta} · ${det.W}x${det.H} · ${det.proveedor} · clases ${det.clases.origen} (balon ${det.clases.balon}, personas ${det.clases.personas})`);
 const now=()=>performance.now()/1000;
 // Seguidor con prediccion (prediccion.mjs); "prediccion": false en config.json vuelve al Seguidor viejo
+// --modo preciso|suave (lo pasa el lanzador); se cambia en vivo con POST /seguimiento/modo?m=...
+if(arg('--modo',null)&&cfg.prediccion!==false)cfg.prediccion={...(cfg.prediccion||{}),modo:validarModo(arg('--modo'))};
 let tracker=new BallTracker(),seguidor=await crearSeguidor(cfg);
 let zoomReceptor=new ZoomReceptor(FUENTE,seguidor);
 let estado={pan:0,tilt:0,kind:'quieto',ms:0,fps:0,balon:null,personas:[],objetivo:null},ultimaFoto=null,cuenta=0;
@@ -149,6 +151,8 @@ http.createServer(async (q,r)=>{const json=(d,code=200)=>{r.writeHead(code,{'Con
   if(q.headers['x-cerritos']!=='1')return json({ok:false},403);
   const u=new URL(q.url,'http://x');const p=+u.searchParams.get('p');return json(await ordenar(u.pathname.slice(1),p?[p]:CAMARAS));}
  if(publicador.atender(q,r))return;
+ if(q.method==='POST'&&q.url.startsWith('/seguimiento/modo')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
+  try{const m=validarModo(new URL(q.url,'http://x').searchParams.get('m'));if(!seguidor.setModo)throw Error('El seguidor viejo no tiene modos');seguidor.setModo(m);cfg.prediccion={...(cfg.prediccion||{}),modo:m};return json({modo:m});}catch(e){return json({error:e.message},400);}}
  if(q.url.startsWith('/estado')){r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(estado));}
  else if(q.url.startsWith('/foto.jpg')){if(!ultimaFoto){r.writeHead(503);return r.end();}r.writeHead(200,{'Content-Type':'image/jpeg'});r.end(ultimaFoto);}
  else{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(PAGINA);}}).listen(PUERTO,'127.0.0.1');

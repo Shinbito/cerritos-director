@@ -12,7 +12,7 @@ export const estadoSeguimiento=t=>!t?'quieto':t.kind==='pelota'||t.kind==='mezcl
 export function estadoGimbal(seguidor,orden){const punto=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:r3(p.x),y:r3(p.y)}:null;
  return {pan:orden?.pan??0,tilt:orden?.tilt??0,estado:seguidor?.estado??estadoSeguimiento(seguidor?.target),
   objetivo:punto(seguidor?.target),prediccion:punto(seguidor?.prediccion),zoom:seguidor?.zoom??null,
-  zoom_objetivo:seguidor?.zoomDeseado??null,fase:seguidor?.fase??null};}
+  zoom_objetivo:seguidor?.zoomDeseado??null,fase:seguidor?.fase??null,modo:seguidor?.c?.modo??null};}
 export class Publicador{
  constructor(){this.ultimo=null;this.porCamara=new Map();this.clientes=new Map();}
  ordenar(camara,seguidor,orden,ahora){const previo=this.porCamara.get(camara)??{v:1,camara,n:null,t_cuadro:null,ms_inferencia:0,balones:[],personas:[],objetivo:null};

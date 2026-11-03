@@ -31,6 +31,7 @@ Lo publica `publicar.mjs` desde `main.mjs` (un solo detector para todas las cama
   se perdio la pelota; objetivo se limita a la imagen. `zoom` es el factor real recibido del iPhone
   (dual-wide 1 = 0.5x, 2 = 1x; wide de respaldo 1 = 1x); `zoom_objetivo` es la orden deseada.
   Sin metadatos de un receptor anterior, zoom normal supuesto = 2; no es una medicion de ese iPhone.
+  `modo` = `preciso` | `suave` (modo del seguimiento; se cambia con `POST /seguimiento/modo?m=...` y `X-Cerritos: 1`).
   `gimbal:null` en camaras fijas. `/estado` conserva `orden`, `habilitado`, `conectado`, `camara`.
 - En eventos de orden se agrega `t_orden` (epoch ms). `t_cuadro`, `n`, cajas y `ms_inferencia` conservan
   la ultima deteccion; `edad_ms` se actualiza. Antes de detectar, `n`, `t_cuadro` y `edad_ms` son null,

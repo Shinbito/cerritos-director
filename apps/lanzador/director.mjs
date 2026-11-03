@@ -100,6 +100,7 @@ $('verAyuda').onclick = () => $('ayuda').showModal();
 $('repetirJugada').onclick = () => biblioteca.guardarJugada();
 for (const orden of ['grabar', 'pausar']) $(orden).onclick = () => api('/grabacion/orden', {orden}).catch(error);
 document.querySelectorAll('[data-modelo]').forEach(b => b.onclick = () => api('/modelo?m=' + b.dataset.modelo, {}).catch(error));
+document.querySelectorAll('[data-seguimiento]').forEach(b => b.onclick = () => api('/seguimiento/modo?m=' + b.dataset.seguimiento, {}).catch(error));
 document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () =>
   api('/auto?' + b.dataset.auto + '=' + (ultimo.auto?.[b.dataset.auto] ? 0 : 1), {}).catch(error));
 $('salir').onclick = async () => {
@@ -244,6 +245,7 @@ async function tick() {
     $('registro').textContent = ultimo.registro.join('\n');
     pintarCamaras();
     document.querySelectorAll('[data-modelo]').forEach(b => b.classList.toggle('on', b.dataset.modelo === ultimo.modelo));
+    document.querySelectorAll('[data-seguimiento]').forEach(b => b.classList.toggle('on', b.dataset.seguimiento === ultimo.modoSeguimiento));
     document.querySelectorAll('[data-auto]').forEach(b => b.classList.toggle('on', ultimo.auto[b.dataset.auto]));
   } catch (e) {$('conexion').textContent = 'Sin respuesta del control: ' + e.message; conexiones(true);$('autoDirector').disabled=true;pintarCamaras();}
   setTimeout(tick, document.hidden ? 5000 : 1500);
