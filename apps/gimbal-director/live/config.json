@@ -41,5 +41,19 @@
     "campoPan": 0.9,
     "campoTilt": 0.9,
     "latencia": 0.15
+  },
+  "camaraFija": {
+    "activa": true,
+    "cancha": "cerritos",
+    "largo": 28,
+    "ancho": 15,
+    "posicionGimbal": {
+      "x_m": 14,
+      "y_m": 17,
+      "altura_m": 2.5
+    },
+    "hfov": 1.2,
+    "latencia": 0.1,
+    "edadMax": 0.6
   }
 }

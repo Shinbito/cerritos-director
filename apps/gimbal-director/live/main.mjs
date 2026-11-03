@@ -14,6 +14,11 @@ import {ZoomReceptor} from './zoom_receptor.mjs';
 import {ejecutarInferencias,LatenciaOrden} from './flujo_live.mjs';
 import {Director,BallTracker,observation,score} from './engine.mjs';
 import {cortarEnPartido,camaraEnPartido} from '../../lanzador/obs-escenas.mjs';
+import {EntradaCamaraFija,ReceptorCamaraFija,FusionCamaraFija} from './camara_fija.mjs';
+import {CalibracionGimbal,modeloPrevio} from './calibracion_gimbal.mjs';
+import {BarridoGimbal} from './barrido_gimbal.mjs';
+import {prepararVista} from './lineas_cancha.mjs';
+import {crearRutasCamaraFija} from './rutas_camara_fija.mjs';
 const here=dirname(fileURLToPath(import.meta.url));
 // --config otro.json para probar (ej. config.prueba.json con simular_obs.mjs)
 const iCfg=process.argv.indexOf('--config');const archivoCfg=resolve(here,iCfg>0?process.argv[iCfg+1]:'config.json');const cfg=JSON.parse(await fs.readFile(archivoCfg,'utf8'));
@@ -40,6 +45,31 @@ console.log(JSON.stringify({modelo:det.ruta,proveedor:det.proveedor,entrada:[det
 const gimbalCam=cameras.find(c=>c.gimbal)||cameras.find(c=>c.id==='central');
 const seguidor=await crearSeguidor(cfg);
 const zoomReceptor=gimbalCam?.url?new ZoomReceptor(gimbalCam.url,seguidor):null;
+// ---- Camara fija (pelota en metros desde el iPhone alto) + calibracion del gimbal metros -> pan/tilt ----
+// config.json "camaraFija": {activa, cancha, largo, ancho, posicionGimbal:{x_m,y_m,altura_m}, hfov, calibracion (de la
+// camara fija, para CUADROS por USB), latencia, edadMax, fusion:{...}, barrido:{...}}. Ver tareas/ENTREGA_GIMBAL_FIJA.md.
+const cfgFija=cfg.camaraFija||{},dimCancha={largo:cfgFija.largo??28,ancho:cfgFija.ancho??15};
+const entradaFija=new EntradaCamaraFija({...cfgFija,dimensiones:dimCancha}),receptorFija=new ReceptorCamaraFija({entrada:entradaFija,calibracion:cfgFija.calibracion});
+const calibracion=new CalibracionGimbal({archivo:resolve(here,cfgFija.archivoCalibracion||'calibracion_gimbal.json'),cancha:cfgFija.cancha||'cerritos',dimensiones:dimCancha,posicion:cfgFija.posicionGimbal});
+if(await calibracion.cargar())console.log('Calibracion del gimbal cargada ('+calibracion.cancha+', '+calibracion.modelo.tipo+', '+calibracion.fecha+'). Si el gimbal no partio en la misma pose: "Reanclar".');
+const fusion=new FusionCamaraFija({entrada:entradaFija,calibracion,...(cfgFija.fusion||{})});
+if(cfgFija.activa!==false)seguidor.usarCamaraFija?.(T=>fusion.en(T));
+const barrido=new BarridoGimbal({campoPan:seguidor.c?.campoPan??0.8,campoTilt:seguidor.c?.campoTilt??0.8,...(cfgFija.barrido||{})});
+let procesandoVista=false;
+const giroAhora=()=>{const t=now(),g=seguidor.giroEn?.(t)??{ox:0,oy:0};return {...g,escala:(seguidor.zoomNormal||2)/(seguidor.zoom||2)};};
+async function iniciarBarrido(){if(!gimbalEnabled||!bridgeReady)throw Error('El puente del gimbal no esta conectado (iniciar con --gimbal y activar en TOKQI)');
+ if(!seguidor.giroEn)throw Error('La calibracion necesita el seguidor con prediccion');if(barrido.activo())throw Error('Ya hay un barrido en curso');
+ barrido.iniciar(giroAhora(),now());console.log('Calibracion automatica: barrido iniciado');}
+// prior del ajuste: posicion y foco de la calibracion anterior (o de config) y el centro de la cancha en la pose inicial
+function previoBarrido(){const b=calibracion.modelo?.tipo==='angulos'?calibracion.modelo.p:null,o=barrido.origen;
+ return modeloPrevio({posicion:b?{x_m:b.cx,y_m:b.cy,altura_m:b.h}:cfgFija.posicionGimbal,cancha:dimCancha,w0:{x:0.5+o.x,y:0.5+o.y},hfov:cfgFija.hfov??1.2,kx:b?.kx,ky:b?.ky});}
+// en cada vuelta del lazo del gimbal: foto quieta para el barrido y ajuste final en otro hilo
+function atenderBarrido(){const pv=barrido.pideVista,f=gimbalCam?.latest;
+ if(pv&&!procesandoVista&&f&&f.time>=pv.desde+0.15){procesandoVista=true;const i=pv.i;
+  prepararVista(f.image,{wx:pv.wx,wy:pv.wy,escala:giroAhora().escala}).catch(()=>null).then(v=>{if(barrido.pideVista?.i===i)barrido.entregarVista(v,now());}).finally(()=>procesandoVista=false);}
+ if(barrido.estado==='ajustando')barrido.ajustarEnHilo(previoBarrido()).then(async r=>{if(!r)return;console.log('Calibracion automatica: '+barrido.mensaje);
+  if(r.ok){calibracion.ponerModelo(r.modelo,'barrido');fusion.deriva={x:0,y:0};await calibracion.guardar({calidad:barrido.resumen().calidad});}}).catch(e=>{barrido.estado='fallido';barrido.mensaje=e.message;});}
+const rutasFija=crearRutasCamaraFija({entrada:entradaFija,receptor:receptorFija,fusion,calibracion,barrido,ahora:now,giro:giroAhora,iniciarBarrido,alCalibrar:()=>{fusion.deriva={x:0,y:0};}});
 let ultimaOrden={pan:0,tilt:0};
 let stopped=false,bridge=null,bridgeReady=false,lastBridgeAttempt=-100,escena=null,programa=null;
 // "escenaPartido" (Cerritos, grabacion limpia): el programa normal es esa escena y la camara se elige DENTRO de ella.
@@ -50,7 +80,7 @@ async function ponerCamara(k){if(PARTIDO){try{await cortarEnPartido(req,k.scene,
 const stats={det:[],edad:[],prep:[],cola:[],inferencia:[],kind:{},porCamara:{}};
 function sendTarget(pan,tilt){if(bridgeReady)bridge.write(JSON.stringify({pan,tilt})+'\n');}
 function connectBridge(){if(!gimbalEnabled||bridge||now()-lastBridgeAttempt<2)return;lastBridgeAttempt=now();bridge=net.createConnection({host:'127.0.0.1',port:cfg.puentePuerto||8766});bridge.on('connect',()=>bridgeReady=true);bridge.on('error',()=>{});bridge.on('close',()=>{bridgeReady=false;bridge=null;});}
-function stop(){if(stopped)return;stopped=true;sendTarget(0,0);seguidor.registrar?.(0,0,now());bridge?.end();for(const c of cameras)c.fuente?.cerrar();publicador.cerrar();panel.close();obs.ws.close();}
+function stop(){if(stopped)return;stopped=true;barrido.detener('Director detenido');sendTarget(0,0);seguidor.registrar?.(0,0,now());bridge?.end();for(const c of cameras)c.fuente?.cerrar();publicador.cerrar();panel.close();obs.ws.close();}
 process.on('SIGINT',stop);process.on('SIGTERM',stop);
 // MJPEG no se vuelve a comprimir ni se hashea. OBS queda como respaldo si no hay URL.
 async function captura(c){
@@ -68,7 +98,10 @@ async function captureLoop(c){while(!stopped){try{c.latest=await captura(c);}cat
 async function sceneLoop(){while(!stopped){try{programa=(await obs.request('GetCurrentProgramScene')).currentProgramSceneName;let cam=null;if(PARTIDO)try{cam=await camaraEnPartido(req,escenasCam,{escena:PARTIDO});}catch{}escena=cam&&(programa===PARTIDO||!escenasCam.includes(programa))?cam:programa;}catch{}await sleep(ESCENA_CADA*1000);}}
 // Giro del gimbal a ritmo fijo (20 por segundo), entre detecciones: suave, adelantado y con limite de aceleracion.
 async function gimbalLoop(){let siguiente=now();while(!stopped){connectBridge();const fuera=programa!==null&&programa!==PARTIDO&&!cameras.some(k=>k.scene===programa);
- const r=fuera?{pan:0,tilt:0,kind:'pausado'}:seguidor.step(now());sendTarget(r.pan,r.tilt);ultimaOrden={pan:bridgeReady?r.pan:0,tilt:bridgeReady?r.tilt:0};seguidor.registrar?.(ultimaOrden.pan,ultimaOrden.tilt,now());if(bridgeReady&&!fuera){latencia.registrar(now(),cfg.maxFrameAge);zoomReceptor?.ordenar(now());}if(gimbalCam)publicador.ordenar(gimbalCam.id,seguidor,ultimaOrden,now());stats.kind[r.kind]=(stats.kind[r.kind]||0)+1;siguiente=Math.max(siguiente+1/GIMBAL_HZ,now());await sleep(Math.max(0,(siguiente-now())*1000));}}
+ let r=fuera?{pan:0,tilt:0,kind:'pausado'}:seguidor.step(now());
+ // calibracion automatica: el barrido manda (el seguidor sigue contando el giro con las ordenes enviadas)
+ if(barrido.activo()){if(fuera)seguidor.step(now());if(!bridgeReady)barrido.detener('Seguridad: se desconecto el puente del gimbal');const o=barrido.step(now(),seguidor.giroEn(now()));r={pan:+o.pan.toFixed(3),tilt:+o.tilt.toFixed(3),kind:'calibrando'};seguidor.estado='calibrando';seguidor.fase='CALIBRANDO';}
+ atenderBarrido();fusion.actualizar(seguidor);sendTarget(r.pan,r.tilt);ultimaOrden={pan:bridgeReady?r.pan:0,tilt:bridgeReady?r.tilt:0};seguidor.registrar?.(ultimaOrden.pan,ultimaOrden.tilt,now());if(bridgeReady&&!fuera){latencia.registrar(now(),cfg.maxFrameAge);zoomReceptor?.ordenar(now());}if(gimbalCam)publicador.ordenar(gimbalCam.id,seguidor,ultimaOrden,now());stats.kind[r.kind]=(stats.kind[r.kind]||0)+1;siguiente=Math.max(siguiente+1/GIMBAL_HZ,now());await sleep(Math.max(0,(siguiente-now())*1000));}}
 async function procesar(c,f,detections){
  const t=now();const fresh=t-f.time<=cfg.maxFrameAge;
  const ball=fresh?c.tracker.update(detections.balls,f.time):null;
@@ -117,7 +150,11 @@ canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto}.barr
 .dat{padding:0 12px 8px;font:13px monospace;color:#D9D9D4}.cortar{margin:0 12px 10px}.cortar:disabled{background:#ff453a;color:#fff;opacity:1;cursor:default}.k2{font:12px Arial;color:#8D9295}#log{max-height:22vh;overflow:auto;margin:0 14px 14px;background:#1F2328;border:1px solid #3A4047;border-radius:12px;padding:10px 14px;font:13px monospace}
 #log div{padding:3px 0;border-bottom:1px solid #292E34}</style>
 <header><h1>DIRECTOR DE CÁMARAS</h1><span class="k" id="info"></span><span class="k2">Teclado: 1, 2 = poner al aire · A = automático</span><span id="modo"></span></header>
-<div style="padding:8px 18px"><label>Modelo <select id="modelo"></select></label> <button onclick="elegirModelo()">Guardar para el próximo inicio</button> <span id="modeloEstado" role="status"></span></div><main id="cams"></main>
+<div style="padding:8px 18px"><label>Modelo <select id="modelo"></select></label> <button onclick="elegirModelo()">Guardar para el próximo inicio</button> <span id="modeloEstado" role="status"></span></div>
+<div style="padding:0 18px 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="k">CÁMARA FIJA · GIMBAL</span><span id="fijaEstado" class="k2"></span>
+<label>Punto <select id="calPunto"></select></label><button onclick="cal('punto?nombre='+encodeURIComponent(document.getElementById('calPunto').value))">Guardar punto (centro de la imagen)</button>
+<button onclick="cal('ajustar')">Ajustar y guardar</button><button onclick="cal('borrar')">Borrar puntos</button><button onclick="cal('reanclar?nombre=centro')">Reanclar (mirando el centro)</button>
+<button onclick="cal('barrido')">Calibrar automático</button><button onclick="cal('detener')" style="background:#9B4545;color:#fff">DETENER</button><span id="calMsg" role="status"></span></div><main id="cams"></main>
 <div id="log"><div class="k">CORTES (el más nuevo arriba)</div><div id="cortes"></div></div>
 <script>
 async function modo(v){await fetch('/modo?auto='+v,{method:'POST',headers:{'X-Cerritos':'1'}});}
@@ -129,10 +166,15 @@ async function elegirModelo(){try{const r=await fetch('/modelo?id='+encodeURICom
  if(!r.ok)throw Error(d.error);document.getElementById('modeloEstado').textContent=d.mensaje;
 }catch(e){document.getElementById('modeloEstado').textContent=e.message;}}
 cargarModelos();let modeloInicializado=false;
+async function cal(a){const m=document.getElementById('calMsg');try{const r=await fetch('/calibracion_gimbal/'+a,{method:'POST',headers:{'X-Cerritos':'1'}}),d=await r.json();m.textContent=d.error||d.mensaje||(d.barrido&&d.barrido.mensaje)||'Listo';}catch(e){m.textContent=e.message;}}
+(async()=>{try{const d=await(await fetch('/calibracion_gimbal')).json(),s=document.getElementById('calPunto');for(const n of Object.keys(d.conocidos)){const o=document.createElement('option');o.value=n;o.textContent=n.replaceAll('_',' ');s.append(o);}}catch{}})();
 let ultimo=null;onkeydown=e=>{if(!ultimo)return;if(/^[1-9]$/.test(e.key)){const k=ultimo.camaras[+e.key-1];if(k)cortar(k.id);}if(e.key==='a'||e.key==='A')modo(!ultimo.auto);if((e.key==='v'||e.key==='V')&&parent!==window)parent.postMessage({tipo:'var'},'*');};
 addEventListener('message',e=>{const d=e.data;if(d&&d.tipo==='tecla'&&d.evento==='keydown')onkeydown({key:d.key});});
 async function tick(){try{const e=await (await fetch('/estado')).json();ultimo=e;
  document.getElementById('info').textContent='AL AIRE: '+(e.escena||'?')+'  ·  '+e.det+' detecciones/s  ·  retraso '+e.retraso+' ms';
+ const cf=e.camara_fija||{},cg=e.calibracion_gimbal||{},br=cg.barrido||{};
+ document.getElementById('fijaEstado').textContent='gimbal '+(e.gimbal.calibrando?'CALIBRANDO':e.gimbal.estado)+' · cámara fija '+(!cf.conectada?'sin datos':cf.visible?'pelota '+cf.x_m+', '+cf.y_m+' m':'sin pelota')+
+  ' · calibración '+(cg.modelo?cg.modelo+' ('+cg.puntos+' puntos, '+cg.origen+')':'falta ('+cg.puntos+' puntos)')+' · barrido '+br.estado+(br.puntos&&br.estado!=='inactivo'?' '+br.punto+'/'+br.puntos:'')+(br.mensaje?': '+br.mensaje:'');
  if(!modeloInicializado&&document.getElementById('modelo').options.length){const s=document.getElementById('modelo');for(const o of s.options){if(o.value===e.modelo.id)s.value=o.value;}modeloInicializado=true;}
  if(!e.modelo.requiere_reinicio)document.getElementById('modeloEstado').textContent='En uso: '+e.modelo.nombre;
  const m=document.getElementById('modo');m.innerHTML='';const b=document.createElement('button');
@@ -156,12 +198,14 @@ async function tick(){try{const e=await (await fetch('/estado')).json();ultimo=e
   r.textContent=h.hora+'  →  '+h.escena+'   ('+h.motivo+', puntaje '+h.puntaje+')'+(h.aplicado?'':'   [solo observación: no se cortó]');l.append(r);}
 }catch(err){}setTimeout(tick,300);}tick();</script>`;
 function estadoPanel(){const t=now();const actual=cameras.find(k=>k.scene===escena);
- return {escena,programa,escenaPartido:PARTIDO,auto,modelo:{id:modelosDisponibles(here).find(m=>m.ruta===det.ruta)?.id,nombre:det.ruta.split(/[\\/]/).slice(-2).join('/'),proximo:proximoModelo,requiere_reinicio:!!proximoModelo},det:ultimoReporte.detecciones_por_s??0,retraso:ultimoReporte.ms_retraso??0,historial,latencia_cuadro_a_orden_ms:ultimoReporte.latencia_cuadro_a_orden_ms??null,latencia_orden:ultimoReporte.latencia_orden,detecciones_por_camara:ultimoReporte.detecciones_por_camara,gimbal:{...estadoGimbal(seguidor,ultimaOrden),habilitado:gimbalEnabled,conectado:bridgeReady,camara:gimbalCam?.id,orden:ultimaOrden,error_zoom:zoomReceptor?.error},
+ return {escena,programa,escenaPartido:PARTIDO,auto,modelo:{id:modelosDisponibles(here).find(m=>m.ruta===det.ruta)?.id,nombre:det.ruta.split(/[\\/]/).slice(-2).join('/'),proximo:proximoModelo,requiere_reinicio:!!proximoModelo},det:ultimoReporte.detecciones_por_s??0,retraso:ultimoReporte.ms_retraso??0,historial,latencia_cuadro_a_orden_ms:ultimoReporte.latencia_cuadro_a_orden_ms??null,latencia_orden:ultimoReporte.latencia_orden,detecciones_por_camara:ultimoReporte.detecciones_por_camara,gimbal:{...estadoGimbal(seguidor,ultimaOrden),habilitado:gimbalEnabled,conectado:bridgeReady,camara:gimbalCam?.id,orden:ultimaOrden,error_zoom:zoomReceptor?.error,calibrando:barrido.activo()},
+  camara_fija:{...entradaFija.estado(t),activa:cfgFija.activa!==false,...fusion.estado()},calibracion_gimbal:{cancha:calibracion.cancha,modelo:calibracion.modelo?calibracion.modelo.tipo:null,rms:calibracion.modelo?.rms??null,puntos:calibracion.puntos.length,fecha:calibracion.fecha,origen:calibracion.origen,barrido:barrido.resumen()},
   camaras:cameras.map((k,i)=>({id:k.id,tecla:i+1,escena:k.scene,alAire:k===actual,retador:director.challenger===k.id,puntaje:Math.round(score(k.observation)),
    pelota:!!k.observation?.visible,jugadores:k.observation?.players||0,edad:k.vista?Math.round((t-k.vista.t)*1000):null,
    balon:k.vista?.balon,candidatos:k.vista?.candidatos,personas:k.vista?.personas}))};}
 const panel=http.createServer((q,r)=>{
  if(publicador.atender(q,r))return;
+ if(rutasFija(q,r))return;
  if(q.method==='GET'&&q.url==='/modelos'){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(modelosDisponibles(here)));}
  if(q.method==='POST'&&q.url.startsWith('/modelo?')){
   if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}

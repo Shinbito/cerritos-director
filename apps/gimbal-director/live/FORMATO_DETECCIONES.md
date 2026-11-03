@@ -18,12 +18,13 @@ Lo publica `publicar.mjs` desde `main.mjs` (un solo detector para todas las cama
 ```
 - Coordenadas: fraccion 0-1 de la imagen ORIGINAL de esa camara (x1,y1,x2,y2), 3 decimales; ultimo valor = confianza.
 - `balones`: todos los candidatos >= 0.45 (el seguidor elige uno). `objetivo`: hacia donde apunta el gimbal (posicion
-  predicha), `tipo` = `pelota` | `prediccion` | `mezcla` | `jugadores`.
+  predicha), `tipo` = `pelota` | `prediccion` | `mezcla` | `jugadores` | `camara_fija`.
 - `n`: numero de cuadro del MJPEG del receptor; `t_cuadro`: hora (ms epoch, reloj del Mac) en que llego el cuadro;
   `edad_ms`: cuanto atrasada esta la deteccion respecto de ese cuadro al publicarse. La vista dibuja el ultimo paquete
   sobre el video en vivo; si `Date.now() - t_cuadro` > ~500 ms, no dibujar (deteccion vencida).
 - `gimbal`: orden enviada al puente TOKQI, `pan`, `tilt` en [-1,1] (0 sin conexion), signo = direccion.
-  `estado` = `siguiendo` | `perdida` | `buscando` | `quieto`. La fase interna agrega `REENCONTRADA`,
+  `estado` = `siguiendo` | `perdida` | `buscando` | `quieto` | `camara_fija` (el gimbal no ve la pelota hace > 0,5 s
+  y apunta donde la ve la camara fija; fase `CAMARA_FIJA`) | `calibrando` (barrido de calibracion automatica). La fase interna agrega `REENCONTRADA`,
   expuesta como `siguiendo` mientras centra antes de cerrar la lente. La antigua etiqueta `jugadores`
   de Claude se normaliza a `buscando` en el bloque gimbal; `objetivo.tipo` conserva `jugadores`.
   `objetivo` y `prediccion` son puntos x,y o null. Prediccion puede salir de 0..1 para indicar hacia donde
@@ -40,3 +41,5 @@ El panel del gimbal puede leer `/estado`: `gimbal.{habilitado,conectado,camara,o
 `latencia_cuadro_a_orden_ms` (mediana cada 2 s; `null` sin puente conectado). `latencia_orden` agrega `n` y `p90_ms`.
 `detecciones_por_camara` informa el ritmo de cada camara. No lanzar `prueba_gimbal.mjs` junto al director: duplicaria el modelo.
 En el respaldo OBS, `n` es un contador local de capturas y `t_cuadro` se toma antes de pedir la imagen.
+`/estado` agrega `camara_fija` (conectada, edad_ms, visible, x_m, y_m, deriva) y `calibracion_gimbal` (modelo, puntos,
+barrido). Rutas y calibracion: ver `rutas_camara_fija.mjs` y `tareas/ENTREGA_GIMBAL_FIJA.md`.
