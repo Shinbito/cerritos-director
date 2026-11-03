@@ -1,28 +1,37 @@
 // Recepción por bloques. Los nombres del teléfono nunca se usan como rutas.
 import fs from 'node:fs';
-import {resolve} from 'node:path';
+import {resolve,sep} from 'node:path';
 import {createHash} from 'node:crypto';
 import {pipeline} from 'node:stream/promises';
 import {Writable} from 'node:stream';
+import {nombreParte} from './partes-modelo.mjs';
 export const BLOQUE=4*1024*1024;
-export function guardarJSON(ruta,datos){fs.mkdirSync(resolve(ruta,'..'),{recursive:true});const tmp=ruta+'.tmp';const fd=fs.openSync(tmp,'w',0o600);try{fs.writeFileSync(fd,JSON.stringify(datos,null,2));fs.fsyncSync(fd);}finally{fs.closeSync(fd);}fs.renameSync(tmp,ruta);}
+// Importar archivos locales: sincronizar cada 4 MiB en un disco mecánico deja la copia en ~7 MB/s. Se sincroniza cada 64 MiB y al terminar
+// (la recepción del iPhone mantiene su contrato: cada bloque);
+// el offset persistido nunca supera lo sincronizado (al reiniciar se reanuda desde ahí).
+export const SINCRONIZAR=64*1024*1024;
+export function guardarJSON(ruta,datos){fs.mkdirSync(resolve(ruta,'..'),{recursive:true});const tmp=ruta+'.tmp';const fd=fs.openSync(tmp,'w',0o600);try{fs.writeFileSync(fd,JSON.stringify(datos,null,2));fs.fsyncSync(fd);}finally{fs.closeSync(fd);}renombrar(tmp,ruta);}
+// Windows: el antivirus o un lector simultáneo pueden bloquear un instante el índice (EPERM/EBUSY al renombrar).
+export function renombrar(tmp,ruta,{intentos=20,espera=50,rename=fs.renameSync}={}){for(let i=1;;i++){try{return rename(tmp,ruta);}catch(e){if(i>=intentos||!['EPERM','EACCES','EBUSY'].includes(e.code))throw e;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,espera);}}}
 export async function sha256(ruta){const hash=createHash('sha256');await pipeline(fs.createReadStream(ruta),new Writable({write(b,e,cb){hash.update(b);cb();}}));return hash.digest('hex');}
 export class Transferencias {
- constructor(dir,fixture,{ahora=Date.now}={}){
+ constructor(dir,fixture,{ahora=Date.now,partido=null}={}){
+  this.partido=partido;
   this.dir=resolve(dir);this.fixture=String(fixture);this.ahora=ahora;this.cola=Promise.resolve();this.muestras=new Map();
   this.indice=resolve(this.dir,'.cerritos/transferencias.json');
   this.datos=fs.existsSync(this.indice)?JSON.parse(fs.readFileSync(this.indice,'utf8')):{archivos:[]};
   if(!Array.isArray(this.datos.archivos))throw Error('Índice de transferencias inválido.');
  }
  exclusiva(fn){const p=this.cola.then(fn);this.cola=p.catch(()=>{});return p;}
- ruta(a,parcial=false){return resolve(this.dir,'partido',a.id+(parcial?'.parcial':'.mp4'));}
- guardar(){guardarJSON(this.indice,this.datos);}
+ ruta(a,parcial=false){const base=resolve(this.dir,'partido'),ruta=resolve(base,!parcial&&a.archivo?a.archivo:a.id+(parcial?'.parcial':'.mp4'));if(!ruta.startsWith(base+sep))throw Error('Archivo fuera de la carpeta del partido.');return ruta;}
+ nombrar(a){if(!this.partido?.fecha)return;const camara=a.camara.replace(/[^\w .()-]/g,'').slice(0,80)||'Camara';const archivo=camara+'/'+nombreParte(this.partido,a);const destino=resolve(this.dir,'partido',archivo),origen=this.ruta(a);fs.mkdirSync(resolve(destino,'..'),{recursive:true});if(destino!==origen){if(fs.existsSync(destino))throw Error('Ya existe esa parte de la cámara; cambia su orden.');fs.renameSync(origen,destino);}a.archivo=archivo;a.nombre=archivo.split('/').at(-1);}
+ guardar(){guardarJSON(this.indice,{...this.datos,archivos:this.datos.archivos.map(a=>!a.completo&&Number.isFinite(a.persistido)&&a.persistido<a.recibidos?{...a,recibidos:a.persistido}:a)});}
  buscar(id){const a=this.datos.archivos.find(a=>a.id===id);if(!a)throw Error('Transferencia desconocida.');return a;}
  anunciar(d){return this.exclusiva(async()=>{
   if(String(d.fixture)!==this.fixture||![1,2].includes(d.periodo)||!Number.isSafeInteger(d.bytes)||d.bytes<=0||d.bytes>64*1024**3||!/^\w[\w .()-]{0,160}$/.test(d.camara||'')||!/^[a-f0-9]{64}$/i.test(d.sha256||'')||!Number.isInteger(d.segmento??1)||(d.segmento??1)<1)throw Error('Anuncio de video inválido.');
   const hash=d.sha256.toLowerCase(),id=createHash('sha256').update([this.fixture,d.camara,d.periodo,d.segmento??1,hash].join('|')).digest('hex');
   let a=this.datos.archivos.find(a=>a.id===id);
-  if(!a){a={id,nombre:String(d.nombre||'Video').slice(0,200),bytes:d.bytes,sha256:hash,fixture:this.fixture,periodo:d.periodo,camara:d.camara,segmento:d.segmento??1,recibidos:0,completo:false};this.datos.archivos.push(a);}
+  if(!a){a={id,nombre:String(d.nombre||'Video').slice(0,200),nombre_original:String(d.nombre||'Video').slice(0,200),bytes:d.bytes,sha256:hash,fixture:this.fixture,periodo:d.periodo,camara:d.camara,segmento:d.segmento??1,recibidos:0,completo:false};for(const k of ['inicio_unix_ms','fin_unix_ms'])if(Number.isFinite(d[k]))a[k]=d[k];this.datos.archivos.push(a);}
   // Sin segmentos explícitos: contrato original, un archivo cerrado por tiempo.
   if(d.segmento===undefined||d.ultimo_del_periodo===true)a.ultimo_del_periodo=true;
   if(a.bytes!==d.bytes)throw Error('El tamaño cambió para el mismo video.');
@@ -37,15 +46,23 @@ export class Transferencias {
   const a=this.buscar(id);if(!Buffer.isBuffer(bytes)||!bytes.length||bytes.length>BLOQUE||!Number.isSafeInteger(offset)||offset<0||offset+bytes.length>a.bytes)throw Error('Bloque inválido.');
   if(offset<a.recibidos){if(offset+bytes.length>a.recibidos)throw Error('Bloque solapado; consulta el offset.');const fd=await fs.promises.open(this.ruta(a,!a.completo),'r');try{const previo=Buffer.alloc(bytes.length);await fd.read(previo,0,previo.length,offset);if(!previo.equals(bytes))throw Error('El bloque repetido difiere.');}finally{await fd.close();}return this.ack(a);}
   if(a.completo||offset!==a.recibidos)throw Error('Offset incorrecto; consulta el ACK.');
-  const fd=await fs.promises.open(this.ruta(a,true),'r+');try{let escrito=0;while(escrito<bytes.length){const r=await fd.write(bytes,escrito,bytes.length-escrito,offset+escrito);if(!r.bytesWritten)throw Error('No se pudo escribir el video.');escrito+=r.bytesWritten;}await fd.sync();}finally{await fd.close();}
-  a.recibidos+=bytes.length;this.muestras.set(id,{desde:this.muestras.get(id)?.desde??this.ahora(),base:this.muestras.get(id)?.base??offset});this.guardar();return this.ack(a);
+  const sincronizar=!a.importado||offset+bytes.length===a.bytes||offset+bytes.length-(a.persistido??0)>=SINCRONIZAR;
+  const fd=await fs.promises.open(this.ruta(a,true),'r+');try{let escrito=0;while(escrito<bytes.length){const r=await fd.write(bytes,escrito,bytes.length-escrito,offset+escrito);if(!r.bytesWritten)throw Error('No se pudo escribir el video.');escrito+=r.bytesWritten;}if(sincronizar)await fd.sync();}finally{await fd.close();}
+  a.recibidos+=bytes.length;this.muestras.set(id,{desde:this.muestras.get(id)?.desde??this.ahora(),base:this.muestras.get(id)?.base??offset});if(sincronizar){a.persistido=a.recibidos;this.guardar();}return this.ack(a);
  });}
  confirmar(id){return this.exclusiva(async()=>{
-  const a=this.buscar(id);if(a.completo)return this.ack(a);
+  const a=this.buscar(id);if(a.completo){this.nombrar(a);this.guardar();return this.ack(a);}
   if(a.recibidos!==a.bytes||fs.statSync(this.ruta(a,true)).size!==a.bytes)throw Error('Faltan bloques del video.');
-  if(await sha256(this.ruta(a,true))!==a.sha256){a.recibidos=0;await fs.promises.truncate(this.ruta(a,true),0);this.guardar();throw Error('SHA-256 distinto: vuelve a enviar el video desde el byte 0.');}
-  await fs.promises.rename(this.ruta(a,true),this.ruta(a));a.completo=true;this.guardar();return this.ack(a);
+  const hash=await sha256(this.ruta(a,true));if(a.importado)a.sha256=hash;
+  if(hash!==a.sha256){a.recibidos=0;await fs.promises.truncate(this.ruta(a,true),0);this.guardar();throw Error('SHA-256 distinto: vuelve a enviar el video desde el byte 0.');}
+  await fs.promises.rename(this.ruta(a,true),this.ruta(a));a.completo=true;this.guardar();this.nombrar(a);this.guardar();return this.ack(a);
  });}
+ async importar(d){
+  if(!/\.(mov|mp4|m4v|mkv)$/i.test(d.nombre||'')||!Number.isFinite(d.modificado))throw Error('Archivo de video inválido.');
+  const huella=createHash('sha256').update(JSON.stringify([d.nombre,d.bytes,d.modificado])).digest('hex');
+  const ack=await this.anunciar({...d,fixture:this.fixture,sha256:huella});
+  return this.exclusiva(async()=>{const a=this.buscar(ack.id);a.importado=true;a.ultimo_del_periodo=!!d.ultimo_del_periodo;this.guardar();return this.ack(a);});
+ }
  lista(){return this.datos.archivos.map(a=>{const m=this.muestras.get(a.id),seg=m?Math.max(.001,(this.ahora()-m.desde)/1000):0,bps=m?(a.recibidos-m.base)/seg:0;return {...a,mb_s:bps/1024**2,minutos_restantes:bps?(a.bytes-a.recibidos)/bps/60:null};});}
 }
 

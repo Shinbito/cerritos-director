@@ -1,0 +1,55 @@
+{
+  "fecha": "2026-11-02T18:18:26.262Z",
+  "base": "http://127.0.0.1:18399",
+  "rutas": [
+    {
+      "ruta": "/",
+      "status": 200,
+      "tipo": "text/html; charset=utf-8"
+    },
+    {
+      "ruta": "/director.mjs",
+      "status": 200,
+      "tipo": "text/javascript; charset=utf-8"
+    },
+    {
+      "ruta": "/completo-vista.mjs",
+      "status": 200,
+      "tipo": "text/javascript; charset=utf-8"
+    },
+    {
+      "ruta": "/importacion-vista.mjs",
+      "status": 200,
+      "tipo": "text/javascript; charset=utf-8"
+    },
+    {
+      "ruta": "/partes-modelo.mjs",
+      "status": 200,
+      "tipo": "text/javascript; charset=utf-8"
+    },
+    {
+      "ruta": "/editor-clips.mjs",
+      "status": 200,
+      "tipo": "text/javascript; charset=utf-8"
+    },
+    {
+      "ruta": "/clips-vista.mjs",
+      "status": 200,
+      "tipo": "text/javascript; charset=utf-8"
+    },
+    {
+      "ruta": "/director.css",
+      "status": 200,
+      "tipo": "text/css; charset=utf-8"
+    }
+  ],
+  "fixture": {
+    "id": "demo-cerritos",
+    "equipo_local": "Cuervos",
+    "equipo_visitante": "3 Leches",
+    "fecha": "2026-11-01"
+  },
+  "bloque": {
+    "offset": 8
+  }
+}

@@ -229,6 +229,19 @@ dialog.varmax .reproductor video { flex:1; min-height:120px; height:0; }
  dialog.varmax { overflow:auto; }
 }
 /* Deja visibles las manijas y las acciones en pantallas de 800 px de alto. */
+[hidden] { display:none !important; }
+.estructura.postproduccion { display:block; max-width:1600px; margin:auto; }
+.estructura.postproduccion > aside { display:none; }
+.postproduccion .caja { width:100%; }
+header nav { flex-wrap:wrap; }
+.importar-partido { border-bottom:1px solid #777; padding-bottom:20px; margin-bottom:20px; }
+.importar-partido .barra { flex-wrap:wrap; }
+.importacion-lista input[type=number], .partes-edicion input[type=number] { max-width:100px; }
+.partes-edicion article { margin:12px 0; }
+.partes-edicion button, .partes-edicion select { margin:4px; }
+.previa-partido { width:100%; max-height:65vh; background:#000; }
+.boton-importar { display:block; font-weight:bold; margin-top:16px; }
+.editor-clip input[type=checkbox] { width:auto; display:inline; }
 @media (max-height: 850px) {
   .editor-clip .reproductor video { height: 32vh; }
   .editor-clip .timeline { height: 64px; margin-block: 14px; }

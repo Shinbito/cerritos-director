@@ -1,0 +1,1 @@
+{"exe":"ffprobe","args":["-v","error","-show_streams","-show_data","-show_format","-of","json","D:\\futbol-bot-director\\.cache\\director8-media\\exacto.mp4.trozo-2.mp4"]}

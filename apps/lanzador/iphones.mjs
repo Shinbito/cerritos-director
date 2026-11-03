@@ -8,7 +8,7 @@ export class Iphones {
  async enviarContexto(e,grabar){
   if(!this.contexto)return;const actual=this.contexto(),p=grabar?actual:(this.contextos.get(e.puerto)||actual);if(!p?.fixture_id)return;
   if(grabar)this.contextos.set(e.puerto,{...p});
-  const body=JSON.stringify({fixture:p.fixture_id,periodo:p.periodo||1,camara:e.nombre,cerrar_periodo:!grabar&&(['entretiempo','finalizado'].includes(actual?.estado)||actual?.fixture_id!==p.fixture_id)});
+  const body=JSON.stringify({fixture:p.fixture_id,periodo:p.periodo||1,camara:e.nombre,equipo_local:p.equipo_local,equipo_visitante:p.equipo_visitante,edicion:p.edicion,etapa:p.etapa,fecha:p.fecha||new Date().toLocaleDateString('sv-SE'),cerrar_periodo:!grabar&&(['entretiempo','finalizado'].includes(actual?.estado)||actual?.fixture_id!==p.fixture_id)});
   if(this.contextosEnviados.get(e.puerto)===body)return;
   try{const c=await this.fetch(`http://127.0.0.1:${e.puerto}/contexto`,{method:'POST',headers:{'X-Cerritos':'1','Content-Type':'application/json'},body,signal:AbortSignal.timeout(1500)});if(c.status===404)this.contextosEnviados.set(e.puerto,body);if(!c.ok)throw Error('HTTP '+c.status);this.contextosEnviados.set(e.puerto,body);}
   catch(err){this.alAviso(e.nombre+': falta contexto de transferencia en el receptor ('+err.message+'). La grabacion continua.');}

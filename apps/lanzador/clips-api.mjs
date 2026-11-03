@@ -1,6 +1,8 @@
 import fs from 'node:fs';import {randomUUID} from 'node:crypto';import {argsRecorte,ejecutar} from './media.mjs';
 import {fuentesClip} from './angulos.mjs';
 import {abrirCarpeta} from './var.mjs';
+import {grabacionesOriginales} from './originales-clips.mjs';
+import {Transferencias} from './transferencias.mjs';
 // Range tambien acepta sufijos, para controles nativos y saltos en el video.
 export function servirVideo(q,r,p){
  let size;try{size=fs.statSync(p).size;}catch{r.writeHead(404);r.end();return;}
@@ -14,14 +16,19 @@ export function servirVideo(q,r,p){
 }
 const ocupados=new WeakMap();
 export async function atenderClips(q,r,a){const u=new URL(q.url,'http://127.0.0.1');if(!u.pathname.startsWith('/clips/'))return false;const json=(d,c=200)=>{r.writeHead(c,{'Content-Type':'application/json','Cache-Control':'no-store'});r.end(JSON.stringify(d));};
- try{const b=a.biblioteca();if(q.method==='GET'){
-  if(u.pathname==='/clips/lista')json({...b.lista(),repeticion:a.repeticion.resumen(),config:a.config,carpeta:b.dir});
+ try{const fixture=u.searchParams.get('fixture');const b=fixture?a.bibliotecaFixture?.(fixture):a.biblioteca();if(!b)throw Error('Partido de Highlight desconocido. Cárgalo en YouTube.');if(q.method==='GET'){
+  if(u.pathname==='/clips/lista')json({...b.lista(),originales:grabacionesOriginales(b).map(({id,nombre,camara,periodo,duracion,calidad})=>({id,nombre,camara,periodo,duracion,calidad})),repeticion:a.repeticion.resumen(),config:a.config,carpeta:b.dir});
   else if(u.pathname.startsWith('/clips/archivo/')){const nombre=decodeURIComponent(u.pathname.slice('/clips/archivo/'.length));if(!/\.(mp4|jpg)$/i.test(nombre))throw Error('Archivo no permitido.');servirVideo(q,r,b.archivo(nombre));}else json({error:'Ruta desconocida.'},404);return true;}
   if(q.method!=='POST'||q.headers['x-cerritos']!=='1'){json({error:'Orden no autorizada.'},403);return true;}
   let raw='';for await(const x of q){raw+=x;if(raw.length>12000)throw Error('Solicitud grande.');}const d=raw?JSON.parse(raw):{},ruta=u.pathname.slice(7);let resultado;
-  const afecta=['editar','confirmar','borrar','borrarGol','actualizar','cancelar'].includes(ruta);if(afecta&&(ocupados.has(b)||(b.lista().highlight?.estado==='armando'||b.lista().highlight?.instagram?.estado==='armando')))throw Error('Espera a que termine el recorte o el highlight.');
+  const afecta=['desde-original','editar','confirmar','borrar','borrarGol','actualizar','cancelar'].includes(ruta);if(afecta&&(ocupados.has(b)||(b.lista().highlight?.estado==='armando'||b.lista().highlight?.instagram?.estado==='armando')))throw Error('Espera a que termine el recorte o el highlight.');
   if(afecta&&a.repeticion.actual?.id===d.id)throw Error('Espera a que termine la emisión del clip.');
-  if(ruta==='guardar')resultado=await a.guardar('jugada');
+  if(ruta==='desde-original'){
+   if(ocupados.has(b))throw Error('Espera al recorte actual.');const original=grabacionesOriginales(b).find(a=>a.id===d.id),inicio=Number(d.inicio),fin=Number(d.fin);if(!original||!Number.isFinite(inicio)||!Number.isFinite(fin)||inicio<0||fin<=inicio||fin>original.duracion||fin-inicio>120)throw Error('Elige hasta 120 segundos dentro del original.');
+   const t=new Transferencias(b.dir,b.lista().partido.fixture_id),temporal=b.archivo(b.auxiliar('recortes/importado-'+randomUUID()+'.mp4'));ocupados.set(b,true);
+   try{await (a.correr||ejecutar)(argsRecorte(t.ruta(original),temporal,inicio,fin));const c=b.guardar([{ruta:temporal,camara:original.camara,duracion:fin-inicio,fps:original.calidad?.fps||60}],{tipo:'jugada',periodo:original.periodo,seg:inicio,duracion:fin-inicio,duracionOriginal:fin-inicio,fps:original.calidad?.fps||60,rotulo:String(d.rotulo||'Jugada del original').slice(0,160)});resultado=b.actualizar(c.id,{origen:{id:original.id,camara:original.camara,inicio}});}finally{ocupados.delete(b);fs.rmSync(temporal,{force:true});}
+  }
+  else if(ruta==='guardar')resultado=await a.guardar('jugada');
   else if(ruta==='aire'){const clip=b.clip(d.id);if(!['A','B'].includes(d.diseno||a.config.diseno))throw Error('Diseño inválido.');fuentesClip(clip,d.angulo||clip.angulo);resultado=a.repeticion.pedir({...structuredClone(clip),angulo:d.angulo||clip.angulo,biblioteca:b,diseno:d.diseno||a.config.diseno});}
   else if(ruta==='editar'){const c=b.clip(d.id),inicio=Number(d.inicio),fin=Number(d.fin);if(fin>c.duracion||inicio<0)throw Error('Recorte fuera del clip.');const archivo=b.auxiliar('recortes/'+randomUUID()+'.mp4');ocupados.set(b,true);try{await (a.correr||ejecutar)(argsRecorte(b.archivo(c.archivo),b.archivo(archivo),inicio,fin));resultado=b.proponer(d.id,{archivo,inicio,fin});}catch(e){fs.rmSync(b.archivo(archivo),{force:true});throw e;}finally{ocupados.delete(b);}}
   else if(ruta==='cancelar')resultado=b.cancelar(d.id);

@@ -19,6 +19,8 @@
     </div>
     <nav aria-label="Vistas de la cabina">
       <button id="verDirector" class="on">Director</button>
+      <button id="verYoutube">YouTube</button>
+      <button id="verHighlight">Highlight</button>
       <button id="verVar">Revisar VAR</button>
       <button id="verPlanilla" aria-pressed="true">Planilla</button>
       <button id="verAyuda" aria-label="Ayuda de teclado">Ayuda <kbd>?</kbd></button>
@@ -32,7 +34,7 @@
   <div id="mensaje" role="alert" hidden></div>
   <div id="avisosConexion" class="aviso conexion-aviso" role="status" hidden></div>
   <main class="estructura" id="estructura">
-    <section aria-label="Dirección de la transmisión">
+    <section id="panelVivo" aria-label="Dirección de la transmisión">
       <div class="caja cabina">
         <div class="estado">
           <strong id="grabando" role="status">Esperando cámaras</strong>
@@ -48,6 +50,7 @@
         <button id="reproducirVar" class="discreto">Revisar último VAR</button>
         <p id="fase" class="suave" role="status"></p>
       </div>
+      <div id="repeticionVivo" class="caja repeticion-vivo"></div>
       <div id="director">
         <div class="seccion-cabecera">
           <h2>Cámaras en vivo</h2>
@@ -74,9 +77,9 @@
           <div id="registro" class="suave historial"></div>
         </details>
       </div>
-      <div id="biblioteca" class="caja"></div>
-      <div id="partidoCompleto" class="caja"></div>
     </section>
+    <section id="panelYoutube" aria-label="Preparación para YouTube" hidden><div id="partidoCompleto" class="caja"></div></section>
+    <section id="panelHighlight" aria-label="Highlight e Instagram" hidden><div id="biblioteca" class="caja"></div></section>
     <aside aria-label="Planilla de la liga">
       <div class="caja planilla planilla-admin">
         <div class="planilla-titulo"><h2>Planilla del partido</h2><button id="verAjustesPlanilla" aria-expanded="false" aria-controls="ajustesPlanilla" title="Sesión, modo y partido">⚙</button><a class="ventana-planilla" href="/?planilla=1" target="_blank" rel="noopener" title="Abrir planilla en otra ventana">↗ Ventana</a></div>

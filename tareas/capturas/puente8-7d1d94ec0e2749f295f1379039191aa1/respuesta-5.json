@@ -1,0 +1,7 @@
+{
+    "stdout":  "{\n    \"frames\": [\n        {\n            \"best_effort_timestamp_time\": \"0.000000\",\n            \"side_data_list\": [\n                {\n                    \"side_data_type\": \"H.26[45] User Data Unregistered SEI message\"\n                }\n            ]\n        },\n        {\n            \"best_effort_timestamp_time\": \"0.500000\"\n        },\n        {\n            \"best_effort_timestamp_time\": \"1.000000\"\n        },\n        {\n            \"best_effort_timestamp_time\": \"1.500000\"\n        },\n        {\n            \"best_effort_timestamp_time\": \"2.000000\"\n        },\n        {\n            \"best_effort_timestamp_time\": \"2.500000\"\n        },\n        {\n            \"best_effort_timestamp_time\": \"3.000000\"\n        },\n        {\n            \"best_effort_timestamp_time\": \"3.500000\"\n        }\n    ]\n}",
+    "error":  {
+
+              },
+    "codigo":  0
+}

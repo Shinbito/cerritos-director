@@ -1,5 +1,90 @@
 # Entrega Director — TAREA_GPT_DIRECTOR_5
 
+## Octava pasada (Claude) — 02-11-2026 — puntos 5, 6, 7 y 8 de TAREA_GPT_DIRECTOR_7
+
+Punto de partida: GPT dejó la octava pasada casi completa pero sin entregar (se le acabó el cupo): importación por bloques con
+nombres del fixture, editor de recorte para partes, pestañas YouTube/Highlight, calidad máxima y exportaciones desde el original.
+Claude la revisó, la probó de punta a punta con los crudos reales de fecha 3 y corrigió lo siguiente. Sin commits; la app del
+usuario (8099, D:\futbol-bot) no se tocó; todo en una instancia aislada 8199 `--sin-dispositivos`, en Simulación, sin subir.
+
+### Correcciones de transmisión (graves)
+- **VAR y REPETIR JUGADA lentísimos**: GPT pasó `media.codec()` (VAR, repetir jugada, recortes de la biblioteca) a
+  `libx264 -preset slow -crf 16` en 2 hilos, también en el Mac (`mac=false` fijo). Medido aquí: **77 s para 10 s de 1080p60**
+  (un VAR de 30 s ≈ 4 min) contra **5 s** con ultrafast. Vuelve a ser rápido: Mac `h264_videotoolbox 20 Mbps`,
+  Windows `x264 ultrafast CRF 18`. La calidad máxima queda solo para exportaciones.
+- **Controles del vivo escondidos en Highlight** (Repetir último gol, diseño de repetición, segundos de clip, espera tras gol,
+  repetir goles automáticamente): volvieron al Director, panel **Repetición**. REPETIR JUGADA y último gol siempre actúan sobre
+  el partido en vivo aunque Highlight muestre otro partido.
+- **Highlight/Instagram fallaban sin el original del iPhone** (el highlight automático del final fallaba siempre, porque los
+  videos llegan después): ahora usan el original si está vinculado y, si no, el clip del búfer **con aviso** visible; el
+  resultado guarda `fuentes: original|bufer`.
+
+### Correcciones encontradas con los videos reales (IMG_1720/1721/1722: HEVC 1080p 59,99 c/s ~11,7 Mbps, AAC 44,1 kHz)
+1. **Desfase audio/video de 1 s** en los recortes por copia: `-ss` con copia deja ~1 s de audio previo y B-frames ocultos por la
+   edit list; el demuxer concat ignora edit lists y el video quedaba 1,005 s atrasado. Se descartan esos paquetes (pts<0 y
+   ≥ largo, video y audio) y la unión usa la duración exacta de cada tramo. Resultado real: inicio de video 0,023 s vs audio 0.
+2. **Corte exacto con cuadros dañados**: el GOP copiado terminaba justo antes de una clave CRA y sus imágenes RASL quedaban sin
+   referencia (~3 cuadros dañados). Ahora el tramo copiado incluye esa clave y la cola recomprimida empieza un cuadro después.
+3. **Corte exacto dañaba cada GOP en el montaje final** (969 errores «Could not find ref» en 5 min = ~3 cuadros perdidos por
+   segundo): `hevc_mp4toannexb` sobre un MP4 hev1 reinsertaba la cabecera de x265 antes de cada clave. El corte exacto HEVC queda
+   ahora en `.ts` y el montaje no lo reconvierte. También `r_frame_rate` 120/1 (vaivén de marcas) se rechazaba como formato
+   distinto: la compatibilidad compara fps nominal redondeado. El error de formatos ahora dice qué parte y qué difiere.
+4. **Recorte por copia rechazado** («no coincide con el intervalo»): cada tramo copiado dura ~5 cuadros más (+0,083 s medido);
+   tolerancia de copia máx(0,5 s; 0,25 s por tramo). El mensaje ahora incluye esperado/resultado.
+5. **Recorte por copia lentísimo**: escribía cada parte ~5 veces (remux+faststart del MOV, trozos, unión+faststart): >10 min para
+   un 1T de 2 GB en este disco. Ahora copia cada tramo leyendo el original directo (sin remux; el remux queda solo para corte
+   exacto) y une sin faststart: **46 s** para el 1T (2 tramos). Se descartó el demuxer concat con inpoint/outpoint (agregaba ~1,1 s).
+6. **Fotogramas clave**: el escaneo completo tardó 117 s para 23 min y el timeout era 120 s (un tiempo de 45 min fallaba siempre).
+   Ahora solo ventanas de ±12 s alrededor de cada corte (`-read_intervals`): 21 s, mismo resultado; si falta una clave en la
+   ventana, escaneo completo con 15 min de límite.
+7. **Copia de archivos**: fsync + índice en cada bloque de 4 MiB → ~7 MB/s. Importaciones locales: sincroniza cada 64 MiB y al
+   terminar (el índice nunca adelanta lo sincronizado; se reanuda desde ahí). La recepción del iPhone mantiene su contrato
+   (cada bloque). 1T de 1,94 GB: 259 s → 46 s.
+8. **Windows `EPERM`** al renombrar `transferencias.json.tmp` cortó la importación: `guardarJSON` reintenta (EPERM/EACCES/EBUSY).
+9. **Resumen final transparente**: `gol-obs.html` con `render=1` no pinta la pantalla FINAL (no existe `cuadroFinal` y la carga en
+   vivo está apagada). Se pinta con las funciones de la página (mismo estado final que `cuadroEntretiempo`); si el sitio agrega
+   `window.cuadroFinal(t)` se usa esa. **Pedir al VPS** `window.cuadroFinal` para no depender de funciones internas.
+10. Fondo de las placas: `-sseof -0.1` no entregaba cuadro con un `.ts`; ahora decodifica los últimos 2 s y queda el último.
+
+### Agregados
+- Importar: además de la lista de la jornada (`partidos-hoy`), campo «ID del fixture» para partidos de otra jornada.
+- Vista previa final: botones para saltar al inicio de cada pieza (animación, 1T, resumen 1T, 2T, resumen final, animación
+  final), con la duración real de cada pieza (`unido.marcas`).
+- Pestaña recordada en la URL (`#youtube`, `#highlight`).
+- Mac: highlight y Reel con VideoToolbox (motor de medios) a ≥ máx(50 Mbps, original) y `hvc1`; Windows sigue x265/x264 CRF 16
+  slow. Partes, animaciones y placas del partido siguen en software (pocos segundos).
+
+### Prueba real de punta a punta (sin subir)
+`node apps/lanzador/probar-importar8.mjs "<...\cerritosleague\edicion 9\fecha 3>"` contra la instancia 8199:
+- Fixture elegido de la lista (Simulación: Cuervos vs 3 Leches), fecha 2026-11-01. Importados y renombrados:
+  IMG_1720.MOV → `2026-11-01 Cuervos vs 3 Leches - 1T.mp4`, IMG_1721.MOV → `... - 2T.mp4`, IMG_1722.MOV → `... - 2T (2).mp4`
+  (SHA-256 verificado; carpeta `partido/iPhone importado/`).
+- Recortes: 1T 30 s → fin−20 s quitando 600–660 s (copia; efectivo 28,94–600,26 + 660,00–1372,21 por claves), 2T desde 10 s
+  (copia), 2T (2) 5,3 s → fin−3,7 s con **corte exacto** (1,0 s recomprimido en bordes).
+- Montaje: animación inicio 0:00 (3,4 s) · 1T 0:03 (21:23) · resumen 1T 21:26 (5 s) · 2T 21:31 (9:36) · 2T (2) 31:07 (5:03) ·
+  resumen final 36:11 (5 s) · animación final 36:16 (3,4 s). Total 2180,08 s, 3,23 GB, **método copia**.
+- Calidad: originales HEVC 1920×1080 59,99 c/s 11,69 / 11,70 / 11,69 Mbps → exportado HEVC 1920×1080 59,99 c/s 11,63 Mbps
+  (partido sin recomprimir; animaciones/placas convertidas a HEVC 60 c/s AAC 44,1 kHz estéreo como el original).
+- Decodificación continua sin errores en todas las uniones (0 «Could not find ref»); video/audio 2180,04/2180,08 s.
+- Tiempo de unión en este PC (disco mecánico compartido con otros procesos): ~12 min. En el SSD del Mac debería ser mucho menos.
+- Informe: `tareas/VALIDACION_DIRECTOR8_CLAUDE_REAL.json`. Cuadros del montaje: `tareas/capturas/claude8-montaje-real.jpg`.
+  Capturas de las pestañas: `tareas/capturas/claude8-director.png`, `claude8-youtube.png`, `claude8-highlight.png`
+  (`node apps/lanzador/capturas8.mjs http://127.0.0.1:8199`).
+
+### Tests
+`node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs` → **136/136 pasan** (128 al recibir el trabajo de
+GPT; nuevos de Claude en `director8.test.mjs`: codec del vivo vs exportación, marcas de la vista previa, separación
+Director/Highlight, sincronización por lotes + reintento de rename, ventanas de fotogramas clave, recorte por copia sin remux con
+validación de duración, fps nominal, `.ts` del corte exacto; ajustados: respaldo del búfer y reanudación de la importación).
+
+### Pendientes
+- Probar en el Mac (VideoToolbox de exportación, HEVC en el navegador del Director para el editor/vista previa, tiempos con SSD).
+- Pedir al VPS `window.cuadroFinal(t)` en gol-obs.html (hoy se pinta con funciones internas de la página).
+- Instagram en HEVC: subir desde la web de Instagram podría preferir H.264; probar con un Reel real.
+- Highlights/Reel con originales reales no se probaron de punta a punta (no hay jugadas guardadas de fecha 3); los tests cubren
+  el armado y el respaldo del búfer.
+- TAREA_GPT_DIRECTOR_9 (marcador quemado, grabación de OBS como fuente principal) no se tocó.
+
 ## Director 7 — 02-11-2026 — Planilla visual
 
 Esta sección reemplaza las limitaciones y comportamientos de Director 6 indicados más abajo. Trabajo en `director-app`, sin commits, sin cambios en `pipeline/`, sin ejecutar modelos/GPU y sin cerrar la app en 8099. Se conservaron la URL de producción de `liga.mjs` y los cambios previos del usuario en la tarea y su lanzador.

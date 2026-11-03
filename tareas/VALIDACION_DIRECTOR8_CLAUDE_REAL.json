@@ -1,0 +1,405 @@
+{
+  "fecha": "2026-11-02T22:33:49.407Z",
+  "base": "http://127.0.0.1:8199",
+  "entradas": [
+    {
+      "original": "IMG_1720.MOV",
+      "bytes": 2086373835,
+      "copia_s": 0.162
+    },
+    {
+      "original": "IMG_1721.MOV",
+      "bytes": 878428203,
+      "copia_s": 0.122
+    },
+    {
+      "original": "IMG_1722.MOV",
+      "bytes": 468628569,
+      "copia_s": 0.166
+    }
+  ],
+  "fases": {
+    "importar": "1.0 s",
+    "unir_s": 913.77
+  },
+  "copias": [
+    {
+      "nombre": "2026-11-01 Cuervos vs 3 Leches - 1T.mp4",
+      "nombre_original": "IMG_1720.MOV",
+      "duracion": 1391.658333,
+      "calidad": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 59.99389217899508,
+        "bitrate": 11689839,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      },
+      "sha256": "8487a3672f082cd266c5d1cd04da3f2d01f9f2cdb67e992e4a556b3e6cd54055"
+    },
+    {
+      "nombre": "2026-11-01 Cuervos vs 3 Leches - 2T.mp4",
+      "nombre_original": "IMG_1721.MOV",
+      "duracion": 585.36,
+      "calidad": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 59.99384993849939,
+        "bitrate": 11702641,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      },
+      "sha256": "2963b1a3e0eb3c390377800c283ff3c507e54e9c9b1813ecb698151a7e7f4300"
+    },
+    {
+      "nombre": "2026-11-01 Cuervos vs 3 Leches - 2T (2).mp4",
+      "nombre_original": "IMG_1722.MOV",
+      "duracion": 312.513333,
+      "calidad": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 59.993920291825994,
+        "bitrate": 11691943,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      },
+      "sha256": "8586903bd717782f266a91027e3be5c2a68c020a511a9748b39e2fc61bf2ab19"
+    }
+  ],
+  "plan": [
+    {
+      "tipo": "animacion",
+      "nombre": "Animación de inicio",
+      "segundos": "según archivo"
+    },
+    {
+      "tipo": "video",
+      "id": "2bfedd4b3d1addbe07c881df1dee1e0a98f2c8938cb0cbd5bc37af6135c80d89",
+      "nombre": "2026-11-01 Cuervos vs 3 Leches - 1T.mp4",
+      "inicio": 30,
+      "fin": 600
+    },
+    {
+      "tipo": "video",
+      "id": "2bfedd4b3d1addbe07c881df1dee1e0a98f2c8938cb0cbd5bc37af6135c80d89",
+      "nombre": "2026-11-01 Cuervos vs 3 Leches - 1T.mp4",
+      "inicio": 660,
+      "fin": 1371.658333
+    },
+    {
+      "tipo": "resumen",
+      "nombre": "Resumen 1T oficial",
+      "segundos": 5
+    },
+    {
+      "tipo": "video",
+      "id": "59c3f11526217f2737d19b9be3688315e13f1995b1ea1620b0f4dce74a1c2133",
+      "nombre": "2026-11-01 Cuervos vs 3 Leches - 2T.mp4",
+      "inicio": 10,
+      "fin": 585.36
+    },
+    {
+      "tipo": "video",
+      "id": "2f5d4e17acb1a89b4922e3d726e21b052222713d42cfa07266c5edb597f0ba6d",
+      "nombre": "2026-11-01 Cuervos vs 3 Leches - 2T (2).mp4",
+      "inicio": 5.3,
+      "fin": 308.813333
+    },
+    {
+      "tipo": "resumen",
+      "nombre": "Resumen final oficial",
+      "segundos": 5
+    },
+    {
+      "tipo": "animacion",
+      "nombre": "Animación final",
+      "segundos": "según archivo"
+    }
+  ],
+  "unido": {
+    "nombre": "2026-11-01 Cuervos vs 3 Leches - Partido completo.mp4",
+    "duracion": 2180.076417,
+    "metodo": "copia",
+    "marcas": [
+      {
+        "nombre": "animación inicio",
+        "inicio": 0,
+        "duracion": 3.4
+      },
+      {
+        "nombre": "tiempo 1",
+        "inicio": 3.4,
+        "duracion": 1283.552676
+      },
+      {
+        "nombre": "resumen 1T",
+        "inicio": 1286.952676,
+        "duracion": 5
+      },
+      {
+        "nombre": "tiempo 2",
+        "inicio": 1291.952676,
+        "duracion": 576.038413
+      },
+      {
+        "nombre": "tiempo 2",
+        "inicio": 1867.991089,
+        "duracion": 303.534811
+      },
+      {
+        "nombre": "resumen final",
+        "inicio": 2171.5259,
+        "duracion": 5
+      },
+      {
+        "nombre": "animación final",
+        "inicio": 2176.5259,
+        "duracion": 3.4
+      }
+    ],
+    "recortes": [
+      {
+        "metodo": "copia por fotogramas clave",
+        "duracion": 1283.552676,
+        "duraciones": [
+          571.325,
+          712.2066669999999
+        ],
+        "calidad": {
+          "originales": [
+            {
+              "codec": "hevc",
+              "ancho": 1920,
+              "alto": 1080,
+              "fps": 59.986874152289005,
+              "bitrate": 11695767,
+              "pixel": "yuv420p",
+              "transferencia": "bt709",
+              "primarias": "bt709"
+            },
+            {
+              "codec": "hevc",
+              "ancho": 1920,
+              "alto": 1080,
+              "fps": 59.98961072996322,
+              "bitrate": 11688857,
+              "pixel": "yuv420p",
+              "transferencia": "bt709",
+              "primarias": "bt709"
+            }
+          ],
+          "exportado": {
+            "codec": "hevc",
+            "ancho": 1920,
+            "alto": 1080,
+            "fps": 59.99150824699835,
+            "bitrate": 11692388,
+            "pixel": "yuv420p",
+            "transferencia": "bt709",
+            "primarias": "bt709"
+          }
+        },
+        "tramos": [
+          {
+            "inicio": 28.936667,
+            "fin": 600.261667
+          },
+          {
+            "inicio": 660,
+            "fin": 1372.206667
+          }
+        ],
+        "bordes_s": 0,
+        "original": {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 59.99389217899508,
+          "bitrate": 11689839,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        "exportado": {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 59.99150824699835,
+          "bitrate": 11692388,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        "aviso": "Inicio/fin ajustados hacia fuera a fotogramas clave; los tramos muy cortos pueden conservarse. Revisa los tiempos efectivos.",
+        "parte": "2026-11-01 Cuervos vs 3 Leches - 1T.mp4"
+      },
+      {
+        "duracion": 576.038413,
+        "tramos": [
+          {
+            "inicio": 9.335,
+            "fin": 585.36
+          }
+        ],
+        "metodo": "copia por fotogramas clave",
+        "bordes_s": 0,
+        "original": {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 59.99384993849939,
+          "bitrate": 11702641,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        "exportado": {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 59.988716746951354,
+          "bitrate": 11698670,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        "aviso": "Inicio/fin ajustados hacia fuera a fotogramas clave; los tramos muy cortos pueden conservarse. Revisa los tiempos efectivos.",
+        "parte": "2026-11-01 Cuervos vs 3 Leches - 2T.mp4"
+      },
+      {
+        "metodo": "bordes exactos",
+        "duracion": 303.534811,
+        "duraciones": [
+          0.2999999999999998,
+          302.51499966666665,
+          0.6983333333333235
+        ],
+        "calidad": {
+          "originales": [
+            {
+              "codec": "hevc",
+              "ancho": 1920,
+              "alto": 1080,
+              "fps": 60,
+              "bitrate": 23114826,
+              "pixel": "yuv420p",
+              "transferencia": "bt709",
+              "primarias": "bt709"
+            },
+            {
+              "codec": "hevc",
+              "ancho": 1920,
+              "alto": 1080,
+              "fps": 59.983805132781384,
+              "bitrate": 11690643,
+              "pixel": "yuv420p",
+              "transferencia": "bt709",
+              "primarias": "bt709"
+            },
+            {
+              "codec": "hevc",
+              "ancho": 1920,
+              "alto": 1080,
+              "fps": 60,
+              "bitrate": 20564731,
+              "pixel": "yuv420p",
+              "transferencia": "bt709",
+              "primarias": "bt709"
+            }
+          ],
+          "exportado": {
+            "codec": "hevc",
+            "ancho": 1920,
+            "alto": 1080,
+            "fps": 60,
+            "bitrate": 12335869,
+            "pixel": "yuv420p",
+            "transferencia": "bt709",
+            "primarias": "bt709"
+          }
+        },
+        "tramos": [
+          {
+            "inicio": 5.3,
+            "fin": 308.813333
+          }
+        ],
+        "bordes_s": 0.9983333333333233,
+        "original": {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 59.993920291825994,
+          "bitrate": 11691943,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        "exportado": {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 60,
+          "bitrate": 12335869,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        "aviso": "Solo se recomprimieron los bordes de cada corte.",
+        "parte": "2026-11-01 Cuervos vs 3 Leches - 2T (2).mp4"
+      }
+    ],
+    "calidad": {
+      "originales": [
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 59.99389217899508,
+          "bitrate": 11689839,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 59.99384993849939,
+          "bitrate": 11702641,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 59.993920291825994,
+          "bitrate": 11691943,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        }
+      ],
+      "exportado": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 59.989724959175064,
+        "bitrate": 11626836,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      }
+    },
+    "avisos": []
+  },
+  "duracion_videos_plan": 2160.531666
+}

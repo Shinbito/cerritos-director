@@ -1,5 +1,6 @@
 import fs from 'node:fs';import {resolve,dirname,basename} from 'node:path';import {fileURLToPath} from 'node:url';
-import {sondearCompleto,unirPartido} from './partido-media.mjs';import {ejecutar,codec} from './media.mjs';import {renderOficial} from './diseno.mjs';
+import {sondearCompleto,unirPartido} from './partido-media.mjs';import {ejecutar} from './media.mjs';import {renderOficial} from './diseno.mjs';
+import {codecMaximo,colorOriginal} from './calidad.mjs';
 export const carpetaAnimaciones=()=>resolve(process.env.CERRITOS_ANIMACIONES||fileURLToPath(new URL('./animaciones/',import.meta.url)));
 export function buscarAnimacion(dir,nombre){if(!fs.existsSync(dir))return null;const lista=fs.readdirSync(dir).filter(n=>n.toLowerCase().startsWith(nombre+'.')&&!n.endsWith('.md')).sort();return lista.length?resolve(dir,lista[0]):null;}
 export async function editarPartido(tiempos,salida,{biblioteca,periodos=[1,2],animaciones=carpetaAnimaciones(),resumenSegundos=5,signal,correr=ejecutar,sonda=sondearCompleto,renderizar=renderOficial,unir=unirPartido}={}){
@@ -7,16 +8,20 @@ export async function editarPartido(tiempos,salida,{biblioteca,periodos=[1,2],an
  fs.mkdirSync(dirname(salida),{recursive:true});const dir=resolve(dirname(salida),'.cerritos/edicion');fs.mkdirSync(dir,{recursive:true});const aux=[],orden=[],avisos=[];
  const d=await sonda(tiempos[0]),v=d.streams.find(s=>s.codec_type==='video'),a=d.streams.find(s=>s.codec_type==='audio');if(!v)throw Error('El primer tiempo no tiene video.');
  // Las placas son siempre 1920x1080; se adaptan al formato del partido al concatenar.
- const fps=v.avg_frame_rate||v.r_frame_rate||'60',W=v.width,H=v.height,audio=!!a;
- const salidaArgs=['-r',fps,'-pix_fmt',v.pix_fmt||'yuv420p',...codec(),'-video_track_timescale',String(Number(v.time_base?.split('/')[1])||60000),...(audio?['-c:a','aac','-ar',String(a.sample_rate||48000),'-ac',String(a.channels||2)]:['-an'])];
+ const fps=v.r_frame_rate||v.avg_frame_rate||'60',W=v.width,H=v.height,audio=!!a;
+ const salidaArgs=['-r',fps,'-pix_fmt',v.pix_fmt||'yuv420p',...codecMaximo(v),...colorOriginal(v),...(v.codec_name==='h264'&&v.profile?['-profile:v',v.profile.toLowerCase().replace('constrained ','')]:[]),...(v.level?['-level:v',v.codec_name==='hevc'?String(v.level/30):String(v.level/10)]:[]),'-video_track_timescale',String(Number(v.time_base?.split('/')[1])||60000),...(audio?['-c:a',a.codec_name||'aac','-b:a',String(a.bit_rate||192000),'-ar',String(a.sample_rate||48000),'-ac',String(a.channels||2)]:['-an'])];
  async function normalizar(ruta,nombre){const datos=await sonda(ruta),dur=Number(datos.format?.duration);if(!Number.isFinite(dur)||dur<=0)throw Error('Animación sin duración válida: '+ruta);const out=resolve(dir,nombre+'.mp4');aux.push(out);const tieneAudio=datos.streams.some(s=>s.codec_type==='audio');await correr(['-i',ruta,...(audio&&!tieneAudio?['-f','lavfi','-i',`anullsrc=r=${a.sample_rate||48000}:cl=${a.channels===1?'mono':'stereo'}`]:[]),'-map','0:v:0',...(audio?['-map',tieneAudio?'0:a:0':'1:a:0','-af','asetpts=PTS-STARTPTS,apad']:[]),'-vf',`setpts=PTS-STARTPTS,scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1`,...salidaArgs,'-t',String(dur),out],{signal});return out;}
  let grafica={ok:false};if(biblioteca&&resumenSegundos>0){grafica=await renderizar(biblioteca,[],{resumenes:true,signal});if(!grafica.ok)throw Error(grafica.mensaje||'No se pudieron renderizar los resúmenes oficiales. Revisa Chrome y la conexión.');}
  async function placa(ultimo,tipo){const png=grafica[tipo];if(!png||resumenSegundos===0)return null;const fondo=resolve(dir,tipo+'-fondo.png'),out=resolve(dir,tipo+'.mp4');aux.push(fondo,out);
-  await correr(['-sseof','-0.1','-i',ultimo,'-frames:v','1','-vf','scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=12:2,eq=brightness=-0.25',fondo],{signal});
+  // -sseof -0.1 no entrega cuadro en un .ts (corte exacto): se decodifican los últimos 2 s y queda el último cuadro.
+  await correr(['-sseof','-2','-i',ultimo,'-an','-vf','scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=12:2,eq=brightness=-0.25','-update','1',fondo],{signal});
   await correr(['-loop','1','-framerate',fps,'-i',fondo,'-loop','1','-framerate',fps,'-i',png,...(audio?['-f','lavfi','-i',`anullsrc=r=${a.sample_rate||48000}:cl=${a.channels===1?'mono':'stereo'}`]:[]),'-filter_complex',`[0:v][1:v]overlay=0:0,scale=${W}:${H},setsar=1[out]`,'-map','[out]',...(audio?['-map','2:a:0']:[]),...salidaArgs,'-t',String(resumenSegundos),out],{signal});return out;}
  try{const inicio=buscarAnimacion(animaciones,'inicio'),final=buscarAnimacion(animaciones,'final');if(inicio)orden.push(await normalizar(inicio,'inicio'));else avisos.push('Sin animación de inicio');
   for(const [i,f] of tiempos.entries()){orden.push(f);if(periodos[i]!==periodos[i+1]){const placaRuta=await placa(f,periodos[i]===1?'entretiempo':'final');if(placaRuta)orden.push(placaRuta);}}
   if(final)orden.push(await normalizar(final,'animacion-final'));else avisos.push('Sin animación final');
-  const resultado=await unir(orden,salida,{signal,correr,sonda,compatibles:true});return {...resultado,avisos,orden:orden.map(f=>tiempos.includes(f)?'tiempo '+periodos[tiempos.indexOf(f)]:basename(f)==='entretiempo.mp4'?'resumen 1T':basename(f)==='final.mp4'?'resumen final':basename(f)==='inicio.mp4'?'animación inicio':'animación final')};
+  const resultado=await unir(orden,salida,{signal,correr,sonda,compatibles:true});const nombres=orden.map(f=>tiempos.includes(f)?'tiempo '+periodos[tiempos.indexOf(f)]:basename(f)==='entretiempo.mp4'?'resumen 1T':basename(f)==='final.mp4'?'resumen final':basename(f)==='inicio.mp4'?'animación inicio':'animación final');
+  // Marcas para saltar en la vista previa: dónde empieza cada pieza dentro del partido unido.
+  let t=0;const marcas=Array.isArray(resultado.duraciones)&&resultado.duraciones.length===orden.length?nombres.map((nombre,i)=>{const m={nombre,inicio:t,duracion:resultado.duraciones[i]};t+=resultado.duraciones[i];return m;}):[];
+  return {...resultado,avisos,orden:nombres,marcas};
  }finally{for(const f of aux)fs.rmSync(f,{force:true});}
 }

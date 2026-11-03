@@ -2,26 +2,39 @@ import fs from 'node:fs';
 import {resolve,basename} from 'node:path';
 import {Transferencias,recibirDeReceptor,guardarJSON} from './transferencias.mjs';
 import {nombreSeguro} from './biblioteca.mjs';
-import {editarPartido,carpetaAnimaciones} from './partido-edicion.mjs';
+import {editarPartido,carpetaAnimaciones,buscarAnimacion} from './partido-edicion.mjs';
 import {abrirCarpeta} from './var.mjs';
 import {metadatosYoutube,SubidaYoutube} from './youtube.mjs';
+import {sondearCompleto} from './partido-media.mjs';
+import {prepararParte,tramosConservados} from './partes-media.mjs';
+import {nombreParte,validarPartes} from './partes-modelo.mjs';
+import {medirCalidad} from './calidad.mjs';
 export class PartidosCompletos {
- constructor({produccion,liga,oauth,partido,seleccionado,puertos,dir=resolve('apps/lanzador/.local'),log=()=>{},unir=editarPartido,recibir=recibirDeReceptor,subidor}={}){
-  Object.assign(this,{produccion,liga,oauth,partido,seleccionado,puertos,dir,log,unir,recibir});this.trabajos=new Map();this.ocupado=false;this.timer=null;
+ constructor({produccion,liga,oauth,partido,seleccionado,puertos,dir=resolve('apps/lanzador/.local'),log=()=>{},unir=editarPartido,recibir=recibirDeReceptor,subidor,sonda=sondearCompleto,preparar=prepararParte}={}){
+  Object.assign(this,{produccion,liga,oauth,partido,seleccionado,puertos,dir,log,unir,recibir,sonda,preparar});this.trabajos=new Map();this.ocupado=false;this.timer=null;
   this.subidor=subidor||new SubidaYoutube({oauth});this.registro=resolve(dir,'partidos-completos.json');
   if(fs.existsSync(this.registro))try{const lista=JSON.parse(fs.readFileSync(this.registro,'utf8'));if(!Array.isArray(lista))throw Error('Formato inválido.');for(const p of lista)try{this.abrir(p,false);}catch(e){this.log('No se pudo recuperar un partido completo: '+e.message);}}catch(e){this.registroOmitido=true;this.log('Registro de partidos dañado; se conserva el archivo para recuperarlo. '+e.message);}
  }
- abrir(p=this.seleccionado?.()||this.partido(),registrar=true){
+ abrir(p=this.elegido||this.seleccionado?.()||this.partido(),registrar=true){
   if(!p?.fixture_id)throw Error('Elige un partido.');const id=String(p.fixture_id);if(this.trabajos.has(id))return this.trabajos.get(id);
-  const b=this.produccion.biblioteca(p);p={...b.lista().partido,...(String(this.liga.actual?.fixture_id)===String(p.fixture_id)?this.liga.actual:{}),...p};b.finalizar(p);const ruta=resolve(b.dir,'.cerritos/completo.json');
+  const b=this.produccion.biblioteca(p);p={...b.lista().partido,...(String(this.liga.actual?.fixture_id)===String(p.fixture_id)?this.liga.actual:{}),...p};p.fecha||=new Date().toLocaleDateString('sv-SE');b.finalizar(p);const ruta=resolve(b.dir,'.cerritos/completo.json');
   const d=fs.existsSync(ruta)?JSON.parse(fs.readFileSync(ruta,'utf8')):{partido:p,config:{automatico:false,highlight:false,analizar:false,privacidad:'unlisted',playlist:'',camara:''},pedidos:{},estado:'Esperando videos',youtube:{},highlightYoutube:{}};
-  const j={b,ruta,d,t:new Transferencias(b.dir,p.fixture_id)};this.trabajos.set(id,j);
+  const j={b,ruta,d,t:new Transferencias(b.dir,p.fixture_id,{partido:d.partido})};this.trabajos.set(id,j);
   if(registrar&&!this.registroOmitido)guardarJSON(this.registro,[...this.trabajos.values()].map(j=>j.d.partido));return j;
  }
  guardar(j){guardarJSON(j.ruta,j.d);}
- seguro(j){return {fixture_id:j.d.partido.fixture_id,partido:j.d.partido,config:j.d.config,estado:j.d.estado,error:j.d.error||null,archivos:j.t.lista(),unido:j.d.unido?{nombre:basename(j.d.unido.archivo),metodo:j.d.unido.metodo,duracion:j.d.unido.duracion}:null,youtube:j.d.youtube.video||null,highlightYoutube:j.d.highlightYoutube.video||null,analisis:j.d.analisis||null,progreso:j.progreso||null};}
+ seguro(j){return {fixture_id:j.d.partido.fixture_id,partido:j.d.partido,config:j.d.config,estado:j.d.estado,error:j.d.error||null,archivos:j.t.lista().map(({info,...a})=>a),unido:j.d.unido?{nombre:basename(j.d.unido.archivo),creado:j.d.unido.creado,metodo:j.d.unido.metodo,duracion:j.d.unido.duracion,calidad:j.d.unido.calidad,recortes:j.d.unido.recortes,marcas:j.d.unido.marcas||[],avisos:j.d.unido.avisos||[]}:null,youtube:j.d.youtube.video||null,highlightYoutube:j.d.highlightYoutube.video||null,analisis:j.d.analisis||null,progreso:j.progreso||null};}
+ async elegir({fixture_id,fecha}){const {partido:p,planilla}=await this.liga.consultarPartido(fixture_id);if(fecha&&!/^\d{4}-\d{2}-\d{2}$/.test(fecha))throw Error('Fecha inválida.');p.fecha=p.fecha||fecha||new Date().toLocaleDateString('sv-SE');const j=this.abrir(p);if(this.ocupado&&this.actual===j)throw Error('Espera a que termine el trabajo.');j.d.partido={...j.d.partido,...p};j.d.planilla=planilla;j.t.partido=j.d.partido;j.b.finalizar(j.d.partido);this.elegido=j.d.partido;this.guardar(j);return this.seguro(j);}
+ editable(j){if(this.actual===j)throw Error('Espera a que termine el trabajo actual.');if(j.d.youtube.video)throw Error('El partido ya está publicado; conserva esta versión.');}
+ invalidar(j){j.d.unido=null;j.d.pedidos={};j.d.config.automatico=false;j.d.revision=(j.d.revision||0)+1;this.guardar(j);}
+ async importar(d){const j=this.abrir();this.editable(j);nombreParte(j.d.partido,d);if(j.t.lista().some(a=>a.camara===d.camara&&a.periodo===d.periodo&&a.segmento===d.segmento&&a.nombre_original!==d.nombre))throw Error('Ya hay otra parte en ese tiempo y orden.');this.invalidar(j);return j.t.importar(d);}
+ async confirmar(id,j=this.abrir()){const ack=await j.t.confirmar(id),a=j.t.buscar(id);if(!a.info){const info=await this.sonda(j.t.ruta(a)),duracion=Number(info.streams.find(s=>s.codec_type==='video')?.duration||info.format?.duration),edicion=tramosConservados(duracion);a.info=info;a.calidad=medirCalidad(info);a.duracion=duracion;a.edicion=edicion;j.t.guardar();}return ack;}
+ async editarParte(d){const j=this.abrir();this.editable(j);const a=j.t.buscar(d.id);if(!a.completo)throw Error('Espera a que termine la copia.');if(!a.duracion)await this.confirmar(a.id,j);a.edicion=tramosConservados(a.duracion,d);j.t.guardar();this.invalidar(j);return this.seguro(j);}
+ ordenar(d){const j=this.abrir();this.editable(j);const a=j.t.buscar(d.id);if(![1,2].includes(d.periodo)||!Number.isInteger(d.segmento)||d.segmento<1)throw Error('Tiempo u orden inválido.');if(j.t.lista().some(b=>b.id!==a.id&&b.camara===a.camara&&b.periodo===d.periodo&&b.segmento===d.segmento))throw Error('Ese orden está ocupado. Usa un número libre para intercambiar.');const nuevo={...a,periodo:d.periodo,segmento:d.segmento};nombreParte(j.d.partido,nuevo);Object.assign(a,nuevo);if(a.completo)j.t.nombrar(a);for(const p of [1,2]){const partes=j.t.datos.archivos.filter(b=>b.camara===a.camara&&b.periodo===p).sort((a,b)=>a.segmento-b.segmento);for(const b of partes)b.ultimo_del_periodo=b===partes.at(-1);}j.t.guardar();this.invalidar(j);return this.seguro(j);}
+ plan(){const j=this.abrir(),archivos=j.t.lista().filter(a=>a.completo&&a.camara===(j.d.config.camara||j.t.lista().find(a=>a.completo)?.camara));const orden=validarPartes(archivos),items=[];const animaciones=j.d.config.animaciones||carpetaAnimaciones();for(const [i,a] of orden.entries()){for(const t of (a.edicion||{tramos:[{inicio:0,fin:a.duracion}]}).tramos)items.push({tipo:'video',id:a.id,nombre:a.nombre,inicio:t.inicio,fin:t.fin});if(a.periodo!==orden[i+1]?.periodo&&(j.d.config.resumenSegundos??5)>0)items.push({tipo:'resumen',nombre:a.periodo===1?'Resumen 1T oficial':'Resumen final oficial',segundos:j.d.config.resumenSegundos??5});}if(buscarAnimacion(animaciones,'inicio'))items.unshift({tipo:'animacion',nombre:'Animación de inicio',segundos:'según archivo'});if(buscarAnimacion(animaciones,'final'))items.push({tipo:'animacion',nombre:'Animación final',segundos:'según archivo'});return {fixture_id:j.d.partido.fixture_id,items,animaciones,revision:j.d.revision||0};}
  estado(){const j=this.abrir();return {actual:this.seguro(j),trabajos:[...this.trabajos.values()].map(j=>this.seguro(j)),oauth:this.oauth.estado()};}
  configurar(d){const j=this.abrir(),c=j.d.config;
+  const montaje=['animaciones','resumenSegundos','camara'].some(k=>k in d&&String(d[k])!==String(c[k]??(k==='resumenSegundos'?5:'')));if(montaje){this.editable(j);this.invalidar(j);}
   if('privacidad'in d&&!['private','unlisted','public'].includes(d.privacidad))throw Error('Privacidad inválida.');
   if(d.playlist&&!/^[\w-]{1,150}$/.test(d.playlist))throw Error('Playlist inválida.');
   if(d.camara&& !/^[\w .()-]{1,161}$/.test(d.camara))throw Error('Cámara inválida.');
@@ -32,11 +45,11 @@ export class PartidosCompletos {
   c.highlight=false;
   j.d.error=null;j.d.reintentos=0;this.guardar(j);return this.seguro(j);
  }
- pedir(accion){if(!['recibir','unir','subir'].includes(accion))throw Error('Acción inválida.');const j=this.abrir();if(accion!=='recibir'&&j.d.partido.estado!=='finalizado')throw Error('Espera a que termine el partido.');if(accion==='unir'){if(this.ocupado)throw Error('Espera a que termine el trabajo actual.');j.d.unido=null;if(j.d.youtube.video){j.d.publicaciones=[...(j.d.publicaciones||[]),j.d.youtube.video];j.d.youtube={};j.d.youtubeRegistrado=false;j.d.analisis=null;j.d.analisisIntentado=false;}}j.d.pedidos[accion]=true;j.d.error=null;j.d.reintentos=0;j.d.estado='En espera';this.guardar(j);this.tick().catch(e=>this.log(e.message));return this.seguro(j);}
+ pedir(accion){if(!['recibir','unir','subir','previsualizar'].includes(accion))throw Error('Acción inválida.');const j=this.abrir();if(this.ocupado&&this.actual===j)throw Error('Espera a que termine el trabajo actual.');if(accion!=='recibir'&&j.d.partido.estado!=='finalizado'&&j.d.partido.estado_partido!=='finalizado')throw Error('Espera a que termine el partido.');if(accion==='unir'||accion==='previsualizar'){if(this.ocupado)throw Error('Espera a que termine el trabajo actual.');this.editable(j);j.d.unido=null;if(accion==='previsualizar'){j.d.config.automatico=false;j.d.pedidos={};}}j.d.pedidos[accion]=true;j.d.error=null;j.d.reintentos=0;j.d.proximo=0;j.d.estado='En espera';this.guardar(j);this.tick().catch(e=>this.log(e.message));return this.seguro(j);}
  carpeta(){abrirCarpeta(this.abrir().b.dir);return {ok:true};}
  cierreSegundos(id){return this.trabajos.get(String(id))?.d.config.cierreSegundos??Number(process.env.CERRITOS_CIERRE_SEG??5);}
  paso(t){
-  if(t?.fixture_id){const existente=this.trabajos.get(String(t.fixture_id));if(existente||t.estado==='finalizado'){const j=existente||this.abrir(t);j.d.partido={...j.d.partido,...t};if(String(this.liga.actual?.fixture_id)===String(t.fixture_id))j.d.planilla={fixture_id:t.fixture_id,equipos:structuredClone(this.liga.equipos),goles:structuredClone(this.liga.goles),tarjetas:structuredClone(this.liga.tarjetas),marcador_manual:this.liga.extras?.[String(t.fixture_id)]?.marcador_manual||null};this.guardar(j);}}
+  if(t?.fixture_id){const existente=this.trabajos.get(String(t.fixture_id));if(existente||t.estado==='finalizado'){const j=existente||this.abrir(t);j.d.partido={...j.d.partido,...t};j.t.partido=j.d.partido;if(String(this.liga.actual?.fixture_id)===String(t.fixture_id))j.d.planilla={fixture_id:t.fixture_id,equipos:structuredClone(this.liga.equipos),goles:structuredClone(this.liga.goles),tarjetas:structuredClone(this.liga.tarjetas),marcador_manual:this.liga.extras?.[String(t.fixture_id)]?.marcador_manual||null};this.guardar(j);}}
   if(this.actual&&this.alAire(this.actual))this.actual.control?.abort(Error('Esperando: hay otro partido al aire.'));
  }
  alAire(j){const p=this.partido();return p&&String(p.fixture_id)!==String(j.d.partido.fixture_id)&&['corriendo','pausado','var','entretiempo'].includes(p.estado);}
@@ -48,18 +61,21 @@ export class PartidosCompletos {
    this.actual=j;j.control=new AbortController();
    try{
     if(c.automatico||pedidos.recibir){d.estado='Recibiendo videos';this.guardar(j);const puertos=this.puertos();if(!puertos.length&&pedidos.recibir)throw Error('No hay receptores de iPhone conectados.');for(const puerto of puertos)await this.recibir(puerto,j.t,{esperar:()=>this.antes(j)});pedidos.recibir=false;}
-    if(d.partido.estado!=='finalizado'){d.estado='Esperando fin del partido';continue;}
+    for(const a of j.t.lista().filter(a=>a.completo))if(!a.info)await this.confirmar(a.id,j);
+    if(d.partido.estado!=='finalizado'&&d.partido.estado_partido!=='finalizado'){d.estado='Esperando fin del partido';continue;}
     const archivos=j.t.lista().filter(a=>a.completo),camara=c.camara||archivos[0]?.camara;
     const tiempos=[1,2].map(periodo=>archivos.filter(a=>a.camara===camara&&a.periodo===periodo).sort((a,b)=>a.segmento-b.segmento));
     const completos=tiempos.every(a=>a.length&&a.at(-1).ultimo_del_periodo&&a.every((a,i)=>a.segmento===i+1));
     if(d.unido&&pedidos.unir)pedidos.unir=false;
-    if(!d.unido&&(c.automatico||pedidos.unir||pedidos.subir)){
+    if(!d.unido&&(c.automatico||pedidos.unir||pedidos.subir||pedidos.previsualizar)){
      if(!completos){d.estado='Esperando 1T y 2T completos de la misma cámara';continue;}
      // Dos copias del mismo segmento necesitan elección antes de unir.
      if(tiempos.some(ts=>new Set(ts.map(a=>a.segmento)).size!==ts.length))throw Error('Hay segmentos repetidos; revisa la cámara de origen.');
      await this.antes(j);d.estado='Uniendo partido';this.guardar(j);
      const salida=resolve(j.b.dir,nombreSeguro(basename(j.b.dir)+' - Partido completo')+'.mp4');
-     d.unido=await this.unir(tiempos.flat().map(a=>j.t.ruta(a)),salida,{signal:j.control.signal,biblioteca:j.b,periodos:tiempos.flat().map(a=>a.periodo),animaciones:c.animaciones||carpetaAnimaciones(),resumenSegundos:c.resumenSegundos??5});pedidos.unir=false;
+     const preparadas=[];try{for(const a of tiempos.flat()){await this.antes(j);const temporal=resolve(j.b.dir,'.cerritos',a.id+'-editado.mp4');const r=await this.preparar(j.t.ruta(a),temporal,a.edicion||{},{signal:j.control.signal});preparadas.push({...r,temporal,parte:a.nombre});}
+      d.unido=await this.unir(preparadas.map(a=>a.archivo),salida,{signal:j.control.signal,biblioteca:j.b,periodos:tiempos.flat().map(a=>a.periodo),animaciones:c.animaciones||carpetaAnimaciones(),resumenSegundos:c.resumenSegundos??5});d.unido.calidad={...d.unido.calidad,originales:tiempos.flat().map(a=>a.calidad)};d.unido.creado=new Date().toISOString();d.unido.recortes=preparadas.map(({archivo,temporal,...r})=>r);
+     }finally{for(const a of preparadas)if(a.metodo!=='original')fs.rmSync(a.archivo,{force:true});}pedidos.unir=false;pedidos.previsualizar=false;
     }
     if(d.unido&&(c.automatico||pedidos.subir)){
      await this.antes(j);d.estado='Subiendo a YouTube';this.guardar(j);

@@ -58,12 +58,23 @@ const visorVar = iniciarRevisionVar({api, error, puedeEmitir:()=>controlDisponib
   partido: () => datosPartido, configurar: configurarVar, duracion: () => +$('segundosVar').value});
 
 function vistaVar(ver) {
+  if(ver)cambiarPestana('vivo');
   if (ver) visorVar.abrir().catch(error); else visorVar.cerrar();
   $('verVar').classList.toggle('on', ver);
   $('verDirector').classList.toggle('on', !ver);
 }
-$('verDirector').onclick = () => vistaVar(false);
+function cambiarPestana(vista){
+ for(const [nombre,id,boton] of [['vivo','panelVivo','verDirector'],['youtube','panelYoutube','verYoutube'],['highlight','panelHighlight','verHighlight']]){const activo=vista===nombre;$(id).hidden=!activo;$(boton).classList.toggle('on',activo);$(boton).setAttribute('aria-pressed',String(activo));}
+ $('estructura').classList.toggle('postproduccion',vista!=='vivo');
+ if(vista!=='youtube')$('panelYoutube').querySelectorAll('video').forEach(v=>v.pause());
+ // Recargar la página mantiene la pestaña (#youtube, #highlight).
+ history.replaceState(null,'',vista==='vivo'?location.pathname+location.search:'#'+vista);
+}
+$('verDirector').onclick = () => {cambiarPestana('vivo');vistaVar(false);};
+$('verYoutube').onclick = () => {vistaVar(false);cambiarPestana('youtube');};
+$('verHighlight').onclick = () => {vistaVar(false);cambiarPestana('highlight');};
 $('verVar').onclick = () => vistaVar(true);
+if(['#youtube','#highlight'].includes(location.hash))cambiarPestana(location.hash.slice(1));
 $('verPlanilla').onclick = () => {
   const oculta = $('estructura').classList.toggle('sin-planilla');
   $('verPlanilla').setAttribute('aria-pressed', String(!oculta));
@@ -86,7 +97,7 @@ $('segundosVar').onchange = () => configurarVar(+$('segundosVar').value).catch(e
 configurarVar(+$('segundosVar').value).catch(error);
 
 $('verAyuda').onclick = () => $('ayuda').showModal();
-$('repetirJugada').onclick = () => $('guardarJugada').click();
+$('repetirJugada').onclick = () => biblioteca.guardarJugada();
 for (const orden of ['grabar', 'pausar']) $(orden).onclick = () => api('/grabacion/orden', {orden}).catch(error);
 document.querySelectorAll('[data-modelo]').forEach(b => b.onclick = () => api('/modelo?m=' + b.dataset.modelo, {}).catch(error));
 document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () =>
@@ -101,6 +112,7 @@ addEventListener('keydown', e => {
   if (e.target.closest('input,select,textarea,dialog') || document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const tecla = e.key.toLowerCase();
   if (tecla === '?') {$('verAyuda').click(); e.preventDefault();}
+  if($('panelVivo').hidden)return;
   if (tecla === 'r') $('repetirJugada').click();
   if (tecla === 'v') $('pedirVar').click();
   if (tecla === 'a') $('autoDirector').click();
@@ -193,7 +205,7 @@ function conexiones(fallo=false) {
  $('pedirVar').classList.toggle('var-activo',c.activo);
  $('pedirVar').setAttribute('aria-pressed',String(c.activo));
  $('repetirJugada').disabled=c.capturar;
- for(const id of ['guardarJugada','ultimoGol']) {const b=$(id);if(b)b.disabled=id==='guardarJugada'?c.capturar:c.aire||!document.querySelector('.clip[data-tipo="gol"]');}
+ {const b=$('ultimoGol');if(b)b.disabled=c.aire||b.dataset.hayGol!=='1';}
  document.querySelectorAll('.emitir-clip').forEach(b=>b.disabled=c.aire);
 }
 
@@ -237,7 +249,7 @@ async function tick() {
 tick();
 if(new URLSearchParams(location.search).has('var'))visorVar.abrir().catch(error);
 $('reproducirVar').onclick = () => visorVar.abrir().catch(error);
-iniciarBiblioteca({api, error, puedeEmitir:()=>controlDisponible&&!estadoCabina(ultimo).aire, reproducirVar: c => visorVar.abrir(typeof c === 'string' ? c : c?.id)});
+const biblioteca=iniciarBiblioteca({api, error, puedeEmitir:()=>controlDisponible&&!estadoCabina(ultimo).aire, reproducirVar: c => visorVar.abrir(typeof c === 'string' ? c : c?.id)});
 iniciarPlanilla({api, error, boton, alPartido: p => datosPartido = {...datosPartido, ...p}});
 iniciarCompleto({api,error});
 

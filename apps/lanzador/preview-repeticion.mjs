@@ -8,7 +8,7 @@ export function verClip(c,diseno=null) {
  const fuentes=fuentesClip(c);let indice=0;
  const p=crearReproductor({fps:c.fps});escenario.append(p.elemento);
  if(diseno){const vivo=document.createElement('div');vivo.className='vivo-demo';vivo.textContent='VIVO · DEMO';escenario.append(vivo);}
- function cargar(){const f=fuentes[indice];nombre.textContent=c.rotulo+' · '+f.camara+' · '+(indice+1)+' / '+fuentes.length;p.video.src='/clips/archivo/'+encodeURIComponent(f.archivo);p.video.onloadedmetadata=()=>{p.video.currentTime=f.inicio;};}
+ function cargar(){const f=fuentes[indice];nombre.textContent=c.rotulo+' · '+f.camara+' · '+(indice+1)+' / '+fuentes.length;p.video.src='/clips/archivo/'+encodeURIComponent(f.archivo)+(c.fixture?'?fixture='+encodeURIComponent(c.fixture):'');p.video.onloadedmetadata=()=>{p.video.currentTime=f.inicio;};}
  function siguiente(){if(indice+1<fuentes.length){indice++;cargar();p.video.onloadedmetadata=()=>{p.video.currentTime=fuentes[indice].inicio;p.video.play().catch(()=>{});};}else p.video.pause();}
  p.video.ontimeupdate=()=>{const f=fuentes[indice];if(p.video.currentTime>=f.inicio+f.duracion)siguiente();};p.video.onended=siguiente;
  const cerrar=document.createElement('button');cerrar.textContent='Volver a la cabina';cerrar.className='principal';cerrar.onclick=()=>modal.close();

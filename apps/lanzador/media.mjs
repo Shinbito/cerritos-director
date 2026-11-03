@@ -2,8 +2,14 @@
 import {spawn,execFile} from 'node:child_process';import os from 'node:os';import fs from 'node:fs';import {resolve,dirname} from 'node:path';import {FFMPEG} from './var.mjs';
 import {renderOficial} from './diseno.mjs';
 import {fuentesClip} from './angulos.mjs';
+import {codecMaximo,colorOriginal,medirCalidad,tasa} from './calidad.mjs';
+import {fuentesExportacion,avisoRespaldo} from './originales-clips.mjs';
+import {sondearCompleto} from './partido-media.mjs';
 export function sondear(archivo){const exe=FFMPEG==='ffmpeg'?'ffprobe':resolve(dirname(FFMPEG),process.platform==='win32'?'ffprobe.exe':'ffprobe');return new Promise((ok,fallo)=>{try{execFile(exe,['-v','error','-select_streams','v:0','-show_entries','stream=avg_frame_rate:format=duration','-of','json',archivo],{windowsHide:true,timeout:5000},(e,s)=>{if(e)return fallo(e);try{const d=JSON.parse(s),[n,q]=d.streams[0].avg_frame_rate.split('/').map(Number);ok({fps:q?n/q:0,duracion:Number(d.format.duration)});}catch(e){fallo(e);}});}catch(e){fallo(e);}});}
-export const codec=(mac=process.platform==='darwin')=>mac?['-c:v','h264_videotoolbox','-b:v','8M']:['-c:v','libx264','-preset','ultrafast','-crf','22','-threads','2'];
+// Vivo (VAR, repetir jugada, recortes de la biblioteca): debe estar listo en segundos. Las exportaciones usan codecMaximo.
+export const codec=(mac=process.platform==='darwin')=>mac?['-c:v','h264_videotoolbox','-b:v','20M','-allow_sw','1']:['-c:v','libx264','-preset','ultrafast','-crf','18','-threads','2'];
+// Exportaciones largas (highlight, Reel): en Mac el motor de medios de Apple (no la GPU de la deteccion) con bitrate >= original.
+const exportar=v=>codecMaximo(v,{mac:process.platform==='darwin'});
 export function ejecutar(args,{cwd,signal}={}){return new Promise((ok,fallo)=>{const p=spawn(FFMPEG,['-hide_banner','-loglevel','error','-y',...args],{cwd,signal,windowsHide:true,stdio:['ignore','ignore','pipe']});try{os.setPriority(p.pid,os.constants.priority.PRIORITY_BELOW_NORMAL);}catch{}let e='';p.stderr.on('data',b=>e=(e+b).slice(-1800));p.on('error',fallo);p.on('exit',c=>c?fallo(Error(e.trim()||'ffmpeg '+c)):ok());});}
 export function argsRecorte(entrada,salida,inicio,fin){if(!Number.isFinite(inicio)||!Number.isFinite(fin)||inicio<0||fin<=inicio)throw Error('Recorte inválido.');return ['-i',entrada,'-ss',String(inicio),'-t',String(fin-inicio),'-an','-fps_mode','passthrough',...codec(),'-pix_fmt','yuv420p','-video_track_timescale','60000','-movflags','+faststart',salida];}
 // En TS la busqueda rapida salta fotogramas clave. Decodificar antes de -ss evita perder la jugada.
@@ -13,21 +19,23 @@ export function argsUltimos(entrada,salida,segundos,duracion){
 }
 function fuente(){const f=[resolve(process.env.WINDIR||'C:/Windows','Fonts/arial.ttf'),'/System/Library/Fonts/Supplemental/Arial.ttf','/System/Library/Fonts/Helvetica.ttc','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'].find(f=>fs.existsSync(f));return f?"fontfile='"+f.replaceAll('\\','/').replaceAll(':','\\:')+"':":'';}
 const texto=f=>`drawtext=${fuente()}textfile='${f}':fontcolor=white:fontsize=48:x=50:y=h-120:box=1:boxcolor=black@0.65:boxborderw=16`;
-export function argsPreparar(entrada,salida,{duracion,inicio=0,lenta=false,fps=60,rotulo=null,barra=null,encuadre=null}={}){
+export function argsPreparar(entrada,salida,{duracion,inicio=0,lenta=false,fps=60,rotulo=null,barra=null,encuadre=null,calidad={},audio=false}={}){
  if(!Number.isFinite(duracion)||duracion<=0)throw Error('Duración inválida.');const cola=Math.min(5,duracion),normal=duracion-cola;let filtro;
  if(lenta&&normal>.01)filtro=`[0:v]split[a][b];[a]trim=duration=${normal},setpts=PTS-STARTPTS[n];[b]trim=start=${normal},setpts=2*(PTS-STARTPTS)[s];[n][s]concat=n=2:v=1:a=0[v]`;
  else filtro=`[0:v]setpts=${lenta?2:1}*(PTS-STARTPTS)[v]`;
  filtro=`[0:v]trim=start=${inicio}:duration=${duracion},setpts=PTS-STARTPTS[src];`+filtro.replace('[0:v]','[src]');
- const largo=duracion+(lenta?cola:0);filtro+=`;[v]${encuadre||'scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2'},setsar=1${rotulo&&!barra?','+(encuadre?texto(rotulo).replace('fontsize=48','fontsize=36').replace('x=50:y=h-120','x=40:y=h-300'):texto(rotulo)):''},fade=t=in:st=0:d=0.15,fade=t=out:st=${Math.max(0,largo-.15)}:d=0.15[${barra?'base':'out'}]`;if(barra)filtro+=';[base][1:v]overlay=0:0:eof_action=pass:shortest=0[out]';
- return ['-i',entrada,...(barra?['-framerate','30','-i',barra]:[]),'-filter_complex',filtro,'-map','[out]','-an','-r',String(fps>=50?60:30),...codec(),'-pix_fmt','yuv420p','-video_track_timescale','60000','-movflags','+faststart',salida];
+ const W=calidad.width||1920,H=calidad.height||1080;
+ const largo=duracion+(lenta?cola:0);filtro+=`;[v]${encuadre||`scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2`},setsar=1${rotulo&&!barra?','+(encuadre?texto(rotulo).replace('fontsize=48','fontsize=36').replace('x=50:y=h-120','x=40:y=h-300'):texto(rotulo)):''},fade=t=in:st=0:d=0.15,fade=t=out:st=${Math.max(0,largo-.15)}:d=0.15[${barra?'base':'out'}]`;if(barra)filtro+=';[1:v]scale='+W+':'+H+'[barra];[base][barra]overlay=0:0:eof_action=pass:shortest=0[out]';
+ if(audio){if(audio==='silencio')filtro+=`;[${barra?2:1}:a]atrim=duration=${largo},asetpts=PTS-STARTPTS[outa]`;else{filtro+=`;[0:a]atrim=start=${inicio}:duration=${duracion},asetpts=PTS-STARTPTS[asrc]`;if(lenta&&normal>.01)filtro+=`;[asrc]asplit[an][as];[an]atrim=duration=${normal},asetpts=PTS-STARTPTS[anormal];[as]atrim=start=${normal},asetpts=PTS-STARTPTS,atempo=0.5[alenta];[anormal][alenta]concat=n=2:v=0:a=1[outa]`;else filtro+=`;[asrc]${lenta?'atempo=0.5,':''}apad,atrim=duration=${largo}[outa]`;}}
+ return ['-i',entrada,...(barra?['-framerate',String(fps),'-i',barra]:[]),...(audio==='silencio'?['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']:[]),'-filter_complex',filtro,'-map','[out]',...(audio?['-map','[outa]','-c:a','aac','-b:a','256k','-ar','48000','-ac','2']:['-an']),'-r',String(fps),...exportar(calidad),'-pix_fmt',calidad.pix_fmt||'yuv420p',...colorOriginal(calidad),'-video_track_timescale','60000','-movflags','+faststart',salida];
 }
 export async function prepararAngulos(b,c,salida,{correr=ejecutar,...opciones}={}) {
- const fuentes=fuentesClip(c),dir=dirname(salida),nombres=[],fps=opciones.fps||(fuentes.some(f=>f.fps>=50)?60:30);
+ const fuentes=opciones.fuentes||fuentesClip(c),dir=dirname(salida),nombres=[],fps=opciones.fps||(fuentes.some(f=>f.fps>=50)?60:30);
  try {
  for(const [i,f] of fuentes.entries()) {
   const nombre=fuentes.length===1?salida:resolve(dir,`angulo-${c.id}-${i}.mp4`);
   nombres.push(nombre);
-  await correr(argsPreparar(b.archivo(f.archivo),nombre,{...opciones,inicio:f.inicio,duracion:f.duracion,lenta:c.lenta,fps}),opciones);
+  await correr(argsPreparar(f.ruta||b.archivo(f.archivo),nombre,{...opciones,audio:opciones.conAudio?(f.info?.streams.some(s=>s.codec_type==='audio')?'original':'silencio'):false,inicio:f.inicio,duracion:f.duracion,lenta:c.lenta,fps}),opciones);
  }
  if(nombres.length>1) {
   const lista=resolve(dir,'angulos-'+c.id+'.txt');
@@ -38,15 +46,16 @@ export async function prepararAngulos(b,c,salida,{correr=ejecutar,...opciones}={
  } finally {if(fuentes.length>1){fs.rmSync(resolve(dir,'angulos-'+c.id+'.txt'),{force:true});for(const n of nombres)fs.rmSync(n,{force:true});}}
 }
 export function planHighlight(clips){return clips.filter(c=>c.incluir).sort((a,b)=>(a.orden??0)-(b.orden??0)||a.seg-b.seg).map(c=>({id:c.id,entrada:c.archivo,duracion:c.duracion,lenta:c.lenta,rotulo:c.rotulo||'Jugada',fps:c.fps||60}));}
-export async function armarHighlight(b,{correr=ejecutar,renderizar=renderOficial}={}){
- const revision=b.lista().revision||0,plan=planHighlight(b.lista().clips);if(!plan.length)throw Error('No hay goles o jugadas incluidos en el highlight.');const dir=resolve(b.dir,'.cerritos'),p=b.lista().partido,fps=plan.some(c=>c.fps>=50)?60:30;
+export async function armarHighlight(b,{correr=ejecutar,renderizar=renderOficial,resolverFuentes=fuentesExportacion,sonda=sondearCompleto}={}){
+ const revision=b.lista().revision||0,plan=planHighlight(b.lista().clips);if(!plan.length)throw Error('No hay goles o jugadas incluidos en el highlight.');const dir=resolve(b.dir,'.cerritos'),p=b.lista().partido;
+ const fuentes=new Map(plan.map(c=>[c.id,resolverFuentes(b,b.clip(c.id))])),origenes=[...fuentes.values()].flat();for(const f of origenes)f.info||=await sonda(f.ruta||b.archivo(f.archivo));const videos=origenes.map(f=>f.info.streams.find(s=>s.codec_type==='video'));const mayor=videos.reduce((a,v)=>v.width*v.height>a.width*a.height?v:a,videos[0]);const calidad={...mayor,codec_name:videos.some(v=>v.codec_name==='hevc')?'hevc':mayor.codec_name};const fps=Math.max(60,...videos.map(v=>tasa(v.r_frame_rate)||60));
  fs.mkdirSync(dir,{recursive:true});b.highlight({estado:'armando',mensaje:'Preparando placa y clips…'});
  try{const grafica=await renderizar(b,plan),nombres=['placa.mp4'];const placa=`${p.equipo_local||'Local'} vs ${p.equipo_visitante||'Visita'}\n${p.goles_local??''} - ${p.goles_visitante??''}\n${p.fecha||new Date().toLocaleDateString('es-CL')}`;fs.writeFileSync(resolve(dir,'placa.txt'),placa);
-  async function placaVideo(archivo,png,txt){const filtro=png?'[0:v][1:v]overlay=0:0:shortest=1[out]':`[0:v]drawtext=${fuente()}textfile='${txt}':fontcolor=0xF7B618:fontsize=48:x=(w-text_w)/2:y=(h-text_h)/2[out]`;await correr(['-f','lavfi','-i',`color=c=0x141414:s=1920x1080:r=${fps}:d=3`,...(png?['-loop','1','-i',png]:[]),'-filter_complex',filtro,'-map','[out]','-t','3','-r',String(fps),'-an',...codec(),'-pix_fmt','yuv420p','-video_track_timescale','60000',resolve(dir,archivo)],{cwd:dir});}
+  async function placaVideo(archivo,png,txt){const filtro=png?'[1:v]scale='+calidad.width+':'+calidad.height+'[png];[0:v][png]overlay=0:0:shortest=1[out]':`[0:v]drawtext=${fuente()}textfile='${txt}':fontcolor=0xF7B618:fontsize=48:x=(w-text_w)/2:y=(h-text_h)/2[out]`;await correr(['-f','lavfi','-i',`color=c=0x141414:s=${calidad.width}x${calidad.height}:r=${fps}:d=3`,...(png?['-loop','1','-i',png]:[]),'-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-filter_complex',filtro,'-map','[out]','-t','3','-r',String(fps),'-map',png?'2:a:0':'1:a:0','-c:a','aac','-b:a','256k','-ar','48000','-ac','2',...exportar(calidad),'-pix_fmt',calidad.pix_fmt||'yuv420p',...colorOriginal(calidad),'-video_track_timescale','60000',resolve(dir,archivo)],{cwd:dir});}
   await placaVideo('placa.mp4',grafica.ok?grafica.previa:null,'placa.txt');
-  for(const c of plan){const nombre='highlight-'+c.id+'.mp4',rotulo=c.id+'.txt';fs.writeFileSync(resolve(dir,rotulo),c.rotulo);await prepararAngulos(b,b.clip(c.id),resolve(dir,nombre),{correr,cwd:dir,fps,rotulo,barra:grafica.ok?grafica.goles[c.id]:null});nombres.push(nombre);}
+  for(const c of plan){const nombre='highlight-'+c.id+'.mp4',rotulo=c.id+'.txt';fs.writeFileSync(resolve(dir,rotulo),c.rotulo);await prepararAngulos(b,b.clip(c.id),resolve(dir,nombre),{correr,cwd:dir,fps,calidad,conAudio:true,fuentes:fuentes.get(c.id),rotulo,barra:grafica.ok?grafica.goles[c.id]:null});nombres.push(nombre);}
   fs.writeFileSync(resolve(dir,'final.txt'),'FINAL\n'+placa+'\n'+b.lista().clips.filter(c=>c.tipo==='gol').map(c=>c.rotulo).join('\n'));await placaVideo('final.mp4',grafica.ok?grafica.final:null,'final.txt');nombres.push('final.mp4');
   fs.writeFileSync(resolve(dir,'concat.txt'),nombres.map(n=>`file '${n}'`).join('\n')+'\n');const nombre='Highlight.mp4';await correr(['-f','concat','-safe','1','-i','concat.txt','-c','copy','-movflags','+faststart',resolve(b.dir,nombre)],{cwd:dir});
-  const resultado={estado:'listo',archivo:nombre,ruta:resolve(b.dir,nombre),creado:new Date().toISOString(),clips:plan.length,fps,obsoleto:(b.lista().revision||0)!==revision,diseno:grafica.ok?'oficial':'simple',aviso:grafica.ok?null:grafica.mensaje};b.highlight(resultado);return resultado;
+  const resultado={estado:'listo',archivo:nombre,ruta:resolve(b.dir,nombre),calidad:{originales:origenes.map(f=>medirCalidad(f.info)),exportado:medirCalidad(await sonda(resolve(b.dir,nombre)))},creado:new Date().toISOString(),clips:plan.length,fps,obsoleto:(b.lista().revision||0)!==revision,diseno:grafica.ok?'oficial':'simple',aviso:[grafica.ok?null:grafica.mensaje,avisoRespaldo(origenes)].filter(Boolean).join(' · ')||null,fuentes:origenes.map(f=>f.origen||'original')};b.highlight(resultado);return resultado;
  }catch(e){b.highlight({estado:'error',mensaje:e.message});throw e;}
 }

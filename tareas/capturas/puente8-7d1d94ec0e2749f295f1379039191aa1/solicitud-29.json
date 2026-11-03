@@ -1,0 +1,1 @@
+{"exe":"ffmpeg","args":["-hide_banner","-loglevel","error","-y","-xerror","-i","D:\\futbol-bot-director\\.cache\\director8-media\\exacto.mp4","-f","null","-"]}

@@ -1,0 +1,78 @@
+{
+  "pedido": 1.916667,
+  "archivo": "D:\\futbol-bot-director\\.cache\\director8-media-puente8-e0b9c5ed74d24c0e991fa37007ad9983\\exacto-nuevo.mp4",
+  "metodo": "bordes exactos",
+  "duracion": 1.94,
+  "calidad": {
+    "originales": [
+      {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 60,
+        "bitrate": 38204668,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      },
+      {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 57,
+        "bitrate": 12407456,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      },
+      {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 60,
+        "bitrate": 30399786,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      }
+    ],
+    "exportado": {
+      "codec": "hevc",
+      "ancho": 1920,
+      "alto": 1080,
+      "fps": 60.52173913043478,
+      "bitrate": 25463294,
+      "pixel": "yuv420p",
+      "transferencia": "bt709",
+      "primarias": "bt709"
+    }
+  },
+  "tramos": [
+    {
+      "inicio": 0.1,
+      "fin": 2.016667
+    }
+  ],
+  "bordes_s": 0.9833329999999999,
+  "original": {
+    "codec": "hevc",
+    "ancho": 1920,
+    "alto": 1080,
+    "fps": 59.99384993849939,
+    "bitrate": 11702641,
+    "pixel": "yuv420p",
+    "transferencia": "bt709",
+    "primarias": "bt709"
+  },
+  "exportado": {
+    "codec": "hevc",
+    "ancho": 1920,
+    "alto": 1080,
+    "fps": 60.52173913043478,
+    "bitrate": 25463294,
+    "pixel": "yuv420p",
+    "transferencia": "bt709",
+    "primarias": "bt709"
+  },
+  "aviso": "Solo se recomprimieron los bordes de cada corte."
+}

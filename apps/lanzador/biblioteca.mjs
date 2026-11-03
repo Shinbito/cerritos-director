@@ -4,6 +4,7 @@ import os from 'node:os';
 import {resolve,basename,sep,dirname} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {fuentesClip} from './angulos.mjs';
+import {vincularOriginal} from './originales-clips.mjs';
 export const RAIZ_CLIPS=process.env.CERRITOS_CLIPS_DIR||resolve(os.homedir(),process.platform==='darwin'?'Movies':'Videos','Cerritos');
 export function nombreSeguro(s){
  return String(s??'').normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'').slice(0,110)||'Sin nombre';
@@ -87,7 +88,7 @@ export class Biblioteca {
   const clip={...structuredClone(meta),id,creado:new Date().toISOString(),orden:meta.orden??(meta.periodo||1)*100000+(meta.seg??this.indice.clips.length),incluir:meta.tipo!=='var',archivos,archivo:archivos[0].archivo,original:archivos[0].archivo,recorte:null,propuesta:null,lenta:!!meta.lenta};
   this.indice.clips.push(clip);this.#cambio();this.#guardar();return structuredClone(clip);
  }
- actualizar(id,cambios){const c=this.clip(id);if('angulo' in cambios){fuentesClip(c,cambios.angulo);c.angulo=cambios.angulo;}for(const k of ['incluir','orden','lenta'])if(k in cambios){if(k==='orden'&&!Number.isFinite(cambios[k]))throw Error('Orden inválido.');c[k]=k==='orden'?cambios[k]:!!cambios[k];}this.#cambio();this.#guardar();return structuredClone(c);}
+ actualizar(id,cambios){const c=this.clip(id);if('origen' in cambios)c.origenes=vincularOriginal(this,c,cambios.origen);if('angulo' in cambios){fuentesClip(c,cambios.angulo);c.angulo=cambios.angulo;}for(const k of ['incluir','orden','lenta'])if(k in cambios){if(k==='orden'&&!Number.isFinite(cambios[k]))throw Error('Orden inválido.');c[k]=k==='orden'?cambios[k]:!!cambios[k];}this.#cambio();this.#guardar();return structuredClone(c);}
  equipoVar(id,lado){
   const c=this.clip(id);c.equipo=lado;
   for(const [i,a] of c.archivos.entries()){

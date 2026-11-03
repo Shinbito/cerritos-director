@@ -1,0 +1,424 @@
+{
+  "fecha": "2026-11-02T18:19:10.304Z",
+  "entradas": [
+    {
+      "nombre": "IMG_1721.MOV",
+      "bytes": 878428203,
+      "calidad": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 59.99384993849939,
+        "bitrate": 11702641,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      }
+    },
+    {
+      "nombre": "IMG_1722.MOV",
+      "bytes": 468628569,
+      "calidad": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 59.993920291825994,
+        "bitrate": 11691943,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      }
+    }
+  ],
+  "copia": [
+    {
+      "nombre": "2026-11-01 Cuervos vs 3 Leches - 1T.mp4",
+      "sha256": "2963b1a3e0eb3c390377800c283ff3c507e54e9c9b1813ecb698151a7e7f4300",
+      "bytes": 878428203
+    },
+    {
+      "nombre": "2026-11-01 Cuervos vs 3 Leches - 2T.mp4",
+      "sha256": "8586903bd717782f266a91027e3be5c2a68c020a511a9748b39e2fc61bf2ab19",
+      "bytes": 468628569
+    }
+  ],
+  "recortes": [
+    {
+      "archivo": "D:\\futbol-bot-director\\.cache\\director8-media-puente8-e0b9c5ed74d24c0e991fa37007ad9983\\recorte-0.mp4",
+      "metodo": "copia por fotogramas clave",
+      "duracion": 2.015,
+      "calidad": {
+        "originales": [
+          {
+            "codec": "hevc",
+            "ancho": 1920,
+            "alto": 1080,
+            "fps": 60,
+            "bitrate": 14127896,
+            "pixel": "yuv420p",
+            "transferencia": "bt709",
+            "primarias": "bt709"
+          },
+          {
+            "codec": "hevc",
+            "ancho": 1920,
+            "alto": 1080,
+            "fps": 60,
+            "bitrate": 13940655,
+            "pixel": "yuv420p",
+            "transferencia": "bt709",
+            "primarias": "bt709"
+          }
+        ],
+        "exportado": {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 61.52542372881356,
+          "bitrate": 14388699,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        }
+      },
+      "tramos": [
+        {
+          "inicio": 0,
+          "fin": 0.933333
+        },
+        {
+          "inicio": 1.866667,
+          "fin": 2.8
+        }
+      ],
+      "bordes_s": 0,
+      "original": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 59.99384993849939,
+        "bitrate": 11702641,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      },
+      "exportado": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 61.52542372881356,
+        "bitrate": 14388699,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      },
+      "aviso": "Inicio/fin ajustados hacia fuera a fotogramas clave; los tramos muy cortos pueden conservarse. Revisa los tiempos efectivos."
+    },
+    {
+      "archivo": "D:\\futbol-bot-director\\.cache\\director8-media-puente8-e0b9c5ed74d24c0e991fa37007ad9983\\recorte-1.mp4",
+      "duracion": 2.85,
+      "tramos": [
+        {
+          "inicio": 0,
+          "fin": 2.8
+        }
+      ],
+      "metodo": "copia por fotogramas clave",
+      "bordes_s": 0,
+      "original": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 59.993920291825994,
+        "bitrate": 11691943,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      },
+      "exportado": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 60,
+        "bitrate": 12432962,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      },
+      "aviso": "Inicio/fin ajustados hacia fuera a fotogramas clave; los tramos muy cortos pueden conservarse. Revisa los tiempos efectivos."
+    }
+  ],
+  "gpu": false,
+  "subidas": 0,
+  "exacto": {
+    "archivo": "D:\\futbol-bot-director\\.cache\\director8-media-puente8-e0b9c5ed74d24c0e991fa37007ad9983\\exacto.mp4",
+    "metodo": "bordes exactos",
+    "duracion": 2.023333,
+    "calidad": {
+      "originales": [
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 60,
+          "bitrate": 38204668,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 60,
+          "bitrate": 13005174,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 60,
+          "bitrate": 30399786,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        }
+      ],
+      "exportado": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 60.5,
+        "bitrate": 24917936,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      }
+    },
+    "tramos": [
+      {
+        "inicio": 0.1,
+        "fin": 2.016667
+      }
+    ],
+    "bordes_s": 0.9833329999999999,
+    "original": {
+      "codec": "hevc",
+      "ancho": 1920,
+      "alto": 1080,
+      "fps": 59.99384993849939,
+      "bitrate": 11702641,
+      "pixel": "yuv420p",
+      "transferencia": "bt709",
+      "primarias": "bt709"
+    },
+    "exportado": {
+      "codec": "hevc",
+      "ancho": 1920,
+      "alto": 1080,
+      "fps": 60.5,
+      "bitrate": 24917936,
+      "pixel": "yuv420p",
+      "transferencia": "bt709",
+      "primarias": "bt709"
+    },
+    "aviso": "Solo se recomprimieron los bordes de cada corte."
+  },
+  "partido": {
+    "archivo": "D:\\futbol-bot-director\\.cache\\director8-media-puente8-e0b9c5ed74d24c0e991fa37007ad9983\\partido.mp4",
+    "metodo": "copia",
+    "duracion": 5.521666,
+    "calidad": {
+      "originales": [
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 60,
+          "bitrate": 69792,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 61.52542372881356,
+          "bitrate": 14388699,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 60,
+          "bitrate": 1561226,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 60,
+          "bitrate": 12432962,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 60,
+          "bitrate": 1253706,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        },
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 60,
+          "bitrate": 69792,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        }
+      ],
+      "exportado": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 60.018187329493784,
+        "bitrate": 11672123,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      }
+    },
+    "avisos": [],
+    "orden": [
+      "animación inicio",
+      "tiempo 1",
+      "resumen 1T",
+      "tiempo 2",
+      "resumen final",
+      "animación final"
+    ]
+  },
+  "instagram": [
+    {
+      "archivo": "Instagram Reel.mp4",
+      "ruta": "D:\\futbol-bot-director\\.cache\\director8-media-puente8-e0b9c5ed74d24c0e991fa37007ad9983\\biblioteca\\2026-11-01 Cuervos vs 3 Leches\\Instagram Reel.mp4",
+      "formato": "vertical",
+      "revision": 3,
+      "duracion": 0.321333,
+      "fps": 60,
+      "calidad": {
+        "originales": [
+          {
+            "codec": "hevc",
+            "ancho": 1920,
+            "alto": 1080,
+            "fps": 59.99384993849939,
+            "bitrate": 11702641,
+            "pixel": "yuv420p",
+            "transferencia": "bt709",
+            "primarias": "bt709"
+          }
+        ],
+        "exportado": {
+          "codec": "hevc",
+          "ancho": 1080,
+          "alto": 1920,
+          "fps": 60,
+          "bitrate": 16985386,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        }
+      },
+      "obsoleto": false,
+      "creado": "2026-11-02T18:23:13.019Z"
+    },
+    {
+      "archivo": "Instagram Cuadrado.mp4",
+      "ruta": "D:\\futbol-bot-director\\.cache\\director8-media-puente8-e0b9c5ed74d24c0e991fa37007ad9983\\biblioteca\\2026-11-01 Cuervos vs 3 Leches\\Instagram Cuadrado.mp4",
+      "formato": "cuadrado",
+      "revision": 3,
+      "duracion": 0.321333,
+      "fps": 60,
+      "calidad": {
+        "originales": [
+          {
+            "codec": "hevc",
+            "ancho": 1920,
+            "alto": 1080,
+            "fps": 59.99384993849939,
+            "bitrate": 11702641,
+            "pixel": "yuv420p",
+            "transferencia": "bt709",
+            "primarias": "bt709"
+          }
+        ],
+        "exportado": {
+          "codec": "hevc",
+          "ancho": 1080,
+          "alto": 1080,
+          "fps": 60,
+          "bitrate": 14965973,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        }
+      },
+      "obsoleto": false,
+      "creado": "2026-11-02T18:23:20.487Z"
+    }
+  ],
+  "highlight": {
+    "estado": "listo",
+    "archivo": "Highlight.mp4",
+    "ruta": "D:\\futbol-bot-director\\.cache\\director8-media-puente8-e0b9c5ed74d24c0e991fa37007ad9983\\biblioteca\\2026-11-01 Cuervos vs 3 Leches\\Highlight.mp4",
+    "calidad": {
+      "originales": [
+        {
+          "codec": "hevc",
+          "ancho": 1920,
+          "alto": 1080,
+          "fps": 59.99384993849939,
+          "bitrate": 11702641,
+          "pixel": "yuv420p",
+          "transferencia": "bt709",
+          "primarias": "bt709"
+        }
+      ],
+      "exportado": {
+        "codec": "hevc",
+        "ancho": 1920,
+        "alto": 1080,
+        "fps": 60,
+        "bitrate": 1280646,
+        "pixel": "yuv420p",
+        "transferencia": "bt709",
+        "primarias": "bt709"
+      }
+    },
+    "creado": "2026-11-02T18:23:47.196Z",
+    "clips": 1,
+    "fps": 60,
+    "obsoleto": false,
+    "diseno": "simple",
+    "aviso": "Placas simples solo para esta prueba de medios"
+  },
+  "exportaciones_revalidadas": "2026-11-02T18:23:01.134Z"
+}

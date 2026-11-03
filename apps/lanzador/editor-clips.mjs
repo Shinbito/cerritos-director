@@ -1,5 +1,5 @@
 import {crearReproductor} from './reproductor.mjs';
-export function crearEditor({api,error,alGuardar}){
+export function crearEditor({api,error,alGuardar,alConfirmar=null,partes=false}){
  const modal=document.createElement('dialog');modal.className='editor-clip';modal.setAttribute('aria-label','Editar recorte');document.body.append(modal);
  let clip=null,player=null,limite=null,generacion=0;
  const titulo=document.createElement('h1');titulo.textContent='Recortar jugada';const nombre=document.createElement('p');nombre.className='suave';
@@ -14,15 +14,22 @@ export function crearEditor({api,error,alGuardar}){
   rango.oninput=()=>cambiar(i,+rango.value);numero.onchange=()=>cambiar(i,+numero.value);
  }
  campos.append(duracion);
+ const extras=document.createElement('div');let quitar=[];const listaCortes=document.createElement('div');
+ const exacto=document.createElement('input');exacto.type='checkbox';
+ if(partes){const l=document.createElement('label');l.append(exacto,' Corte exacto: recomprimir solo los bordes');const aviso=document.createElement('p');aviso.className='suave';aviso.textContent='Por defecto se copian los originales: los cortes se ajustan hacia fuera a fotogramas clave. La vista previa unida muestra los tiempos efectivos.';
+  const desde=document.createElement('input'),hasta=document.createElement('input');for(const [el,t] of [[desde,'Inicio del tramo a quitar'],[hasta,'Fin del tramo a quitar']]){el.type='number';el.min=0;el.step='.001';el.placeholder=t;el.setAttribute('aria-label',t);}
+  const agregar=document.createElement('button');agregar.textContent='Quitar tramo intermedio';agregar.onclick=()=>{const inicio=+desde.value,fin=+hasta.value;if(!desde.value||!hasta.value||inicio<+rangos[0].value||fin>+rangos[1].value||fin<=inicio||quitar.some(q=>inicio<q.fin&&fin>q.inicio)){error(Error('Elige un tramo dentro del recorte, sin superponer otros.'));return;}quitar.push({inicio,fin});quitar.sort((a,b)=>a.inicio-b.inicio);pintarCortes();};extras.append(l,aviso,desde,hasta,agregar,listaCortes);
+ }
+ function pintarCortes(){listaCortes.replaceChildren(...quitar.map((q,i)=>{const b=document.createElement('button');b.textContent=`Quitar ${q.inicio.toFixed(2)}–${q.fin.toFixed(2)} s ×`;b.onclick=()=>{quitar.splice(i,1);pintarCortes();};return b;}));}
  const acciones=document.createElement('div');acciones.className='barra';const estado=document.createElement('p');estado.className='suave';estado.setAttribute('role','status');
  function boton(texto,fn){const b=document.createElement('button');b.textContent=texto;b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){estado.textContent=e.message;error(e);}finally{b.disabled=false;}};acciones.append(b);return b;}
  boton('Probar recorte',()=>{player.video.currentTime=+rangos[0].value;limite=+rangos[1].value;return player.video.play();});
  const guardar=boton('Guardar',async()=>{
   acciones.inert=true;estado.textContent='Guardando recorte…';
-  try{await api('/clips/editar',{id:clip.id,inicio:+rangos[0].value,fin:+rangos[1].value});await api('/clips/confirmar',{id:clip.id});modal.close();await alGuardar();}finally{acciones.inert=false;}
+  try{const d={id:clip.id,inicio:+rangos[0].value,fin:+rangos[1].value,...(partes?{quitar,exacto:exacto.checked}:{})};if(alConfirmar)await alConfirmar(clip,d);else{await api('/clips/editar',d);await api('/clips/confirmar',{id:clip.id});}modal.close();await alGuardar();}finally{acciones.inert=false;}
  });guardar.className='principal';
- boton('Cancelar',async()=>{await api('/clips/cancelar',{id:clip.id});modal.close();});
- modal.append(titulo,nombre,visor,timeline,campos,acciones,estado);
+ boton('Cancelar',async()=>{if(!partes&&!alConfirmar)await api('/clips/cancelar',{id:clip.id});modal.close();});
+ modal.append(titulo,nombre,visor,timeline,campos,extras,acciones,estado);
  modal.onclose=()=>{generacion++;player?.video.pause();};addEventListener('keydown',e=>{if(modal.open)player?.teclado(e);});
  function cambiar(i,valor){
   const paso=1/(clip.fps||60),otro=+rangos[1-i].value;
@@ -41,9 +48,9 @@ export function crearEditor({api,error,alGuardar}){
   }}catch{}finally{video.removeAttribute('src');video.load();}
  }
  return {abrir(c){
-  clip=c;nombre.textContent=c.archivo;estado.textContent='Arrastra las manijas amarillas para elegir el inicio y el fin.';miniaturas.replaceChildren();player?.video.pause();player=crearReproductor({src:'/clips/archivo/'+encodeURIComponent(c.archivo),fps:c.fps});visor.replaceChildren(player.elemento);
-  player.video.ontimeupdate=()=>{if(limite!==null&&player.video.currentTime>=limite){player.video.pause();player.video.currentTime=limite;limite=null;}};
+  clip=c;quitar=structuredClone(c.edicion?.quitar||[]);exacto.checked=!!c.edicion?.exacto;pintarCortes();titulo.textContent=partes?'Recortar parte del partido':'Recortar jugada';nombre.textContent=c.archivo;estado.textContent='Arrastra las manijas amarillas para elegir el inicio y el fin.';miniaturas.replaceChildren();player?.video.pause();player=crearReproductor({src:c.url||'/clips/archivo/'+encodeURIComponent(c.archivo),fps:c.fps});visor.replaceChildren(player.elemento);
+  player.video.ontimeupdate=()=>{if(limite!==null){const q=quitar.find(q=>player.video.currentTime>=q.inicio&&player.video.currentTime<q.fin);if(q)player.video.currentTime=q.fin;if(player.video.currentTime>=limite){player.video.pause();player.video.currentTime=limite;limite=null;}}};
   for(let i=0;i<2;i++){rangos[i].max=numeros[i].max=c.duracion;rangos[i].step=numeros[i].step=1/(c.fps||60);rangos[i].value=i?c.duracion:0;}
-  cambiar(0,0);modal.showModal();dibujarMiniaturas(++generacion);
+  cambiar(0,c.edicion?.inicio||0);if(c.edicion)cambiar(1,c.edicion.fin);modal.showModal();dibujarMiniaturas(++generacion);
  }};
 }
