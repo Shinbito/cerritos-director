@@ -14,6 +14,9 @@
 //  5. Detecciones lejos de la prediccion se rechazan (gating de Mahalanobis); si se repiten coherentes (rebote fuerte,
 //     pelotazo) y la pista no recibe nada, se re-engancha a ellas.
 //  6. Salida con limite de velocidad y de aceleracion (sin tirones).
+//  7. Camara fija (camara_fija.mjs): si el gimbal no ve la pelota hace mas de fijaTras s y la camara fija si, se apunta
+//     a la posicion de la camara fija (en mundo, con su velocidad); al reencontrarla vuelve al seguimiento propio.
+//     Estado "camara_fija". Las detecciones del gimbal cerca de ese punto se aceptan al tiro (re-enganche rapido).
 // Coordenadas: fraccion de la imagen [0,1]; x a la derecha, y hacia abajo. pan>0 gira a la derecha, tilt>0 hacia abajo.
 export const prediccionDefaults={
  // gimbal (CALIBRAR: ver OPTIMIZACION_MAC.md). campoPan: fraccion del ANCHO de la imagen que barre por segundo con pan=1
@@ -27,6 +30,9 @@ export const prediccionDefaults={
  // Histeresis del gran angular. Las velocidades campo* se calibran a zoom normal.
  busqueda:false,busquedaJugadores:true,perdidaTras:0.18,buscarTras:0.5,confirmarTras:0.45,angularMin:1.2,zoomRate:2,
  compensarVisual:false,
+ // camara fija: s sin ver la pelota antes de usarla, adelanto de su velocidad, radio (mundo) para re-enganchar,
+ // zoom mientras se usa (null = lo que decida la busqueda)
+ fijaTras:0.5,fijaFeedforward:0.7,radioFija:0.15,zoomFija:null,
 };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -50,7 +56,10 @@ export class SeguidorPredictivo{
   this.jug=null;// centro de jugadores en mundo {x,y,t}
   this.alfa=0;this.pan=0;this.tilt=0;this.last=null;this.target=null;this.kind='quieto';this.ball=null;this.players=null;
   this.estado='quieto';this.fase='QUIETO';this.zoom=2;this.zoomNormal=2;this.zoomDeseado=2;this.zoomT=-Infinity;
-  this.inicio=null;this.abierta=null;this.reencuentro=null;this.prediccion=null;this.visual=null;}
+  this.inicio=null;this.abierta=null;this.reencuentro=null;this.prediccion=null;this.visual=null;this.fija=null;}
+ // fn(T) -> {x,y,vx,vy} en coordenadas mundo (FusionCamaraFija.en) o null. Sin fn: comportamiento de siempre.
+ usarCamaraFija(fn){this.externa=typeof fn==='function'?fn:null;}
+ sinVer(t){return this.visto===null?Infinity:t-this.c.latenciaCamara-this.visto;}
  compensarCamara(players,t,o,escala){if(!this.c.compensarVisual||!players?.length)return;
   const puntos=players.map(p=>({x:(p.x-.5)*escala+.5+o.ox,y:(p.y-.5)*escala+.5+o.oy}));
   const anterior=this.visual,med=a=>a.sort((x,y)=>x-y)[a.length>>1];
@@ -117,7 +126,10 @@ export class SeguidorPredictivo{
   for(const z of libres){const prev=this.tent.filter(p=>ti>p.t&&ti-p.t<=0.45&&Math.hypot(z.x-p.x,z.y-p.y)<=0.06+c.velMax*(ti-p.t)).sort((a,b)=>Math.hypot(z.x-a.x,z.y-a.y)-Math.hypot(z.x-b.x,z.y-b.y))[0];
    nuevas.push({...z,t:ti,hits:prev?prev.hits+1:1,prev:prev?{x:prev.x,y:prev.y,t:prev.t}:null});}
   const sinPista=!this.kx,pistaCiega=this.kx&&!usada&&ti-this.visto>=c.robarTras;
-  if(sinPista||pistaCiega){const cand=nuevas.filter(z=>z.hits>=2||(sinPista&&z.conf>=c.confInmediata)).sort((a,b)=>b.hits-a.hits||b.conf-a.conf)[0];
+  // cerca de donde la camara fija ve la pelota: basta una deteccion
+  const ext=(sinPista||pistaCiega)&&this.externa&&this.sinVer(t)>=c.fijaTras?this.externa(ti):null;
+  const cercaFija=z=>ext&&Math.hypot(z.x-ext.x,(z.y-ext.y)*9/16)<=c.radioFija;
+  if(sinPista||pistaCiega){const cand=nuevas.filter(z=>z.hits>=2||(sinPista&&z.conf>=c.confInmediata)||cercaFija(z)).sort((a,b)=>(cercaFija(b)-cercaFija(a))||b.hits-a.hits||b.conf-a.conf)[0];
    if(cand){const dt=cand.prev?ti-cand.prev.t:0;this.iniciar(cand,ti,dt>0?{x:clamp((cand.x-cand.prev.x)/dt,-c.velMax,c.velMax),y:clamp((cand.y-cand.prev.y)/dt,-c.velMax,c.velMax)}:undefined);usada=cand;}}
   this.tent=[...this.tent.filter(p=>ti-p.t<=0.45),...nuevas].slice(-12);
   // jugadores: mediana de los pies (un jugador suelto en un borde no arrastra), suavizada en coordenadas mundo
@@ -132,6 +144,11 @@ export class SeguidorPredictivo{
   return {x:s.x+s.vx*(lin+dec),y:s.y+s.vy*(lin+dec),vx:s.vx*k,vy:s.vy*k};}
  hayPelota(t){return !!this.foto&&!!this.kx&&t-this.visto<=this.c.perdidaMax+this.c.latenciaCamara;}
  aim(t){const c=this.c;const T=t+c.latencia;const o=this.giroEn(T);
+  // camara fija: el gimbal no ve la pelota hace rato y la camara fija si
+  if(this.externa&&this.sinVer(t)>=c.fijaTras){const e=this.externa(T);
+   if(e&&Number.isFinite(e.x)&&Number.isFinite(e.y)){this.fija=e;this.ancla={x:e.x,y:e.y};const k=c.fijaFeedforward;
+    return {x:e.x-o.ox,y:e.y-o.oy,vx:k*(e.vx||0),vy:k*(e.vy||0),kind:'camara_fija',wx:e.x,wy:e.y};}}
+  this.fija=null;
   const j=this.jug&&t-c.latenciaCamara-this.jug.t<=c.playersHold?this.jug:null,con=this.hayPelota(t);
   const b=con?this.pelotaEn(T):this.ancla;// sin pelota: se mezcla desde el ultimo punto predicho (sin saltos)
   const a=this.alfa;let x,y,vx=0,vy=0,kind;
@@ -146,6 +163,7 @@ export class SeguidorPredictivo{
   // mezcla pelota <-> jugadores: sube rapido al volver la pelota, baja en "transicion" segundos al perderla
   const hay=this.hayPelota(t);this.alfa=clamp(this.alfa+(hay?2:-1)*dt/c.transicion,0,1);if(hay&&!this.jug)this.alfa=1;
   this.estadoEn(t);const a=this.aim(t);let wp=0,wt=0;const ratio=this.zoom/this.zoomNormal;
+  if(a?.kind==='camara_fija'){this.estado='camara_fija';this.fase='CAMARA_FIJA';if(c.zoomFija!=null)this.zoomDeseado=c.zoomFija;}
   if(a){this.target={x:clamp((a.x-.5)*ratio+.5,0,1),y:clamp((a.y-.5)*ratio+.5,0,1),kind:a.kind};this.kind=a.kind;
    const futura=hay?this.pelotaEn(t+c.latencia):null,og=this.giroEn(t+c.latencia);
    this.prediccion=futura?{x:(futura.x-og.ox-.5)*ratio+.5,y:(futura.y-og.oy-.5)*ratio+.5}:null;

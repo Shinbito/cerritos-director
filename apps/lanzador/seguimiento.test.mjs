@@ -5,6 +5,7 @@ test('seguimiento acepta contrato nuevo y orden real del panel anterior',()=>{
  const nuevo=normalizarSeguimiento({director:{gimbal:{pan:.6,tilt:-.4,estado:'pelota_perdida',objetivo:{x:.3,y:.4},prediccion:{x:.7,y:.5},camara:'central'}}});
  assert.equal(nuevo.estado,'PELOTA PERDIDA');assert.equal(nuevo.pan,.6);assert.equal(nuevo.prediccion.x,.7);assert.ok(camaraSeguimiento({id:'central'},null,1,nuevo));
  const viejo=normalizarSeguimiento({gimbal:{pan:.8,tilt:.7,orden:{pan:0,tilt:0},control:'quieto',kind:'ball'}});assert.equal(viejo.pan,0);assert.equal(viejo.estado,'QUIETO');
+ assert.equal(normalizarSeguimiento({director:{gimbal:{pan:.3,tilt:0,estado:'camara_fija'}}}).estado,'CÁMARA FIJA');
  assert.equal(normalizarSeguimiento().estado,'SIN DATOS');assert.equal(normalizarSeguimiento({gimbal:{pan:.8,enviado_ms:100}},2000).pan,0);
 });
 test('flecha indica dirección e intensidad y demo muestra los cuatro estados',()=>{

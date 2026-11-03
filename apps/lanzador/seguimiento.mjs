@@ -10,7 +10,7 @@ export function normalizarSeguimiento(d={},ahora=Date.now()){
  const atrasado=Number.isFinite(g.enviado_ms)&&ahora-g.enviado_ms>1500;
  const pan=atrasado?0:limitar(orden?.pan),tilt=atrasado?0:limitar(orden?.tilt);
  const clave=String(g.estado||g.kind||'').toLowerCase().replaceAll('_',' ');
- let estado=/busc|gran angular/.test(clave)?'BUSCANDO · GRAN ANGULAR':/perdid|lost/.test(clave)?'PELOTA PERDIDA':/sigui|ball|balon|tracking/.test(clave)?'SIGUIENDO':/quiet|stop|idle/.test(clave)?'QUIETO':pan||tilt?'SIGUIENDO':'QUIETO';
+ let estado=/camara fija/.test(clave)?'CÁMARA FIJA':/calibr/.test(clave)?'CALIBRANDO':/busc|gran angular/.test(clave)?'BUSCANDO · GRAN ANGULAR':/perdid|lost/.test(clave)?'PELOTA PERDIDA':/sigui|ball|balon|tracking/.test(clave)?'SIGUIENDO':/quiet|stop|idle/.test(clave)?'QUIETO':pan||tilt?'SIGUIENDO':'QUIETO';
  if(viejo&&g.control==='quieto')estado='QUIETO';
  if(atrasado)estado='SIN DATOS';
  return {pan,tilt,estado,objetivo:punto(g.objetivo),prediccion:punto(g.prediccion),balon:punto(g.balon||panel?.balon),camara:g.camara??g.camara_id??panel?.camara,puerto:g.puerto??panel?.puerto,fuente:g.fuente??panel?.fuente,demo:!!g.demo};

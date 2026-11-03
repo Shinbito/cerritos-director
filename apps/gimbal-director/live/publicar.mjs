@@ -6,8 +6,9 @@ export function paquete({camara,f,d,seguidor,orden,ahora}){
   balones:d.balls.map(b=>[r3(b.box[0]),r3(b.box[1]),r3(b.box[2]),r3(b.box[3]),r3(b.conf)]),
   personas:d.players.map(p=>[r3(p.box[0]),r3(p.box[1]),r3(p.box[2]),r3(p.box[3]),r3(p.conf)]),
   objetivo:t?{x:r3(t.x),y:r3(t.y),tipo:t.kind}:null,gimbal:orden?estadoGimbal(seguidor,orden):null};}
-// Estado para la vista (flechitas del Director): pelota vista, prediciendo sin verla, o siguiendo a los jugadores.
-export const estadoSeguimiento=t=>!t?'quieto':t.kind==='pelota'||t.kind==='mezcla'?'siguiendo':t.kind==='prediccion'?'perdida':'buscando';
+// Estado para la vista (flechitas del Director): pelota vista, prediciendo sin verla, apuntando con la camara fija,
+// o siguiendo a los jugadores.
+export const estadoSeguimiento=t=>!t?'quieto':t.kind==='pelota'||t.kind==='mezcla'?'siguiendo':t.kind==='prediccion'?'perdida':t.kind==='camara_fija'?'camara_fija':'buscando';
 export function estadoGimbal(seguidor,orden){const punto=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:r3(p.x),y:r3(p.y)}:null;
  return {pan:orden?.pan??0,tilt:orden?.tilt??0,estado:seguidor?.estado??estadoSeguimiento(seguidor?.target),
   objetivo:punto(seguidor?.target),prediccion:punto(seguidor?.prediccion),zoom:seguidor?.zoom??null,
