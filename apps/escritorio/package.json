@@ -107,7 +107,8 @@
       ]
     },
     "portable": {
-      "artifactName": "Cerritos.exe"
+      "artifactName": "Cerritos.exe",
+      "unpackDirName": false
     },
     "nsis": {
       "oneClick": false,

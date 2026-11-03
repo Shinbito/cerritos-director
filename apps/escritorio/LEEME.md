@@ -88,8 +88,8 @@ Electron 38+ pide 12). No subir de 43 mientras se use el MacBook Intel 2015 con 
 
 ## Instalar
 
-**Windows**: `Cerritos.exe` es portable (doble clic, sin instalar; tarda unos segundos más en abrir porque se
-descomprime). `Cerritos-Instalador-1.0.0.exe` instala para el usuario con acceso directo en el Escritorio y Inicio.
+**Windows**: `Cerritos.exe` es portable (doble clic, sin instalar; tarda ~20–30 s en abrir porque cada apertura se
+descomprime en una carpeta temporal propia). `Cerritos-Instalador-1.0.0.exe` instala para el usuario con acceso directo en el Escritorio y Inicio.
 Sin firma: Windows SmartScreen puede avisar → "Más información" → "Ejecutar de todas formas".
 
 **Mac**: abrir el `.dmg` y arrastrar Cerritos a Aplicaciones. Usar `arm64` en el Mac M1 y `x64` en el MacBook Intel.
