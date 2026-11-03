@@ -73,3 +73,6 @@ resultados_prueba_video/
 # App de escritorio (Electron)
 apps/escritorio/node_modules/
 /dist/
+
+# ffmpeg/ffprobe para empaquetar en la app de escritorio (binarios, no van a git; ver apps/escritorio/LEEME.md)
+apps/escritorio/build/ffmpeg/

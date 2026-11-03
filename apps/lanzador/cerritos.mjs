@@ -31,7 +31,8 @@ VAR.usarWs(LIVE);let ffmpegOk=false,varOcupado=false;
 const WIN=process.platform==='win32';
 // Node para los procesos hijos (gimbal, director). La app de escritorio pasa su Node embebido (Electron con ELECTRON_RUN_AS_NODE).
 const NODE=process.env.CERRITOS_NODE||'node';
-const PY=WIN&&fs.existsSync('D:/futbol-bot/venv/Scripts/python.exe')?'D:/futbol-bot/venv/Scripts/python.exe':(WIN?'python':'python3');
+// CERRITOS_PYTHON: Python del receptor (p. ej. un venv con PyAV para recibir H.264 del iPhone en vez de MJPEG)
+const PY=process.env.CERRITOS_PYTHON||(WIN&&fs.existsSync('D:/futbol-bot/venv/Scripts/python.exe')?'D:/futbol-bot/venv/Scripts/python.exe':(WIN?'python':'python3'));
 // contrasena de OBS: la guardada con setx OBS_PASSWORD (si el programa se abrio sin ella en el entorno)
 if(WIN&&!process.env.OBS_PASSWORD){try{const {execFileSync}=await import('node:child_process');
  const m=execFileSync('reg',['query','HKCU\\Environment','/v','OBS_PASSWORD'],{windowsHide:true}).toString().match(/OBS_PASSWORD\s+REG_\w+\s+(.*)/);

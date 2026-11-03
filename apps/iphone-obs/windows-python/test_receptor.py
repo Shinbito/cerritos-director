@@ -5,10 +5,18 @@ import socket
 import struct
 import threading
 import unittest
-from recibir_iphone import Ultimo, crear_servidor, recibir_cuadros, _recibir
+from recibir_iphone import Ultimo, crear_servidor, recibir_cuadros, _recibir, espera_cliente
 
 
 class ReceptorTests(unittest.TestCase):
+    def test_espera_de_cliente_mjpeg(self):
+        # OBS (sin parametro) se corta a los 0,75 s para no acumular retraso; el VAR pide ?espera=5 para no caerse.
+        self.assertEqual(espera_cliente("/stream.mjpg"), 0.75)
+        self.assertEqual(espera_cliente("/stream.mjpg?espera=5"), 5.0)
+        self.assertEqual(espera_cliente("/stream.mjpg?espera=99"), 10.0)
+        for malo in ("0", "-3", "x", "nan", "inf"):
+            self.assertEqual(espera_cliente("/stream.mjpg?espera=" + malo), 0.75, malo)
+
     def test_cambio_30_60_con_ordenes_entre_ack(self):
         # El comando FPS comparte TCP con los ACK y ZOOM: se debe poder volver a 60 tras bajar a 30.
         a, b = socket.socketpair()

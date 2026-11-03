@@ -47,7 +47,7 @@ test('grabación LIMPIA con Source Record: grabar, pausar, VAR, entretiempo, 2T 
   assert.equal(await g.detectar(),'limpia');assert.equal(g.aviso,'');
   await g.aplicar(true,partido());
   const f=obs.estado.filtros.get('Partido').find(f=>f.filterName===FILTRO);
-  assert.equal(f.filterKind,'source_record_filter');assert.equal(f.filterSettings.record_mode,1);const mac=process.platform==='darwin';assert.equal(f.filterSettings.encoder,mac?(process.arch==='arm64'?'apple_hevc':'com.apple.videotoolbox.videoencoder.h264.gva'):'amd_hevc');assert.equal(f.filterSettings.rate_control,mac?'ABR':'CQP');
+  assert.equal(f.filterKind,'source_record_filter');assert.equal(f.filterSettings.record_mode,1);assert.equal(f.filterSettings.split_file,false,'sin cortes cada 15 min');const mac=process.platform==='darwin';assert.equal(f.filterSettings.encoder,mac?(process.arch==='arm64'?'apple_hevc':'com.apple.videotoolbox.videoencoder.h264.gva'):'amd_hevc');assert.equal(f.filterSettings.rate_control,mac?'ABR':'CQP');
   assert.equal(f.filterSettings.rec_format,'hybrid_mp4');assert.equal(f.filterSettings.path,join(dir,'obs').replace(/\\/g,'/'));
   assert.match(f.filterSettings.filename_formatting,/^\d{4}-\d\d-\d\d Cuervos vs 3 Leches - 1T limpio %hh-%mm-%ss$/);
   await g.aplicar(true,partido());assert.equal(obs.estado.sourceRecord.length,1,'repetir la orden no reinicia');
