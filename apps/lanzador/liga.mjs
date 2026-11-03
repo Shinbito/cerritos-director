@@ -30,7 +30,9 @@ export class Liga {
  }
  // Aviso a la liga: la transmision del partido empezo (en_vivo:true) o termino (false). Solo con sesion admin real.
  async transmisionEstado({partido_id,en_vivo,url_youtube}){if(this.mock)return {simulado:true};return this.#http('transmision/estado','POST',{partido_id,en_vivo:!!en_vivo,...(url_youtube?{url_youtube}:{})});}
- async partidos({pruebas=false}={}){this.#acceso();if(this.mock)return [{id:this.actual.fixture_id,equipo_local:this.actual.equipo_local,equipo_visitante:this.actual.equipo_visitante,es_prueba:true}];return this.#http('partidos-hoy'+(pruebas?'?pruebas=1':''));}
+ async partidos({pruebas=false}={}){this.#acceso();if(this.mock)return [{id:this.actual.fixture_id,equipo_local:this.actual.equipo_local,equipo_visitante:this.actual.equipo_visitante,es_prueba:true}];// Todos los partidos (tambien los ya jugados) via la ruta de la etapa 7; si el servidor no la tiene, la jornada actual.
+ try{const d=await this.#http('analisis/partidos'+(pruebas?'?pruebas=1':''));if(Array.isArray(d?.partidos))return d.partidos;}catch(e){if(e.status!==404&&e.status!==403)throw e;}
+ return this.#http('partidos-hoy'+(pruebas?'?pruebas=1':''));}
  async consultarPartido(id){
   this.#acceso();if(!this.mock&&(!Number.isInteger(Number(id))||Number(id)<=0))throw Error('Fixture inválido.');
   let copia=this;if(!this.mock){copia=new Liga({mock:true});copia.#normalizar(await this.#http('partido?fixture_id='+encodeURIComponent(id)));}else this.#fixture(id);
