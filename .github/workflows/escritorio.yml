@@ -30,7 +30,7 @@ jobs:
       - name: Dependencias del director (sharp, onnxruntime-node, ws)
         working-directory: apps/gimbal-director/live
         run: npm ci
-      - name: Pruebas (informativas: no detienen la compilación)
+      - name: "Pruebas (informativas, no detienen la compilación)"
         continue-on-error: true
         run: |
           node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs
