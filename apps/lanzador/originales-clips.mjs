@@ -9,6 +9,8 @@ export function grabacionesOriginales(b){
 export function fuentesOriginales(b,c){
  const archivos=grabacionesOriginales(b),t=new Transferencias(b.dir,b.lista().partido.fixture_id);
  return fuentesClip(c).map(f=>{
+  // "Al aire" es el clip del Replay Buffer de OBS (ya con marcador y gráficas): no tiene original del iPhone.
+  if(f.camara==='Al aire')return {...f,origen:'aire'};
   let a,inicio;const manual=c.origenes?.[f.camara],principal=f.camara===(c.archivos?.[0]?.camara||c.camara),desplazamiento=principal?(c.recorte?.inicio||0):(f.inicio||0);
   if(manual){a=archivos.find(a=>a.id===manual.id);inicio=manual.inicio+desplazamiento;}
   else if(Number.isFinite(c.capturaHasta)){
@@ -28,7 +30,7 @@ export function vincularOriginal(b,c,{camara,id,inicio}){
 // Exportar: original del iPhone si esta copiado y vinculado; si no, el clip del bufer (respaldo, con aviso).
 // Asi el highlight automatico del final del partido no falla antes de recibir los videos.
 export function fuentesExportacion(b,c){
- try{return fuentesOriginales(b,c).map(f=>({...f,origen:'original'}));}
+ try{return fuentesOriginales(b,c).map(f=>({...f,origen:f.origen||'original'}));}
  catch(e){if(!/Falta vincular/.test(e.message))throw e;return fuentesClip(c).map(f=>({...f,origen:'bufer',aviso:e.message}));}
 }
 export function avisoRespaldo(fuentes){const n=new Set(fuentes.filter(f=>f.origen==='bufer').map(f=>f.clip||f.archivo)).size;return n?`${n} clip(s) salieron del búfer de la transmisión (menor calidad): copia los videos del iPhone en YouTube y vincúlalos para exportar desde el original.`:null;}
