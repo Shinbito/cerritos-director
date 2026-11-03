@@ -1,5 +1,6 @@
 // OAuth instalado + PKCE. Las credenciales y sesiones de subida quedan sólo en disco local.
 import fs from 'node:fs';
+import {marcadorGoles} from './goles.mjs';
 import {resolve} from 'node:path';
 import {createHash,randomBytes} from 'node:crypto';
 import {guardarJSON} from './transferencias.mjs';
@@ -23,7 +24,7 @@ export function metadatosYoutube(partido,planilla,{privacidad='unlisted',highlig
  const local=partido.equipo_local||'Local',visita=partido.equipo_visitante||'Visita',goles=planilla?.goles||[];
  const nombre=id=>Object.values(planilla?.equipos||{}).flatMap(e=>e.jugadores).find(j=>j.id===id)?.nombre||'Autor desconocido';
  const titulo=`${local} vs ${visita} | ${partido.etapa||partido.fase||'Partido'} | Liga Cerritos ${partido.edicion||''}${highlight?' | Highlight':''}`;
- const marcador=planilla?.marcador_manual||{local:partido.goles_local??goles.filter(g=>g.equipo==='local').length,visita:partido.goles_visitante??goles.filter(g=>g.equipo==='visita').length};
+ const contados=marcadorGoles(goles),marcador=planilla?.marcador_manual||{local:partido.goles_local??contados.local,visita:partido.goles_visitante??contados.visita};
  const descripcion=[`${local} ${marcador.local} - ${marcador.visita} ${visita}`,'Liga Cerritos',...goles.map(g=>`${g.periodo||1}T ${g.minuto??'?'}:${String(g.segundo??0).padStart(2,'0')} · ${nombre(g.jugador_id)}${g.en_contra?' (autogol)':''}${g.asistencia_id?' · Asistencia: '+nombre(g.asistencia_id):''}`)].join('\n');
  return {snippet:{title:Array.from(titulo).slice(0,100).join(''),description:Array.from(descripcion).slice(0,4900).join(''),categoryId:'17'},status:{privacyStatus:privacidad,selfDeclaredMadeForKids:false}};
 }

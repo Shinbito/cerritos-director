@@ -1,6 +1,7 @@
 // Contrato: tareas/API_LIGA_VPS.md. PRUEBA comparte la base REAL: mock por defecto.
 // TODO(VPS): primera prueba autorizada con admin; aun no existe rol planillero.
 // TODO(VPS): validar escrituras autorizadas en los fixtures PRUEBA APP 855/856/857.
+import {sumaGol} from './goles.mjs';
 import {randomUUID} from 'node:crypto';
 import fs from 'node:fs';
 import {guardarJSON} from './transferencias.mjs';
@@ -56,7 +57,7 @@ export class Liga {
   this.#escritura();this.#fixture(fixture_id);this.#tiempo(minuto,periodo);if(segundo!=null&&(!Number.isInteger(segundo)||segundo<0||segundo>59))throw Error('Segundo inválido.');const j=jugador_id?this.#jugador(jugador_id):null;if(!j&&!['local','visita'].includes(lado))throw Error('Elige el equipo del gol.');
   if(asistencia_id){const a=this.#jugador(asistencia_id);if(!j||a.id===j.id||a.equipo!==j.equipo||en_contra)throw Error('La asistencia debe ser de otro jugador del mismo equipo.');}
   if(!this.mock){const d=await this.#http('gol','POST',{fixture_id,...(j?{jugador:jugador_id}:{lado}),...(asistencia_id?{asistencia:asistencia_id}:{}),...(minuto==null?{}:{minuto}),...(segundo==null?{}:{segundo}),periodo,en_contra});return {id:d.gol.id,...d};}
-  const r={id:randomUUID(),fixture_id,jugador_id,asistencia_id,minuto,segundo,periodo,en_contra:!!en_contra,equipo:j?(en_contra?(j.equipo==='local'?'visita':'local'):j.equipo):lado,creado:this.ahora(),pendiente_hasta:j?null:this.ahora()+180000};
+  const r={id:randomUUID(),fixture_id,jugador_id,asistencia_id,minuto,segundo,periodo,en_contra:!!en_contra,equipo:j?j.equipo:lado,creado:this.ahora(),pendiente_hasta:j?null:this.ahora()+180000};
   this.goles.push(r);return structuredClone(r);
  }
  async deshacerGol(id){this.#escritura();if(!this.mock)return this.#http('gol/'+encodeURIComponent(id),'DELETE');const i=this.goles.findIndex(g=>g.id===id);if(i<0)throw Error('Gol no encontrado.');this.goles.splice(i,1);return {ok:true};}
@@ -72,10 +73,10 @@ export class Liga {
   this.podio=this.podio.filter(p=>p.puesto!==puesto);if(jugador_id)this.podio.push({puesto,jugador_id});if(puesto===1)this.elegido=jugador_id;return {jugador_id,anterior};}
  async completarGol({id,fixture_id,jugador_id,asistencia_id=null,minuto,segundo,periodo,en_contra}){
   this.#escritura();this.#fixture(fixture_id);if(!this.mock)await this.plantel(fixture_id);const g=this.goles.find(g=>String(g.id)===String(id));if(!g)throw Error('Gol no encontrado.');
-  const j=this.#jugador(jugador_id),contra=en_contra??g.en_contra,beneficiado=contra?(j.equipo==='local'?'visita':'local'):j.equipo;if(beneficiado!==g.equipo)throw Error('El autor no corresponde al equipo del gol.');
+  const j=this.#jugador(jugador_id),contra=en_contra??g.en_contra;if(sumaGol({equipo:j.equipo,en_contra:contra})!==sumaGol(g))throw Error('El autor no corresponde al equipo del gol.');
   if(asistencia_id){const a=this.#jugador(asistencia_id);if(a.equipo!==j.equipo||a.id===j.id||contra)throw Error('Asistencia inválida.');}this.#tiempo(minuto,periodo);if(segundo!=null&&(!Number.isInteger(segundo)||segundo<0||segundo>59))throw Error('Segundo inválido.');
   if(!this.mock){if(minuto!==undefined||segundo!==undefined||periodo!==undefined||en_contra!==undefined)throw Error('TODO VPS: falta edición de tiempo/autogol en la API.');await this.#http('gol/'+encodeURIComponent(id),'PATCH',{jugador:jugador_id,asistencia:asistencia_id});}
-  Object.assign(g,{jugador_id,asistencia_id,pendiente_hasta:null},minuto===undefined?{}:{minuto},segundo===undefined?{}:{segundo},periodo===undefined?{}:{periodo},en_contra===undefined?{}:{en_contra});return structuredClone(g);
+  Object.assign(g,{jugador_id,asistencia_id,pendiente_hasta:null,equipo:j.equipo},minuto===undefined?{}:{minuto},segundo===undefined?{}:{segundo},periodo===undefined?{}:{periodo},en_contra===undefined?{}:{en_contra});return structuredClone(g);
  }
  async datosLocales({fixture_id,accion,jugador_id,numero,jugo,lado,estado,local,visita}){
   this.#escritura();this.#fixture(fixture_id);const e=this.extras[String(fixture_id)]||{jugadores:{},arqueros:{}};
@@ -114,7 +115,7 @@ export class Liga {
   const jugador=j=>String(j.id??j.jugador);const equipos={};for(const lado of ['local','visita']){const e=d[lado];equipos[lado]={nombre:e.equipo,logo:e.logo||e.escudo||null,jugadores:e.plantel.map(j=>({id:jugador(j),nombre:j.nombre,numero:j.numero_camiseta??j.numero,jugo:!!j.jugo,es_arquero:!!j.es_arquero,normalizado:j.jugador}))};}
   const id=(nombre,lado)=>{const es=lado?[equipos[lado]]:Object.values(equipos);return es.flatMap(e=>e.jugadores).find(j=>j.normalizado===nombre||j.nombre===nombre)?.id||nombre;};
   this.equipos=equipos;this.actual={fixture_id:d.fixture.id,edicion:d.fixture.edicion,goles_local:d.fixture.goles_local,goles_visitante:d.fixture.goles_visitante,fase:d.fixture.fase,etapa:d.fixture.etapa,estado_partido:d.fixture.estado_partido,fecha:d.fixture.fecha_hora?.slice(0,10),es_prueba:!!d.fixture.es_prueba,equipo_local:d.local.equipo,equipo_visitante:d.visita.equipo,logo_local:d.local.logo||d.local.escudo||null,logo_visita:d.visita.logo||d.visita.escudo||null,estado:'sin_iniciar',periodo:1,...d.timer};
-  this.goles=(d.goles||[]).map(g=>({...g,equipo:g.lado,jugador_id:g.jugador?id(g.jugador,g.en_contra?(g.lado==='local'?'visita':'local'):g.lado):null,asistencia_id:g.asistencia?id(g.asistencia,g.lado):null,pendiente_hasta:g.autor_pendiente_hasta?Date.parse(g.autor_pendiente_hasta):null}));
+  this.goles=(d.goles||[]).map(g=>({...g,equipo:g.lado,jugador_id:g.jugador?id(g.jugador,g.lado):null,asistencia_id:g.asistencia?id(g.asistencia,g.lado):null,pendiente_hasta:g.autor_pendiente_hasta?Date.parse(g.autor_pendiente_hasta):null}));
   this.tarjetas=(d.tarjetas||[]).map(t=>({...t,jugador_id:id(t.jugador_normalizado)}));this.podio=(d.mvp||[]).map(m=>({puesto:m.puesto,jugador_id:id(m.jugador_normalizado)}));const m=this.podio.find(m=>m.puesto===1);this.elegido=m?.jugador_id||null;
  }
 }

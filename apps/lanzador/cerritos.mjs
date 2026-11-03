@@ -17,7 +17,7 @@ import {crearVivo} from './vivo.mjs';import {createRequire} from 'node:module';
 import {crearProduccion} from './produccion.mjs';import {atenderClips,servirVideo} from './clips-api.mjs';
 import {OPCIONES} from './opciones.mjs';
 import {YoutubeOAuth} from './youtube.mjs';import {PartidosCompletos} from './partido-completo.mjs';import {atenderCompleto} from './completo-api.mjs';
-import {leerCronometro} from './cronometro.mjs';
+import {leerCronometro} from './cronometro.mjs';import {marcadorGoles} from './goles.mjs';
 import {perfilesModelo,argumentosModelo} from '../gimbal-director/live/perfiles_modelo.mjs';
 import {rutaModelo} from '../gimbal-director/live/detector.mjs';
 import {spawn,execFile} from 'node:child_process';import http from 'node:http';import net from 'node:net';import fs from 'node:fs';
@@ -152,7 +152,7 @@ async function vigilarPartido(){while(true){let t;
  try{COMPLETOS.paso(t);}catch(e){log('Partido completo: '+e.message);}
  const d=PARTIDO.paso(t,Date.now(),{autoGrabar:auto.grabar,autoVar:auto.var});d.eventos.forEach(log);CIERRE.segundos=COMPLETOS.cierreSegundos(t?.fixture_id);d.grabar=CIERRE.paso(t,d.grabar,Date.now(),GRABACION.deseado()===true);
  const cerrado=t?.estado==='finalizado'?t:d.eventos.some(e=>e.startsWith('partido: detener'))?ultimoPartidoVigente:null;
- if(cerrado&&!finalesHighlight.has(cerrado.fixture_id)){finalesHighlight.add(cerrado.fixture_id);const p={...cerrado};if(String(liga.actual?.fixture_id)===String(p.fixture_id)){try{const planilla=await liga.plantel(p.fixture_id);p.goles_local=planilla.goles.filter(g=>g.equipo==='local').length;p.goles_visitante=planilla.goles.filter(g=>g.equipo==='visita').length;}catch(e){log('Marcador final: '+e.message);}}PRODUCCION.finalizar(p);}
+ if(cerrado&&!finalesHighlight.has(cerrado.fixture_id)){finalesHighlight.add(cerrado.fixture_id);const p={...cerrado};if(String(liga.actual?.fixture_id)===String(p.fixture_id)){try{const planilla=await liga.plantel(p.fixture_id);const m=marcadorGoles(planilla.goles);p.goles_local=m.local;p.goles_visitante=m.visita;}catch(e){log('Marcador final: '+e.message);}}PRODUCCION.finalizar(p);}
  if(t)ultimoPartidoVigente=t;
  if(auto.grabar||d.grabar===false){if(t?.estado==='entretiempo'&&GRABACION.estadoPartido!=='entretiempo'||t?.estado==='corriendo'&&GRABACION.estadoPartido==='entretiempo')CAMARAS.individuales.clear();GRABACION.partido(d.grabar,t?.estado);}
  await FLUJO.timer(t);

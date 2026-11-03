@@ -1,6 +1,6 @@
 // Pestaña YouTube: de dónde sale el partido completo (OBS limpio / OBS programa / iPhone + marcador).
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import {resolve} from 'node:path';
-import {fuentePartido,prepararSegmentoObs,relojParte,golesParte,configMarcador,relojTimer} from './fuente-partido.mjs';
+import {fuentePartido,prepararSegmentoObs,relojParte,golesParte,configMarcador,relojTimer,datosBarras} from './fuente-partido.mjs';
 import {relojEn} from './marcador-nativo.mjs';
 import {Biblioteca} from './biblioteca.mjs';import {PartidosCompletos} from './partido-completo.mjs';
 const p={fixture_id:'fx-obs',fecha:'2026-11-01',edicion:9,etapa:'Jornada 3',equipo_local:'Cuervos',equipo_visitante:'3 Leches',estado:'finalizado'};
@@ -80,4 +80,24 @@ test('highlight: el ángulo "Al aire" del Replay Buffer no pide original del iPh
  const {fuentesExportacion}=await import('./originales-clips.mjs');const dir=temporal(t),b=new Biblioteca({raiz:dir});b.abrir(p);
  const c={id:'g',tipo:'gol',archivo:'aire.mp4',camara:'Al aire',duracion:5,archivos:[{archivo:'aire.mp4',camara:'Al aire'},{archivo:'cam.mp4',camara:'iPhone 1',duracion:5}]};
  const [f]=fuentesExportacion(b,c);assert.equal(f.origen,'aire');assert.equal(f.camara,'Al aire');
+});
+test('autogol: equipo = del jugador y suma al rival; el marcador quemado termina igual que el fixture',async()=>{
+ const {marcadorGoles}=await import('./goles.mjs');const {metadatosYoutube}=await import('./youtube.mjs');const {Liga}=await import('./liga.mjs');
+ // fixture 2-1: gol local, autogol de un jugador de 3 Leches (visita) que suma al local, gol de visita en el 2T
+ const fixture={...p,goles_local:2,goles_visitante:1};
+ const goles=[{id:'a',minuto:3,segundo:0,periodo:1,equipo:'local'},{id:'b',minuto:10,segundo:0,periodo:1,equipo:'visita',en_contra:true},{id:'c',minuto:30,segundo:0,periodo:2,equipo:'visita'}];
+ assert.deepEqual(marcadorGoles(goles),{local:2,visita:1});
+ const I=1_000_000,ev1=[{t:I,estado:'corriendo',periodo:1,segundos_base:0}],ev2=[{t:I,estado:'corriendo',periodo:2,segundos_base:1380}];
+ const c1=configMarcador({periodo:1,duracion:23*60,inicio_unix_ms:I},{partido:fixture,planilla:{goles},eventos:ev1});
+ assert.deepEqual(c1.goles.map(g=>g.lado),['local','local']);assert.deepEqual(c1.previos,{local:0,visita:0});
+ const c2=configMarcador({periodo:2,duracion:23*60,inicio_unix_ms:I},{partido:fixture,planilla:{goles},eventos:ev2});
+ const final={local:c2.previos.local+c2.goles.filter(g=>g.lado==='local').length,visita:c2.previos.visita+c2.goles.filter(g=>g.lado==='visita').length};
+ assert.deepEqual(final,{local:fixture.goles_local,visita:fixture.goles_visitante});
+ // barras de la página oficial: ahí equipo = beneficiado y equipo_jugador = el del autor
+ const autogol=datosBarras(fixture,{goles}).goles.find(g=>g.id==='b');assert.equal(autogol.equipo,'Cuervos');assert.equal(autogol.equipo_jugador,'3 Leches');assert.ok(autogol.autogol);
+ // descripción de YouTube sin marcador del fixture cuenta igual
+ assert.match(metadatosYoutube({...p,goles_local:undefined,goles_visitante:undefined},{goles,equipos:{local:{jugadores:[]},visita:{jugadores:[]}}}).snippet.description,/Cuervos 2 - 1 3 Leches/);
+ // liga simulada: el autogol queda con el equipo del jugador
+ const l=new Liga({mock:true});await l.login('a@b.cl','x');const v=Object.values(l.equipos).find(e=>e.jugadores.length)&&l.equipos.visita.jugadores[0];
+ if(v){const g=await l.gol({fixture_id:l.actual.fixture_id,jugador_id:v.id,en_contra:true,minuto:5,periodo:1});assert.equal(g.equipo,'visita');assert.deepEqual(marcadorGoles([g]),{local:1,visita:0});}
 });

@@ -43,7 +43,7 @@ export function crearDemoApi() {
   else if(r==='/liga/escudos')resultado={};
   else if(r==='/liga/partidos')resultado=[{id:partido.fixture_id,...partido}];
   else if(r==='/liga/estado'){if(partido.estado==='entretiempo'&&d.estado==='corriendo')partido.periodo=2;partido.estado=d.estado;if(d.estado==='entretiempo'||d.estado==='finalizado')grabando=false;else if(d.estado==='corriendo')grabando=true;}
-  else if(r==='/liga/gol')goles.push({id:'g'+numero++,equipo:d.jugador_id?(d.en_contra?(d.jugador_id.startsWith('l')?'visita':'local'):(d.jugador_id.startsWith('l')?'local':'visita')):d.lado,pendiente_hasta:d.jugador_id?null:Date.now()+180000,...d});
+  else if(r==='/liga/gol')goles.push({id:'g'+numero++,equipo:d.jugador_id?(d.jugador_id.startsWith('l')?'local':'visita'):d.lado,pendiente_hasta:d.jugador_id?null:Date.now()+180000,...d});
   else if(r==='/liga/completarGol')Object.assign(goles.find(g=>g.id===d.id),d,{pendiente_hasta:null});
   else if(r==='/liga/deshacerGol'){const i=goles.findIndex(g=>g.id===d.id);if(i>=0)goles.splice(i,1);}
   else if(r==='/liga/tarjeta')tarjetas.push({id:'t'+numero++, ...d});
