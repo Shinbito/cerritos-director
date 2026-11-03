@@ -12,7 +12,7 @@ import {SeguidorPredictivo} from './prediccion.mjs';
 //  pelota(t) -> {x,y} | null (null = no existe / oculta)   jugadores(t) -> [{x,y}]   falsos(t, C) -> [{x,y,conf}] (imagen)
 //  detecciones(t, C) -> {balls,players} en imagen (reemplaza pelota/jugadores/falsos: datos reales)
 //  duracion, fps (detecciones/s), retrasoDeteccion (s desde la foto hasta tener el resultado), real {latencia,campoPan,campoTilt,tau,latenciaCamara}
-//  seguidor: 'predictivo' | 'viejo' | instancia ; limites {x:[a,b],y:[a,b]} del centro de la camara
+//  seguidor: 'predictivo' | 'viejo' | instancia ; limites {x:[a,b],y:[a,b]} (o funcion (t,zoom) que los da) del centro de la camara
 export function simular(o){
  const real={latencia:0.15,campoPan:0.8,campoTilt:0.8,tau:0.1,latenciaCamara:0.05,...o.real};
  const dur=o.duracion??6,fps=o.fps??10,ret=o.retrasoDeteccion??0.08,dtc=0.05,dts=o.paso??0.005;
@@ -27,7 +27,9 @@ export function simular(o){
   // fisica del gimbal
   const u=ordenEn(t),a=1-Math.exp(-dts/real.tau);V.x+=(u.pan*real.campoPan-V.x)*a;V.y+=(u.tilt*real.campoTilt-V.y)*a;C={x:C.x+V.x*dts,y:C.y+V.y*dts};
   if(o.zoom){const objetivo=seg.zoomDeseado??2,factor=2**((seg.c.zoomRate??2)*dts);zoom=objetivo<zoom?Math.max(objetivo,zoom/factor):Math.min(objetivo,zoom*factor);seg.actualizarZoom?.(zoom,2,t);}
-  if(lim){C.x=Math.max(lim.x[0],Math.min(lim.x[1],C.x));C.y=Math.max(lim.y[0],Math.min(lim.y[1],C.y));}
+  // limites fijos {x,y} o funcion (t,zoom) -> {x,y} (prueba_video: el recorte sigue al cuadro del camarografo)
+  const L=typeof lim==='function'?lim(t,zoom):lim;
+  if(L){C.x=Math.max(L.x[0],Math.min(L.x[1],C.x));C.y=Math.max(L.y[0],Math.min(L.y[1],C.y));}
   hist.push({t,C,zoom});if(hist.length>4000)hist.splice(0,1000);
   // foto: se pide en proxFoto; la imagen es de hace latenciaCamara; el resultado llega retrasoDeteccion despues
   if(t>=proxFoto-1e-9){const te=t-real.latenciaCamara,Ce=camEn(te);let d;
