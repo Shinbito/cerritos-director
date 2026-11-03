@@ -16,15 +16,40 @@ const PUERTO_BASE=Number(arg('--puerto')||process.env.CERRITOS_PUERTO||8099);
 const SIN_DISPOSITIVOS=process.argv.includes('--sin-dispositivos');
 
 let ventana=null,servidor=null,puerto=null,cerrando=false,logArchivo=null;
+// Registro de la app (no del servidor): pasos de arranque y cierre con tiempos, en userData/logs/app.log.
+// Síncrono a propósito: el proceso termina enseguida después de las últimas líneas (salir).
+const T0=Date.now();let regApp=null;
+function registro(t){try{if(!regApp){const d=path.join(app.getPath('userData'),'logs');fs.mkdirSync(d,{recursive:true});regApp=path.join(d,'app.log');
+  try{if(fs.existsSync(regApp)&&fs.statSync(regApp).size>1e6)fs.renameSync(regApp,regApp+'.anterior');}catch{}}
+ fs.appendFileSync(regApp,`${new Date().toISOString()} +${((Date.now()-T0)/1000).toFixed(1)}s pid ${process.pid} ${t}\n`);}catch{}}
+const PID=()=>path.join(app.getPath('userData'),'cerritos.pid');
 const origen=()=>`http://127.0.0.1:${puerto}`;
 const esLocal=u=>{try{const x=new URL(u);return (x.hostname==='127.0.0.1'||x.hostname==='localhost')&&Number(x.port||80)===puerto;}catch{return false;}};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-if(!app.requestSingleInstanceLock()){app.quit();}
+if(!app.requestSingleInstanceLock()){
+ // Ya hay un Cerritos: normalmente se le pasa el foco. Si está colgado (no responde en ~5 s) se avisa en vez de
+ // cerrarse en silencio, y se ofrece cerrarlo para abrir uno nuevo.
+ app.whenReady().then(otraInstancia).catch(()=>app.exit(0));
+}
 else{
  app.on('second-instance',()=>{if(ventana){if(ventana.isMinimized())ventana.restore();ventana.show();ventana.focus();}});
  if(WIN)app.setAppUserModelId('cl.ligacerritos.cerritos');
  app.whenReady().then(iniciar).catch(e=>{dialog.showErrorBox('Cerritos',String(e?.stack||e));salir(1);});
+}
+
+async function otraInstancia(){
+ let info=null;try{info=JSON.parse(fs.readFileSync(PID(),'utf8'));}catch{}
+ const vivo=pid=>{try{process.kill(pid,0);return true;}catch{return false;}};
+ if(!info||!vivo(info.pid)){registro('segunda apertura: sin datos de la primera');return app.exit(0);}
+ const responde=await fetch(`http://127.0.0.1:${info.puerto}/estado`,{signal:AbortSignal.timeout(5000)}).then(r=>r.ok,()=>false);
+ registro(`segunda apertura: la primera (pid ${info.pid}, puerto ${info.puerto}) ${responde?'responde':'NO responde'}`);
+ if(responde)return app.exit(0);
+ const {response}=await dialog.showMessageBox({type:'warning',title:'Cerritos',buttons:['Cerrar el anterior y abrir','Cancelar'],defaultId:0,cancelId:1,
+  message:'Hay un Cerritos abierto que no responde.',detail:`Proceso ${info.pid}. Puede haber quedado colgado al cerrar.`});
+ if(response!==0)return app.exit(0);
+ for(const pid of [info.servidor,info.pid].filter(Boolean))try{process.kill(pid,'SIGKILL');}catch{}
+ registro('segunda apertura: se cerró la anterior y se reabre');await sleep(1500);app.relaunch();app.exit(0);
 }
 
 // ---------- datos del usuario (app empaquetada) ----------
@@ -50,9 +75,12 @@ function entorno(){
  // modelos ONNX (2 GB, no van en el paquete): CERRITOS_MODELOS, o la primera carpeta que exista
  if(!env.CERRITOS_MODELOS){const m=[path.join(ud,'models'),path.join(os.homedir(),'futbol-bot','apps','gimbal-director','models'),path.join(os.homedir(),'Documents','Cerritos','models')].find(d=>fs.existsSync(d));if(m)env.CERRITOS_MODELOS=m;}
  // ffmpeg: si se empaqueta en resources/ffmpeg se usa ese; si no, el del sistema (PATH / Homebrew)
- const ff=path.join(process.resourcesPath||'',  'ffmpeg',WIN?'ffmpeg.exe':'ffmpeg');if(!env.CERRITOS_FFMPEG&&app.isPackaged&&fs.existsSync(ff))env.CERRITOS_FFMPEG=ff;
+ // (build/ffmpeg/<plataforma>-<arch>/ al compilar, ver LEEME.md) o ~/cerritos/bin (binarios estáticos sueltos).
+ const exe=WIN?'ffmpeg.exe':'ffmpeg';
+ const ff=[app.isPackaged&&path.join(process.resourcesPath||'','ffmpeg',exe),path.join(os.homedir(),'cerritos','bin',exe)].filter(Boolean).find(f=>fs.existsSync(f));
+ if(!env.CERRITOS_FFMPEG&&ff)env.CERRITOS_FFMPEG=ff;
  // Mac: una app abierta desde el Finder no hereda el PATH de la terminal (python3, ffmpeg de Homebrew)
- if(MAC)env.PATH=['/opt/homebrew/bin','/usr/local/bin',env.PATH||'/usr/bin:/bin'].join(':');
+ if(MAC)env.PATH=['/opt/homebrew/bin','/usr/local/bin',path.join(os.homedir(),'cerritos','bin'),env.PATH||'/usr/bin:/bin'].join(':');
  return env;
 }
 
@@ -76,11 +104,12 @@ function colaLog(){try{return fs.readFileSync(logArchivo,'utf8').trim().split('\
 function arrancar(args){
  const log=abrirLog();
  servidor=spawn(process.execPath,[CERRITOS,...args],{cwd:path.dirname(CERRITOS),env:entorno(),stdio:['ignore','pipe','pipe'],windowsHide:true});
- servidor.stdout.pipe(log);servidor.stderr.pipe(log);
- servidor.on('exit',codigo=>{servidor=null;if(cerrando)return;
+ servidor.stdout.pipe(log);servidor.stderr.pipe(log);registro(`servidor pid ${servidor.pid}: ${args.join(' ')}`);
+ try{fs.writeFileSync(PID(),JSON.stringify({pid:process.pid,servidor:servidor.pid,puerto}));}catch{}
+ servidor.on('exit',(codigo,senal)=>{registro(`servidor terminó (código ${codigo}${senal?', '+senal:''})`);servidor=null;if(cerrando)return;
   // "Salir" en la interfaz apaga el servidor (codigo 0): la app se cierra con el
   if(codigo&&codigo!==0)dialog.showErrorBox('Cerritos se detuvo',`El servidor terminó (código ${codigo}).\n\n${colaLog()}\n\nRegistro: ${logArchivo}`);
-  cerrar();});
+  cerrar('servidor terminó');});
 }
 async function esperarListo(ms=90000){const fin=Date.now()+ms;
  while(Date.now()<fin){if(!servidor)throw Error('El servidor de Cerritos no arrancó.\n\n'+colaLog());
@@ -94,10 +123,15 @@ async function apagarServidor(){const p=servidor;if(!p)return;
  if(WIN)await new Promise(r=>execFile('taskkill',['/PID',String(p.pid),'/T','/F'],{windowsHide:true},()=>r()));
  else{try{p.kill('SIGTERM');}catch{}if(!(await Promise.race([termino.then(()=>true),sleep(3000).then(()=>false)])))try{p.kill('SIGKILL');}catch{}}
  await Promise.race([termino,sleep(2000)]);}
-async function cerrar(){if(cerrando)return;cerrando=true;
+async function cerrar(motivo=''){if(cerrando)return;cerrando=true;registro('cerrar '+motivo);
+ // guardia: pase lo que pase, en 20 s el proceso termina (nunca queda Cerritos vivo sin ventana)
+ setTimeout(()=>{registro('cierre forzado por tiempo');process.exit(0);},20000).unref();
  for(const w of BrowserWindow.getAllWindows())try{w.hide();}catch{}
- await apagarServidor().catch(()=>{});salir(0);}
-function salir(codigo){app.exit(codigo);}
+ await apagarServidor().catch(e=>registro('apagar servidor: '+e.message));salir(0);}
+function salir(codigo){registro('salir '+codigo);try{fs.rmSync(PID(),{force:true});}catch{}
+ app.exit(codigo);
+ // app.exit no siempre termina el proceso principal en macOS (quedaba vivo tras "Salir"): respaldo.
+ setTimeout(()=>process.exit(codigo),1500).unref();}
 
 // ---------- ventanas ----------
 const ESTADO=()=>path.join(app.getPath('userData'),'ventana.json');
@@ -120,8 +154,8 @@ function crearVentana(titulo){
  if(s.maximized)ventana.maximize();
  ventana.on('page-title-updated',e=>{e.preventDefault();});ventana.setTitle(titulo);
  for(const ev of ['resize','move'])ventana.on(ev,()=>{clearTimeout(ventana._t);ventana._t=setTimeout(()=>ventana&&!ventana.isDestroyed()&&guardarEstado(ventana),400);});
- ventana.on('close',e=>{guardarEstado(ventana);if(!cerrando){e.preventDefault();cerrar();}});
- ventana.once('ready-to-show',()=>{ventana.show();ventana.focus();});
+ ventana.on('close',e=>{guardarEstado(ventana);if(!cerrando){e.preventDefault();cerrar('ventana');}});
+ ventana.once('ready-to-show',()=>{registro('ventana visible');ventana.show();ventana.focus();});
  ventana.loadURL(origen()+'/');
 }
 
@@ -133,13 +167,15 @@ async function iniciar(){
  const PERMISOS=new Set(['media','clipboard-read','clipboard-sanitized-write','fullscreen','pointerLock']);
  session.defaultSession.setPermissionRequestHandler((wc,permiso,ok,d)=>ok(PERMISOS.has(permiso)&&esLocal(d?.requestingUrl||wc.getURL())));
  session.defaultSession.setPermissionCheckHandler((wc,permiso,origenPermiso)=>PERMISOS.has(permiso)&&esLocal(origenPermiso||wc?.getURL()||''));
- app.on('before-quit',e=>{if(!cerrando){e.preventDefault();cerrar();}});
+ app.on('before-quit',e=>{if(!cerrando){e.preventDefault();cerrar('salir de la app');}});
+ // macOS: sin ventanas la app no queda viva sola en el Dock (sin servidor no sirve para nada)
+ app.on('window-all-closed',()=>{if(!cerrando)cerrar('sin ventanas');});
  if(!fs.existsSync(CERRITOS))throw Error('No encuentro '+CERRITOS);
- const elegido=await elegirPuerto();puerto=elegido.puerto;
+ registro('iniciar (app lista)');const elegido=await elegirPuerto();puerto=elegido.puerto;registro('puerto '+puerto+(elegido.otroCerritos?' (hay otro Cerritos)':''));
  // Otro Cerritos (fuera de la app) ya usa el puerto con el hardware: esta ventana no pelea por iPhones ni gimbal.
  const sin=SIN_DISPOSITIVOS||elegido.otroCerritos&&process.env.CERRITOS_CON_DISPOSITIVOS!=='1';
  arrancar(['--puerto',String(puerto),...(sin?['--sin-dispositivos']:[])]);
- try{await esperarListo();}catch(e){if(!cerrando){dialog.showErrorBox('Cerritos',e.message);await cerrar();}return;}
+ try{await esperarListo();registro('servidor responde');}catch(e){registro('servidor no arrancó: '+e.message.split('\n')[0]);if(!cerrando){dialog.showErrorBox('Cerritos',e.message);await cerrar('error al arrancar');}return;}
  crearVentana(puerto===8099&&!sin?'Cerritos':`Cerritos · puerto ${puerto}${sin?' · sin dispositivos':''}`);
  if(elegido.otroCerritos)dialog.showMessageBox(ventana,{type:'info',title:'Cerritos',message:`Ya había un Cerritos abierto en el puerto ${PUERTO_BASE}.`,detail:`Esta ventana usa el puerto ${puerto}${sin?' en modo sin dispositivos (no toma iPhones, gimbal ni OBS)':''}. Para usar el hardware, cierra el otro Cerritos y vuelve a abrir la app.`}).catch(()=>{});
 }

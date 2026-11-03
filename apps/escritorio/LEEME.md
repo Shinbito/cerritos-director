@@ -45,6 +45,10 @@ Carpeta del usuario (`userData`): Windows `%APPDATA%\Cerritos`, Mac `~/Library/A
   ponerlos aquí (se copian solos desde el repo la primera vez si estaban). En Windows la contraseña de OBS guardada con
   `setx OBS_PASSWORD` sigue funcionando.
 - `logs/cerritos.log` (y `.anterior`): salida del servidor.
+- `logs/app.log`: pasos de la app con tiempos (arranque, puerto, servidor listo, ventana visible, cierre). Sirve para
+  ver qué tarda al abrir o por qué no cerró.
+- `cerritos.pid`: proceso y puerto de la app abierta. Si se abre otra vez y la anterior no responde en ~5 s, avisa y
+  ofrece cerrarla (antes la segunda apertura se cerraba en silencio).
 - `models/` (opcional): modelos ONNX. **No van en el paquete (≈2 GB).** Se buscan en `CERRITOS_MODELOS`,
   `userData/models`, `~/futbol-bot/apps/gimbal-director/models`, `~/Documents/Cerritos/models` y
   `D:/futbol-bot/apps/gimbal-director/models` (Windows, como siempre).
@@ -54,10 +58,14 @@ Corriendo desde el repo (`npm start`) no se usa `local/`: todo queda como con `n
 
 ## Dependencias externas (no incluidas)
 
-- **ffmpeg/ffprobe**: se buscan en el sistema como siempre (PATH; en Mac `/opt/homebrew/bin` y `/usr/local/bin`,
-  que la app agrega al PATH porque una app del Finder no hereda el de la terminal). Sin ffmpeg el VAR queda apagado.
-  Opcional: copiar `ffmpeg(.exe)` y `ffprobe(.exe)` en `resources/ffmpeg/` del paquete (o `CERRITOS_FFMPEG`).
-  No se empaqueta por defecto (≈100–200 MB y licencia GPL).
+- **ffmpeg/ffprobe**: orden de búsqueda: `CERRITOS_FFMPEG`, `resources/ffmpeg/` del paquete, `~/cerritos/bin/`,
+  y después el sistema (PATH; en Mac `/opt/homebrew/bin` y `/usr/local/bin`, que la app agrega al PATH porque una app
+  del Finder no hereda el de la terminal). Sin ffmpeg el VAR queda apagado.
+  **Empaquetarlo (opcional)**: antes de compilar, copiar `ffmpeg` y `ffprobe` (`.exe` en Windows) en
+  `build/ffmpeg/<mac|win>-<arch>/` (p. ej. `build/ffmpeg/mac-x64/`, `build/ffmpeg/mac-arm64/`, `build/ffmpeg/win-x64/`).
+  electron-builder los copia a `resources/ffmpeg/`; si la carpeta no existe, compila sin ffmpeg. La carpeta está en
+  `.gitignore`: **no subir binarios a git** (≈80–200 MB y licencia GPL). Mac Intel: binarios estáticos de
+  evermeet.cx; Mac M1: Homebrew o un build estático arm64.
 - **OBS** con WebSocket (4455), igual que antes.
 - **Python** para el receptor de iPhone y el gimbal Bluetooth (Windows: `D:\futbol-bot\venv` o `python`; Mac: `python3`).
 - Sí van en el paquete: `apps/lanzador` (sin pruebas ni `.local`), `apps/gimbal-director/live` con su `node_modules`
@@ -95,6 +103,12 @@ Sin firma: Windows SmartScreen puede avisar → "Más información" → "Ejecuta
 **Mac**: abrir el `.dmg` y arrastrar Cerritos a Aplicaciones. Usar `arm64` en el Mac M1 y `x64` en el MacBook Intel.
 Sin firma de Apple (solo ad-hoc): la primera vez clic derecho → Abrir → Abrir, o en Terminal
 `xattr -cr /Applications/Cerritos.app`.
+
+## Cierre
+
+Cerrar la ventana, Cmd+Q o "Salir" hacen lo mismo: `/salir` al servidor (apaga gimbal, director, receptores y ffmpeg),
+espera hasta 6 s, si no termina lo mata, y la app termina. Respaldo: si `app.exit` no terminara el proceso (pasó en el
+Mac Intel con Cmd+Q), `process.exit` a los 1,5 s, y una guardia de 20 s. En macOS la app no queda viva sin ventanas.
 
 ## Limitaciones
 
