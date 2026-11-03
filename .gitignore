@@ -67,3 +67,7 @@ apps/lanzador/qa/node_modules/
 /.cache/
 apps/lanzador/.local*/
 apps/lanzador/.prueba-director6/
+
+# App de escritorio (Electron)
+apps/escritorio/node_modules/
+/dist/

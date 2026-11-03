@@ -28,6 +28,8 @@ export class Liga {
   try{const d=await this.#http('yo');const u=d.usuario||d;if(version!==this.#version)throw Error('La sesión se cerró.');if(!u.admin||u.puede_planillar===false)throw Error('Google inició sesión, pero la cuenta no es administradora.');this.#sesion.email=u.email||tokens.user?.email||'';return this.estadoSesion();}
   catch(e){this.logout();throw e;}
  }
+ // Aviso a la liga: la transmision del partido empezo (en_vivo:true) o termino (false). Solo con sesion admin real.
+ async transmisionEstado({partido_id,en_vivo,url_youtube}){if(this.mock)return {simulado:true};return this.#http('transmision/estado','POST',{partido_id,en_vivo:!!en_vivo,...(url_youtube?{url_youtube}:{})});}
  async partidos({pruebas=false}={}){this.#acceso();if(this.mock)return [{id:this.actual.fixture_id,equipo_local:this.actual.equipo_local,equipo_visitante:this.actual.equipo_visitante,es_prueba:true}];return this.#http('partidos-hoy'+(pruebas?'?pruebas=1':''));}
  async consultarPartido(id){
   this.#acceso();if(!this.mock&&(!Number.isInteger(Number(id))||Number(id)<=0))throw Error('Fixture inválido.');
@@ -107,8 +109,9 @@ export class Liga {
   const url=new URL(ruta,BASE);if(url.origin!==new URL(BASE).origin||!url.pathname.startsWith('/api/app/'))throw Error('Destino de liga inválido.');
   const token=autenticado?this.#sesion.access:null;
   const r=await this.fetch(url.href,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(autenticado?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(8000)});
-  const d=await r.json();if(r.status===401&&autenticado&&reintentar){this.#acceso();if(token===this.#sesion.access)await this.#renovar();return this.#http(ruta,method,body,true,false);}
-  if(!r.ok)throw Error(d.mensaje||d.error||'La liga no respondió (HTTP '+r.status+').');return d;
+  // Una respuesta sin JSON (p. ej. 404 de una ruta que el VPS aun no tiene) se informa con su codigo HTTP.
+  const d=await r.json().catch(e=>{if(r.ok)throw e;return {};});if(r.status===401&&autenticado&&reintentar){this.#acceso();if(token===this.#sesion.access)await this.#renovar();return this.#http(ruta,method,body,true,false);}
+  if(!r.ok)throw Object.assign(Error(d.mensaje||d.error||'La liga no respondió (HTTP '+r.status+').'),{status:r.status});return d;
  }
  #normalizar(d){
   if(!d?.fixture)throw Error('No hay partido disponible.');
