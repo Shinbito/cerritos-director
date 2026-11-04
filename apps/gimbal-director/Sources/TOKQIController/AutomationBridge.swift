@@ -41,7 +41,7 @@ final class AutomationBridge {
         } catch { ble.automationStatus = "Entrada local: \(error.localizedDescription)" }
         watchdog = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(50))
+                try? await Task.sleep(nanoseconds: 50_000_000)
                 guard let self else { return }
                 guard let ble = self.ble, ble.automaticEnabled else { self.lastTarget = nil; continue }
                 if let last = self.lastTarget {

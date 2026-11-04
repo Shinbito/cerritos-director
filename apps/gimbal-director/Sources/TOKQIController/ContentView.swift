@@ -133,7 +133,7 @@ struct ContentView: View {
                     Circle().fill(Color.black.opacity(0.28)).overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 1))
                     Path { p in p.move(to: CGPoint(x: 90, y: 8)); p.addLine(to: CGPoint(x: 90, y: 172)); p.move(to: CGPoint(x: 8, y: 90)); p.addLine(to: CGPoint(x: 172, y: 90)) }.stroke(Color.white.opacity(0.10), lineWidth: 1)
                     Circle().fill(Color.cyan.opacity(0.18)).frame(width: 70, height: 70)
-                    Circle().fill(Color.cyan.gradient).frame(width: 34, height: 34).shadow(color: .cyan.opacity(0.4), radius: 8)
+                    Circle().fill(Color.cyan).frame(width: 34, height: 34).shadow(color: .cyan.opacity(0.4), radius: 8)
                         .offset(joystick)
                 }.frame(width: 180, height: 180)
                     .gesture(DragGesture(minimumDistance: 0).onChanged { value in
@@ -281,7 +281,7 @@ struct ContentView: View {
     }
 
     private func sectionTitle(_ title: String, icon: String) -> some View {
-        Label(title, systemImage: icon).font(.system(size: 10, weight: .bold)).tracking(0.7).foregroundStyle(.white.opacity(0.72))
+        Label(title, systemImage: icon).font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.72))
     }
     private func isTOKQI(_ name: String?) -> Bool {
         guard let name = name?.uppercased() else { return false }

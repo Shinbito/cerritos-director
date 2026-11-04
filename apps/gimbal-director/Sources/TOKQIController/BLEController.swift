@@ -123,19 +123,22 @@ final class BLEController: NSObject, ObservableObject {
             return nil
         }
         keyboardFocusObserver = NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let me = self else { return }
             Task { @MainActor in
-                if self?.automaticEnabled != true { self?.stopAndCenter() }
+                if me.automaticEnabled != true { me.stopAndCenter() }
             }
         }
         gamepadObserver = NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.refreshControllers() }
+            guard let me = self else { return }
+            Task { @MainActor in me.refreshControllers() }
         }
         NotificationCenter.default.addObserver(forName: .GCControllerDidDisconnect, object: nil, queue: .main) { [weak self] _ in
+            guard let me = self else { return }
             Task { @MainActor in
-                self?.gamepadMotionTask?.cancel()
-                self?.gamepadMotionTask = nil
-                self?.stopAndCenter()
-                self?.refreshControllers()
+                me.gamepadMotionTask?.cancel()
+                me.gamepadMotionTask = nil
+                me.stopAndCenter()
+                me.refreshControllers()
             }
         }
     }
@@ -253,7 +256,7 @@ final class BLEController: NSObject, ObservableObject {
         smoothMotionTask = Task { @MainActor in
             while !Task.isCancelled, self.protocolReady {
                 guard let peripheral = self.target, peripheral.canSendWriteWithoutResponse else {
-                    try? await Task.sleep(for: .milliseconds(5))
+                    try? await Task.sleep(nanoseconds: 5_000_000)
                     continue
                 }
                 let nextX = Self.approachMotion(self.commandedX, self.desiredX)
@@ -269,7 +272,7 @@ final class BLEController: NSObject, ObservableObject {
                     && self.desiredY == GimbalProtocol.center
                     && Date().timeIntervalSince(self.lastMotionTargetUpdate) > 0.12
                 if isCenteredAndIdle { break }
-                try? await Task.sleep(for: .milliseconds(30))
+                try? await Task.sleep(nanoseconds: 30_000_000)
             }
             self.smoothMotionTask = nil
             if !Task.isCancelled, self.protocolReady,
@@ -335,7 +338,7 @@ final class BLEController: NSObject, ObservableObject {
         joystickMotionTask = Task { @MainActor in
             var lastRevision = self.joystickInputRevision
             while !Task.isCancelled, self.protocolReady {
-                try? await Task.sleep(for: .milliseconds(20))
+                try? await Task.sleep(nanoseconds: 20_000_000)
                 guard !Task.isCancelled, self.protocolReady else { break }
                 let revision = self.joystickInputRevision
                 if revision == lastRevision {
@@ -376,7 +379,7 @@ final class BLEController: NSObject, ObservableObject {
         guard keyboardMotionTask == nil else { return }
         keyboardMotionTask = Task { @MainActor in
             while !Task.isCancelled, self.protocolReady, !self.keyboardKeys.isEmpty {
-                try? await Task.sleep(for: .milliseconds(20))
+                try? await Task.sleep(nanoseconds: 20_000_000)
                 guard !Task.isCancelled, self.protocolReady, !self.keyboardKeys.isEmpty else { break }
                 self.steer(x: self.keyboardX, y: self.keyboardY)
             }
@@ -396,11 +399,11 @@ final class BLEController: NSObject, ObservableObject {
         joystickMotionTask = Task { @MainActor in
             for _ in 0..<30 {
                 self.steer(x: self.joystickX, y: self.joystickY)
-                try? await Task.sleep(for: .milliseconds(42))
+                try? await Task.sleep(nanoseconds: 42_000_000)
             }
             self.joystickMotionTask = nil
             self.stopAndCenter()
-            try? await Task.sleep(for: .milliseconds(700))
+            try? await Task.sleep(nanoseconds: 700_000_000)
             if let before, let after = self.panReading {
                 let moved = abs(after - before) >= 8
                 self.motionStatus = moved ? "MOVIMIENTO DETECTADO · PAN \(before) → \(after)" : "Sin movimiento · PAN \(before) → \(after)"
@@ -420,11 +423,11 @@ final class BLEController: NSObject, ObservableObject {
         joystickMotionTask = Task { @MainActor in
             for _ in 0..<30 {
                 self.steer(x: self.joystickX, y: self.joystickY)
-                try? await Task.sleep(for: .milliseconds(42))
+                try? await Task.sleep(nanoseconds: 42_000_000)
             }
             self.joystickMotionTask = nil
             self.stopAndCenter()
-            try? await Task.sleep(for: .milliseconds(700))
+            try? await Task.sleep(nanoseconds: 700_000_000)
             self.motionStatus = "Prueba TILT finalizada · centrado"
         }
     }
@@ -448,12 +451,12 @@ final class BLEController: NSObject, ObservableObject {
         stopTask?.cancel()
         stopTask = Task { @MainActor in
             while self.smoothMotionTask != nil, !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(30))
+                try? await Task.sleep(nanoseconds: 30_000_000)
             }
             for _ in 0..<3 {
                 guard !Task.isCancelled else { return }
                 self.writeFrameDirect(x: GimbalProtocol.center, y: GimbalProtocol.center)
-                try? await Task.sleep(for: .milliseconds(45))
+                try? await Task.sleep(nanoseconds: 45_000_000)
             }
             self.motionStatus = "Centrado"
         }
@@ -471,7 +474,7 @@ final class BLEController: NSObject, ObservableObject {
                 if target.canSendWriteWithoutResponse {
                     target.writeValue(frame, for: writeCharacteristic, type: .withoutResponse)
                 }
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(nanoseconds: 500_000_000)
             }
             self.motionStatus = "Sin respuesta al inicio del protocolo"
         }
@@ -541,7 +544,7 @@ final class BLEController: NSObject, ObservableObject {
                             let outputX = Int((Double(GimbalProtocol.center) + currentX * gain).rounded())
                             let outputY = Int((Double(GimbalProtocol.center) + currentY * gain).rounded())
                             self.steerPhysicalController(x: outputX, y: outputY)
-                            try? await Task.sleep(for: .milliseconds(20))
+                            try? await Task.sleep(nanoseconds: 20_000_000)
                         }
                         if !Task.isCancelled {
                             self.gamepadMotionTask = nil
@@ -677,7 +680,7 @@ final class BLEController: NSObject, ObservableObject {
                 let x = Int((Double(GimbalProtocol.center) + xAxis * gain).rounded())
                 let y = Int((Double(GimbalProtocol.center) + yAxis * gain).rounded())
                 self.steerPhysicalController(x: x, y: y)
-                try? await Task.sleep(for: .milliseconds(20))
+                try? await Task.sleep(nanoseconds: 20_000_000)
             }
             self.hidMotionTask = nil
             if !Task.isCancelled { self.stopAndCenter() }
