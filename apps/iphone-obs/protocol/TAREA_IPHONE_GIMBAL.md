@@ -14,8 +14,8 @@ iPhone **y iPad** (`TARGETED_DEVICE_FAMILY = "1,2"` ya esta).
   `PRODUCT_BUNDLE_IDENTIFIER = cl.cerritos.camera.usb`, `PRODUCT_NAME`, el esquema `CerritosCamera` ni rutas.
 - `CerritosCameraApp.swift:19` `Text("Cerritos Camera USB")` -> `"Cerritos Cámara USB"`;
   `VivoBLE.swift:119` "Ajustes > Cerritos Camera" -> "Ajustes > Cerritos Cámara". LEEME.md / VIVO.md igual.
-- El programa del PC se llama **CerritosDirector** en los textos de la app ("Conectado a CerritosDirector por USB"),
-  p. ej. el mensaje de `CameraService.swift` "OBS conectado por USB" puede quedar "CerritosDirector conectado por USB".
+- El programa del PC se llama **Cerritos Director** en los textos de la app ("Conectado a Cerritos Director por USB"),
+  p. ej. el mensaje de `CameraService.swift` "OBS conectado por USB" puede quedar "Cerritos Director conectado por USB".
 
 ## 1. Constantes y anuncio (`CerritosCamera/CameraWire.swift`)
 
@@ -86,10 +86,10 @@ Estado de las ordenes (copiar `PuenteIphone` de `iphone_gimbal_falso.py`):
 ## 4. Pantalla (`CerritosCameraApp.swift`)
 
 - Fila "Gimbal": estado (`Buscando M0X…` / `Conectado M0X-1234` / `Sin Bluetooth`), origen de las ordenes
-  (`CerritosDirector por USB` / `Autónomo`), y boton grande rojo **Detener gimbal** (Reanudar cuando esta detenido).
+  (`Cerritos Director por USB` / `Autónomo`), y boton grande rojo **Detener gimbal** (Reanudar cuando esta detenido).
   El boton tiene prioridad sobre todo (Director y autonomo).
-- Selector **Modo del gimbal**: `Puente (CerritosDirector)` (por defecto) | `Autónomo`. Interruptor
-  "Pasar a autónomo si CerritosDirector calla (2 s)". Guardar en UserDefaults (`gimbalModo`, `gimbalAutoRespaldo`).
+- Selector **Modo del gimbal**: `Puente (Cerritos Director)` (por defecto) | `Autónomo`. Interruptor
+  "Pasar a autónomo si Cerritos Director calla (2 s)". Guardar en UserDefaults (`gimbalModo`, `gimbalAutoRespaldo`).
 - `Info.plist`: `NSBluetoothAlwaysUsageDescription` ya existe (texto de la tablet): ampliarlo: "...y mueve el gimbal
   TOKQI por Bluetooth". `UIBackgroundModes`: agregar `bluetooth-central` solo si se quiere seguir en segundo plano;
   por seguridad la app frena el gimbal al irse al fondo, asi que NO es necesario.
@@ -109,7 +109,7 @@ Estado de las ordenes (copiar `PuenteIphone` de `iphone_gimbal_falso.py`):
   casos de prueba que conviene copiar). Salida pan/tilt en -1..1 -> mismas milesimas y el MISMO camino de escritura
   (limite, seguro, DETENER): el autonomo "se manda a si mismo" CMD internos, asi la seguridad es una sola.
 - Mando: si llega un `gimbal_cmd` por USB, el autonomo se pausa al instante (`autonomo_activo=false`) y manda
-  CerritosDirector. Con "pasar a autónomo" activado, tras 2 s sin `gimbal_cmd` (y sin DETENER) vuelve el autonomo.
+  Cerritos Director. Con "pasar a autónomo" activado, tras 2 s sin `gimbal_cmd` (y sin DETENER) vuelve el autonomo.
   En modo Puente sin esa opcion, el gimbal nunca se mueve solo.
 
 ## 6. Pruebas
@@ -127,7 +127,7 @@ Estado de las ordenes (copiar `PuenteIphone` de `iphone_gimbal_falso.py`):
    python recibir_iphone.py --gimbal --puerto 8090          (en el Mac: cerrar antes la app TOKQI, usa 8766)
    curl http://127.0.0.1:8767/estado                       -> "salida":"iphone","capacidad":true,"conectado":true
    ```
-   Luego en el lanzador (CerritosDirector) elegir **Vía iPhone**; el indicador debe decir
+   Luego en el lanzador (Cerritos Director) elegir **Vía iPhone**; el indicador debe decir
    "Gimbal vía iPhone: conectado · latencia X ms" (esperado < 30 ms por USB). `node prueba_gimbal.mjs` (panel 8095)
    con las flechas manuales mueve el gimbal.
 3. Seguridad con el gimbal real: (a) matar `recibir_iphone.py` -> el gimbal se detiene en <= 0,3 s; (b) desenchufar

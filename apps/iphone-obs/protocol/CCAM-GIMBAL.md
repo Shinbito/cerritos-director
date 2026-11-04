@@ -1,7 +1,9 @@
 # CCAM-GIMBAL: el gimbal TOKQI por el cable USB del iPhone (03-11-2026)
 
 Extension **compatible** de CCAM v1/v2 (no hay version 3 de cabecera de video). Mismo TCP USB/usbmux, puerto 2345,
-mismo canal de ACK. La app del celular/tablet se llama **Cerritos Cámara**; el programa del PC, **CerritosDirector**.
+mismo canal de ACK. Nombres visibles: **Cerritos Cámara** = la app del celular/tablet (camara + modelo Nano) y la parte de
+escritorio que recibe al iPhone y saca las ordenes del gimbal (recibir_iphone.py); **Cerritos Director** = el programa
+del PC (lanzador/Director).
 
 Por que: el PC de transmision no tiene Bluetooth que funcione. Antes el PC/Mac hablaba con el gimbal por Bluetooth
 (`apps/gimbal-director/windows/gimbal_ble.py`, app TOKQI del Mac). Ahora el Director **sigue calculando** el
