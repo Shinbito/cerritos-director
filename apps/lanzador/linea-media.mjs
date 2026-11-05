@@ -67,7 +67,7 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
   const info=new Map();for(const id of usados){signal?.throwIfAborted();const m=porId.get(id);if(!fs.existsSync(m.ruta))throw Error('No encuentro el video '+m.nombre+' ('+m.ruta+'). ¿Se movió o se desconectó el disco?');info.set(id,await sonda(m.ruta));}
   const ref=info.get(items.find(it=>it.tipo==='clip').medio),v0=ref.streams.find(s=>s.codec_type==='video'),a0=ref.streams.find(s=>s.codec_type==='audio');if(!v0)throw Error('El primer clip no tiene video.');
   // Highlight: formato común 1080p 60 c/s H.264 + AAC (los clips vienen de cámaras y cortes distintos).
-  const vh={codec_name:'h264',width:1920,height:1080,r_frame_rate:'60/1',pix_fmt:'yuv420p',time_base:'1/60000'},ah={codec_name:'aac',sample_rate:48000,channels:2,bit_rate:192000};
+  const vh={codec_name:'h264',width:1920,height:1080,r_frame_rate:'60/1',pix_fmt:'yuv420p',time_base:'1/60000',color_space:'bt709',color_primaries:'bt709',color_transfer:'bt709'},ah={codec_name:'aac',sample_rate:48000,channels:2,bit_rate:192000};
   const destino=modo==='partido'?{v:v0,a:a0}:{v:vh,a:ah};
   const rutas=new Map(usados.map(id=>[id,porId.get(id).ruta]));
   for(const id of quemados){paso++;avisar(0);signal?.throwIfAborted();const periodo=Object.entries(periodos).find(([k])=>items.find(it=>it.id===k)?.medio===id)?.[1]||1;rutas.set(id,await quemar(porId.get(id),{periodo,correr:correrPaso(porId.get(id).duracion),signal}));}
@@ -77,7 +77,7 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
     if(modo==='partido'){const out=resolve(dir,`${archivos.length}-clip.mp4`);const r=await preparar(rutas.get(it.medio),out,{inicio:it.inicio,fin:it.fin,exacto,quitar:[]},{signal,correr:correrPaso(dur),sonda});
      if(r.archivo!==rutas.get(it.medio))aux.push(r.archivo);archivos.push({archivo:r.archivo,item:it});}
     else{const out=resolve(dir,`${archivos.length}-clip.mp4`);aux.push(out);const tieneAudio=info.get(it.medio).streams.some(s=>s.codec_type==='audio');
-     await correrPaso(dur)(['-ss',String(it.inicio),'-i',rutas.get(it.medio),...(tieneAudio?[]:['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']),'-t',String(dur),'-map','0:v:0','-map',tieneAudio?'0:a:0':'1:a:0','-vf','scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=60,format=yuv420p','-af','aresample=48000,asetpts=PTS-STARTPTS,apad','-c:v','libx264','-preset','faster','-crf','18','-threads','4','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-video_track_timescale','60000','-movflags','+faststart',out]);
+     await correrPaso(dur)(['-ss',String(it.inicio),'-i',rutas.get(it.medio),...(tieneAudio?[]:['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']),'-t',String(dur),'-map','0:v:0','-map',tieneAudio?'0:a:0':'1:a:0','-vf','scale=1920:1080:force_original_aspect_ratio=decrease:out_color_matrix=bt709:out_range=tv,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=60,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv','-af','aresample=48000,asetpts=PTS-STARTPTS,apad','-c:v','libx264','-preset','faster','-crf','18','-threads','4','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-video_track_timescale','60000','-movflags','+faststart',out]);
      archivos.push({archivo:out,item:it});}
    }else{
     const clave=it.tipo+':'+(it.animacion||it.numero)+':'+dur;

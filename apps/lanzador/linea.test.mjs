@@ -33,3 +33,16 @@ test('compilar partido y highlight con ffmpeg real (CPU, medios sintéticos)',{s
   const ctl=new AbortController();const p=compilarLinea({items,medios,salida:resolve(dir,'c.mp4'),animaciones:resolve(dir,'anim'),signal:ctl.signal});ctl.abort();await assert.rejects(p);assert.ok(!fs.existsSync(resolve(dir,'c.mp4')));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('highlight: clips del iPhone con color bt470bg y transiciones se unen (error "formatos distintos")',{skip:!ffmpeg&&'sin ffmpeg',timeout:180000},async()=>{
+ const {compilarLinea}=await import('./linea-media.mjs');const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-color-'));
+ try{const gen=f=>execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','testsrc2=s=1920x1080:r=60:d=2','-f','lavfi','-i','sine=f=440:d=2','-c:v','libx264','-preset','ultrafast','-colorspace','bt470bg','-color_primaries','bt470bg','-color_trc','smpte170m','-c:a','aac','-ar','48000','-ac','2','-shortest',resolve(dir,f)]);
+  gen('a.mp4');gen('b.mp4');fs.mkdirSync(resolve(dir,'anim'));
+  const medios=[{id:'a',ruta:resolve(dir,'a.mp4'),nombre:'Gol 1',duracion:2},{id:'b',ruta:resolve(dir,'b.mp4'),nombre:'Gol 2',duracion:2}];
+  const h=conTransiciones([crearClip(medios[0],{inicio:0,fin:1}),crearClip(medios[1],{inicio:0,fin:1})],.5);
+  const r=await compilarLinea({items:h,medios,salida:resolve(dir,'h.mp4'),modo:'highlight',animaciones:resolve(dir,'anim')});
+  assert.ok(Math.abs(r.duracion-2.5)<.2,'highlight '+r.duracion);
+  const v=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=color_space,color_primaries,color_transfer','-of','json',resolve(dir,'h.mp4')])).streams[0];
+  assert.equal(v.color_space,'bt709');assert.equal(v.color_primaries,'bt709');assert.equal(v.color_transfer,'bt709');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
