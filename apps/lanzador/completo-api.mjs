@@ -1,6 +1,9 @@
 import {BLOQUE} from './transferencias.mjs';
 import {servirVideo} from './clips-api.mjs';
-export async function atenderCompleto(q,r,{completos,oauth,abrir}){
+import {atenderLinea} from './linea-editor.mjs';
+import {abrirCarpeta} from './var.mjs';
+export async function atenderCompleto(q,r,{completos,oauth,abrir,editor}){
+ if(editor&&await atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}))return true;
  const u=new URL(q.url,'http://127.0.0.1');if(!/^\/(partido-completo|youtube)(\/|$)/.test(u.pathname))return false;
  const json=(d,c=200)=>{r.writeHead(c,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});r.end(JSON.stringify(d));};
  try{
