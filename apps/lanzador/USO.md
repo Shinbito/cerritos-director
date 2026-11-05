@@ -1,5 +1,9 @@
 # Cerritos · Guía de cabina
 
+## Editor con línea de tiempo (YouTube y Highlight)
+
+En **YouTube**, después de **Cargar partido**, la sección **2. Editar el partido (línea de tiempo)** permite: **Importar videos del PC** (botón o arrastrar varios MOV/MP4; en la app de escritorio se usan en su lugar, sin copiar), revisarlos con el cabezal, **Dividir** (S), **Borrar** (Supr), recortar arrastrando los bordes, reordenar arrastrando, Zoom, **Deshacer/Rehacer** (Ctrl+Z / Ctrl+Y) y **Pegar animación de entretiempo** (E). La animación inicial y la final se ponen solas (casillas para quitarlas). **Compilar video** muestra %, etapa, tiempo restante y **Cancelar**; **Subir a YouTube** muestra %, MB, MB/s y el enlace. En **Highlight**, la misma línea arma goles y jugadas (sin VAR) con transiciones 1→5 (`animaciones/transiciones/`). Paso a paso: `tareas/ENTREGA_EDITOR_TIMELINE.md`. Prueba: `node apps/lanzador/probar-editor.mjs <largo.mov> <corto.mov>` contra una instancia aislada (8199, `--sin-dispositivos`).
+
 ## Director 8: videos ya grabados
 
 La ventana tiene tres vistas. **Director** conserva cámaras, grabación, VAR, planilla y el panel **Repetición** (REPETIR JUGADA, Repetir último gol, diseño, segundos de clip, espera tras gol y repetición automática de goles). **YouTube** prepara el partido completo. **Highlight** edita las jugadas y exporta Instagram; los highlights no se suben a YouTube.

@@ -1,0 +1,183 @@
+{
+ "fecha": "2026-11-05T03:58:07.638Z",
+ "base": "http://127.0.0.1:8199",
+ "fases": {
+  "importar": {
+   "s": 0.278,
+   "agregados": 2,
+   "errores": [
+    "no-existe.mov: ENOENT: no such file or directory, stat 'D:\\futbol-bot-editor-timeline\\no-existe.mov'"
+   ]
+  },
+  "miniatura": {
+   "s": 0.498,
+   "bytes": 2156
+  },
+  "cancelar": "ok",
+  "compilar": {
+   "s": 75.309,
+   "esperado": 1390.8,
+   "resultado": 1390.841655,
+   "muestras": [
+    {
+     "s": 1.116,
+     "porcentaje": 1.7,
+     "etapa": "animaciones",
+     "detalle": "Animación inicial",
+     "restante": null
+    },
+    {
+     "s": 6.194,
+     "porcentaje": 6.1,
+     "etapa": "animaciones",
+     "detalle": "Animación inicial",
+     "restante": 77
+    },
+    {
+     "s": 11.254,
+     "porcentaje": 15.7,
+     "etapa": "uniendo",
+     "detalle": "Cortando IMG_0101 1T.MOV",
+     "restante": 58
+    },
+    {
+     "s": 16.339,
+     "porcentaje": 23.2,
+     "etapa": "uniendo",
+     "detalle": "Cortando IMG_0101 1T.MOV",
+     "restante": 53
+    },
+    {
+     "s": 21.397,
+     "porcentaje": 28.1,
+     "etapa": "uniendo",
+     "detalle": "Cortando IMG_0101 1T.MOV",
+     "restante": 53
+    },
+    {
+     "s": 26.471,
+     "porcentaje": 38.5,
+     "etapa": "uniendo",
+     "detalle": "Cortando IMG_0101 1T.MOV",
+     "restante": 42
+    },
+    {
+     "s": 31.567,
+     "porcentaje": 52.8,
+     "etapa": "animaciones",
+     "detalle": "Entretiempo",
+     "restante": 28
+    },
+    {
+     "s": 36.644,
+     "porcentaje": 52.8,
+     "etapa": "animaciones",
+     "detalle": "Entretiempo",
+     "restante": 33
+    },
+    {
+     "s": 41.717,
+     "porcentaje": 57.6,
+     "etapa": "animaciones",
+     "detalle": "Animación final",
+     "restante": 30
+    },
+    {
+     "s": 46.797,
+     "porcentaje": 62,
+     "etapa": "animaciones",
+     "detalle": "Animación final",
+     "restante": 27
+    },
+    {
+     "s": 51.87,
+     "porcentaje": 73.3,
+     "etapa": "uniendo",
+     "detalle": "Uniendo el video final",
+     "restante": 19
+    },
+    {
+     "s": 56.947,
+     "porcentaje": 82.5,
+     "etapa": "uniendo",
+     "detalle": "Uniendo el video final",
+     "restante": 12
+    },
+    {
+     "s": 62.021,
+     "porcentaje": 92.7,
+     "etapa": "uniendo",
+     "detalle": "Uniendo el video final",
+     "restante": 5
+    },
+    {
+     "s": 67.091,
+     "porcentaje": 99.9,
+     "etapa": "uniendo",
+     "detalle": "Uniendo el video final",
+     "restante": 0
+    },
+    {
+     "s": 72.164,
+     "porcentaje": 99.9,
+     "etapa": "uniendo",
+     "detalle": "Uniendo el video final",
+     "restante": 0
+    },
+    {
+     "s": 75.213,
+     "porcentaje": 100,
+     "etapa": "uniendo",
+     "detalle": "Uniendo el video final",
+     "restante": 0
+    }
+   ],
+   "marcas": [
+    {
+     "nombre": "Animación inicial",
+     "tipo": "animacion",
+     "inicio": 0,
+     "duracion": 3.4
+    },
+    {
+     "nombre": "IMG_0101 1T.MOV",
+     "tipo": "clip",
+     "inicio": 3.4,
+     "duracion": 600.003628
+    },
+    {
+     "nombre": "IMG_0101 1T.MOV",
+     "tipo": "clip",
+     "inicio": 603.403628,
+     "duracion": 630.014808
+    },
+    {
+     "nombre": "Entretiempo",
+     "tipo": "animacion",
+     "inicio": 1233.418436,
+     "duracion": 4
+    },
+    {
+     "nombre": "IMG_0102 2T.MOV",
+     "tipo": "clip",
+     "inicio": 1237.418436,
+     "duracion": 150
+    },
+    {
+     "nombre": "Animación final",
+     "tipo": "animacion",
+     "inicio": 1387.418436,
+     "duracion": 3.4
+    }
+   ]
+  },
+  "youtube": {
+   "oauth": {
+    "configurado": false,
+    "conectado": false
+   },
+   "subido": false
+  }
+ },
+ "total_s": 78.375
+}

@@ -12,6 +12,7 @@ import {medirCalidad} from './calidad.mjs';
 import {fuentePartido,prepararSegmentoObs,configMarcador,leerTimer,firmaMarcador,datosBarras,FUENTES_PARTIDO} from './fuente-partido.mjs';
 import {quemarMarcador} from './marcador-nativo.mjs';
 import {ejecutar,sondear} from './media.mjs';
+import {velocidadSubida} from './linea-modelo.mjs';
 import {abrirCDP,navegadorInstalado} from './diseno.mjs';
 // Recomprimir con el marcador puede acortar el video en un cuadro: el recorte guardado no debe quedar fuera.
 const ajustarEdicion=(e,dur)=>!Number.isFinite(dur)||!(e.fin>dur)?e:{...e,fin:dur,quitar:(e.quitar||[]).map(q=>({...q,fin:Math.min(q.fin,dur)})).filter(q=>q.fin>q.inicio)};
@@ -67,7 +68,7 @@ export class PartidosCompletos {
   c.highlight=false;
   j.d.error=null;j.d.reintentos=0;this.guardar(j);return this.seguro(j);
  }
- pedir(accion){if(!['recibir','unir','subir','previsualizar'].includes(accion))throw Error('Acción inválida.');const j=this.abrir();if(this.ocupado&&this.actual===j)throw Error('Espera a que termine el trabajo actual.');if(accion!=='recibir'&&j.d.partido.estado!=='finalizado'&&j.d.partido.estado_partido!=='finalizado')throw Error('Espera a que termine el partido.');if(accion==='unir'||accion==='previsualizar'){if(this.ocupado)throw Error('Espera a que termine el trabajo actual.');this.editable(j);j.d.unido=null;if(accion==='previsualizar'){j.d.config.automatico=false;j.d.pedidos={};}}j.d.pedidos[accion]=true;j.d.error=null;j.d.reintentos=0;j.d.proximo=0;j.d.estado='En espera';this.guardar(j);this.tick().catch(e=>this.log(e.message));return this.seguro(j);}
+ pedir(accion){if(!['recibir','unir','subir','previsualizar'].includes(accion))throw Error('Acción inválida.');const j=this.abrir();if(this.ocupado&&this.actual===j)throw Error('Espera a que termine el trabajo actual.');if(accion!=='recibir'&&!(accion==='subir'&&j.d.unido?.fuente?.tipo==='linea')&&j.d.partido.estado!=='finalizado'&&j.d.partido.estado_partido!=='finalizado')throw Error('Espera a que termine el partido.');if(accion==='unir'||accion==='previsualizar'){if(this.ocupado)throw Error('Espera a que termine el trabajo actual.');this.editable(j);j.d.unido=null;if(accion==='previsualizar'){j.d.config.automatico=false;j.d.pedidos={};}}j.d.pedidos[accion]=true;j.d.error=null;j.d.reintentos=0;j.d.proximo=0;j.d.estado='En espera';this.guardar(j);this.tick().catch(e=>this.log(e.message));return this.seguro(j);}
  carpeta(){abrirCarpeta(this.abrir().b.dir);return {ok:true};}
  cierreSegundos(id){return this.trabajos.get(String(id))?.d.config.cierreSegundos??Number(process.env.CERRITOS_CIERRE_SEG??5);}
  paso(t){
@@ -84,7 +85,8 @@ export class PartidosCompletos {
    try{
     if(c.automatico||pedidos.recibir){d.estado='Recibiendo videos';this.guardar(j);const puertos=this.puertos();if(!puertos.length&&pedidos.recibir)throw Error('No hay receptores de iPhone conectados.');for(const puerto of puertos)await this.recibir(puerto,j.t,{esperar:()=>this.antes(j)});pedidos.recibir=false;}
     for(const a of j.t.lista().filter(a=>a.completo))if(!a.info)await this.confirmar(a.id,j);
-    if(d.partido.estado!=='finalizado'&&d.partido.estado_partido!=='finalizado'){d.estado='Esperando fin del partido';continue;}
+    // Video armado en la línea de tiempo del editor: se sube aunque el fixture no esté marcado finalizado (jornadas pasadas).
+    if(d.partido.estado!=='finalizado'&&d.partido.estado_partido!=='finalizado'&&!(d.unido?.fuente?.tipo==='linea'&&pedidos.subir)){d.estado='Esperando fin del partido';continue;}
     const archivos=j.t.lista().filter(a=>a.completo),camara=c.camara||archivos[0]?.camara;
     const tiempos=[1,2].map(periodo=>archivos.filter(a=>a.camara===camara&&a.periodo===periodo).sort((a,b)=>a.segmento-b.segmento));
     const completos=tiempos.every(a=>a.length&&a.at(-1).ultimo_del_periodo&&a.every((a,i)=>a.segmento===i+1));
@@ -120,11 +122,11 @@ export class PartidosCompletos {
      const sesion=this.oauth.estado();if(sesion.conectado===false||sesion.configurado===false)throw Error('Configura el cliente OAuth y conecta el canal de YouTube.');
      const planilla=d.planilla||(String(this.liga.actual?.fixture_id)===String(d.partido.fixture_id)?await this.liga.plantel(d.partido.fixture_id):null);
      if(!planilla)throw Error('Carga la planilla de este partido antes de subir.');d.planilla=planilla;
-     const subir=async(archivo,estado,highlight)=>{const anterior=this.subidor.progreso;this.subidor.progreso=p=>{j.progreso=p;};try{return await this.subidor.subir(archivo,metadatosYoutube(d.partido,planilla,{privacidad:c.privacidad,highlight}),estado,{guardar:()=>this.guardar(j),signal:j.control.signal,antesBloque:()=>this.antes(j),playlist:c.playlist||null});}finally{this.subidor.progreso=anterior;}};
+     const subir=async(archivo,estado,highlight)=>{const anterior=this.subidor.progreso,muestras=[];this.subidor.progreso=p=>{muestras.push({bytes:p.bytes,t:Date.now()});if(muestras.length>400)muestras.shift();j.progreso={...p,...velocidadSubida(muestras,p.total),estado:'subiendo'};};try{return await this.subidor.subir(archivo,metadatosYoutube(d.partido,planilla,{privacidad:c.privacidad,highlight}),estado,{guardar:()=>this.guardar(j),signal:j.control.signal,antesBloque:()=>this.antes(j),playlist:c.playlist||null});}finally{this.subidor.progreso=anterior;}};
      await subir(d.unido.archivo,d.youtube,false);
      if(!d.youtubeRegistrado){await this.liga.registrarYoutube(d.partido,d.youtube.video,metadatosYoutube(d.partido,planilla).snippet.title);d.youtubeRegistrado=true;this.guardar(j);}
      if(c.analizar&&!d.analisis){if(d.youtube.video.privacidad==='private')throw Error('El video es privado; el bot necesita un enlace público o no listado.');if(d.analisisIntentado)throw Error('Envío al bot sin confirmación: revisa la cola antes de reintentar. Si no aparece, desmarca y vuelve a marcar Enviar al bot.');d.analisisIntentado=true;this.guardar(j);d.analisis=await this.liga.encolarAnalisis(d.partido,d.youtube.video.url);this.guardar(j);}
-     pedidos.subir=false;d.estado='Listo';c.automatico=false;fs.rmSync(resolve(j.b.dir,'.cerritos/marcador'),{recursive:true,force:true});
+     pedidos.subir=false;d.estado='Listo';j.progreso={...(j.progreso||{}),estado:'listo',porcentaje:100,video:d.youtube.video};c.automatico=false;fs.rmSync(resolve(j.b.dir,'.cerritos/marcador'),{recursive:true,force:true});
     }else if(d.unido)d.estado='Partido unido, listo para subir';
    }catch(e){if(this.alAire(j)||j.control.signal.aborted){d.estado='Esperando: hay otro partido al aire';}else{d.error=e.message;d.estado='Requiere atención';d.reintentos=(d.reintentos||0)+1;d.proximo=Date.now()+Math.min(60000,2000*2**d.reintentos);if(!c.automatico)d.pedidos={};this.log('Partido completo: '+e.message);}}
    finally{this.guardar(j);this.actual=null;j.control=null;}

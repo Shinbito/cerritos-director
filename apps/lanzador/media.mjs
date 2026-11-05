@@ -45,7 +45,8 @@ export async function prepararAngulos(b,c,salida,{correr=ejecutar,...opciones}={
  return {duracion:fuentes.reduce((s,f)=>s+f.duracion+(c.lenta?Math.min(5,f.duracion):0),0)};
  } finally {if(fuentes.length>1){fs.rmSync(resolve(dir,'angulos-'+c.id+'.txt'),{force:true});for(const n of nombres)fs.rmSync(n,{force:true});}}
 }
-export function planHighlight(clips){return clips.filter(c=>c.incluir).sort((a,b)=>(a.orden??0)-(b.orden??0)||a.seg-b.seg).map(c=>({id:c.id,entrada:c.archivo,duracion:c.duracion,lenta:c.lenta,rotulo:c.rotulo||'Jugada',fps:c.fps||60}));}
+// El VAR nunca va en un highlight, aunque se haya marcado «Incluir».
+export function planHighlight(clips){return clips.filter(c=>c.incluir&&c.tipo!=='var').sort((a,b)=>(a.orden??0)-(b.orden??0)||a.seg-b.seg).map(c=>({id:c.id,entrada:c.archivo,duracion:c.duracion,lenta:c.lenta,rotulo:c.rotulo||'Jugada',fps:c.fps||60}));}
 export async function armarHighlight(b,{correr=ejecutar,renderizar=renderOficial,resolverFuentes=fuentesExportacion,sonda=sondearCompleto}={}){
  const revision=b.lista().revision||0,plan=planHighlight(b.lista().clips);if(!plan.length)throw Error('No hay goles o jugadas incluidos en el highlight.');const dir=resolve(b.dir,'.cerritos'),p=b.lista().partido;
  const fuentes=new Map(plan.map(c=>[c.id,resolverFuentes(b,b.clip(c.id))])),origenes=[...fuentes.values()].flat();for(const f of origenes)f.info||=await sonda(f.ruta||b.archivo(f.archivo));const videos=origenes.map(f=>f.info.streams.find(s=>s.codec_type==='video'));const mayor=videos.reduce((a,v)=>v.width*v.height>a.width*a.height?v:a,videos[0]);const calidad={...mayor,codec_name:videos.some(v=>v.codec_name==='hevc')?'hevc':mayor.codec_name};const fps=Math.max(60,...videos.map(v=>tasa(v.r_frame_rate)||60));

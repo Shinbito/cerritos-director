@@ -1,0 +1,66 @@
+/* Editor con línea de tiempo (linea-vista.mjs). Usa los colores del Director (director.css). */
+.editor-linea { border: 1px solid var(--borde); border-radius: 6px; background: var(--panel); padding: 14px; margin: 14px 0; outline: none; }
+.editor-linea.soltando { outline: 3px dashed var(--oro); outline-offset: -6px; }
+.editor-linea kbd { font-size: 11px; opacity: .75; border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; margin-left: 4px; }
+.el-grande { font-size: 15px; font-weight: 600; min-height: 48px; padding: 10px 16px; }
+.el-arriba { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(320px, 2fr); gap: 14px; }
+@media (max-width: 1100px) { .el-arriba { grid-template-columns: 1fr; } }
+.el-bandeja h3 { margin: 0 0 8px; }
+.el-importar { display: inline-flex; align-items: center; cursor: pointer; border: 1px solid var(--oro); border-radius: 4px; background: var(--oro); color: #141414; }
+.el-importar input { display: none; }
+.el-soltar { margin: 6px 0; }
+.el-copia { width: 100%; }
+.el-medios { display: flex; flex-direction: column; gap: 6px; max-height: 330px; overflow: auto; margin-top: 8px; }
+.el-medio { display: grid; grid-template-columns: 96px 1fr auto auto; gap: 8px; align-items: center; border: 1px solid var(--borde); border-radius: 4px; padding: 4px; background: #222; cursor: grab; }
+.el-medio.usado { border-color: var(--verde); }
+.el-medio img { width: 96px; height: 54px; object-fit: cover; background: #000; border-radius: 3px; }
+.el-medio-txt { display: flex; flex-direction: column; min-width: 0; }
+.el-medio-txt strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.el-medio-txt span { color: var(--suave); font-size: 12px; }
+.el-medio button { min-height: 34px; padding: 4px 10px; }
+.el-visor { display: flex; flex-direction: column; gap: 8px; }
+.el-pantalla { position: relative; background: #000; aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden; max-height: 52vh; }
+.el-pantalla video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.el-pieza { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #0d1117; }
+.el-pieza[hidden] { display: none; }
+.el-pieza img { max-height: 55%; max-width: 60%; }
+.el-pieza strong { color: var(--oro); font-size: 26px; letter-spacing: .04em; text-transform: uppercase; }
+.el-sinvideo { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; color: var(--suave); }
+.el-sinvideo[hidden] { display: none; }
+.el-transporte, .el-herramientas, .el-opciones, .el-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.el-herramientas { margin: 12px 0 8px; }
+.el-sep { width: 1px; height: 32px; background: var(--borde); margin: 0 4px; }
+.el-tiempo { font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 600; min-width: 130px; }
+.el-pegar { border-color: var(--oro); color: var(--oro); }
+.el-linea { overflow-x: auto; overflow-y: hidden; border: 1px solid var(--borde); border-radius: 4px; background: #101010; user-select: none; touch-action: none; }
+.el-lienzo { position: relative; height: 128px; min-width: 100%; }
+.el-regla { position: absolute; top: 0; left: 0; right: 0; height: 24px; border-bottom: 1px solid var(--borde); cursor: pointer; }
+.el-marca { position: absolute; top: 0; height: 24px; border-left: 1px solid #555; padding-left: 4px; font-size: 11px; color: var(--suave); white-space: nowrap; }
+.el-pista { position: absolute; top: 32px; left: 0; right: 0; height: 84px; }
+.el-item { position: absolute; top: 0; height: 84px; box-sizing: border-box; border: 2px solid #3a6ea5; border-radius: 4px; background: #1e3550; overflow: hidden; cursor: grab; }
+.el-item.sel { border-color: var(--oro); box-shadow: 0 0 0 2px var(--oro) inset; }
+.el-item.moviendo { opacity: .75; z-index: 5; cursor: grabbing; }
+.el-item.fijo { cursor: default; }
+.el-animacion { background: #4b3a10; border-color: #a77d16; }
+.el-entretiempo { background: #5a2a2a; border-color: var(--rojo); cursor: grab; }
+.el-transicion { background: #26402f; border-color: var(--verde); }
+.el-fotos { position: absolute; inset: 0; display: flex; pointer-events: none; }
+.el-fotos img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; opacity: .8; }
+.el-logo { position: absolute; left: 50%; top: 50%; height: 44px; transform: translate(-50%, -60%); opacity: .9; pointer-events: none; }
+.el-nombre { position: absolute; left: 6px; bottom: 4px; right: 6px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 2px #000, 0 0 4px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.el-borde { position: absolute; top: 0; bottom: 0; width: 12px; background: rgba(247, 182, 24, .35); cursor: ew-resize; z-index: 2; }
+.el-borde:hover { background: rgba(247, 182, 24, .8); }
+.el-borde.izq { left: 0; } .el-borde.der { right: 0; }
+.el-destino { position: absolute; top: -6px; bottom: -6px; width: 4px; background: var(--oro); z-index: 6; }
+.el-cabezal { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--rojo); z-index: 8; pointer-events: none; }
+.el-cabezal span { position: absolute; top: 2px; left: 4px; background: var(--rojo); color: #fff; font-size: 11px; padding: 1px 4px; border-radius: 3px; white-space: nowrap; }
+.el-ayuda { margin: 6px 0; }
+.el-opciones { margin: 6px 0 10px; }
+.el-trabajo { border-top: 1px solid var(--borde); padding-top: 10px; margin-top: 10px; }
+.el-progreso, .el-progreso-subida { margin-top: 8px; }
+.el-progreso progress, .el-progreso-subida progress { width: 100%; height: 22px; accent-color: var(--oro); }
+.el-progreso p, .el-progreso-subida p { margin: 6px 0 0; font-size: 14px; font-weight: 600; }
+.el-progreso.error p { color: var(--rojo); }
+.editor-linea.trabajando .el-progreso p::before, .editor-linea.subiendo .el-progreso-subida p::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid var(--oro); border-right-color: transparent; border-radius: 50%; animation: el-gira .8s linear infinite; vertical-align: -1px; }
+@keyframes el-gira { to { transform: rotate(360deg); } }
+.el-enlace a { font-size: 15px; font-weight: 600; }
