@@ -93,10 +93,12 @@ async def http_estado(lector, escritor):
 async def main():
     p = argparse.ArgumentParser()
     p.add_argument("--nombre", default="M0X")
+    p.add_argument("--puertos", default="8766,8767", help="ordenes,estado (otros solo para pruebas)")
     a = p.parse_args()
-    await asyncio.start_server(ordenes, "127.0.0.1", 8766)
-    await asyncio.start_server(http_estado, "127.0.0.1", 8767)
-    print("Control del gimbal: ordenes en 127.0.0.1:8766, estado en http://127.0.0.1:8767/estado", flush=True)
+    po, pe = (int(x) for x in a.puertos.split(","))
+    await asyncio.start_server(ordenes, "127.0.0.1", po)
+    await asyncio.start_server(http_estado, "127.0.0.1", pe)
+    print(f"Control del gimbal: ordenes en 127.0.0.1:{po}, estado en http://127.0.0.1:{pe}/estado", flush=True)
     await bluetooth(a.nombre)
 
 

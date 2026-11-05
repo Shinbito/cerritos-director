@@ -9,6 +9,7 @@ Los archivos pesados (modelo ONNX de 120 MB y videos de la simulación) quedan e
 |---|---|---|---|
 | `gimbal-director/` | App TOKQI (control del gimbal M0X por Bluetooth) + auxiliar Node que mira 3 cámaras de OBS, mueve el gimbal hacia la pelota y cambia la escena | **Mac** (Swift/CoreBluetooth + Node) | Protocolo PAN/TILT probado a mano en el gimbal real. Lo automático: sin compilar ni probar |
 | `iphone-obs/` | App iOS "Cerritos Cámara" + plugin C++ de OBS **Windows** que recibe el video del iPhone por USB | iPhone + **PC Windows** | Sin compilar (faltan Xcode/firma y Visual Studio + SDK de OBS) |
+| `camara-pc/` | **Cerritos Cámara (PC)**: app Electron con ventana: imagen del iPhone por USB con la pelota marcada y gimbal (vía iPhone o Bluetooth del PC), modos Suave/Preciso/Manual/Reposo y PARAR. Ver [LEEME](camara-pc/LEEME.md) | **PC Windows** | 05-11: probada con iPhone simulado (15/15); falta iPhone y gimbal reales |
 
 ## Revisión de Claude (gerente)
 

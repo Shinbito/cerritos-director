@@ -21,9 +21,31 @@ BLE_HZ = 20
 ESTADO_HZ = 5
 
 
-def jpeg_anuncio(gimbal):
+def jpeg_anuncio(gimbal, jpeg=JPEG):
     j = json.dumps({"codecs": [], "gimbal": 1} if gimbal else {"codecs": []}).encode()
-    return b"\xff\xd8\xff\xef" + struct.pack(">H", 7 + len(j)) + b"CCAM2" + j + JPEG[2:]
+    return b"\xff\xd8\xff\xef" + struct.pack(">H", 7 + len(j)) + b"CCAM2" + j + jpeg[2:]
+
+
+def cuadros_video(ruta, n=90, ancho=1280, desde_s=0.0):
+    """JPEG de un video (solo con --video; necesita PyAV y Pillow del venv)."""
+    import io
+    import av
+    salida = []
+    with av.open(ruta) as c:
+        s = c.streams.video[0]
+        if desde_s:
+            c.seek(int(desde_s / s.time_base), stream=s)
+        for f in c.decode(s):
+            im = f.to_image()
+            im = im.resize((ancho, round(im.height * ancho / im.width)))
+            b = io.BytesIO()
+            im.save(b, "JPEG", quality=85)
+            salida.append(b.getvalue())
+            if len(salida) >= n:
+                break
+    if not salida:
+        raise SystemExit("el video no tiene cuadros")
+    return salida
 
 
 def _leer(s, n):
@@ -113,8 +135,9 @@ class PuenteIphone:
 
 
 class IphoneFalso:
-    def __init__(self, puerto=0, gimbal=True, fps=30):
+    def __init__(self, puerto=0, gimbal=True, fps=30, fotos=None):
         self.gimbal, self.fps = gimbal, fps
+        self.fotos = [jpeg_anuncio(gimbal, f) for f in fotos or []]  # JPEG reales (opcional, --video)
         self.srv = socket.create_server(("127.0.0.1", puerto))
         self.puerto = self.srv.getsockname()[1]
         self.puente = PuenteIphone()
@@ -186,11 +209,16 @@ class IphoneFalso:
 
         threading.Thread(target=lector, daemon=True).start()
         seq, t_ble, t_estado = 0, 0.0, 0.0
-        jpeg = jpeg_anuncio(self.gimbal)
+        jpeg, n_foto, t_foto = jpeg_anuncio(self.gimbal), 0, 0.0
         while sesion_viva[0] and not self.fin:
             ahora = time.monotonic()
             with cond:
-                if len(pendientes) < 3:
+                # con --video: cuadros reales (con el mismo anuncio APP15) al ritmo de fps
+                hay_foto = not self.fotos or ahora - t_foto >= 1 / self.fps
+                if hay_foto and self.fotos:
+                    t_foto, n_foto = ahora, n_foto + 1
+                    jpeg = self.fotos[n_foto % len(self.fotos)]
+                if len(pendientes) < 3 and hay_foto:
                     seq += 1
                     pendientes.append(seq)
                     paquete = struct.pack(">4sBBHIIQ", b"CCAM", 1, 0, 24, len(jpeg), seq, int(ahora * 1e9)) + jpeg
@@ -214,8 +242,13 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--puerto", type=int, default=23460)
     p.add_argument("--sin-gimbal", action="store_true")
+    p.add_argument("--video", help="manda cuadros reales de este video (para ver la imagen y la pelota)")
+    p.add_argument("--cuadros", type=int, default=90, help="cuadros del video en memoria (se repiten)")
+    p.add_argument("--desde", type=float, default=0.0, help="segundo del video donde empieza")
+    p.add_argument("--fps", type=int, default=30)
     a = p.parse_args()
-    f = IphoneFalso(a.puerto, gimbal=not a.sin_gimbal).iniciar()
+    fotos = cuadros_video(a.video, a.cuadros, desde_s=a.desde) if a.video else None
+    f = IphoneFalso(a.puerto, gimbal=not a.sin_gimbal, fps=a.fps, fotos=fotos).iniciar()
     print(f"iPhone simulado (gimbal {'no' if a.sin_gimbal else 'si'}) en 127.0.0.1:{f.puerto}", flush=True)
     try:
         while True:

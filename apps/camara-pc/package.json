@@ -1,0 +1,98 @@
+{
+  "name": "cerritos-camara-pc",
+  "productName": "Cerritos Cámara",
+  "version": "1.0.0",
+  "description": "Cerritos Cámara: imagen del iPhone por USB y seguimiento del gimbal TOKQI (PC Windows)",
+  "author": "Liga Cerritos",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests.mjs",
+    "dist:win": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "43.8.6",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "cl.ligacerritos.camara",
+    "productName": "Cerritos Cámara",
+    "executableName": "Cerritos Camara",
+    "copyright": "Liga Cerritos",
+    "directories": {
+      "output": "../../dist/camara",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "build/icon.png",
+      "package.json"
+    ],
+    "icon": "build/icon.png",
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "extraResources": [
+        {
+          "from": ".",
+          "to": "apps/camara-pc",
+          "filter": [
+            "servidor.mjs",
+            "control.mjs",
+            "pagina.html",
+            "build/icon.png"
+          ]
+        },
+        {
+          "from": "../gimbal-director/live",
+          "to": "apps/gimbal-director/live",
+          "filter": [
+            "*.mjs",
+            "config.json",
+            "package.json",
+            "!tests*.mjs",
+            "!bench*.mjs",
+            "!simula*.mjs"
+          ]
+        },
+        {
+          "from": "../gimbal-director/live/node_modules",
+          "to": "apps/gimbal-director/live/node_modules",
+          "filter": [
+            "**/*",
+            "!onnxruntime-node/bin/napi-v6/{linux,darwin}/**",
+            "!onnxruntime-node/bin/napi-v6/win32/arm64/**"
+          ]
+        },
+        {
+          "from": "../iphone-obs/windows-python",
+          "to": "apps/iphone-obs/windows-python",
+          "filter": [
+            "*.py",
+            "requirements*.txt"
+          ]
+        },
+        {
+          "from": "../gimbal-director/windows",
+          "to": "apps/gimbal-director/windows",
+          "filter": [
+            "*.py"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Cerritos Camara.exe",
+      "unpackDirName": false
+    }
+  }
+}

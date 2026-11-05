@@ -1,0 +1,81 @@
+{
+ "fecha": "2026-11-05T09:48:49.539Z",
+ "video": "D:/futbol-bot/IMG_1679.MOV",
+ "pruebas": {
+  "imagen del iPhone llega y gimbal vía iPhone conectado": {
+   "ok": true,
+   "dato": {
+    "fps": 12,
+    "gimbal": "conectado via iPhone"
+   }
+  },
+  "pantalla con nombre Cerritos Cámara": {
+   "ok": true
+  },
+  "imagen disponible para la pantalla": {
+   "ok": true
+  },
+  "detector funcionando": {
+   "ok": true,
+   "dato": {
+    "proveedor": "cpu",
+    "por_s": 8,
+    "ms": 113
+   }
+  },
+  "pelota marcada en la imagen (muestras con pelota de 30)": {
+   "ok": true,
+   "dato": 16
+  },
+  "Manual: la orden llega al puente del iPhone": {
+   "ok": true,
+   "dato": {
+    "pan": 0.6,
+    "tilt": -0.3,
+    "modo": "manual",
+    "latencia_ms": 0
+   }
+  },
+  "Manual: al soltar frena": {
+   "ok": true,
+   "dato": {
+    "ms": 311
+   }
+  },
+  "Invertir izquierda/derecha": {
+   "ok": true,
+   "dato": {
+    "pan": -0.5
+   }
+  },
+  "PARAR: el puente queda DETENIDO y quieto aunque se siga apretando": {
+   "ok": true,
+   "dato": {
+    "ms": 1
+   }
+  },
+  "PARAR: sigue detenido": {
+   "ok": true
+  },
+  "Reanudar suelta el DETENER": {
+   "ok": true
+  },
+  "Reposo: orden quieta": {
+   "ok": true
+  },
+  "sin imagen: Suave frena (objetivo <= 300 ms + 50 ms de ciclo)": {
+   "ok": true,
+   "dato": {
+    "ms": 295,
+    "edad_ms": 329
+   }
+  },
+  "el iPhone vuelve: imagen y gimbal se reconectan solos": {
+   "ok": true
+  },
+  "Salir cierra receptor y puente": {
+   "ok": true
+  }
+ },
+ "todas_ok": true
+}
