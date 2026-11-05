@@ -2,7 +2,7 @@
 
 Prototipo 0.1.0. **Esta entrega contiene código fuente. No contiene una DLL compilada ni se ha probado en OBS con un iPhone real.** Debe compilarse localmente y comprobarse antes de usarlo en un partido.
 
-Recibe video de nuestra app **Cerritos Camera** para iOS por el cable USB. No necesita Camo, EpocCam, Python, iproxy, libusbmuxd ni libplist. Sí necesita el soporte de dispositivos Apple en Windows y nuestra app instalada, firmada y abierta en el iPhone. La app iOS está en la carpeta hermana ../ios del paquete completo; instalarla requiere el procedimiento de Xcode que allí se documenta.
+Recibe video de nuestra app **Cerritos Cámara** para iOS por el cable USB. No necesita Camo, EpocCam, Python, iproxy, libusbmuxd ni libplist. Sí necesita el soporte de dispositivos Apple en Windows y nuestra app instalada, firmada y abierta en el iPhone. La app iOS está en la carpeta hermana ../ios del paquete completo; instalarla requiere el procedimiento de Xcode que allí se documenta.
 
 ## Qué implementa
 
@@ -76,7 +76,7 @@ No hay recursos externos de idioma ni imágenes que instalar. No se ha copiado n
 ## Usar con nuestra app
 
 1. Conecta el iPhone por USB, desbloquéalo, acepta **Confiar** y comprueba que Apple Devices lo ve por cable.
-2. Abre **Cerritos Camera** en el iPhone y pulsa **Iniciar**. Deja la app abierta durante la captura.
+2. Abre **Cerritos Cámara** en el iPhone y pulsa **Iniciar**. Deja la app abierta durante la captura.
 3. En OBS, agrega una fuente de tipo **Cerritos iPhone USB (nativo)**.
 4. Pulsa **Actualizar dispositivos USB** y elige el UDID correcto. El descubrimiento es asíncrono; la lista puede tardar un momento en actualizarse.
 5. Deja activado **Recibir video del iPhone**. Revisa el estado y la imagen.

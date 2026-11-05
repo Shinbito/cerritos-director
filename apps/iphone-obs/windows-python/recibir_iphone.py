@@ -1,4 +1,4 @@
-"""Receptor (Windows y Mac): video del iPhone (app Cerritos Camera, CCAM v1/v2) por cable USB -> OBS.
+"""Receptor (Windows y Mac): video del iPhone (app Cerritos Cámara, CCAM v1/v2) por cable USB -> OBS.
 
 No necesita compilar nada ni el SDK de OBS: habla con el servicio de Apple (usbmux, 127.0.0.1:27015, el mismo que usa
 iTunes / Apple Devices), abre el puerto 2345 de la app del iPhone y publica la imagen como MJPEG en este PC.
@@ -13,11 +13,15 @@ poniendo http://127.0.0.1:8090/stream.mjpg). Ver tambien http://127.0.0.1:8090/f
 Varios iPhones: una copia del programa por iPhone, cada una con su --udid y otro --puerto.
 Grabacion en el iPhone desde el PC (lo usa el panel del gimbal): POST /grabar y /detener con el encabezado
 "X-Cerritos: 1"; GET /estado -> {"conectado", "grabando", "fps", "estado"}.
+Gimbal via iPhone (protocol/CCAM-GIMBAL.md): con --gimbal este receptor reemplaza a gimbal_ble.py / la app TOKQI:
+escucha las ordenes del Director en 127.0.0.1:8766 y las manda al iPhone por el MISMO cable USB; el iPhone las
+reenvia al gimbal por su Bluetooth. Estado en http://127.0.0.1:8767/estado (y /gimbal/estado en --puerto).
 """
 import argparse, json, math, os, plistlib, socket, struct, sys, threading, time
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ccam_video import anuncio, extension, VideoDecoder, codecs_disponibles
+import ccam_gimbal
 
 USBMUX = ("127.0.0.1", 27015)          # Windows (Apple Devices / iTunes)
 USBMUX_MAC = "/var/run/usbmuxd"         # macOS
@@ -73,7 +77,7 @@ def conectar(device_id):
     r = _usbmux(s, {"MessageType": "Connect", "DeviceID": device_id, "PortNumber": socket.htons(PUERTO_APP)})
     if r.get("Number", r.get("Result", 1)) != 0:
         s.close()
-        raise ConnectionError(f"el iPhone rechazo la conexion (codigo {r.get('Number')}): abre Cerritos Camera y pulsa Iniciar")
+        raise ConnectionError(f"el iPhone rechazo la conexion (codigo {r.get('Number')}): abre Cerritos Cámara y pulsa Iniciar")
     s.settimeout(5)
     return s
 
@@ -97,6 +101,7 @@ class Ultimo:
         self.procesado_ms = deque(maxlen=600)
         self.secuencia = None  # secuencia CCAM del iPhone del ultimo cuadro publicado (diagnostico/latencia)
         self.fallo_video = None  # ultimo error al decodificar video v2 (el receptor vuelve a MJPEG)
+        self.gimbal = None  # ccam_gimbal.PuenteGimbal con --gimbal (ordenes del gimbal por este mismo cable)
 
     def metricas_usb(self, size, codec, meta):
         with self.cond:
@@ -237,6 +242,12 @@ def recibir_cuadros(s, ultimo):
     Video v2: se decodifica aqui (todos los paquetes, en orden) y el JPEG local lo hace el Conversor.
     """
     decoder, negociado, anterior, conversor = None, False, None, None
+    candado = threading.Lock()  # ACK, ordenes y gimbal (otro hilo) nunca intercalan bytes
+    def enviar(datos):
+        with candado:
+            s.sendall(datos)
+    if ultimo.gimbal:
+        ultimo.gimbal.adjuntar(s, candado)
     ultimo.capacidades = []
     ultimo.telemetria = {}
     ultimo._bytes_ventana = ultimo._cuadros_ventana = 0
@@ -245,9 +256,15 @@ def recibir_cuadros(s, ultimo):
         while True:
             magia, version, flags, largo_cab, largo, secuencia, _reloj = struct.unpack(">4sBBHIIQ", _recibir(s, 24))
             inicio = time.perf_counter()  # excluye espera por la proxima captura, no equivale a latencia E2E
+            if magia == ccam_gimbal.MAGIA_ESTADO:  # gimbal_estado del iPhone: no es cuadro, no lleva ACK
+                seq_eco, datos = ccam_gimbal.leer_mensaje_estado(
+                    (magia, version, flags, largo_cab, largo, secuencia, _reloj), lambda n: _recibir(s, n))
+                if ultimo.gimbal:
+                    ultimo.gimbal.estado_iphone(seq_eco, datos)
+                continue
             if magia != b"CCAM" or (version, largo_cab) not in ((1, 24), (2, 48)) or not 0 < largo <= MAX_JPEG or (not flags & 2 and flags >> 2):
                 raise ValueError("cabecera CCAM invalida")
-            if 0xC0DE0001 <= secuencia <= 0xC0DE0007 or (anterior is not None and not 0 < ((secuencia-anterior) & 0xffffffff) < 0x80000000):
+            if ccam_gimbal.RESERVADAS[0] <= secuencia <= ccam_gimbal.RESERVADAS[1] or (anterior is not None and not 0 < ((secuencia-anterior) & 0xffffffff) < 0x80000000):
                 raise ValueError("secuencia CCAM invalida")
             anterior = secuencia
             meta = extension(_recibir(s, 24)) if version == 2 else None
@@ -262,6 +279,8 @@ def recibir_cuadros(s, ultimo):
                 decoder = None
                 if meta:
                     ultimo.capacidades = [c for c in meta["codecs"] if c in ("h264", "hevc")]
+                    if ultimo.gimbal:
+                        ultimo.gimbal.anunciado(meta)
                 if conversor:  # tras volver de video: no dejar que un cuadro viejo pise este JPEG
                     conversor.publicar(conversor.siguiente(), payload, args, inicio)
                 else:
@@ -286,7 +305,7 @@ def recibir_cuadros(s, ultimo):
                 if frame is not None:
                     conversor.entregar(frame, args, inicio)
             ultimo.metricas_usb(largo_cab + largo, "mjpeg" if version == 1 else meta["codec"], meta)
-            s.sendall(struct.pack(">I", secuencia))
+            enviar(struct.pack(">I", secuencia))
             if meta and ultimo.capacidades and not negociado:
                 negociado = True
                 if ultimo.preferido in ultimo.capacidades and ultimo.preferido in codecs_disponibles():
@@ -299,19 +318,21 @@ def recibir_cuadros(s, ultimo):
                 video, ultimo.video_orden = ultimo.video_orden, None
                 bitrate, ultimo.bitrate_orden = ultimo.bitrate_orden, None
             if orden:
-                s.sendall(struct.pack(">I", ORDEN[orden]))
+                enviar(struct.pack(">I", ORDEN[orden]))
             if zoom:
-                s.sendall(struct.pack(">Iff", 0xC0DE0003, *zoom))
+                enviar(struct.pack(">Iff", 0xC0DE0003, *zoom))
             if fps:
-                s.sendall(struct.pack(">II", 0xC0DE0004, fps))
+                enviar(struct.pack(">II", 0xC0DE0004, fps))
             if negociado:
                 if video is not None:
-                    s.sendall(struct.pack(">II", 0xC0DE0005, {"mjpeg": 0, "h264": 1, "hevc": 2}[video]))
+                    enviar(struct.pack(">II", 0xC0DE0005, {"mjpeg": 0, "h264": 1, "hevc": 2}[video]))
                 if quality is not None:
-                    s.sendall(struct.pack(">II", 0xC0DE0006, quality))
+                    enviar(struct.pack(">II", 0xC0DE0006, quality))
                 if bitrate is not None:
-                    s.sendall(struct.pack(">II", 0xC0DE0007, bitrate))
+                    enviar(struct.pack(">II", 0xC0DE0007, bitrate))
     finally:
+        if ultimo.gimbal:
+            ultimo.gimbal.soltar()
         if conversor:
             conversor.cerrar()
 
@@ -333,6 +354,11 @@ def crear_servidor(ultimo, puerto):
 
         def do_POST(self):
             orden = self.path.strip("/").split("?")[0]
+            if orden in ("gimbal/detener", "gimbal/reanudar") and self.headers.get("X-Cerritos") == "1":
+                if not ultimo.gimbal:
+                    self._json({"ok": False, "error": "receptor sin --gimbal"}, 409); return
+                ultimo.gimbal.detener() if orden.endswith("detener") else ultimo.gimbal.reanudar()
+                self._json({"ok": True, "detenido": ultimo.gimbal.detenido}); return
             # el encabezado propio impide que una pagina web cualquiera mande ordenes a este receptor
             if orden not in (*ORDEN, "zoom", "fps", "calidad", "video", "bitrate") or self.headers.get("X-Cerritos") != "1":
                 self.send_error(403); return
@@ -383,6 +409,9 @@ def crear_servidor(ultimo, puerto):
         def do_GET(self):
             if self.path.startswith("/estado"):
                 self._json(ultimo.resumen())
+                return
+            if self.path.startswith("/gimbal/estado"):
+                self._json(ultimo.gimbal.resumen() if ultimo.gimbal else {"salida": None, "error": "receptor sin --gimbal"})
                 return
             if self.path.startswith("/foto.jpg"):
                 jpeg = ultimo.vigente()
@@ -468,8 +497,20 @@ def main():
                    help="indice JPEG local tras decodificar: 90..100 -> qscale 3..1 (95 -> 2)")
     p.add_argument("--directo", metavar="HOST:PUERTO",
                    help="sin usbmux: conectar por TCP a un iPhone simulado (simular_iphone.py)")
+    p.add_argument("--gimbal", action="store_true",
+                   help="este iPhone lleva el gimbal: ordenes de 127.0.0.1:8766 -> USB -> iPhone -> Bluetooth (CCAM-GIMBAL.md)")
+    p.add_argument("--gimbal-nombre", default="M0X", help="prefijo Bluetooth del gimbal que busca el iPhone")
+    p.add_argument("--gimbal-puertos", default="8766,8767", help="ordenes,estado (los de gimbal_ble.py)")
     a = p.parse_args()
     ultimo = Ultimo()
+    if a.gimbal:
+        po, pe = (int(x) for x in a.gimbal_puertos.split(","))
+        ultimo.gimbal = ccam_gimbal.PuenteGimbal(a.gimbal_nombre)
+        try:
+            ultimo.gimbal.iniciar(po, pe)
+        except OSError as e:
+            raise SystemExit(f"Puertos del gimbal {po}/{pe} ocupados (gimbal_ble.py o la app TOKQI abiertos?): {e}")
+        print(f"Gimbal via iPhone: ordenes en 127.0.0.1:{po}, estado en http://127.0.0.1:{pe}/estado", flush=True)
     if a.directo:
         host, _, puerto = a.directo.rpartition(":")
         ultimo.preferido, ultimo.jpeg_local = elegir_codec(a.codec), a.jpeg_local

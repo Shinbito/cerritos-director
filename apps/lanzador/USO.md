@@ -42,7 +42,7 @@ Con OBS conectado: `node apps/lanzador/probar-obs7.mjs horizontal.mp4 vertical.m
 
 ## Antes del partido
 
-1. Conecta los iPhones por USB y abre Cerritos Camera. El control manual del gimbal queda en TOKQI.
+1. Conecta los iPhones por USB y abre Cerritos Cámara. El control manual del gimbal queda en TOKQI.
 2. Abre OBS con WebSocket activo y abre Cerritos desde su lanzador o con `node apps/lanzador/cerritos.mjs`.
 3. Abre `http://127.0.0.1:8099/`. Elige Día o Noche. Comprueba imagen, grabación y cámara AL AIRE.
 4. Abre Planilla e inicia sesión. Simulación sirve para practicar; Real requiere administrador. Google abre el navegador del sistema: vuelve a Cerritos al terminar.
@@ -106,7 +106,7 @@ El highlight se arma al finalizar o cerrar el seguimiento del partido. Espera lo
 
 ## Si algo se desconecta
 
-- iPhone: revisa cable y Cerritos Camera. Se consulta su estado y se aplica la grabación deseada cuando vuelve. Una cámara que todavía no entregó imagen no aporta video al búfer.
+- iPhone: revisa cable y Cerritos Cámara. Se consulta su estado y se aplica la grabación deseada cuando vuelve. Una cámara que todavía no entregó imagen no aporta video al búfer.
 - OBS: abre OBS con WebSocket. Las cámaras y clips siguen disponibles; la emisión queda bloqueada mientras no responde.
 - Internet / liga: sigue la grabación y se conserva el último partido. Reintenta las anotaciones fallidas; no se envían después por su cuenta.
 - Control local: aparece un aviso persistente. Se bloquean las órdenes hasta que se reconecta; los clips guardados siguen en disco.
