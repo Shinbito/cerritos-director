@@ -32,9 +32,12 @@ export class EnVivo{
    if(e.tipo==='desconectada')this.aviso(e.camara+' se desconectó: el otro celular sigue; el hueco queda marcado.');
    if(e.tipo==='reconectada')this.log('En vivo: '+e.camara+' volvió.');
    if(e.tipo==='tramo-cerrado'&&e.rol==='fija'){this.d.subidas||={};this.d.subidas[e.n]={estado:'esperando copia',desde:this.ahora()};}
-   if(e.tipo==='entretiempo')this.d.highlight1T={estado:'pendiente'};
-   if(e.tipo==='finalizado'){this.d.armado={estado:'pendiente'};const j=this.trabajo();if(j)this.completos.elegido=j.d.partido;}
+   // sin tramos (no se grabó nada, p. ej. una instancia sin dispositivos) no se compila ni se arma nada
+   if(e.tipo==='entretiempo')this.d.highlight1T=this.d.tramos.length?{estado:'pendiente'}:{estado:'sin video',error:'no se grabó nada en el 1T'};
+   if(e.tipo==='finalizado'){this.d.armado=this.d.tramos.length?{estado:'pendiente'}:{estado:'sin video',error:'No se grabó video: no había celulares conectados.',faltan:[],huecos:[]};const j=this.trabajo();if(j)this.completos.elegido=j.d.partido;}
   }
+  // al empezar el 2T el highlight vuelve a ser el final (el del 1T queda guardado en «Highlight 1T.mp4»)
+  if(t?.estado==='corriendo'&&t.periodo===2){const j=this.completos.trabajos.get(String(this.d.fixture_id));if(j?.d.lineaHighlight?.alcance==='1T'&&j.compilacion?.estado!=='trabajando'){j.d.lineaHighlight.alcance='final';this.completos.guardar(j);}}
   if(ev.length)this.guardar();
   this.trabajar().catch(e=>this.aviso(e.message));
   return ev;

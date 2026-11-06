@@ -77,7 +77,9 @@ export function crearLinea({cont,api,error,modo='partido'}){
  function paso(){const objetivo=90/pps;return [1,2,5,10,15,30,60,120,300,600,900,1800,3600].find(x=>x>=objetivo)||3600;}
  function pintar(){
   const total=duracionTotal(items),ancho=Math.max(zonaLinea.clientWidth-20,xDe(total)+160);lienzo.style.width=ancho+'px';
-  const p=paso(),marcas=[];for(let s=0;s<=sDe(ancho);s+=p)marcas.push(el('span',{class:'el-marca',style:`left:${xDe(s)}px`,text:reloj(s)}));regla.replaceChildren(...marcas);
+  const p=paso(),marcas=[];for(let s=0;s<=sDe(ancho);s+=p)marcas.push(el('span',{class:'el-marca',style:`left:${xDe(s)}px`,text:reloj(s)}));
+  // huecos de grabación del armado automático (celular desconectado): marca roja en la regla
+  if(!highlight)for(const h of datos?.linea?.huecos||[])if(h.t!=null)marcas.push(el('span',{class:'el-marca el-hueco',style:`left:${xDe(h.t)}px;color:#E5564E;font-weight:700`,title:`Hueco de ${Math.round(h.segundos)} s (${h.periodo}T, cápsula ${h.capsula})`,text:'▲ hueco'}));regla.replaceChildren(...marcas);
   pista.replaceChildren(...posiciones(items).map((it,i)=>{
    const w=Math.max(8,xDe(it.t1-it.t0)),fijo=it.tipo==='transicion'||(!highlight&&it.tipo==='animacion'&&it.animacion!=='entretiempo');
    const caja=el('div',{class:`el-item el-${it.tipo}${it.animacion?' el-'+it.animacion:''}${sel===it.id?' sel':''}${fijo?' fijo':''}`,style:`left:${xDe(it.t0)}px;width:${w}px`,'data-i':i,title:`${it.nombre} · ${reloj(duracionItem(it))}${it.tipo==='clip'?` (desde ${reloj(it.inicio)} hasta ${reloj(it.fin)} del video)`:''}`});
@@ -87,7 +89,8 @@ export function crearLinea({cont,api,error,modo='partido'}){
   const e=sel&&items.find(it=>it.id===sel);
   $('[data-a="dividir"]').disabled=!(itemEn(items,t)?.item.tipo==='clip');$('[data-a="borrar"]').disabled=!e||e.tipo==='transicion';
   $('[data-a="deshacer"]').disabled=!hist.puedeDeshacer;$('[data-a="rehacer"]').disabled=!hist.puedeRehacer;
-  const clips=items.filter(it=>it.tipo==='clip');$('.el-resumen').textContent=`${clips.length} clip(s) · duración total ${reloj(total)}`;
+  const clips=items.filter(it=>it.tipo==='clip');const lv=datos?.linea,av=!highlight&&lv?.automatica?` · armado solo al finalizar${lv.faltan?.length?' · ⚠ faltan '+lv.faltan.length+' tramo(s)':''}${lv.huecos?.length?' · ⚠ '+lv.huecos.length+' hueco(s)':''}`:highlight&&datos?.lineaHighlight?.alcance==='1T'?' · highlight del 1T (entretiempo)':'';
+  $('.el-resumen').textContent=`${clips.length} clip(s) · duración total ${reloj(total)}${av}`;
   pintarCabezal();pintarMedios();
  }
  function pintarCabezal(){const total=duracionTotal(items);cabezal.style.left=xDe(t)+'px';cabezal.firstChild.textContent=reloj(t);$('.el-tiempo').textContent=`${reloj(t)} / ${reloj(total)}`;}
