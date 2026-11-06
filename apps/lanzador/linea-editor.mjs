@@ -22,15 +22,18 @@ export class EditorLinea{
  medios(j){const d=this.datos(j);const partes=j.t.lista().filter(a=>a.completo&&a.duracion>0).map(a=>({id:'parte-'+a.id.slice(0,16),ruta:j.t.ruta(a),nombre:a.nombre,duracion:a.duracion,periodo:a.periodo,origen:'parte',calidad:a.calidad||null,bytes:a.bytes}));
   return [...d.linea.medios.filter(m=>!partes.some(p=>p.ruta===m.ruta)),...partes];}
  // Highlight: goles y jugadas guardadas del partido, nunca el VAR.
- mediosHighlight(j){return j.b.lista().clips.filter(c=>c.tipo!=='var'&&c.archivo&&fs.existsSync(j.b.archivo(c.archivo))).map(c=>({id:'clip-'+c.id,clip:c.id,ruta:j.b.archivo(c.archivo),nombre:c.rotulo||basename(c.archivo,extname(c.archivo)),duracion:Number(c.duracion)||0,tipo:c.tipo,incluir:!!c.incluir,orden:c.orden??0,origen:'clip'})).filter(m=>m.duracion>0);}
+ mediosHighlight(j){return j.b.lista().clips.filter(c=>c.tipo!=='var'&&c.archivo&&fs.existsSync(j.b.archivo(c.archivo))).map(c=>({id:'clip-'+c.id,clip:c.id,ruta:j.b.archivo(c.archivo),nombre:c.rotulo||basename(c.archivo,extname(c.archivo)),duracion:Number(c.duracion)||0,tipo:c.tipo,incluir:!!c.incluir,orden:c.orden??0,periodo:c.periodo||1,origen:'clip'})).filter(m=>m.duracion>0);}
  async duracion(ruta){if(!ruta)return null;const st=fs.statSync(ruta),k=ruta+':'+st.mtimeMs;if(!this.duraciones.has(k)){const d=await this.sonda(ruta);this.duraciones.set(k,Number(d.format?.duration)||0);}return this.duraciones.get(k);}
  async piezas(j){const dir=j.d.config.animaciones||carpetaAnimaciones(),p=piezasDisponibles(dir),r={carpeta:dir,logo:!!LOGO};
   for(const k of ['inicio','final','entretiempo'])r[k]=p[k]?{duracion:await this.duracion(p[k]).catch(()=>null),archivo:basename(p[k])}:k==='entretiempo'?{duracion:ENTRETIEMPO_S,archivo:null}:null;
+  for(const [k,f] of Object.entries(this.resumenes(j)))r[k]=f&&fs.existsSync(f)?{duracion:await this.duracion(f).catch(()=>null),archivo:basename(f)}:null;
   r.transiciones=await Promise.all(p.transiciones.map(async(f,i)=>({numero:i+1,duracion:f?await this.duracion(f).catch(()=>TRANSICION_S):TRANSICION_S,archivo:f?basename(f):null})));
   return r;}
+ // Highlight del 1T (entretiempo) y final: se pegan como piezas fijas en la línea del partido.
+ resumenes(j){const h=j.b.lista().highlight;return {resumen1T:j.d.highlight1T?.archivo||null,resumenFinal:h?.estado==='listo'&&h.ruta?h.ruta:null};}
  async estado(fixture){const j=this.trabajo(fixture),d=this.datos(j);
   return {fixture_id:d.partido.fixture_id,partido:d.partido,medios:this.medios(j).map(({ruta,...m})=>({...m,carpeta:ruta.replace(/[\\/][^\\/]*$/,'')})),mediosHighlight:this.mediosHighlight(j).map(({ruta,...m})=>m),piezas:await this.piezas(j),
-   linea:{items:d.linea.items,opciones:d.linea.opciones},lineaHighlight:{items:d.lineaHighlight.items,opciones:d.lineaHighlight.opciones},
+   linea:{items:d.linea.items,opciones:d.linea.opciones,huecos:d.linea.huecos||[],faltan:d.linea.faltan||[],automatica:d.linea.automatica||null},lineaHighlight:{items:d.lineaHighlight.items,opciones:d.lineaHighlight.opciones,alcance:d.lineaHighlight.alcance||'final'},highlight1T:d.highlight1T?{archivo:basename(d.highlight1T.archivo),creado:d.highlight1T.creado,duracion:d.highlight1T.duracion}:null,
    compilacion:j.compilacion||d.ultimaCompilacion||null,subida:j.progreso||null,subidaHighlight:j.progresoHighlight||null,estado:d.estado,error:d.error||null,
    unido:d.unido?{nombre:basename(d.unido.archivo),duracion:d.unido.duracion,creado:d.unido.creado,linea:d.unido.fuente?.tipo==='linea',marcas:d.unido.marcas||[]}:null,
    highlight:j.b.lista().highlight||null,youtube:d.youtube.video||null,highlightYoutube:d.highlightYoutube.video||null,oauth:this.completos.oauth.estado(),gpu:gpuOcupada()};}
@@ -59,7 +62,7 @@ export class EditorLinea{
   const ruta=resolve(j.b.dir,'.cerritos/linea/miniaturas',`${m.id}-${t}.jpg`);if(fs.existsSync(ruta))return ruta;
   if(this.enCola>40)throw Error('Demasiadas miniaturas pendientes.');this.enCola++;
   const tarea=this.fotos.then(()=>fs.existsSync(ruta)?ruta:this.foto(m.ruta,ruta,t));this.fotos=tarea.catch(()=>{}).finally(()=>this.enCola--);return tarea;}
- pieza(fixture,clave){const j=this.trabajo(fixture),p=piezasDisponibles(j.d.config.animaciones||carpetaAnimaciones());const m=/^transicion_([1-5])$/.exec(clave);const f=m?p.transiciones[m[1]-1]:p[clave];if(!f)return null;return f;}
+ pieza(fixture,clave){const j=this.trabajo(fixture);if(/^resumen(1T|Final)$/.test(clave)){const f=this.resumenes(j)[clave];return f&&fs.existsSync(f)?f:null;}const p=piezasDisponibles(j.d.config.animaciones||carpetaAnimaciones());const m=/^transicion_([1-5])$/.exec(clave);const f=m?p.transiciones[m[1]-1]:p[clave];if(!f)return null;return f;}
  proxyEstado(j){return j.proxys||(j.proxys={});}
  pedirProxy(fixture,id){const j=this.trabajo(fixture),m=this.medio(j,id),destino=this.rutaProxy(j,m),estado=this.proxyEstado(j);if(fs.existsSync(destino))return {estado:'listo'};if(estado[id]?.estado==='trabajando')return estado[id];
   if(Object.values(estado).some(e=>e.estado==='trabajando'))throw Error('Ya se está preparando otra vista liviana; espera que termine.');
@@ -78,12 +81,14 @@ export class EditorLinea{
   if(!highlight)c.editable(j);
   const linea=highlight?d.lineaHighlight:d.linea,medios=highlight?this.mediosHighlight(j):this.medios(j);const items=validarLinea(linea.items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
   const quemar=!highlight&&linea.opciones.marcador?await this.quemador(j,items):null;
-  const salida=highlight?resolve(j.b.dir,'Highlight.mp4'):resolve(j.b.dir,nombreSeguro(basename(j.b.dir)+' - Partido completo')+'.mp4');
+  const alcance1T=highlight&&linea.alcance==='1T';
+  const salida=highlight?resolve(j.b.dir,alcance1T?'Highlight 1T.mp4':'Highlight.mp4'):resolve(j.b.dir,nombreSeguro(basename(j.b.dir)+' - Partido completo')+'.mp4');
   c.ocupado=true;c.actual=j;j.control=new AbortController();j.compilacion={tipo,estado:'trabajando',porcentaje:0,etapa:'preparando',detalle:'Revisando los videos',restante:null,inicio:new Date().toISOString()};
   if(!highlight){d.unido=null;d.pedidos={};}d.estado=highlight?d.estado:'Compilando la línea de tiempo';c.guardar(j);
   const trabajo=(async()=>{try{
-    const r=await this.compilarFn({items,medios,salida,modo:highlight?'highlight':'partido',exacto:!!linea.opciones.exacto,quemar,animaciones:d.config.animaciones||carpetaAnimaciones(),signal:j.control.signal,periodos:periodos(items),alProgreso:p=>{j.compilacion={...j.compilacion,...p};}});
-    if(highlight){j.b.highlight({estado:'listo',archivo:basename(salida),ruta:salida,creado:new Date().toISOString(),clips:items.filter(it=>it.tipo==='clip').length,fps:60,diseno:'linea de tiempo',obsoleto:false,aviso:null,fuentes:['linea']});}
+    const r=await this.compilarFn({items,medios,salida,modo:highlight?'highlight':'partido',exacto:!!linea.opciones.exacto,quemar,animaciones:d.config.animaciones||carpetaAnimaciones(),signal:j.control.signal,periodos:periodos(items),resumenes:this.resumenes(j),alProgreso:p=>{j.compilacion={...j.compilacion,...p};}});
+    if(alcance1T){d.highlight1T={archivo:salida,creado:new Date().toISOString(),duracion:r.duracion,clips:items.filter(it=>it.tipo==='clip').length};}
+    else if(highlight){j.b.highlight({estado:'listo',archivo:basename(salida),ruta:salida,creado:new Date().toISOString(),clips:items.filter(it=>it.tipo==='clip').length,fps:60,diseno:'linea de tiempo',obsoleto:false,aviso:null,fuentes:['linea']});}
     else{d.unido={archivo:salida,metodo:'linea de tiempo',duracion:r.duracion,duraciones:r.duraciones,calidad:r.calidad,marcas:r.marcas,creado:new Date().toISOString(),fuente:{tipo:'linea',texto:'Línea de tiempo del editor'+(linea.opciones.marcador?' con marcador':'')},recortes:[],avisos:[]};d.estado='Partido unido, listo para subir';d.error=null;}
     j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),duracion:r.duracion,fin:new Date().toISOString()};
    }catch(e){const cancelado=j.control?.signal.aborted;j.compilacion={...j.compilacion,estado:cancelado?'cancelado':'error',mensaje:cancelado?'Compilación cancelada.':e.message};if(!highlight)d.estado=cancelado?'Compilación cancelada':'Requiere atención';if(!cancelado)this.log('Compilar línea: '+e.message);}

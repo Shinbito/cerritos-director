@@ -42,8 +42,10 @@ export function piezasDisponibles(dir=carpetaAnimaciones()){
  r.transiciones=Array.from({length:TRANSICIONES},(_,i)=>buscarAnimacion(tr,'transicion_'+(i+1)));
  return r;
 }
-export async function rutaPieza(item,{animaciones=carpetaAnimaciones(),cache,correr,signal,alAvance}={}){
+export async function rutaPieza(item,{animaciones=carpetaAnimaciones(),cache,correr,signal,alAvance,resumenes={}}={}){
  const p=piezasDisponibles(animaciones);
+ // Resúmenes (highlight del 1T / final): archivos del partido, no de la carpeta de animaciones.
+ if(item.tipo==='animacion'&&/^resumen/.test(item.animacion)){const f=resumenes[item.animacion];if(!f||!fs.existsSync(f))throw Error('Falta el '+(item.animacion==='resumen1T'?'highlight del 1T':'highlight final')+': compílalo en la pestaña Highlight o quita la pieza.');return f;}
  if(item.tipo==='animacion'){if(p[item.animacion])return p[item.animacion];if(item.animacion!=='entretiempo')throw Error('Falta la animación '+item.animacion+' en '+animaciones);
   const f=resolve(cache,`entretiempo-${duracionItem(item)}.mp4`);if(!fs.existsSync(f))await piezaLogo(f,{texto:'ENTRETIEMPO',duracion:duracionItem(item),correr,signal,alAvance});return f;}
  if(item.tipo==='transicion'){const propia=p.transiciones[item.numero-1];if(propia)return propia;const f=resolve(cache,`transicion-base-${duracionItem(item)}.mp4`);if(!fs.existsSync(f))await piezaLogo(f,{duracion:duracionItem(item),correr,signal,alAvance});return f;}
@@ -51,7 +53,7 @@ export async function rutaPieza(item,{animaciones=carpetaAnimaciones(),cache,cor
 }
 const PESO={copia:.012,exacto:.5,codificar:1.2,marcador:1.6,pieza:1.5,unir:.012};
 // items: línea validada; medios: [{id,ruta,nombre,duracion}]; quemar(medio,{periodo,correr,signal}) => ruta con marcador (opcional).
-export async function compilarLinea({items,medios,salida,modo='partido',exacto=false,quemar=null,animaciones=carpetaAnimaciones(),signal,alProgreso=()=>{},sonda=sondearCompleto,correr=ffmpegProgreso,preparar=prepararParte,unir=unirPartido,periodos={}}){
+export async function compilarLinea({items,medios,salida,modo='partido',exacto=false,quemar=null,animaciones=carpetaAnimaciones(),signal,alProgreso=()=>{},sonda=sondearCompleto,correr=ffmpegProgreso,preparar=prepararParte,unir=unirPartido,periodos={},resumenes={}}){
  items=validarLinea(items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('La línea de tiempo no tiene clips.');
  const porId=new Map(medios.map(m=>[m.id,m])),dir=resolve(dirname(salida),'.cerritos/linea/trabajo-'+Date.now().toString(36)),cache=resolve(dirname(salida),'.cerritos/linea/piezas');
  fs.mkdirSync(dir,{recursive:true});fs.mkdirSync(cache,{recursive:true});const aux=[];
@@ -81,7 +83,7 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
      archivos.push({archivo:out,item:it});}
    }else{
     const clave=it.tipo+':'+(it.animacion||it.numero)+':'+dur;
-    if(!piezas.has(clave)){const fuente=await rutaPieza(it,{animaciones,cache,correr:correrPaso(dur),signal,alAvance:f=>avisar(f*.3)});const out=resolve(dir,`pieza-${piezas.size}.mp4`);aux.push(out);
+    if(!piezas.has(clave)){const fuente=await rutaPieza(it,{animaciones,cache,correr:correrPaso(dur),signal,alAvance:f=>avisar(f*.3),resumenes});const out=resolve(dir,`pieza-${piezas.size}.mp4`);aux.push(out);
      await normalizarPieza(fuente,out,{v:destino.v,a:destino.a,signal,sonda,correr:correrPaso(dur)});
      piezas.set(clave,out);}
     archivos.push({archivo:piezas.get(clave),item:it});}
