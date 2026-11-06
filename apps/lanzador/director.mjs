@@ -7,6 +7,7 @@ import {iniciarBiblioteca} from '/clips-vista.mjs';
 import {iniciarRevisionVar} from '/var-vista.mjs';
 import {iniciarPlanilla} from '/planilla-vista.mjs';
 import {iniciarCompleto} from '/completo-vista.mjs';
+import {iniciarEnVivo} from '/en-vivo-vista.mjs';
 import {normalizarSeguimiento, camaraSeguimiento, demoSeguimiento} from '/seguimiento.mjs';
 
 const $ = id => document.getElementById(id);
@@ -262,5 +263,6 @@ $('reproducirVar').onclick = () => visorVar.abrir().catch(error);
 const biblioteca=iniciarBiblioteca({api, error, puedeEmitir:()=>controlDisponible&&!estadoCabina(ultimo).aire, reproducirVar: c => visorVar.abrir(typeof c === 'string' ? c : c?.id)});
 iniciarPlanilla({api, error, boton, alPartido: p => datosPartido = {...datosPartido, ...p}});
 iniciarCompleto({api,error});
+if(!demo)iniciarEnVivo({api,error,cambiarPestana});
 
 iniciarAsignaciones({api,error});

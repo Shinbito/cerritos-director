@@ -4,7 +4,8 @@
 //  - tipo 'animacion': pieza fija (`animacion`: 'inicio' | 'final' | 'entretiempo'), dura fin-inicio;
 //  - tipo 'transicion': pieza entre clips de un highlight (`numero` 1..5, se alternan solas).
 export const MINIMO=0.1;
-export const ANIMACIONES=['inicio','entretiempo','final'];
+// resumen1T / resumenFinal: el highlight del 1T (entretiempo) y el final, pegados como pieza fija en la línea del partido.
+export const ANIMACIONES=['inicio','entretiempo','final','resumen1T','resumenFinal'];
 export const TRANSICIONES=5;
 let serie=0;
 export const nuevoId=()=>Date.now().toString(36)+'-'+(serie++).toString(36)+'-'+Math.random().toString(36).slice(2,6);
@@ -22,7 +23,7 @@ export function crearClip(medio,{inicio=0,fin=medio.duracion,nombre=medio.nombre
 }
 export function crearAnimacion(animacion,duracion,extra={}){
  if(!ANIMACIONES.includes(animacion))throw Error('Animación desconocida.');if(!(duracion>0))throw Error('Animación sin duración.');
- const nombres={inicio:'Animación inicial',entretiempo:'Entretiempo',final:'Animación final'};
+ const nombres={inicio:'Animación inicial',entretiempo:'Entretiempo',final:'Animación final',resumen1T:'Resumen del 1T',resumenFinal:'Resumen final'};
  return {id:nuevoId(),tipo:'animacion',animacion,nombre:nombres[animacion],inicio:0,fin:r3(duracion),max:r3(duracion),...extra};
 }
 export function mover(items,desde,hasta){

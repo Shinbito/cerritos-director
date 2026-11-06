@@ -1,5 +1,27 @@
 # Cerritos · Guía de cabina
 
+## Partido automático (FASE B)
+
+- **INICIO** en la planilla: graban los dos iPhones (gimbal = el de seguimiento en Asignaciones; el otro = cámara fija).
+  **VAR**, **ENTRETIEMPO** o reloj pausado cierran el tramo; al seguir se abre otro. Cada tramo queda anotado por
+  cámara y periodo (caja «Partido automático» del Director). Si la app se cierra, al abrirla sigue el mismo partido.
+- Copia en el PC: los trozos del búfer del VAR de cada cámara que caen en un tramo se guardan en
+  `<partido>/.cerritos/pc/`. Con ellos se arma el partido aunque el iPhone no entregue su archivo.
+- **¿Hago un corte?** aparece cada 7 min de grabación: esperar que la pelota salga y pulsar **Sí, cortar** (los dos
+  iPhones cierran y vuelven a grabar al tiro); **Ahora no** pregunta de nuevo en 1 min. Cada cápsula de la cámara fija
+  queda en `<partido>/camara_fija/capsulas/` con su `.json` y, con **Link de subida al VPS** configurado (link firmado,
+  puede llevar `{nombre}`), se sube sola.
+- **Entretiempo**: se arma y compila solo el highlight del 1T (goles y jugadas del 1T, nunca el VAR) en la pestaña
+  Highlight (`Highlight 1T.mp4`). Revisarlo ahí, compilar de nuevo si se cambió y **Pasar highlight al aire** (escena
+  «Highlight» de OBS; vuelve sola al terminar o con **Volver al partido**).
+- **FINALIZAR**: la app pasa sola a la pestaña YouTube con la línea armada (inicio, 1T, entretiempo + resumen del 1T,
+  2T, resumen final, cierre; sólo el gimbal; marcador en la imagen) y pregunta **Subir a YouTube** / **Seguir
+  editando** / **Descartar**, con la lista de tramos que faltan y huecos (marcados ▲ en la regla).
+  **Rearmar la línea** usa los MOV del iPhone importados si su hora calza con cada tramo (±20 s).
+- **Enviar al bot**: une la cámara fija completa (sin marcador ni animaciones) en
+  `<partido>/camara_fija/<partido> - camara fija.mp4` + `camara_fija.json` (fixture, tramos, pausas por VAR) y la anota
+  en `.local/cola-bot.json` con el comando `python pipeline/analizar.py "<video>"`.
+
 ## Editor con línea de tiempo (YouTube y Highlight)
 
 En **YouTube**, después de **Cargar partido**, la sección **2. Editar el partido (línea de tiempo)** permite: **Importar videos del PC** (botón o arrastrar varios MOV/MP4; en la app de escritorio se usan en su lugar, sin copiar), revisarlos con el cabezal, **Dividir** (S), **Borrar** (Supr), recortar arrastrando los bordes, reordenar arrastrando, Zoom, **Deshacer/Rehacer** (Ctrl+Z / Ctrl+Y) y **Pegar animación de entretiempo** (E). La animación inicial y la final se ponen solas (casillas para quitarlas). **Compilar video** muestra %, etapa, tiempo restante y **Cancelar**; **Subir a YouTube** muestra %, MB, MB/s y el enlace. En **Highlight**, la misma línea arma goles y jugadas (sin VAR) con transiciones 1→5 (`animaciones/transiciones/`). Paso a paso: `tareas/ENTREGA_EDITOR_TIMELINE.md`. Prueba: `node apps/lanzador/probar-editor.mjs <largo.mov> <corto.mov>` contra una instancia aislada (8199, `--sin-dispositivos`).
