@@ -200,9 +200,9 @@ La recepción física depende de la implementación de TRANSFERENCIA.md en `vivo
 
 ## Conectar YouTube una vez
 
-En Google Cloud, habilita YouTube Data API v3, configura el consentimiento OAuth y crea un cliente **Aplicación de escritorio**. Descarga su JSON y guárdalo como `apps/lanzador/.local/youtube-client.json`, conservando el objeto `installed`. No pegues el secreto en la interfaz ni lo subas a git.
+Guía paso a paso para crear el client_id en Google Cloud: [apps/LEEME.md](../LEEME.md#conectar-youtube-crear-tu-client_id-en-google-cloud-paso-a-paso-06-11-2026). Resumen: habilita YouTube Data API v3, configura el consentimiento OAuth y crea un cliente **App de escritorio**. Pega su client_id y secreto en **Partido completo → Cliente de Google** (se guardan sólo en `.local/youtube-client.json`), o guarda ahí el JSON descargado conservando el objeto `installed`, o usa las variables `CERRITOS_YOUTUBE_CLIENT_ID`/`CERRITOS_YOUTUBE_CLIENT_SECRET`. Nunca lo subas a git. Sin client_id todo sigue igual que antes.
 
-Pulsa **Conectar canal de YouTube** y autoriza el canal correcto en el navegador del sistema. La vuelta normal es `http://127.0.0.1:8099/youtube/callback`, protegida con PKCE. En una instancia aislada, la carpeta es `.local-<puerto>/` y el callback usa ese puerto. La sesión de la liga y la del canal son independientes. **Desconectar canal** elimina el token guardado localmente; para revocar también el acceso en Google, usa los permisos de tu cuenta.
+Pulsa **Conectar canal de YouTube** (sólo subidas) o **Conectar para transmitir** (además permite crear la transmisión en vivo: permiso `youtube.force-ssl`) y autoriza el canal correcto en el navegador del sistema. La vuelta normal es `http://127.0.0.1:8099/youtube/callback`, protegida con PKCE. En una instancia aislada, la carpeta es `.local-<puerto>/` y el callback usa ese puerto. La sesión de la liga y la del canal son independientes. **Desconectar canal** elimina el token guardado localmente; para revocar también el acceso en Google, usa los permisos de tu cuenta.
 
 El token de acceso sólo está en memoria. El token de renovación queda en `youtube-token.json`, dentro de `.local*/`, ignorado por git y sin ruta HTTP pública. Las sesiones reanudables y los offsets quedan en `.cerritos/completo.json`, junto al partido. No copies esos archivos a una carpeta compartida.
 

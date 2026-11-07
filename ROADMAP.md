@@ -44,7 +44,7 @@ Leyenda: ✅ hecho y probado · 🟡 hecho, falta probar con hardware real · �
 | 5 transiciones sobrias (escudo + gesto en ámbar) con su generador | ✅ | `apps/lanzador/animaciones/transiciones/` |
 | Color BT.709 uniforme en clips del iPhone (arregla «formatos distintos») | ✅ | |
 | Highlights Instagram vertical/cuadrado ≤ 90 s | ✅ | sin publicar solos |
-| OAuth real de YouTube y subida real | 🔜 | necesita al usuario |
+| OAuth de escritorio (loopback + PKCE) activado por client_id en la configuración; subir y transmitir en vivo por la API (emisión + RTMP directo a OBS) | ✅/🟡 | 06-11-2026, probado con Google falso (`youtube-oauth.test.mjs`); falta que el usuario cree su client_id (guía en `apps/LEEME.md`) y pruebe con el canal real |
 
 ## 5. Gimbal
 | Item | Estado | Nota |
@@ -65,5 +65,5 @@ Leyenda: ✅ hecho y probado · 🟡 hecho, falta probar con hardware real · �
 
 ## Necesita al usuario / hardware
 - Partido o amistoso con los iPhones reales (cortes por USB, subida al VPS real con `compartir.sh --subida`).
-- Conectar YouTube (OAuth real).
+- Crear el client_id de Google Cloud (guía paso a paso en `apps/LEEME.md`), conectar el canal y probar una subida y una transmisión real.
 - Decidir si se integra algún modo IA del gimbal (hoy no gana al Suave).
