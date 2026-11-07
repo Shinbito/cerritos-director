@@ -1,0 +1,182 @@
+{
+  "fecha": "2026-11-06T13:34:02.086Z",
+  "minutos_por_tiempo": 20,
+  "segundos_reales": 372,
+  "avisos_corte": {
+    "a_los_7_min": true,
+    "repetido_tras_ahora_no": true
+  },
+  "cortes": 1,
+  "tramos": [
+    {
+      "n": 1,
+      "camara": "iPhone 1",
+      "rol": "gimbal",
+      "periodo": 1,
+      "capsula": 1,
+      "segundos": 482,
+      "motivo": "corte",
+      "caidas": 0
+    },
+    {
+      "n": 2,
+      "camara": "iPhone 2",
+      "rol": "fija",
+      "periodo": 1,
+      "capsula": 1,
+      "segundos": 482,
+      "motivo": "corte",
+      "caidas": 0
+    },
+    {
+      "n": 3,
+      "camara": "iPhone 1",
+      "rol": "gimbal",
+      "periodo": 1,
+      "capsula": 2,
+      "segundos": 242,
+      "motivo": "var",
+      "caidas": 0
+    },
+    {
+      "n": 4,
+      "camara": "iPhone 2",
+      "rol": "fija",
+      "periodo": 1,
+      "capsula": 2,
+      "segundos": 242,
+      "motivo": "var",
+      "caidas": 0
+    },
+    {
+      "n": 5,
+      "camara": "iPhone 1",
+      "rol": "gimbal",
+      "periodo": 1,
+      "capsula": 3,
+      "segundos": 480,
+      "motivo": "entretiempo",
+      "caidas": 0
+    },
+    {
+      "n": 6,
+      "camara": "iPhone 2",
+      "rol": "fija",
+      "periodo": 1,
+      "capsula": 3,
+      "segundos": 480,
+      "motivo": "entretiempo",
+      "caidas": 0
+    },
+    {
+      "n": 7,
+      "camara": "iPhone 1",
+      "rol": "gimbal",
+      "periodo": 2,
+      "capsula": 4,
+      "segundos": 1200,
+      "motivo": "final",
+      "caidas": 0
+    },
+    {
+      "n": 8,
+      "camara": "iPhone 2",
+      "rol": "fija",
+      "periodo": 2,
+      "capsula": 4,
+      "segundos": 1200,
+      "motivo": "final",
+      "caidas": 1
+    }
+  ],
+  "highlight1T": {
+    "estado": "listo",
+    "duracion": 5.021333,
+    "clips": [
+      "clip-g1",
+      "clip-j1"
+    ]
+  },
+  "obs": {
+    "al_aire": "Highlight",
+    "despues": "Partido"
+  },
+  "linea": [
+    "inicio",
+    "1T 1T · cápsula 1 482s",
+    "1T 1T · cápsula 2 242s",
+    "1T 1T · cápsula 3 480s",
+    "entretiempo",
+    "resumen1T",
+    "2T 2T · cápsula 4 1200s",
+    "resumenFinal",
+    "final"
+  ],
+  "faltan": [],
+  "huecos": [],
+  "marcador": true,
+  "compilacion": {
+    "estado": "listo",
+    "duracion": 2425.066667,
+    "transcurrido": 4
+  },
+  "youtube": [
+    "subir"
+  ],
+  "capsulas_vps": [
+    {
+      "nombre": "901-capsula-001-1T-tramo-002-1.mp4",
+      "bytes": 21249601,
+      "cerrado": true
+    },
+    {
+      "nombre": "901-capsula-001-1T.json",
+      "bytes": 524,
+      "cerrado": true
+    },
+    {
+      "nombre": "901-capsula-002-1T-tramo-004-1.mp4",
+      "bytes": 10672582,
+      "cerrado": true
+    },
+    {
+      "nombre": "901-capsula-002-1T.json",
+      "bytes": 628,
+      "cerrado": true
+    },
+    {
+      "nombre": "901-capsula-003-1T-tramo-006-1.mp4",
+      "bytes": 21157912,
+      "cerrado": true
+    },
+    {
+      "nombre": "901-capsula-003-1T.json",
+      "bytes": 530,
+      "cerrado": true
+    },
+    {
+      "nombre": "901-capsula-004-2T-tramo-008-1.mp4",
+      "bytes": 2377175,
+      "cerrado": true
+    },
+    {
+      "nombre": "901-capsula-004-2T-tramo-008-2.mp4",
+      "bytes": 49194863,
+      "cerrado": true
+    },
+    {
+      "nombre": "901-capsula-004-2T.json",
+      "bytes": 702,
+      "cerrado": true
+    }
+  ],
+  "bot": {
+    "listo": "2026-11-06T13:34:02.076Z",
+    "video": "C:\\Users\\Shinbo\\AppData\\Local\\Temp\\cerritos-fase-b-yB2PDO\\partido\\camara_fija\\partido - camara fija.mp4",
+    "comando": "python pipeline/analizar.py \"C:\\Users\\Shinbo\\AppData\\Local\\Temp\\cerritos-fase-b-yB2PDO\\partido\\camara_fija\\partido - camara fija.mp4\""
+  },
+  "recuperado": {
+    "fixture": 901,
+    "estado": "finalizado"
+  }
+}

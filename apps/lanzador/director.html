@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Cerritos Pro · Director de escena</title>
+  <title>Cerritos Director · Director de escena</title>
   <link rel="stylesheet" href="/fuentes.css">
   <link rel="stylesheet" href="/director.css">
   <link rel="stylesheet" href="/planilla-sitio.css">
   <link rel="stylesheet" href="/planilla-panel.css">
   <link rel="stylesheet" href="/planilla-visual.css">
+  <link rel="stylesheet" href="/linea.css">
 </head>
 <body>
   <header>
@@ -34,6 +35,12 @@
     <div class="modelos" aria-label="Modo del seguimiento del gimbal">
       <button data-seguimiento="preciso" title="Pelota siempre al centro, reacción rápida">◎ Preciso</button>
       <button data-seguimiento="suave" title="Pelota dentro de un cuadro central grande: movimiento tranquilo, como un camarógrafo">≈ Suave</button>
+    </div>
+    <div class="modelos" aria-label="Salida del gimbal">
+      <button data-salida-gimbal="ble" title="El PC habla con el gimbal por su propio Bluetooth">Bluetooth PC</button>
+      <button data-salida-gimbal="iphone" title="Las órdenes van por el cable USB al iPhone del gimbal, que las reenvía por su Bluetooth">Vía iPhone</button>
+      <button id="gimbalDetener" title="Detiene el gimbal al instante (prioridad sobre el seguimiento) hasta reanudar">Detener gimbal</button>
+      <span id="gimbalSalida" class="discreto" role="status"></span>
     </div>
     <button id="salir" class="discreto">Salir</button>
   </header>
@@ -65,7 +72,7 @@
         <div id="vacio">
           <span class="etiqueta">Listos para la cancha</span>
           <h2>Tu transmisión empieza aquí.</h2>
-          <p>Conecta los iPhones por USB y abre Cerritos Camera.<br>Abre OBS para poner las cámaras al aire.</p>
+          <p>Conecta los iPhones por USB y abre Cerritos Cámara.<br>Abre OBS para poner las cámaras al aire.</p>
           <p class="suave">Puedes practicar con la planilla de ejemplo mientras esperas.</p>
         </div>
         <div class="camaras" id="camaras"></div>

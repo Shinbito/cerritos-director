@@ -25,6 +25,7 @@
     },
     "files": [
       "main.cjs",
+      "preload.cjs",
       "build/icon.png",
       "package.json"
     ],
@@ -207,7 +208,7 @@
       ]
     },
     "dmg": {
-      "title": "Cerritos"
+      "title": "Cerritos Director"
     }
   }
 }

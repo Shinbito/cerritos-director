@@ -1,0 +1,198 @@
+// Editor con línea de tiempo tipo Premiere/DaVinci. El MISMO componente sirve para el partido (pestaña YouTube) y para
+// el highlight (pestaña Highlight): cambian los videos de la bandeja y las piezas automáticas (animaciones o transiciones).
+import {posiciones,duracionTotal,itemEn,crearClip,mover,recortar,dividir,borrar,conAnimaciones,insertarEntretiempo,conTransiciones,Historial,reloj,duracionItem} from '/linea-modelo.mjs';
+const BLOQUE=4*1024**2;
+const mb=b=>(b/1048576).toFixed(b>1e9?0:1);
+const natural=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});
+function el(tag,props={},...hijos){const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v);}e.append(...hijos.filter(h=>h!=null));return e;}
+export function crearLinea({cont,api,error,modo='partido'}){
+ const highlight=modo==='highlight';
+ let datos=null,fixture=null,items=[],ops={},sel=null,t=0,pps=4,ajustado=false,reproduciendo=false,guardarTimer=null,ultimoGuardado='',subiendo=false,proxys={},usarProxy=false,arrastre=null;
+ const hist=new Historial([]);
+ const raiz=el('div',{class:'editor-linea'+(highlight?' modo-highlight':''),tabindex:'-1'});
+ raiz.innerHTML=`<div class="el-arriba"><div class="el-bandeja"><h3>${highlight?'Goles y jugadas (sin VAR)':'Videos del partido'}</h3>
+ ${highlight?`<button class="el-grande" data-a="armar">Armar con goles y jugadas</button><p class="suave">Revisa, reordena o recorta; entre cada clip va una transición con el logo (se alternan 1→5).</p>`:`<label class="el-grande el-importar">Importar videos del PC<input type="file" accept=".mov,.mp4,.m4v,.mkv,video/*" multiple hidden></label><p class="suave el-soltar">o arrastra aquí los MOV/MP4 del iPhone (varios a la vez)</p><progress class="el-copia" max="1" hidden></progress><p class="el-copia-estado suave" role="status"></p>`}
+ <div class="el-medios"></div></div>
+ <div class="el-visor"><div class="el-pantalla"><video playsinline preload="auto"></video><div class="el-pieza" hidden><img alt=""><strong></strong></div><p class="el-sinvideo">Agrega videos a la línea de tiempo</p></div>
+ <div class="el-transporte"><button data-a="inicio" title="Ir al inicio (Inicio)">|◀</button><button data-a="atras" title="Atrás 5 s (←)">◀◀ 5 s</button><button class="el-grande el-play" data-a="play">▶ Reproducir <kbd>Espacio</kbd></button><button data-a="adelante" title="Adelante 5 s (→)">5 s ▶▶</button><span class="el-tiempo">0:00 / 0:00</span>${highlight?'':'<label class="el-proxy"><input type="checkbox" data-o="proxy"> Vista liviana</label>'}</div></div></div>
+ <div class="el-herramientas"><button data-a="dividir" class="el-grande">Dividir en el cabezal <kbd>S</kbd></button><button data-a="borrar" class="el-grande">Borrar clip <kbd>Supr</kbd></button><button data-a="deshacer">Deshacer <kbd>Ctrl+Z</kbd></button><button data-a="rehacer">Rehacer <kbd>Ctrl+Y</kbd></button><span class="el-sep"></span><button data-a="alejar" title="Alejar (−)">Zoom −</button><button data-a="ajustar">Ver todo</button><button data-a="acercar" title="Acercar (+)">Zoom +</button>
+ ${highlight?'':'<span class="el-sep"></span><button data-a="entretiempo" class="el-grande el-pegar">Pegar animación de entretiempo <kbd>E</kbd></button>'}</div>
+ <div class="el-linea"><div class="el-lienzo"><div class="el-regla"></div><div class="el-pista"></div><div class="el-cabezal"><span></span></div></div></div>
+ <p class="el-ayuda suave">Arrastra un clip para cambiar su orden · arrastra sus bordes para recortar el inicio o el fin · clic en la regla para mover el cabezal · ${highlight?'las transiciones se ponen solas':'la animación inicial y la final se ponen solas'}.</p>
+ <div class="el-opciones">${highlight?'':'<label><input type="checkbox" data-o="inicio"> Animación inicial</label><label><input type="checkbox" data-o="final"> Animación final</label><label title="Recomprime sólo los bordes de cada corte (más lento). Sin marcar, los cortes se ajustan a fotogramas clave."><input type="checkbox" data-o="exacto"> Corte exacto</label><label title="Recomprime todo el video con el marcador de la planilla (lento en CPU)."><input type="checkbox" data-o="marcador"> Marcador en la imagen</label>'}<span class="el-resumen suave"></span></div>
+ <div class="el-trabajo"><div class="el-fila"><button class="el-grande principal" data-a="compilar">${highlight?'Compilar highlight':'Compilar video'}</button><button data-a="cancelar" hidden>Cancelar</button><button data-a="carpeta">Abrir carpeta</button></div><div class="el-progreso" hidden><progress max="100"></progress><p role="status"></p></div></div>
+ <div class="el-trabajo el-youtube"><div class="el-fila"><button class="el-grande principal" data-a="subir">${highlight?'Subir highlight a YouTube':'Subir a YouTube'}</button><span class="el-canal suave"></span></div><div class="el-progreso-subida" hidden><progress max="100"></progress><p role="status"></p></div><p class="el-enlace"></p></div>`;
+ cont.append(raiz);
+ const $=s=>raiz.querySelector(s),video=$('video'),pista=$('.el-pista'),regla=$('.el-regla'),lienzo=$('.el-lienzo'),cabezal=$('.el-cabezal'),zonaLinea=$('.el-linea');
+ const q=()=>'fixture='+encodeURIComponent(fixture??'');
+ const medios=()=>highlight?datos?.mediosHighlight||[]:datos?.medios||[];
+ const medio=id=>medios().find(m=>m.id===id);
+ const urlVideo=id=>`/partido-completo/linea/video?${q()}&medio=${encodeURIComponent(id)}${usarProxy&&proxys[id]?.estado==='listo'?'&proxy=1':''}`;
+ const urlFoto=(id,s)=>`/partido-completo/linea/miniatura?${q()}&medio=${encodeURIComponent(id)}&t=${Math.round(s/2)*2}`;
+ const avisar=fn=>Promise.resolve().then(fn).catch(error);
+ // ---------- piezas automáticas ----------
+ function normalizar(l){
+  if(!datos)return l;const p=datos.piezas||{};
+  if(highlight)return conTransiciones(l,n=>p.transiciones?.[n-1]?.duracion||1);
+  return conAnimaciones(l,{inicio:ops.inicio!==false&&p.inicio?.duracion?{duracion:p.inicio.duracion}:null,final:ops.final!==false&&p.final?.duracion?{duracion:p.final.duracion}:null});
+ }
+ function aplicar(nuevo,{historial=true}={}){nuevo=normalizar(nuevo);if(historial)hist.hacer(nuevo);else hist.actual=nuevo;items=nuevo;t=Math.min(t,duracionTotal(items));pintar();vista(t);programarGuardado();}
+ function programarGuardado(){clearTimeout(guardarTimer);guardarTimer=setTimeout(guardar,500);}
+ async function guardar(){const cuerpo={fixture_id:fixture,tipo:modo,items,opciones:ops};const f=JSON.stringify(cuerpo);if(f===ultimoGuardado)return;try{await api('/partido-completo/linea/guardar',cuerpo);ultimoGuardado=f;}catch(e){error(e);}}
+ // ---------- bandeja ----------
+ function pintarMedios(){
+  const lista=[...medios()].sort((a,b)=>highlight?(a.orden-b.orden):natural(a.nombre,b.nombre));
+  $('.el-medios').replaceChildren(...(lista.length?lista.map(m=>{
+   const usado=items.some(it=>it.medio===m.id),px=proxys[m.id];
+   const tarjeta=el('div',{class:'el-medio'+(usado?' usado':''),draggable:'true',title:m.carpeta?m.carpeta+'\\'+m.nombre:m.nombre},
+    el('img',{src:urlFoto(m.id,Math.min(1,m.duracion/2)),alt:'',loading:'lazy'}),
+    el('div',{class:'el-medio-txt'},el('strong',{text:m.nombre}),el('span',{text:`${reloj(m.duracion)}${m.bytes?' · '+mb(m.bytes)+' MB':''}${m.calidad?.alto?' · '+m.calidad.alto+'p'+Math.round(m.calidad.fps||0):''}${m.tipo?' · '+(m.tipo==='gol'?'Gol':'Jugada'):''}${usado?' · en la línea':''}${px?.estado==='trabajando'?' · vista liviana '+(px.porcentaje||0)+'%':px?.estado==='listo'?' · vista liviana lista':''}`})),
+    el('button',{text:'+ Agregar',title:'Agregar al final de la línea',onclick:()=>agregarMedios([m.id])}),
+    ...(!highlight&&m.origen!=='parte'&&!usado?[el('button',{text:'Quitar',class:'discreto',onclick:()=>avisar(async()=>{await api('/partido-completo/linea/quitar-medio',{fixture_id:fixture,id:m.id});await cargar();})})]:[]));
+   tarjeta.ondragstart=e=>{e.dataTransfer.setData('text/x-medio',m.id);e.dataTransfer.effectAllowed='copy';};return tarjeta;}):[el('p',{class:'suave',text:highlight?'Todavía no hay goles ni jugadas guardadas en este partido.':'Importa los videos del partido (botón o arrastrar).'})]));
+ }
+ function agregarMedios(ids,posicion=null){const nuevos=ids.map(medio).filter(Boolean).map(m=>crearClip(m));if(!nuevos.length)return;let l=[...items];
+  if(posicion==null){posicion=l.length;if(!highlight&&l.at(-1)?.animacion==='final')posicion--;}
+  l.splice(posicion,0,...nuevos);sel=nuevos[0].id;aplicar(l);}
+ async function importar(files){
+  files=[...files].filter(f=>/\.(mov|mp4|m4v|mkv)$/i.test(f.name)).sort((a,b)=>natural(a.name,b.name));if(!files.length)throw Error('Elige videos MOV o MP4.');
+  if(!fixture)throw Error('Primero carga el partido del fixture (arriba, paso 1).');
+  const rutas=files.map(f=>{try{return window.cerritosEscritorio?.ruta?.(f)||null;}catch{return null;}});
+  const antes=new Set(medios().map(m=>m.id)),estado=$('.el-copia-estado');let errores=[];
+  if(rutas.every(Boolean)){estado.textContent='Revisando '+files.length+' video(s)…';const r=await api('/partido-completo/linea/agregar',{fixture_id:fixture,rutas});errores=r.errores||[];}
+  else{// navegador sin rutas: se copian por bloques (lento con videos de varios GB; mejor la app de escritorio)
+   const barra=$('.el-copia');barra.hidden=false;const total=files.reduce((s,f)=>s+f.size,0);let hecho=0;
+   try{for(const f of files){let off=0;while(off<f.size){const r=await fetch(`/partido-completo/linea/bloque?${q()}&nombre=${encodeURIComponent(f.name)}&offset=${off}&total=${f.size}`,{method:'POST',headers:{'X-Cerritos':'1','Content-Type':'application/octet-stream'},body:f.slice(off,Math.min(f.size,off+BLOQUE))});const d=await r.json();if(!r.ok)throw Error(d.error||'Falló la copia.');off=d.offset;barra.value=(hecho+off)/total;estado.textContent=`Copiando ${f.name} · ${mb(hecho+off)} / ${mb(total)} MB`;}hecho+=f.size;}}
+   finally{barra.hidden=true;}}
+  await cargar();const nuevos=medios().filter(m=>!antes.has(m.id)).sort((a,b)=>natural(a.nombre,b.nombre)).map(m=>m.id);
+  estado.textContent=(nuevos.length?nuevos.length+' video(s) agregado(s) a la línea de tiempo.':'Esos videos ya estaban importados.')+(errores.length?' No se pudieron usar: '+errores.join('; '):'');
+  if(nuevos.length)agregarMedios(nuevos);}
+ if(!highlight){const input=$('input[type=file]');input.onchange=()=>avisar(async()=>{try{await importar(input.files);}finally{input.value='';}});}
+ raiz.addEventListener('dragover',e=>{if([...e.dataTransfer.types].some(x=>x==='Files'||x==='text/x-medio')){e.preventDefault();raiz.classList.add('soltando');}});
+ raiz.addEventListener('dragleave',e=>{if(!raiz.contains(e.relatedTarget))raiz.classList.remove('soltando');});
+ raiz.addEventListener('drop',e=>{raiz.classList.remove('soltando');const id=e.dataTransfer.getData('text/x-medio');if(id){e.preventDefault();agregarMedios([id],zonaLinea.contains(e.target)?indiceEn(e.clientX):null);return;}if(!highlight&&e.dataTransfer.files.length){e.preventDefault();avisar(()=>importar(e.dataTransfer.files));}});
+ // ---------- línea ----------
+ const xDe=s=>s*pps,sDe=x=>x/pps;
+ function indiceEn(clientX){const x=clientX-lienzo.getBoundingClientRect().left,s=sDe(x),p=posiciones(items);let i=p.findIndex(it=>s<(it.t0+it.t1)/2);if(i<0)i=p.length;if(!highlight){if(items[0]?.animacion==='inicio')i=Math.max(1,i);if(items.at(-1)?.animacion==='final')i=Math.min(items.length-1,i);}return i;}
+ function paso(){const objetivo=90/pps;return [1,2,5,10,15,30,60,120,300,600,900,1800,3600].find(x=>x>=objetivo)||3600;}
+ function pintar(){
+  const total=duracionTotal(items),ancho=Math.max(zonaLinea.clientWidth-20,xDe(total)+160);lienzo.style.width=ancho+'px';
+  const p=paso(),marcas=[];for(let s=0;s<=sDe(ancho);s+=p)marcas.push(el('span',{class:'el-marca',style:`left:${xDe(s)}px`,text:reloj(s)}));
+  // huecos de grabación del armado automático (celular desconectado): marca roja en la regla
+  if(!highlight)for(const h of datos?.linea?.huecos||[])if(h.t!=null)marcas.push(el('span',{class:'el-marca el-hueco',style:`left:${xDe(h.t)}px;color:#E5564E;font-weight:700`,title:`Hueco de ${Math.round(h.segundos)} s (${h.periodo}T, cápsula ${h.capsula})`,text:'▲ hueco'}));regla.replaceChildren(...marcas);
+  pista.replaceChildren(...posiciones(items).map((it,i)=>{
+   const w=Math.max(8,xDe(it.t1-it.t0)),fijo=it.tipo==='transicion'||(!highlight&&it.tipo==='animacion'&&it.animacion!=='entretiempo');
+   const caja=el('div',{class:`el-item el-${it.tipo}${it.animacion?' el-'+it.animacion:''}${sel===it.id?' sel':''}${fijo?' fijo':''}`,style:`left:${xDe(it.t0)}px;width:${w}px`,'data-i':i,title:`${it.nombre} · ${reloj(duracionItem(it))}${it.tipo==='clip'?` (desde ${reloj(it.inicio)} hasta ${reloj(it.fin)} del video)`:''}`});
+   if(it.tipo==='clip'){const n=Math.max(1,Math.min(24,Math.floor(w/110)));const fotos=el('div',{class:'el-fotos'});if(w>40)for(let k=0;k<n;k++)fotos.append(el('img',{src:urlFoto(it.medio,it.inicio+(k+.5)*(it.fin-it.inicio)/n),alt:'',loading:'lazy',draggable:'false'}));caja.append(fotos,el('div',{class:'el-borde izq',title:'Arrastra para recortar el inicio'}),el('div',{class:'el-borde der',title:'Arrastra para recortar el fin'}));}
+   else if(datos?.piezas?.logo)caja.append(el('img',{class:'el-logo',src:'/partido-completo/linea/logo',alt:'',draggable:'false'}));
+   caja.append(el('span',{class:'el-nombre',text:w>50?`${it.nombre} · ${reloj(duracionItem(it))}`:''}));return caja;}));
+  const e=sel&&items.find(it=>it.id===sel);
+  $('[data-a="dividir"]').disabled=!(itemEn(items,t)?.item.tipo==='clip');$('[data-a="borrar"]').disabled=!e||e.tipo==='transicion';
+  $('[data-a="deshacer"]').disabled=!hist.puedeDeshacer;$('[data-a="rehacer"]').disabled=!hist.puedeRehacer;
+  const clips=items.filter(it=>it.tipo==='clip');const lv=datos?.linea,av=!highlight&&lv?.automatica?` · armado solo al finalizar${lv.faltan?.length?' · ⚠ faltan '+lv.faltan.length+' tramo(s)':''}${lv.huecos?.length?' · ⚠ '+lv.huecos.length+' hueco(s)':''}`:highlight&&datos?.lineaHighlight?.alcance==='1T'?' · highlight del 1T (entretiempo)':'';
+  $('.el-resumen').textContent=`${clips.length} clip(s) · duración total ${reloj(total)}${av}`;
+  pintarCabezal();pintarMedios();
+ }
+ function pintarCabezal(){const total=duracionTotal(items);cabezal.style.left=xDe(t)+'px';cabezal.firstChild.textContent=reloj(t);$('.el-tiempo').textContent=`${reloj(t)} / ${reloj(total)}`;}
+ function seguirCabezal(){const x=xDe(t),z=zonaLinea;if(x<z.scrollLeft+20||x>z.scrollLeft+z.clientWidth-40)z.scrollLeft=Math.max(0,x-z.clientWidth/3);}
+ function zoom(f,centro=t){const z=zonaLinea,antes=xDe(centro)-z.scrollLeft;pps=Math.max(.02,Math.min(80,pps*f));ajustado=false;pintar();z.scrollLeft=Math.max(0,xDe(centro)-antes);}
+ function verTodo(){const total=duracionTotal(items)||60;pps=Math.max(.02,Math.min(80,(zonaLinea.clientWidth-60)/total));ajustado=true;pintar();zonaLinea.scrollLeft=0;}
+ // ---------- vista previa ----------
+ let actual=null,cargaPendiente=null,relojPieza=0;
+ function vista(s,{tocar=false}={}){
+  t=Math.max(0,Math.min(s,duracionTotal(items)));pintarCabezal();const e=itemEn(items,t);
+  $('.el-sinvideo').hidden=!!e;const pieza=$('.el-pieza');
+  if(!e){video.pause();video.removeAttribute('src');video.dataset.src='';pieza.hidden=true;actual=null;return;}
+  actual=e;
+  let src=null,local=e.local;
+  if(e.item.tipo==='clip')src=urlVideo(e.item.medio);
+  else{const clave=e.item.tipo==='transicion'?'transicion_'+e.item.numero:e.item.animacion,p=datos?.piezas,archivo=e.item.tipo==='transicion'?p?.transiciones?.[e.item.numero-1]?.archivo:p?.[clave]?.archivo;
+   if(archivo){src=`/partido-completo/linea/pieza?${q()}&clave=${clave}`;local=t-e.t0;}}
+  pieza.hidden=!!src;
+  if(!src){video.pause();pieza.querySelector('strong').textContent=e.item.nombre;pieza.querySelector('img').src=datos?.piezas?.logo?'/partido-completo/linea/logo':'';relojPieza=performance.now()-(t-e.t0)*1000;return;}
+  if(video.dataset.src!==src){video.dataset.src=src;video.src=src;cargaPendiente=local;video.onloadedmetadata=()=>{if(cargaPendiente!=null){video.currentTime=cargaPendiente;cargaPendiente=null;}if(reproduciendo)video.play().catch(()=>{});};}
+  else if(Math.abs(video.currentTime-local)>(reproduciendo&&!tocar?.6:.04)){if(video.readyState>=1)video.currentTime=local;else cargaPendiente=local;}
+  if(reproduciendo&&video.paused&&video.readyState>=2)video.play().catch(()=>{});
+ }
+ video.onerror=()=>{if(!highlight&&actual?.item.tipo==='clip'&&!usarProxy)error(Error('Este video no se puede reproducir aquí (por ejemplo HEVC sin decodificador). Marca «Vista liviana» para preparar una copia liviana solo para revisar; el video final usa el original.'));};
+ function bucle(){if(!reproduciendo)return;const e=actual;
+  if(e){const fin=e.t1;let ahora;
+   if(!$('.el-pieza').hidden)ahora=e.t0+(performance.now()-relojPieza)/1000;
+   else ahora=e.item.tipo==='clip'?e.t0+(video.currentTime-e.item.inicio):e.t0+video.currentTime;
+   if(video.ended&&$('.el-pieza').hidden)ahora=fin;
+   if(ahora>=fin-.03){if(fin>=duracionTotal(items)-.01){parar();vista(fin);}else vista(fin+.001);}
+   else{t=Math.max(e.t0,ahora);pintarCabezal();seguirCabezal();}}
+  requestAnimationFrame(bucle);}
+ function play(){if(!items.length)return;if(t>=duracionTotal(items)-.05)t=0;reproduciendo=true;$('.el-play').textContent='❚❚ Pausa';$('.el-play').append(' ',el('kbd',{text:'Espacio'}));vista(t,{tocar:true});video.play().catch(()=>{});requestAnimationFrame(bucle);}
+ function parar(){reproduciendo=false;video.pause();$('.el-play').textContent='▶ Reproducir';$('.el-play').append(' ',el('kbd',{text:'Espacio'}));}
+ // ---------- ratón: recortar, mover, cabezal ----------
+ lienzo.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;const caja=e.target.closest('.el-item');
+  if(!caja){if(reproduciendo)parar();const mover_=ev=>{vista(sDe(ev.clientX-lienzo.getBoundingClientRect().left),{tocar:true});};mover_(e);try{lienzo.setPointerCapture(e.pointerId);}catch{}arrastre={tipo:'cabezal',mover:mover_};return;}
+  const i=+caja.dataset.i,it=items[i];sel=it.tipo==='transicion'?sel:it.id;
+  const borde=e.target.closest('.el-borde');try{lienzo.setPointerCapture(e.pointerId);}catch{}const x0=e.clientX;
+  if(borde&&it.tipo==='clip'){const izq=borde.classList.contains('izq'),base={inicio:it.inicio,fin:it.fin},origen=items;if(reproduciendo)parar();
+   arrastre={tipo:'recorte',mover:ev=>{const d=sDe(ev.clientX-x0);items=recortar(origen,it.id,izq?{inicio:base.inicio+d}:{fin:base.fin+d});const n=items.find(x=>x.id===it.id),p=posiciones(items).find(x=>x.id===it.id);pintar();vista(izq?p.t0:p.t1-.04,{tocar:true});$('.el-tiempo').textContent=`${izq?'Inicio':'Fin'}: ${reloj(izq?n.inicio:n.fin)} del video · clip de ${reloj(n.fin-n.inicio)}`;},
+    soltar:()=>aplicar(items)};return;}
+  const fijo=caja.classList.contains('fijo');
+  const A={tipo:'clic',mover:ev=>{if(fijo||Math.abs(ev.clientX-x0)<6)return;A.tipo='mover';caja.classList.add('moviendo');caja.style.transform=`translateX(${ev.clientX-x0}px)`;const destino=indiceEn(ev.clientX);pista.querySelectorAll('.el-destino').forEach(x=>x.remove());const p=posiciones(items),x=destino<p.length?p[destino].t0:duracionTotal(items);pista.append(el('div',{class:'el-destino',style:`left:${xDe(x)-2}px`}));A.destino=destino;},
+   soltar:ev=>{if(A.tipo==='mover'){let d=A.destino;if(d>i)d--;aplicar(mover(items,i,d));}else{if(reproduciendo)parar();vista(sDe(ev.clientX-lienzo.getBoundingClientRect().left),{tocar:true});pintar();}}};arrastre=A;
+ });
+ lienzo.addEventListener('pointermove',e=>arrastre?.mover?.(e));
+ const soltar=e=>{const a=arrastre;arrastre=null;if(a?.soltar)a.soltar(e);};lienzo.addEventListener('pointerup',soltar);lienzo.addEventListener('pointercancel',()=>{arrastre=null;pintar();});
+ zonaLinea.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(e.deltaY<0?1.25:.8,sDe(e.clientX-lienzo.getBoundingClientRect().left));}},{passive:false});
+ new ResizeObserver(()=>{if(ajustado)verTodo();else pintar();}).observe(zonaLinea);
+ // ---------- acciones ----------
+ const acciones={
+  play:()=>reproduciendo?parar():play(),inicio:()=>{vista(0,{tocar:true});seguirCabezal();},atras:()=>{vista(t-5,{tocar:true});seguirCabezal();},adelante:()=>{vista(t+5,{tocar:true});seguirCabezal();},
+  dividir:()=>{const n=dividir(items,t);if(n===items)return;aplicar(n);},
+  borrar:()=>{const it=items.find(x=>x.id===sel);if(!it||it.tipo==='transicion')return;if(it.tipo==='animacion'&&it.animacion!=='entretiempo'){ops[it.animacion]=false;sincronizarOpciones();}sel=null;aplicar(borrar(items,it.id));},
+  deshacer:()=>{const l=hist.deshacer();if(l){items=l;pintar();vista(t);programarGuardado();}},rehacer:()=>{const l=hist.rehacer();if(l){items=l;pintar();vista(t);programarGuardado();}},
+  acercar:()=>zoom(1.5),alejar:()=>zoom(1/1.5),ajustar:verTodo,
+  entretiempo:()=>{const d=datos?.piezas?.entretiempo?.duracion||4;const yaHabia=items.some(it=>it.animacion==='entretiempo');const n=insertarEntretiempo(items,t,d);aplicar(n);const it=n.find(x=>x.animacion==='entretiempo');sel=it.id;const p=posiciones(items).find(x=>x.id===it.id);if(p){vista(p.t0);seguirCabezal();}pintar();$('.el-resumen').textContent+=yaHabia?' · Entretiempo movido':' · Entretiempo pegado';},
+  armar:()=>{const l=[...medios()].filter(m=>m.incluir).sort((a,b)=>a.orden-b.orden);const lista=l.length?l:[...medios()].sort((a,b)=>a.orden-b.orden);if(!lista.length)throw Error('No hay goles ni jugadas guardadas.');if(items.some(it=>it.tipo==='clip')&&!confirm('¿Reemplazar la línea actual por todos los goles y jugadas?'))return;sel=null;aplicar(lista.map(m=>crearClip(m)));verTodo();},
+  compilar:async()=>{await guardar();if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip.');if(ops.marcador&&!confirm('El marcador recomprime todo el video: en este PC puede tardar bastante (más que el largo del partido). ¿Seguir?'))return;await api('/partido-completo/linea/compilar',{fixture_id:fixture,tipo:modo});await cargar();},
+  cancelar:async()=>{if(!confirm('¿Cancelar el trabajo en curso?'))return;await api('/partido-completo/linea/cancelar',{fixture_id:fixture});await cargar();},
+  carpeta:()=>api('/partido-completo/linea/carpeta',{fixture_id:fixture}),
+  subir:async()=>{if(!datos.oauth?.configurado||!datos.oauth?.conectado){const d=await api('/youtube/conectar',{});if(d.url&&!d.abierto)window.open(d.url,'_blank');throw Error('Conecta el canal de YouTube en el navegador que se abrió y vuelve a pulsar Subir.');}
+   if(highlight)await api('/partido-completo/linea/subir-highlight',{fixture_id:fixture});else{if(!datos.unido)throw Error('Primero compila el video.');if(!confirm('¿Subir este video a YouTube ahora?'))return;await api('/partido-completo/accion',{accion:'subir',fixture_id:fixture});}await cargar();},
+ };
+ raiz.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const fn=acciones[b.dataset.a];if(fn)avisar(fn);});
+ function sincronizarOpciones(){for(const c of raiz.querySelectorAll('input[data-o]'))if(c.dataset.o!=='proxy')c.checked=c.dataset.o==='inicio'||c.dataset.o==='final'?ops[c.dataset.o]!==false:!!ops[c.dataset.o];}
+ raiz.addEventListener('change',e=>{const c=e.target.closest('input[data-o]');if(!c)return;e.stopPropagation();
+  if(c.dataset.o==='proxy'){usarProxy=c.checked;if(usarProxy)avisar(async()=>{for(const id of new Set(items.filter(it=>it.tipo==='clip').map(it=>it.medio)))if(proxys[id]?.estado!=='listo'){try{proxys[id]=await api('/partido-completo/linea/proxy',{fixture_id:fixture,id});}catch(e){if(!/otra vista/.test(e.message))throw e;}}pintarMedios();});video.dataset.src='';vista(t);return;}
+  ops[c.dataset.o]=c.checked;aplicar(items);});
+ // Atajos (solo con el editor visible y sin estar escribiendo).
+ addEventListener('keydown',e=>{if(!raiz.offsetParent||e.target.closest('input,select,textarea')||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey;let hecho=true;
+  if(c&&k==='z'&&!e.shiftKey)acciones.deshacer();else if(c&&(k==='y'||(k==='z'&&e.shiftKey)))acciones.rehacer();else if(c||e.altKey)hecho=false;
+  else if(k===' ')acciones.play();else if(k==='s')acciones.dividir();else if(k==='delete'||k==='backspace')acciones.borrar();else if(k==='e'&&!highlight)acciones.entretiempo();
+  else if(k==='+'||k==='=')zoom(1.5);else if(k==='-')zoom(1/1.5);else if(k==='arrowleft'){vista(t-(e.shiftKey?10:1),{tocar:true});seguirCabezal();}else if(k==='arrowright'){vista(t+(e.shiftKey?10:1),{tocar:true});seguirCabezal();}
+  else if(k==='home')acciones.inicio();else if(k==='end'){vista(duracionTotal(items));seguirCabezal();}else hecho=false;
+  if(hecho){e.preventDefault();e.stopImmediatePropagation();}},true);
+ // ---------- estado del servidor ----------
+ function pintarTrabajo(){
+  const c=datos.compilacion,prog=$('.el-progreso'),activo=c?.estado==='trabajando'&&c.tipo===modo;const propio=c&&c.tipo===modo;
+  prog.hidden=!propio;raiz.classList.toggle('trabajando',activo);$('[data-a="cancelar"]').hidden=!activo;$('[data-a="compilar"]').disabled=activo||!!datos.compilacion&&datos.compilacion.estado==='trabajando';
+  if(propio){prog.querySelector('progress').value=c.porcentaje||0;const etapas={preparando:'Preparando',uniendo:'Uniendo',animaciones:'Animaciones',codificando:'Codificando'};
+   prog.querySelector('p').textContent=c.estado==='trabajando'?`${(c.porcentaje||0).toFixed(1)} % · ${etapas[c.etapa]||c.etapa||''}: ${c.detalle||''} · paso ${c.paso||1} de ${c.pasos||'?'} · ${c.restante!=null?'faltan ~'+reloj(c.restante):'calculando tiempo…'} · lleva ${reloj(c.transcurrido||0)}`:c.estado==='listo'?`Listo: ${c.archivo} (${reloj(c.duracion)}). ${highlight?'Ya puedes revisarlo, pasarlo al aire o subirlo.':'Ya puedes subirlo a YouTube.'}`:c.estado==='cancelado'?'Compilación cancelada.':'Error: '+(c.mensaje||'');
+   prog.classList.toggle('error',c.estado==='error');}
+  const s=highlight?datos.subidaHighlight:datos.subida,ps=$('.el-progreso-subida'),yt=highlight?datos.highlightYoutube:datos.youtube;
+  ps.hidden=!s;if(s){ps.querySelector('progress').value=s.porcentaje??(s.total?s.bytes/s.total*100:0);ps.querySelector('p').textContent=s.estado==='listo'?'Subida terminada.':s.estado==='error'?'Error al subir: '+s.mensaje:s.estado==='cancelado'?'Subida cancelada.':`Subiendo a YouTube · ${(s.porcentaje??0).toFixed(1)} % · ${s.mb??mb(s.bytes||0)} / ${s.total_mb??mb(s.total||0)} MB · ${s.mb_s!=null?s.mb_s.toFixed(2)+' MB/s':''}${s.restante!=null?' · faltan ~'+reloj(s.restante):''}`;}
+  subiendo=highlight?!!s?.activo:datos.estado==='Subiendo a YouTube';raiz.classList.toggle('subiendo',subiendo);
+  const listo=highlight?datos.highlight?.estado==='listo':!!datos.unido;$('[data-a="subir"]').disabled=subiendo||activo||!listo||(!!yt&&!highlight);
+  $('.el-canal').textContent=!datos.oauth?.configurado?'Falta el cliente de Google (youtube-client.json): ver USO.md':!datos.oauth?.conectado?'Canal sin conectar: al pulsar Subir se abre la autorización':!listo?(highlight?'Compila el highlight para subirlo':'Compila el video para subirlo'):yt?'Ya está en YouTube':(!highlight&&datos.error&&datos.estado==='Requiere atención'?'Atención: '+datos.error:'Canal conectado');
+  $('.el-enlace').replaceChildren(...(yt?[el('a',{href:yt.url,target:'_blank',rel:'noreferrer',text:(highlight?'Highlight':'Partido')+' en YouTube: '+yt.url+' ('+yt.privacidad+')'})]:[]));
+ }
+ async function cargar(){
+  const d=await api('/partido-completo/linea/estado');const cambio=String(d.fixture_id)!==String(fixture);datos=d;fixture=d.fixture_id;
+  if(!highlight)try{proxys=await api('/partido-completo/linea/proxys?'+q());}catch{}
+  if(cambio){ops={...(highlight?d.lineaHighlight.opciones:d.linea.opciones)};sincronizarOpciones();const guardados=(highlight?d.lineaHighlight:d.linea).items;items=normalizar(guardados);hist.reiniciar(items);ultimoGuardado=JSON.stringify({fixture_id:fixture,tipo:modo,items,opciones:ops});sel=null;t=0;verTodo();vista(0);if(JSON.stringify(items)!==JSON.stringify(guardados))programarGuardado();if(highlight&&!items.length&&medios().length)acciones.armar();}
+  else pintarMedios();
+  pintarTrabajo();
+ }
+ let ocupado=false;async function sondeo(){if(ocupado||!raiz.offsetParent&&!subiendo)return;ocupado=true;try{await cargar();}catch{}finally{ocupado=false;}}
+ setInterval(()=>{if(document.hidden)return;const rapido=raiz.classList.contains('trabajando')||raiz.classList.contains('subiendo');if(rapido||Date.now()%3000<1100)sondeo();},1000);
+const sinPartido=e=>{$('.el-resumen').textContent=/Elige un partido/.test(e.message)?'Carga primero el partido del fixture (paso 1) para editar su video.':e.message;};
+ cargar().catch(sinPartido);
+ return {recargar:()=>{fixture=null;return cargar().catch(sinPartido);},get items(){return items;}};
+}

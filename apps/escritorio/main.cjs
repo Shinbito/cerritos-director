@@ -15,6 +15,9 @@ const arg=n=>{const i=process.argv.indexOf(n);return i>=0?process.argv[i+1]:unde
 const PUERTO_BASE=Number(arg('--puerto')||process.env.CERRITOS_PUERTO||8099);
 const SIN_DISPOSITIVOS=process.argv.includes('--sin-dispositivos');
 
+// --perfil <nombre>: otra carpeta de usuario e instancia propia (p. ej. el editor junto al Director normal).
+const PERFIL=(arg('--perfil')||'').replace(/[^\w-]/g,'');
+if(PERFIL)app.setPath('userData',path.join(app.getPath('appData'),'Cerritos-'+PERFIL));
 let ventana=null,servidor=null,puerto=null,cerrando=false,logArchivo=null;
 // Registro de la app (no del servidor): pasos de arranque y cierre con tiempos, en userData/logs/app.log.
 // Síncrono a propósito: el proceso termina enseguida después de las últimas líneas (salir).
@@ -38,7 +41,7 @@ else{
   if(responde&&ventana&&!ventana.isDestroyed()){if(ventana.isMinimized())ventana.restore();ventana.show();ventana.focus();return;}
   if(cerrando)return;app.relaunch();cerrar('reinicio: se abrió de nuevo y el servidor no respondía');});
  if(WIN)app.setAppUserModelId('cl.ligacerritos.cerritos');
- app.whenReady().then(iniciar).catch(e=>{dialog.showErrorBox('Cerritos',String(e?.stack||e));salir(1);});
+ app.whenReady().then(iniciar).catch(e=>{dialog.showErrorBox('Cerritos Director',String(e?.stack||e));salir(1);});
 }
 
 // ---------- datos del usuario (app empaquetada) ----------
@@ -128,8 +131,8 @@ function leerEstado(){try{const s=JSON.parse(fs.readFileSync(ESTADO(),'utf8'));
  const visible=s.x<a.x+a.width-80&&s.x+s.width>a.x+80&&s.y>=a.y-10&&s.y<a.y+a.height-80;return visible?s:{width:s.width,height:s.height,maximized:s.maximized};}
  catch{return {width:1500,height:980};}}
 function guardarEstado(w){try{const b=w.getNormalBounds();fs.writeFileSync(ESTADO(),JSON.stringify({...b,maximized:w.isMaximized()}));}catch{}}
-function opcionesVentana(extra){return {title:'Cerritos',icon:ICONO,autoHideMenuBar:true,backgroundColor:'#0d1117',
- webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,spellcheck:false},...extra};}
+function opcionesVentana(extra){return {title:'Cerritos Director',icon:ICONO,autoHideMenuBar:true,backgroundColor:'#0d1117',
+ webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,spellcheck:false,preload:path.join(__dirname,'preload.cjs')},...extra};}
 function protegerContenido(wc){
  // ventanas que abre la interfaz (VAR, planilla "↗ Ventana", MP4): ventana de la app; lo externo, al navegador del sistema
  wc.setWindowOpenHandler(({url})=>{if(esLocal(url))return {action:'allow',overrideBrowserWindowOptions:opcionesVentana({width:1280,height:860})};
@@ -163,7 +166,7 @@ async function iniciar(){
  // Otro Cerritos (fuera de la app) ya usa el puerto con el hardware: esta ventana no pelea por iPhones ni gimbal.
  const sin=SIN_DISPOSITIVOS||elegido.otroCerritos&&process.env.CERRITOS_CON_DISPOSITIVOS!=='1';
  arrancar(['--puerto',String(puerto),...(sin?['--sin-dispositivos']:[])]);
- try{await esperarListo();registro('servidor responde');}catch(e){registro('servidor no arrancó: '+e.message.split('\n')[0]);if(!cerrando){dialog.showErrorBox('Cerritos',e.message);await cerrar('error al arrancar');}return;}
- crearVentana(puerto===8099&&!sin?'Cerritos':`Cerritos · puerto ${puerto}${sin?' · sin dispositivos':''}`);
- if(elegido.otroCerritos)dialog.showMessageBox(ventana,{type:'info',title:'Cerritos',message:`Ya había un Cerritos abierto en el puerto ${PUERTO_BASE}.`,detail:`Esta ventana usa el puerto ${puerto}${sin?' en modo sin dispositivos (no toma iPhones, gimbal ni OBS)':''}. Para usar el hardware, cierra el otro Cerritos y vuelve a abrir la app.`}).catch(()=>{});
+ try{await esperarListo();registro('servidor responde');}catch(e){registro('servidor no arrancó: '+e.message.split('\n')[0]);if(!cerrando){dialog.showErrorBox('Cerritos Director',e.message);await cerrar('error al arrancar');}return;}
+ crearVentana((puerto===8099&&!sin?'Cerritos Director':`Cerritos Director · puerto ${puerto}${sin?' · sin dispositivos':''}`)+(PERFIL?' · '+PERFIL:''));
+ if(elegido.otroCerritos)dialog.showMessageBox(ventana,{type:'info',title:'Cerritos Director',message:`Ya había un Cerritos abierto en el puerto ${PUERTO_BASE}.`,detail:`Esta ventana usa el puerto ${puerto}${sin?' en modo sin dispositivos (no toma iPhones, gimbal ni OBS)':''}. Para usar el hardware, cierra el otro Cerritos y vuelve a abrir la app.`}).catch(()=>{});
 }

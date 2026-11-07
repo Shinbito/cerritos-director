@@ -44,7 +44,7 @@ y luego compila la app. Ninguna de esas compilaciones fue ejecutada en este Wind
 
 ## Zoom manual, sin seguimiento automatico
 
-1. iPhone 12 por USB, desbloqueado y con confianza aceptada. Abrir Cerritos Camera. Iniciar el receptor:
+1. iPhone 12 por USB, desbloqueado y con confianza aceptada. Abrir Cerritos Cámara. Iniciar el receptor:
 
    ```sh
    python3 apps/iphone-obs/windows-python/recibir_iphone.py --listar

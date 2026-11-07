@@ -24,7 +24,7 @@ pocas particiones (2-3) y la memoria (RSS). Mandale a Claude la salida completa.
 
 ## 3. En vivo con el gimbal
 1. Abrir TOKQI, conectar el gimbal, activar "Seguimiento automatico".
-2. iPhone por USB con Cerritos Camera abierta (receptor en 8090).
+2. iPhone por USB con Cerritos Cámara abierta (receptor en 8090).
 3. Correr SOLO el director (no prueba_gimbal en paralelo: duplicaria el modelo en 8 GB):
    `node main.mjs --gimbal --modelo v4_nano --resolucion 448` (o v3 para comparar).
    El lanzador permite elegir Nano/Small a 448. Su arquitectura anterior inicia gimbal y director por separado;

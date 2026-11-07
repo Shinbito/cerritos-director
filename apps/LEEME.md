@@ -8,7 +8,7 @@ Los archivos pesados (modelo ONNX de 120 MB y videos de la simulación) quedan e
 | Carpeta | Qué es | Dónde corre | Estado |
 |---|---|---|---|
 | `gimbal-director/` | App TOKQI (control del gimbal M0X por Bluetooth) + auxiliar Node que mira 3 cámaras de OBS, mueve el gimbal hacia la pelota y cambia la escena | **Mac** (Swift/CoreBluetooth + Node) | Protocolo PAN/TILT probado a mano en el gimbal real. Lo automático: sin compilar ni probar |
-| `iphone-obs/` | App iOS "Cerritos Camera" + plugin C++ de OBS **Windows** que recibe el video del iPhone por USB | iPhone + **PC Windows** | Sin compilar (faltan Xcode/firma y Visual Studio + SDK de OBS) |
+| `iphone-obs/` | App iOS "Cerritos Cámara" + plugin C++ de OBS **Windows** que recibe el video del iPhone por USB | iPhone + **PC Windows** | Sin compilar (faltan Xcode/firma y Visual Studio + SDK de OBS) |
 
 ## Revisión de Claude (gerente)
 
@@ -69,7 +69,7 @@ Cambios en `live/`:
   multimedia" con videos de partidos sirven como cámaras de prueba.
 - El gimbal real solo desde el Mac (TOKQI es Bluetooth/macOS) o con un adaptador Bluetooth en el PC.
 
-## App del iPhone (Cerritos Camera): revisión de Claude (01-11-2026)
+## App del iPhone (Cerritos Cámara): revisión de Claude (01-11-2026)
 - Protocolo CCAM v1 igual al receptor (verificado leyendo el código; el receptor se probó con un iPhone simulado).
 - Mejoras: 1080p si el iPhone puede (si no, 720p), 30 cuadros/s (antes 15), sin estabilización del iPhone (el gimbal
   ya estabiliza y la del iPhone suma retraso al seguimiento), enfoque/exposición/blanco continuos.

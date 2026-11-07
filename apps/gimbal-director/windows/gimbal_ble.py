@@ -7,7 +7,8 @@ servicio FFE0, escritura FFE1 (sin respuesta), estado FFE2 (notificaciones); ini
 
 Escucha en 127.0.0.1:8766 lineas JSON {"pan": -1..1, "tilt": -1..1} (igual que la app del Mac), asi el director
 (main.mjs --gimbal) y el panel del gimbal funcionan igual en Windows. Si no llega una orden en 0,65 s, se detiene.
-Estado: GET http://127.0.0.1:8767/estado
+Estado: GET http://127.0.0.1:8767/estado. POST /detener y /reanudar (X-Cerritos: 1): DETENER con prioridad, se queda
+quieto hasta reanudar. Sin Bluetooth en el PC: salida "via iPhone" (iphone-obs/protocol/CCAM-GIMBAL.md).
 
 Uso: python gimbal_ble.py [--nombre M0X]      (necesita Bluetooth en el PC: adaptador USB si no tiene)
 """
@@ -27,7 +28,7 @@ def trama(x, y):
 
 assert trama(128, 128).hex() == "010906480601808087" and trama(153, 128).hex() == "0109064806019980b7"  # PROTOCOLO-BLE.md
 
-estado = {"bluetooth": "buscando", "gimbal": None, "listo": False, "pan": 0.0, "tilt": 0.0, "ultima": 0.0}
+estado = {"salida": "ble", "bluetooth": "buscando", "gimbal": None, "listo": False, "pan": 0.0, "tilt": 0.0, "ultima": 0.0, "detenido": False}
 
 
 async def bluetooth(nombre):
@@ -52,7 +53,7 @@ async def bluetooth(nombre):
                     raise RuntimeError("el gimbal no respondio al inicio de protocolo")
                 estado.update(bluetooth="conectado", listo=True)
                 while cliente.is_connected:
-                    vigente = time.monotonic() - estado["ultima"] <= VENCE_S
+                    vigente = time.monotonic() - estado["ultima"] <= VENCE_S and not estado["detenido"]
                     pan, tilt = (estado["pan"], estado["tilt"]) if vigente else (0.0, 0.0)
                     await cliente.write_gatt_char(ESCRITURA, trama(128 + pan * ESCALA_PAN, 128 + tilt * ESCALA_TILT), response=False)
                     await asyncio.sleep(0.05)
@@ -78,7 +79,12 @@ async def ordenes(lector, escritor):
 
 
 async def http_estado(lector, escritor):
-    await lector.readline()
+    pedido = (await lector.readline()).decode("latin-1").split()
+    cabeceras = []
+    while (l := await lector.readline()) not in (b"\r\n", b"\n", b""):
+        cabeceras.append(l.decode("latin-1").strip().lower())
+    if len(pedido) >= 2 and pedido[0] == "POST" and "x-cerritos: 1" in cabeceras and pedido[1] in ("/detener", "/reanudar"):
+        estado.update(detenido=pedido[1] == "/detener", pan=0.0, tilt=0.0)
     cuerpo = json.dumps({k: v for k, v in estado.items() if k != "ultima"}).encode()
     escritor.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(cuerpo) + cuerpo)
     await escritor.drain(); escritor.close()
