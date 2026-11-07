@@ -25,13 +25,13 @@ highlights y seguimiento automático del gimbal. Sirve para retomar en un chat n
 
 ## Pruebas
 ```
-cd apps/lanzador && node --test *.test.mjs        # 201/201 el 06-11-2026 (~3,5 min)
+cd apps/lanzador && node --test *.test.mjs        # 206/206 el 06-11-2026 (~3,5 min)
 node apps/lanzador/probar-fase-b.mjs 20 informe.json   # simulación de partido completo (ffmpeg CPU)
 ```
 
 ## Pendientes
 1. Probar con los iPhones reales en un partido o amistoso (cortes por USB, subida al VPS real).
 2. Reconexión de la transmisión si se cae internet (probar en partido completo).
-3. Conectar YouTube con OAuth real (usuario).
+3. YouTube: el flujo OAuth (loopback + PKCE), la subida y la transmisión en vivo por la API están listos y probados con un Google falso (06-11-2026). Falta que el usuario cree su client_id (`apps/LEEME.md`) y pruebe con el canal real.
 4. Decidir si se integra un modo IA del gimbal (ramas `gimbal-red`, `gimbal-ia-r1`, `gimbal-suave-ia` en futbol-bot).
 5. Cámara PC (TOKQI con ventana): commit `e355562` en `gimbal-via-iphone` de futbol-bot, aún no integrado.
