@@ -106,3 +106,68 @@ Reiniciar la app Director para que tome los módulos nuevos (no se reinició la 
 - Estadísticas del bot: a la hora del entretiempo normalmente no existen (el bot corre después); se muestran sólo si está
   el archivo. No se probó con una sesión real del VPS ni con la app reiniciada en la cabina.
 - `probar-fase-b.mjs` / la simulación en vivo ahora generan las animaciones de verdad (Chrome), por eso tardan ~1 min más.
+
+## 8. Arreglos y cambios pedidos durante la prueba del usuario (08-11-2026, madrugada)
+Commits: `b400baf`, `cfe2882`, `c6ca12f`, `2a03898` y el último de esta sección. Tests: 211/211.
+1. **Ajustar reloj** (`linea-vista.mjs`): Electron no implementa `prompt()`, así que el botón no hacía nada. Ahora abre un
+   diálogo propio con **Tiempo 1T/2T** y **Reloj min:seg**, más los botones Guardar, Cancelar y «Volver a automático». El
+   tiempo elegido (`periodoManual`) se aplica a todo ese video y manda sobre el cálculo, tanto en la vista previa como en
+   el quemado. El «Link de subida al VPS» de la cabina también usaba `prompt()`; ahora tiene su diálogo.
+   El ajuste es un **ancla**: el reloj corre hacia adelante y **hacia atrás** desde el punto ajustado (antes quedaba
+   pegado en 9:40 antes de ese punto). Lo cortado entre clips no cuenta.
+   Un video quedaba en 2T porque iba después de la animación de entretiempo, y un entretiempo sin clips antes pasaba
+   todo a 2T. Ahora eso último no ocurre y el 1T/2T se puede fijar a mano.
+2. **Reloj continuo**: sin cronómetro de la liga, cada video sigue donde terminó lo USADO del video anterior del mismo
+   tiempo, respetando su ajuste manual. Antes cada video del 2T volvía a 0:00. Se probó con 3 videos seguidos en el 2T:
+   2T 00:00 → 00:10 → 00:20. Capturas en `capturas/marcador_y_animaciones/compilar_fondo/14..16`.
+3. **Compilar en segundo plano**: «Compilar» toma una foto de la línea. Se puede seguir editando y guardando mientras
+   compila, y otra compilación queda en cola (botón «Encolar otra compilación»). Si la línea cambió, se avisa al terminar.
+   La caché del marcador por video sigue sirviendo: la segunda compilación tardó 37 s.
+4. **Recortar**: el cabezal ya no salta y el video no se recarga. Se muestra el cuadro del borde en el mismo
+   `<video>`. Las miniaturas se piden en una grilla fija, así que un recorte no las vuelve a extraer todas.
+5. **Resumen final visible**: el bloque «Resumen del partido (estadísticas)» va antes de «Animación final», con la
+   casilla «Resumen final». Aparece también en líneas viejas al abrirlas o compilarlas, y la vista previa lo muestra (se
+   genera solo al abrir el editor). El entretiempo se pega solo si se ve el paso 1T→2T.
+6. **Velocidad (AMD RX 9060 XT)**:
+   - Antes, con `D:\futbol-bot\gpu.lock` presente, el marcador se codificaba en CPU (libx264).
+   - Ahora usa el codificador de la tarjeta, `hevc_amf` «balanced», que va en el bloque VCN y no compite con el
+     entrenamiento. Además decodifica el HEVC con `d3d11va`, quema 2 videos a la vez, dibuja los estados en 4 páginas
+     de Chrome y no vuelve a copiar un video quemado entero.
+   - Si algo falla, prueba en este orden: tarjeta sin hwaccel → (Mac) h264_videotoolbox → CPU, y lo avisa en el log.
+   - Mediciones con IMG_1722 (5,2 min, HEVC 1080p60), con la GPU entrenando:
+
+     | Configuración | Tiempo | Por minuto de video |
+     |---|---|---|
+     | CPU (libx264) | 504 s | 97 s |
+     | AMF «quality» | 226 s | 43 s |
+     | AMF «balanced» + 4 páginas | 153 s | 29 s |
+
+   - Límite del hardware medido: decodificar + codificar 60 s de 1080p60 sin marcador tarda 9,3 s (6× tiempo real).
+     Con el marcador, en 70 s: 15,9 s (4,4×).
+   - Estimación para un partido de 50 min a 60 c/s: entre ~12 min (máquina libre) y ~25 min (como hoy, con la GPU
+     entrenando y el disco ocupado). **No se llega a 5–8 min a 60 c/s en este PC.**
+   - Opción: `CERRITOS_MARCADOR_FPS=30` baja a 30 c/s (la mitad de cuadros, casi el doble de rápido). No viene activada.
+7. **Disco**:
+   - **C: tiene ~2,5 GB libres** (SSD de 250 GB). La compilación del usuario de las 03:03 falló con «No space left on
+     device» al escribir `Videos\Cerritos\...\.cerritos\marcador`.
+   - Había ~150 perfiles de Chrome sin borrar en `%TEMP%\cerritos-chrome-*` (~60–85 MB cada uno, unos 10 GB). Era un bug:
+     el perfil se borraba antes de que Chrome terminara. Ya está arreglado en `diseno.mjs`.
+   - **Hay que borrar esos perfiles viejos a mano** (no se borraron: falta el permiso) o mover la carpeta de partidos a D:
+     con `CERRITOS_CLIPS_DIR`.
+   - D: es un disco HDD que el entrenamiento ocupa mucho: copiar o unir 1,5 GB tardó ~4 min. Conviene tener los videos y
+     la salida en el SSD.
+   - Medición completa en D: (14,7 min de video, mientras el usuario compilaba al mismo tiempo): 35 min en total, de los
+     cuales el quemado fueron 7 min. El resto fue disco.
+8. **Herramienta del VPS que «descarga los marcadores»**: es «Generar video del marcador» del admin de ligacerritos.cl
+   (`/api-marcador`, `/root/scripts/marcador-video/servidor.mjs` y `generar.mjs`, un .mov PNG transparente 1280×720 de
+   ~5 min). Usa la misma página `gol-obs.html` en render; su tiempo sale del cronómetro de la liga, no de los videos del
+   iPhone. No pude leer su código: la lectura por ssh fue bloqueada por permisos. Lo que demora no es el marcador sino
+   recodificar el video completo, igual que en DaVinci.
+9. **Mac (Apple Silicon)**, pendiente de probar en un Mac:
+   - El marcador usa `hevc_videotoolbox` (o `h264_videotoolbox`) con `-hwaccel videotoolbox`, en una sola pasada y sin
+     limitar hilos. Los argumentos están cubiertos por un test en `marcador-resumen.test.mjs`.
+   - El render necesita Chrome o Edge instalado; con Safari no funciona. Sin navegador cae al marcador nativo.
+   - Pasos: instalar Homebrew; `brew install ffmpeg node`; instalar Google Chrome; `git clone` del repo, rama
+     `director-app`; `cd apps/escritorio && npm install && npm start`. Para un .dmg: `npx electron-builder --mac --arm64`.
+   - Hay que probar en el Mac: que ffmpeg traiga videotoolbox (`ffmpeg -encoders | grep videotoolbox`), la velocidad
+     real, el login de Google y que lea los MOV del iPhone.

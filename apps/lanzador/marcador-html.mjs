@@ -77,9 +77,12 @@ export async function renderMarcador({c,cfg,duracion,dir,fixture,local,visita,da
  return {lista,tramos,estados:pngs.size,pulso,datos:p.datos};
 }
 // Argumentos de ffmpeg: video + capa del marcador (concat) + latido + barras.
-export function argsMarcadorHtml(entrada,salida,{lista,pulso,barras=[],duracion,codec='libx264',bitrate,ancho:W=1920,alto:H=1080,decodificar=null}){
+// fps (opcional, CERRITOS_MARCADOR_FPS=30): baja el video del partido a 30 c/s = la mitad de cuadros que codificar
+// (casi el doble de rápido). Por defecto se conservan los 60 c/s del iPhone.
+export const FPS_SALIDA=Number(process.env.CERRITOS_MARCADOR_FPS)||0;
+export function argsMarcadorHtml(entrada,salida,{lista,pulso,barras=[],duracion,codec='libx264',bitrate,ancho:W=1920,alto:H=1080,decodificar=null,fps=FPS_SALIDA}){
  // decodificar: 'd3d11va' = el HEVC del iPhone se decodifica en el bloque de video de la tarjeta (VCN), no en la CPU.
- const ins=[...(decodificar?['-hwaccel',decodificar]:[]),'-i',entrada,'-f','concat','-safe','0','-i',lista];let n=2,cad=`[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1[v0];[1:v]format=rgba[mk];[v0][mk]overlay=0:0:eof_action=repeat:format=yuv420[v1]`,ult='v1';
+ const ins=[...(decodificar?['-hwaccel',decodificar]:[]),'-i',entrada,'-f','concat','-safe','0','-i',lista];let n=2,cad=`[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1${fps>0?',fps='+fps:''}[v0];[1:v]format=rgba[mk];[v0][mk]overlay=0:0:eof_action=repeat:format=yuv420[v1]`,ult='v1';
  if(pulso){ins.push('-stream_loop','-1','-framerate',String(FPS),'-t',String(Math.ceil(duracion+1)),'-i',pulso.patron);const en=pulso.intervalos.map(i=>`between(t,${i.desde.toFixed(3)},${(i.hasta-.001).toFixed(3)})`).join('+');cad+=`;[${n}:v]format=rgba[pl];[${ult}][pl]overlay=${Math.round(pulso.x)}:${Math.round(pulso.y)}:eof_action=pass:enable='${en}'[v2]`;ult='v2';n++;}
  for(const b of barras){ins.push('-framerate',String(b.fps||FPS),'-i',b.patron);cad+=`;[${n}:v]setpts=PTS-STARTPTS+${b.desde.toFixed(3)}/TB,scale=${W}:${H},format=rgba[b${n}];[${ult}][b${n}]overlay=0:0:eof_action=pass:enable='between(t,${b.desde.toFixed(3)},${b.hasta.toFixed(3)})'[m${n}]`;ult='m'+n;n++;}
  return {ins,filtro:cad,salida:ult,args:(script)=>[...ins,'-/filter_complex',script,'-map','['+ult+']','-map','0:a?','-c:a','copy',...argsCodec(codec,{bitrate}),'-movflags','+faststart',salida]};

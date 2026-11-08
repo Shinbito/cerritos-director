@@ -8,7 +8,11 @@ export async function abrirCDP(exe){const perfil=fs.mkdtempSync(resolve(os.tmpdi
  ws.addEventListener('message',e=>{const m=JSON.parse(e.data),p=pendientes.get(m.id);if(p){pendientes.delete(m.id);clearTimeout(p.timer);m.error?p.fallo(Error(m.error.message)):p.ok(m.result);}});
  const pedir=(method,params={},sessionId)=>new Promise((ok,fallo)=>{const n=++id,timer=setTimeout(()=>{pendientes.delete(n);fallo(Error('CDP: '+method+' no respondió.'));},15000);pendientes.set(n,{ok,fallo,timer});ws.send(JSON.stringify({id:n,method,params,...(sessionId?{sessionId}:{})}));});
  const target=await pedir('Target.createTarget',{url:'about:blank'}),{sessionId}=await pedir('Target.attachToTarget',{targetId:target.targetId,flatten:true});
- return {pedir:(m,p)=>pedir(m,p,sessionId),cerrar:()=>{for(const p of pendientes.values()){clearTimeout(p.timer);p.fallo(Error('Render cerrado.'));}pendientes.clear();ws.close();proceso.kill();try{fs.rmSync(perfil,{recursive:true,force:true});}catch{}}};
+ return {pedir:(m,p)=>pedir(m,p,sessionId),cerrar:()=>{for(const p of pendientes.values()){clearTimeout(p.timer);p.fallo(Error('Render cerrado.'));}pendientes.clear();ws.close();
+  // En Windows el perfil queda bloqueado hasta que Chrome termina: se borra al salir el proceso (antes quedaban ~85 MB
+  // por render en %TEMP%\cerritos-chrome-* y llenaban el disco C:).
+  const borrar=(n=0)=>{try{fs.rmSync(perfil,{recursive:true,force:true});}catch{if(n<10)setTimeout(()=>borrar(n+1),500);}};
+  if(proceso.exitCode!=null)borrar();else{proceso.once('exit',()=>borrar());proceso.kill();}}};
  }catch(e){proceso?.kill();try{fs.rmSync(perfil,{recursive:true,force:true});}catch{}throw e;}}
 export async function renderOficial(b,plan,{exe=navegadorInstalado(),soloGol=false,resumenes=false,signal,conectar=abrirCDP,fetchFn=fetch,anon=claveAnon()}={}){
  if(!exe)return {ok:false,mensaje:'No hay Chrome/Edge; se usa placa simple con colores de la liga.'};let c;
