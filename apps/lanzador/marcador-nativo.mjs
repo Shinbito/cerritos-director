@@ -99,6 +99,7 @@ export async function elegirCodificador({correr,plataforma=process.platform,cand
 }
 export function argsCodec(c,{bitrate=0}={}){const b=Math.max(Number(bitrate)||0,20e6),k=Math.round(b/1000);
  if(c==='libx264')return ['-c:v','libx264','-preset','veryfast','-crf','18'];
+ if(c==='libx265')return ['-c:v','libx265','-preset','fast','-crf','20','-tag:v','hvc1'];
  const base=['-c:v',c,'-b:v',k+'k','-maxrate',Math.round(k*1.5)+'k','-bufsize',k*2+'k'];
  if(/videotoolbox/.test(c))return [...base,'-realtime','0',...(/hevc/.test(c)?['-tag:v','hvc1']:[])];
  // AMF «balanced»: medido 08-11-2026 en la RX 9060 XT: 60 s de 1080p60 en 9,3 s (quality: 16,2 s), a 20 Mbps.

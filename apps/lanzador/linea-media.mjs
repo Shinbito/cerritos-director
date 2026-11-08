@@ -104,6 +104,10 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
    await Promise.all(Array.from({length:Math.min(QUEMAR_PARALELO,cola.length)},async()=>{while(cola.length)await uno(cola.shift());}));}
   // Formato de destino = el del primer clip TAL COMO SE UNE (con marcador quemado es el del video quemado, p. ej. H.264
   // aunque el original del iPhone sea HEVC): las animaciones se convierten a ese formato.
+  // Aviso TEMPRANO (antes de animaciones y unión): en el partido todos los videos se unen por copia, así que tienen que
+  // venir con el mismo codec/tamaño/fps. Si no, se dice cuál y por qué ahora, no al 98 %.
+  if(modo==='partido'){const firma=id=>{const v=info.get(id)?.streams?.find(s=>s.codec_type==='video')||{};return [v.codec_name,v.width,v.height,v.pix_fmt,Math.round((([n,d=1])=>n/d)(String(v.r_frame_rate||'0').split('/').map(Number))||0)].join(' ');};
+   const f0=firma(usados[0]),malo=usados.find(id=>firma(id)!==f0);if(malo)throw Error(`Los videos del partido no tienen el mismo formato y no se pueden unir sin recomprimir: ${porId.get(usados[0]).nombre} (${f0}) ≠ ${porId.get(malo).nombre} (${firma(malo)}).`);}
   const ref=info.get(items.find(it=>it.tipo==='clip').medio),v0=ref.streams.find(s=>s.codec_type==='video'),a0=ref.streams.find(s=>s.codec_type==='audio');if(!v0)throw Error('El primer clip no tiene video.');
   // Highlight: formato común 1080p 60 c/s H.264 + AAC (los clips vienen de cámaras y cortes distintos).
   const vh={codec_name:'h264',width:1920,height:1080,r_frame_rate:'60/1',pix_fmt:'yuv420p',time_base:'1/60000',color_space:'bt709',color_primaries:'bt709',color_transfer:'bt709'},ah={codec_name:'aac',sample_rate:48000,channels:2,bit_rate:192000};

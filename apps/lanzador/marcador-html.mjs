@@ -80,19 +80,23 @@ export async function renderMarcador({c,cfg,duracion,dir,fixture,local,visita,da
 // fps (opcional, CERRITOS_MARCADOR_FPS=30): baja el video del partido a 30 c/s = la mitad de cuadros que codificar
 // (casi el doble de rápido). Por defecto se conservan los 60 c/s del iPhone.
 export const FPS_SALIDA=Number(process.env.CERRITOS_MARCADOR_FPS)||0;
-export function argsMarcadorHtml(entrada,salida,{lista,pulso,barras=[],duracion,codec='libx264',bitrate,ancho:W=1920,alto:H=1080,decodificar=null,fps=FPS_SALIDA}){
+// audio: null = copia; {ar, ac} = AAC a esa frecuencia/canales (para que todos los videos del partido calcen).
+export function argsMarcadorHtml(entrada,salida,{lista,pulso,barras=[],duracion,codec='libx264',bitrate,ancho:W=1920,alto:H=1080,decodificar=null,fps=FPS_SALIDA,audio=null}){
  // decodificar: 'd3d11va' = el HEVC del iPhone se decodifica en el bloque de video de la tarjeta (VCN), no en la CPU.
  const ins=[...(decodificar?['-hwaccel',decodificar]:[]),'-i',entrada,'-f','concat','-safe','0','-i',lista];let n=2,cad=`[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1${fps>0?',fps='+fps:''}[v0];[1:v]format=rgba[mk];[v0][mk]overlay=0:0:eof_action=repeat:format=yuv420[v1]`,ult='v1';
  if(pulso){ins.push('-stream_loop','-1','-framerate',String(FPS),'-t',String(Math.ceil(duracion+1)),'-i',pulso.patron);const en=pulso.intervalos.map(i=>`between(t,${i.desde.toFixed(3)},${(i.hasta-.001).toFixed(3)})`).join('+');cad+=`;[${n}:v]format=rgba[pl];[${ult}][pl]overlay=${Math.round(pulso.x)}:${Math.round(pulso.y)}:eof_action=pass:enable='${en}'[v2]`;ult='v2';n++;}
  for(const b of barras){ins.push('-framerate',String(b.fps||FPS),'-i',b.patron);cad+=`;[${n}:v]setpts=PTS-STARTPTS+${b.desde.toFixed(3)}/TB,scale=${W}:${H},format=rgba[b${n}];[${ult}][b${n}]overlay=0:0:eof_action=pass:enable='between(t,${b.desde.toFixed(3)},${b.hasta.toFixed(3)})'[m${n}]`;ult='m'+n;n++;}
- return {ins,filtro:cad,salida:ult,args:(script)=>[...ins,'-/filter_complex',script,'-map','['+ult+']','-map','0:a?','-c:a','copy',...argsCodec(codec,{bitrate}),'-movflags','+faststart',salida]};
+ return {ins,filtro:cad,salida:ult,args:(script)=>[...ins,'-/filter_complex',script,'-map','['+ult+']','-map','0:a?',...(audio?['-c:a','aac','-b:a','192k','-ar',String(audio.ar),'-ac',String(audio.ac)]:['-c:a','copy']),...argsCodec(codec,{bitrate}),'-movflags','+faststart',salida]};
 }
 // Igual firma que quemarMarcador (marcador-nativo.mjs): reemplazo directo.
 // opciones extra: fixture, local, visita (para pedir goles_obs a la página), url.
 // Codificación: por defecto el codificador de video de la tarjeta (AMF en Windows, VideoToolbox en Mac). Usa el bloque
 // VCN/media engine, que es aparte de los núcleos que entrenan redes: no compite con el entrenamiento. Si falla, CPU.
+export const familiaCodec=c=>/hevc|265/i.test(String(c||''))?'hevc':'h264';
 export const DECODIFICAR=process.env.CERRITOS_DECODIFICAR??(process.platform==='win32'?'d3d11va':process.platform==='darwin'?'videotoolbox':'');
-export async function quemarMarcadorHtml(entrada,salida,cfg,{correr,sonda,conectar=null,datos=null,codec=null,log=()=>{},fixture=datos?.fixture_id,local=datos?.local,visita=datos?.visitante,url=URL_MARCADOR,decodificar=DECODIFICAR}={}){
+// formato (opcional, del editor): {fps, ar, ac} del PRIMER video del partido; si este video difiere, se convierte
+// (fps y audio AAC) para que todos se unan por copia. Si calza, se deja igual (y la caché sigue sirviendo).
+export async function quemarMarcadorHtml(entrada,salida,cfg,{correr,sonda,conectar=null,datos=null,codec=null,log=()=>{},fixture=datos?.fixture_id,local=datos?.local,visita=datos?.visitante,url=URL_MARCADOR,decodificar=DECODIFICAR,formato=null,sondaCompleta=null}={}){
  if(!conectar){log('Marcador: no hay Chrome/Edge; se usa el marcador nativo de respaldo (no es idéntico al de Kick).');return {...await quemarNativo(entrada,salida,cfg,{correr,sonda,conectar,datos,codec,log}),motor:'nativo'};}
  if(cfg.golesPlanilla&&!cfg.goles)cfg={...cfg,goles:golesAlVideo(cfg.golesPlanilla,cfg,{largo1t:Number(datos?.largo_1t)||23*60}).filter(g=>Number.isFinite(g.t)&&g.t>=0).map(g=>({lado:g.lado,t:g.t}))};
  const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-marcador-html-'));const t0=Date.now();
@@ -108,9 +112,16 @@ export async function quemarMarcadorHtml(entrada,salida,cfg,{correr,sonda,conect
   const cod=codec||await elegirCodificador({correr}),bitrate=info.bitrate||await bitrateDe(entrada);
   const script=resolve(dir,'filtro.txt'),t2=Date.now();let usado=cod,a=argsMarcadorHtml(entrada,salida,{lista:capa.lista,pulso:capa.pulso,barras,duracion,codec:cod,bitrate,decodificar:decodificar||null});fs.writeFileSync(script,a.filtro);
   // Intentos: tarjeta + decodificación por tarjeta -> tarjeta sola -> (Mac) h264_videotoolbox -> CPU (último recurso, avisado).
-  const intentos=[[cod,decodificar||null],[cod,null],...(process.platform==='darwin'&&cod!=='h264_videotoolbox'?[['h264_videotoolbox',null]]:[]),['libx264',null]].filter((x,i,l)=>l.findIndex(y=>y[0]===x[0]&&y[1]===x[1])===i);
-  for(let k=0;k<intentos.length;k++){const [cc,dd]=intentos[k];a=argsMarcadorHtml(entrada,salida,{lista:capa.lista,pulso:capa.pulso,barras,duracion,codec:cc,bitrate,decodificar:dd});usado=cc;
-   try{await correr(a.args(script));break;}catch(e){if(k===intentos.length-1)throw e;log('Marcador: '+cc+(dd?' + '+dd:'')+' falló ('+String(e.message).split(String.fromCharCode(10))[0].slice(0,160)+'); se prueba '+intentos[k+1].filter(Boolean).join(' + ')+'.');}}
+  // El respaldo conserva la FAMILIA del codec (HEVC -> libx265, H.264 -> libx264): todos los videos de un partido tienen
+  // que unirse por copia con el mismo codec (si no: «Las partes tienen formatos distintos» al final).
+  let ajusteFormato={};if(formato&&sondaCompleta)try{const d=await sondaCompleta(entrada),v=d.streams.find(x=>x.codec_type==='video'),au=d.streams.find(x=>x.codec_type==='audio'),r=s=>{const [n,q=1]=String(s||0).split('/').map(Number);return q?n/q:0;};
+   if(formato.fps&&Math.round(r(v?.r_frame_rate))!==Math.round(formato.fps))ajusteFormato.fps=Math.round(formato.fps);
+   if(formato.ar&&au&&(au.codec_name!=='aac'||Number(au.sample_rate)!==Number(formato.ar)||Number(au.channels)!==Number(formato.ac)))ajusteFormato.audio={ar:formato.ar,ac:formato.ac||2};
+   if(Object.keys(ajusteFormato).length)log('Marcador: '+entrada.split(/[\/]/).at(-1)+' se ajusta al formato del partido ('+JSON.stringify(ajusteFormato)+').');}catch{}
+  const fam=familiaCodec(cod),cpu=fam==='hevc'?'libx265':'libx264';
+  const intentos=[[cod,decodificar||null],[cod,null],...(process.platform==='darwin'&&fam==='h264'&&cod!=='h264_videotoolbox'?[['h264_videotoolbox',null]]:[]),[cpu,null]].filter((x,i,l)=>l.findIndex(y=>y[0]===x[0]&&y[1]===x[1])===i);
+  for(let k=0;k<intentos.length;k++){const [cc,dd]=intentos[k];a=argsMarcadorHtml(entrada,salida,{lista:capa.lista,pulso:capa.pulso,barras,duracion,codec:cc,bitrate,decodificar:dd,...ajusteFormato});usado=cc;
+   try{await correr(a.args(script));break;}catch(e){if(/No space left on device|ENOSPC/i.test(e.message))throw Error('Sin espacio en el disco para el video con marcador: libera espacio y vuelve a compilar.');if(k===intentos.length-1)throw e;log('Marcador: '+cc+(dd?' + '+dd:'')+' falló ('+String(e.message).split(String.fromCharCode(10))[0].slice(0,160)+'); se prueba '+intentos[k+1].filter(Boolean).join(' + ')+'.');}}
   const cod2=usado;log(`Marcador HTML: capas ${((t1-t0)/1000).toFixed(1)} s, barras ${((t2-t1)/1000).toFixed(1)} s, video ${((Date.now()-t2)/1000).toFixed(1)} s (${cod2}${decodificar&&cod2!=='libx264'?' + '+decodificar:''}).`);
   const seg=(Date.now()-t0)/1000;return {codec:cod2,bitrate,segundos:seg,segundosPorMinuto:seg/(duracion/60),barras:barras.length,estados:capa.estados,motor:'html'};}
  finally{if(process.env.CERRITOS_MARCADOR_CONSERVAR)log('Marcador: carpeta de trabajo conservada en '+dir);else fs.rmSync(dir,{recursive:true,force:true});}

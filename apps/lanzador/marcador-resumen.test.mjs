@@ -124,3 +124,10 @@ test('cola entre partidos: si compila OTRO partido (o una unión), «Compilar» 
   assert.equal(compilados,1,'la compilación en cola partió sola');assert.equal(j2.d.ultimaCompilacion.estado,'listo');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+test('formato del partido: el respaldo por CPU conserva HEVC/H.264 y el audio/fps se ajustan sólo si difieren',async()=>{
+ const {familiaCodec}=await import('./marcador-html.mjs');const {argsCodec}=await import('./marcador-nativo.mjs');
+ assert.equal(familiaCodec('hevc_amf'),'hevc');assert.equal(familiaCodec('libx265'),'hevc');assert.equal(familiaCodec('h264_amf'),'h264');assert.equal(familiaCodec('hevc'),'hevc');
+ assert.deepEqual(argsCodec('libx265').slice(0,2),['-c:v','libx265']);
+ const igual=argsMarcadorHtml('in.mov','o.mp4',{lista:'l.txt',duracion:10,codec:'hevc_amf'}).args('f');assert.ok(igual.includes('copy'),'audio por copia si calza');
+ const otro=argsMarcadorHtml('in.mov','o.mp4',{lista:'l.txt',duracion:10,codec:'hevc_amf',fps:60,audio:{ar:44100,ac:2}});assert.match(otro.filtro,/fps=60/);const a=otro.args('f');assert.equal(a[a.indexOf('-ar')+1],'44100');
+});
