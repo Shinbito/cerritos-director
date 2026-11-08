@@ -2,6 +2,7 @@
 // el highlight (pestaña Highlight): cambian los videos de la bandeja y las piezas automáticas (animaciones o transiciones).
 import {posiciones,duracionTotal,itemEn,crearClip,mover,recortar,dividir,borrar,conAnimaciones,insertarEntretiempo,conTransiciones,Historial,reloj,duracionItem} from '/linea-modelo.mjs';
 import {estadoMarcador,textoRelojEn,relojEn} from '/marcador-estado.mjs';
+const VIDEO_IMPORTABLE=/\.(mov|mp4|m4v|mkv|mpg|mpeg|ts|mts|m2ts|avi|wmv|vob|webm)$/i,NATIVO=/\.(mov|mp4|m4v|webm)$/i;
 const BLOQUE=4*1024**2;
 const mb=b=>(b/1048576).toFixed(b>1e9?0:1);
 const natural=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});
@@ -12,7 +13,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
  const hist=new Historial([]);let pedidasAnim=null;
  const raiz=el('div',{class:'editor-linea'+(highlight?' modo-highlight':''),tabindex:'-1'});
  raiz.innerHTML=`<div class="el-arriba"><div class="el-bandeja"><h3>${highlight?'Goles y jugadas (sin VAR)':'Videos del partido'}</h3>
- ${highlight?`<button class="el-grande" data-a="armar">Armar con goles y jugadas</button><p class="suave">Revisa, reordena o recorta; entre cada clip va una transición con el logo (se alternan 1→5).</p>`:`<label class="el-grande el-importar">Importar videos del PC<input type="file" accept=".mov,.mp4,.m4v,.mkv,video/*" multiple hidden></label><p class="suave el-soltar">o arrastra aquí los MOV/MP4 del iPhone (varios a la vez)</p><progress class="el-copia" max="1" hidden></progress><p class="el-copia-estado suave" role="status"></p>`}
+ ${highlight?`<button class="el-grande" data-a="armar">Armar con goles y jugadas</button><p class="suave">Revisa, reordena o recorta; entre cada clip va una transición con el logo (se alternan 1→5).</p>`:`<label class="el-grande el-importar">Importar videos del PC<input type="file" accept=".mov,.mp4,.m4v,.mkv,.mpg,.mpeg,.ts,.mts,.m2ts,.avi,.wmv,.vob,.webm,video/*" multiple hidden></label><p class="suave el-soltar">o arrastra aquí los MOV/MP4 del iPhone (varios a la vez)</p><progress class="el-copia" max="1" hidden></progress><p class="el-copia-estado suave" role="status"></p>`}
  <div class="el-medios"></div></div>
  <div class="el-visor"><div class="el-pantalla"><video playsinline preload="auto"></video><div class="el-pieza" hidden><img alt=""><strong></strong></div><iframe class="el-marcador" hidden tabindex="-1" aria-hidden="true" title="Marcador (el mismo de Kick)"></iframe><small class="el-marcador-nota" hidden></small><p class="el-sinvideo">Agrega videos a la línea de tiempo</p></div>
  <div class="el-transporte"><button data-a="inicio" title="Ir al inicio (Inicio)">|◀</button><button data-a="atras" title="Atrás 5 s (←)">◀◀ 5 s</button><button class="el-grande el-play" data-a="play">▶ Reproducir <kbd>Espacio</kbd></button><button data-a="adelante" title="Adelante 5 s (→)">5 s ▶▶</button><span class="el-tiempo">0:00 / 0:00</span>${highlight?'':'<label class="el-proxy"><input type="checkbox" data-o="proxy"> Vista liviana</label>'}</div></div></div>
@@ -27,8 +28,10 @@ export function crearLinea({cont,api,error,modo='partido'}){
  const $=s=>raiz.querySelector(s),video=$('video'),pista=$('.el-pista'),regla=$('.el-regla'),lienzo=$('.el-lienzo'),cabezal=$('.el-cabezal'),zonaLinea=$('.el-linea');
  const q=()=>'fixture='+encodeURIComponent(fixture??'');
  const medios=()=>highlight?datos?.mediosHighlight||[]:datos?.medios||[];
+ // MPG/AVI/TS…: el visor no los reproduce; la vista previa usa la versión liviana (proxy) que se crea sola al importar.
+ const noNativo=id=>{const m=medios().find(x=>x.id===id);return !!m&&!NATIVO.test(String(m.ruta||m.nombre||''));};
  const medio=id=>medios().find(m=>m.id===id);
- const urlVideo=id=>`/partido-completo/linea/video?${q()}&medio=${encodeURIComponent(id)}${usarProxy&&proxys[id]?.estado==='listo'?'&proxy=1':''}`;
+ const urlVideo=id=>`/partido-completo/linea/video?${q()}&medio=${encodeURIComponent(id)}${(usarProxy||noNativo(id))&&proxys[id]?.estado==='listo'?'&proxy=1':''}`;
  const urlFoto=(id,s)=>`/partido-completo/linea/miniatura?${q()}&medio=${encodeURIComponent(id)}&t=${Math.round(s/2)*2}`;
  const avisar=fn=>Promise.resolve().then(fn).catch(error);
  // ---------- piezas automáticas ----------
@@ -57,7 +60,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
   if(posicion==null){posicion=l.length;if(!highlight&&l.at(-1)?.animacion==='final')posicion--;}
   l.splice(posicion,0,...nuevos);sel=nuevos[0].id;aplicar(l);}
  async function importar(files){
-  files=[...files].filter(f=>/\.(mov|mp4|m4v|mkv)$/i.test(f.name)).sort((a,b)=>natural(a.name,b.name));if(!files.length)throw Error('Elige videos MOV o MP4.');
+  files=[...files].filter(f=>VIDEO_IMPORTABLE.test(f.name)).sort((a,b)=>natural(a.name,b.name));if(!files.length)throw Error('Elige videos (MOV, MP4, MPG, MKV, AVI, TS…).');
   if(!fixture)throw Error('Primero carga el partido del fixture (arriba, paso 1).');
   const rutas=files.map(f=>{try{return window.cerritosEscritorio?.ruta?.(f)||null;}catch{return null;}});
   const antes=new Set(medios().map(m=>m.id)),estado=$('.el-copia-estado');let errores=[];
@@ -68,7 +71,9 @@ export function crearLinea({cont,api,error,modo='partido'}){
    finally{barra.hidden=true;}}
   await cargar();const nuevos=medios().filter(m=>!antes.has(m.id)).sort((a,b)=>natural(a.nombre,b.nombre)).map(m=>m.id);
   estado.textContent=(nuevos.length?nuevos.length+' video(s) agregado(s) a la línea de tiempo.':'Esos videos ya estaban importados.')+(errores.length?' No se pudieron usar: '+errores.join('; '):'');
-  if(nuevos.length)agregarMedios(nuevos);}
+  if(nuevos.length)agregarMedios(nuevos);
+  for(const id of nuevos)if(noNativo(id)&&proxys[id]?.estado!=='listo'){try{proxys[id]=await api('/partido-completo/linea/proxy',{fixture_id:fixture,id});}catch(e){if(!/otra vista/.test(e.message))throw e;}}
+  if(nuevos.some(noNativo)){estado.textContent+=' (MPG u otro formato: la vista previa usa una versión liviana mientras se prepara)';pintarMedios();}}
  if(!highlight){const input=$('input[type=file]');input.onchange=()=>avisar(async()=>{try{await importar(input.files);}finally{input.value='';}});}
  raiz.addEventListener('dragover',e=>{if([...e.dataTransfer.types].some(x=>x==='Files'||x==='text/x-medio')){e.preventDefault();raiz.classList.add('soltando');}});
  raiz.addEventListener('dragleave',e=>{if(!raiz.contains(e.relatedTarget))raiz.classList.remove('soltando');});

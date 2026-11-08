@@ -30,7 +30,7 @@ export async function paginaMarcador({fetchFn=fetch}={}){
  if(!html)return '<!doctype html><title>Sin marcador</title>';
  const base=new URL('.',URL_MARCADOR).href;html=html.replace(/<head>/i,`<head><base href="${base}">`).replace(/<\/body>/i,`<script>${SCRIPT_PAGINA}</script></body>`);
  paginaCache={t:Date.now(),html};return html;}
-const VIDEO=/\.(mov|mp4|m4v|mkv|ts)$/i;
+const VIDEO=/\.(mov|mp4|m4v|mkv|mpg|mpeg|ts|mts|m2ts|avi|wmv|vob|webm)$/i;
 // Entretiempo: 8 s (alcanza para leer la placa oficial del resumen del 1T, como en Kick).
 const ENTRETIEMPO_S=8,TRANSICION_S=1;
 // El video del partido va con el marcador en la imagen por defecto (se puede desmarcar).
