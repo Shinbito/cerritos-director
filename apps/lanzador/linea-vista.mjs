@@ -84,7 +84,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
   pista.replaceChildren(...posiciones(items).map((it,i)=>{
    const w=Math.max(8,xDe(it.t1-it.t0)),fijo=it.tipo==='transicion'||(!highlight&&it.tipo==='animacion'&&it.animacion!=='entretiempo');
    const caja=el('div',{class:`el-item el-${it.tipo}${it.animacion?' el-'+it.animacion:''}${sel===it.id?' sel':''}${fijo?' fijo':''}`,style:`left:${xDe(it.t0)}px;width:${w}px`,'data-i':i,title:`${it.nombre} · ${reloj(duracionItem(it))}${it.tipo==='clip'?` (desde ${reloj(it.inicio)} hasta ${reloj(it.fin)} del video)`:''}`});
-   if(it.tipo==='clip'){const n=Math.max(1,Math.min(24,Math.floor(w/110)));const fotos=el('div',{class:'el-fotos'});if(w>40)for(let k=0;k<n;k++)fotos.append(el('img',{src:urlFoto(it.medio,it.inicio+(k+.5)*(it.fin-it.inicio)/n),alt:'',loading:'lazy',draggable:'false'}));caja.append(fotos,el('div',{class:'el-borde izq',title:'Arrastra para recortar el inicio'}),el('div',{class:'el-borde der',title:'Arrastra para recortar el fin'}));}
+   if(it.tipo==='clip'){const n=Math.max(1,Math.min(24,Math.floor(w/110)));const fotos=el('div',{class:'el-fotos'});if(w>40){const paso=(it.fin-it.inicio)/n,g=2**Math.ceil(Math.log2(Math.max(2,paso)));for(let k=0;k<n;k++)fotos.append(el('img',{src:urlFoto(it.medio,Math.min(it.fin,Math.max(it.inicio,Math.round((it.inicio+(k+.5)*paso)/g)*g))),alt:'',loading:'lazy',draggable:'false'}));}caja.append(fotos,el('div',{class:'el-borde izq',title:'Arrastra para recortar el inicio'}),el('div',{class:'el-borde der',title:'Arrastra para recortar el fin'}));}
    else if(datos?.piezas?.logo)caja.append(el('img',{class:'el-logo',src:'/partido-completo/linea/logo'+(it.tipo==='animacion'?'?cual=liga':''),alt:'',draggable:'false'}));
    caja.append(el('span',{class:'el-nombre',text:w>50?`${it.nombre} · ${reloj(duracionItem(it))}`:''}));return caja;}));
   const e=sel&&items.find(it=>it.id===sel);
@@ -121,6 +121,9 @@ export function crearLinea({cont,api,error,modo='partido'}){
  function seguirCabezal(){const x=xDe(t),z=zonaLinea;if(x<z.scrollLeft+20||x>z.scrollLeft+z.clientWidth-40)z.scrollLeft=Math.max(0,x-z.clientWidth/3);}
  function zoom(f,centro=t){const z=zonaLinea,antes=xDe(centro)-z.scrollLeft;pps=Math.max(.02,Math.min(80,pps*f));ajustado=false;pintar();z.scrollLeft=Math.max(0,xDe(centro)-antes);}
  function verTodo(){const total=duracionTotal(items)||60;pps=Math.max(.02,Math.min(80,(zonaLinea.clientWidth-60)/total));ajustado=true;pintar();zonaLinea.scrollLeft=0;}
+ // Recorte: muestra el cuadro del borde que se arrastra SIN mover el cabezal ni recargar el video (si ya está cargado
+ // ese mismo archivo, sólo se cambia currentTime). Al soltar se vuelve al cuadro del cabezal.
+ function asomar(medio,s){const src=urlVideo(medio);if(video.dataset.src===src&&video.readyState>=1){try{video.currentTime=Math.max(0,s);}catch{}}}
  // ---------- vista previa ----------
  let actual=null,cargaPendiente=null,relojPieza=0;
  function vista(s,{tocar=false}={}){
@@ -157,8 +160,8 @@ export function crearLinea({cont,api,error,modo='partido'}){
   const i=+caja.dataset.i,it=items[i];sel=it.tipo==='transicion'?sel:it.id;
   const borde=e.target.closest('.el-borde');try{lienzo.setPointerCapture(e.pointerId);}catch{}const x0=e.clientX;
   if(borde&&it.tipo==='clip'){const izq=borde.classList.contains('izq'),base={inicio:it.inicio,fin:it.fin},origen=items;if(reproduciendo)parar();
-   arrastre={tipo:'recorte',mover:ev=>{const d=sDe(ev.clientX-x0);items=recortar(origen,it.id,izq?{inicio:base.inicio+d}:{fin:base.fin+d});const n=items.find(x=>x.id===it.id),p=posiciones(items).find(x=>x.id===it.id);pintar();vista(izq?p.t0:p.t1-.04,{tocar:true});$('.el-tiempo').textContent=`${izq?'Inicio':'Fin'}: ${reloj(izq?n.inicio:n.fin)} del video · clip de ${reloj(n.fin-n.inicio)}`;},
-    soltar:()=>aplicar(items)};return;}
+   arrastre={tipo:'recorte',mover:ev=>{const d=sDe(ev.clientX-x0);items=recortar(origen,it.id,izq?{inicio:base.inicio+d}:{fin:base.fin+d});const n=items.find(x=>x.id===it.id),p=posiciones(items).find(x=>x.id===it.id);pintar();asomar(it.medio,izq?n.inicio:n.fin-.04);$('.el-tiempo').textContent=`${izq?'Inicio':'Fin'}: ${reloj(izq?n.inicio:n.fin)} del video · clip de ${reloj(n.fin-n.inicio)}`;},
+    soltar:()=>{aplicar(items);vista(t,{tocar:true});}};return;}
   const fijo=caja.classList.contains('fijo');
   const A={tipo:'clic',mover:ev=>{if(fijo||Math.abs(ev.clientX-x0)<6)return;A.tipo='mover';caja.classList.add('moviendo');caja.style.transform=`translateX(${ev.clientX-x0}px)`;const destino=indiceEn(ev.clientX);pista.querySelectorAll('.el-destino').forEach(x=>x.remove());const p=posiciones(items),x=destino<p.length?p[destino].t0:duracionTotal(items);pista.append(el('div',{class:'el-destino',style:`left:${xDe(x)-2}px`}));A.destino=destino;},
    soltar:ev=>{if(A.tipo==='mover'){let d=A.destino;if(d>i)d--;aplicar(mover(items,i,d));}else{if(reproduciendo)parar();vista(sDe(ev.clientX-lienzo.getBoundingClientRect().left),{tocar:true});pintar();}}};arrastre=A;
