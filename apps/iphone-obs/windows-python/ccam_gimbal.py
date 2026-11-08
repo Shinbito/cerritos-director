@@ -10,6 +10,7 @@ El Director no cambia: sigue escribiendo en 8766.
 import json, math, socket, socketserver, struct, threading, time
 from collections import OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
 
 CMD, STOP, CONFIG = 0xC0DE0008, 0xC0DE0009, 0xC0DE000A
 RESERVADAS = (0xC0DE0001, 0xC0DE000F)  # el iPhone nuevo nunca usa estas secuencias de cuadro
@@ -98,6 +99,7 @@ class PuenteGimbal:
         self.ultimo_stop = -1e9
         self.iphone, self.hora_iphone, self.eco = {}, -1e9, None
         self.enviadas = 0
+        self.escala = None              # (pan, tilt) pedida desde el PC: se manda al conectar y al cambiar
         self.fin = False
 
     # ---- lado USB ----
@@ -141,6 +143,8 @@ class PuenteGimbal:
             if not self.configurado:
                 self.configurado = True
                 paquete += orden_config({"accion": "conectar", "nombre": self.nombre})
+                if self.escala:
+                    paquete += orden_config({"accion": "escala", "pan": self.escala[0], "tilt": self.escala[1]})
                 if self.detenido:
                     self.ultimo_stop = -1e9
             if self.detenido and ahora - self.ultimo_stop < REPITE_STOP_S:
@@ -209,6 +213,22 @@ class PuenteGimbal:
         if listo:
             self._enviar(orden_config({"accion": "reanudar"}))
 
+    def fijar_escala(self, pan, tilt):
+        """Velocidad maxima del stick en el iPhone (gimbal_config "escala", 1..100; probada 24/18). Se recuerda."""
+        def lim(v, d):
+            try:
+                v = float(v)
+            except (TypeError, ValueError):
+                return d
+            return max(1.0, min(100.0, v)) if math.isfinite(v) else d
+        with self.mutex:
+            p, t = lim(pan, ESCALA_PAN), lim(tilt, ESCALA_TILT)
+            self.escala = (p, t)
+            listo = self.enlace and self.capacidad and self.configurado
+        if listo:
+            self._enviar(orden_config({"accion": "escala", "pan": p, "tilt": t}))
+        return p, t
+
     def resumen(self):
         with self.mutex:
             ahora = self.reloj()
@@ -236,7 +256,9 @@ class PuenteGimbal:
                     "latencia_ms": round(rtt[len(rtt) // 2], 1) if rtt else None,
                     "latencia_p95_ms": round(rtt[min(len(rtt) - 1, int(len(rtt) * .95))], 1) if rtt else None,
                     "rtt_ble_ms": i.get("rtt_ms"), "ultimo_seq": self.seq, "eco_seq": self.eco,
-                    "ordenes_enviadas": self.enviadas, "ble_hz": i.get("ble_hz")}
+                    "ordenes_enviadas": self.enviadas, "ble_hz": i.get("ble_hz"),
+                    "escala_pan": i.get("escala_pan"), "escala_tilt": i.get("escala_tilt"),
+                    "escala_pedida": list(self.escala) if self.escala else None}
 
     # ---- hilos ----
     def ticker(self):
@@ -290,8 +312,12 @@ class PuenteGimbal:
 
             def do_POST(self):
                 ruta = self.path.split("?")[0].rsplit("/", 1)[-1]
-                if ruta not in ("detener", "reanudar") or self.headers.get("X-Cerritos") != "1":
+                if ruta not in ("detener", "reanudar", "escala") or self.headers.get("X-Cerritos") != "1":
                     self.send_error(403); return
+                if ruta == "escala":
+                    q = parse_qs(urlparse(self.path).query)
+                    p, t = puente.fijar_escala(q.get("pan", [None])[0], q.get("tilt", [None])[0])
+                    self._json({"ok": True, "escala": [p, t]}); return
                 puente.detener() if ruta == "detener" else puente.reanudar()
                 self._json({"ok": True, "detenido": puente.detenido})
 

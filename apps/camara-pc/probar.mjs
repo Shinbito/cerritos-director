@@ -31,16 +31,41 @@ try{
   ok('detector funcionando',d,d&&{proveedor:d.detector.proveedor,por_s:d.detector.detecciones_s,ms:d.detector.msInferencia});
   let vistas=0;for(let i=0;i<30;i++){const e=await get(B+'/estado');if(e?.vista?.balon)vistas++;await sleep(200);}ok('pelota marcada en la imagen (muestras con pelota de 30)',vistas>0,vistas);}
  // manual: la orden llega al puente (8767/estado.pan) en milésimas iguales
- await post('/ajustes',{modo:'manual',velMax:1,invertirPan:false,invertirTilt:false});
+ await post('/ajustes',{modo:'manual',maxPan:1,maxTilt:1,invertirPan:false,invertirTilt:false,escalaPan:24,escalaTilt:18});
  const mano=setInterval(()=>post('/mover?pan=0.6&tilt=-0.3').catch(()=>{}),100);
  const g=await esperar(async()=>{const e=await get(`http://127.0.0.1:${P.pe}/estado`);return e&&Math.abs(e.pan-0.6)<1e-6?e:null;},3000);clearInterval(mano);
  ok('Manual: la orden llega al puente del iPhone',g,g&&{pan:g.pan,tilt:g.tilt,modo:g.modo,latencia_ms:g.latencia_ms});
  const t0=Date.now();const q=await esperar(async()=>{const e=await get(`http://127.0.0.1:${P.pe}/estado`);return e&&e.pan===0?e:null;},2000,20);
  ok('Manual: al soltar frena',q,{ms:Date.now()-t0});
- // invertir
- await post('/ajustes',{invertirPan:true});const mano2=setInterval(()=>post('/mover?pan=0.5&tilt=0').catch(()=>{}),100);
+ // mando físico: "Ajustes del mando" invierte PAN por defecto (como TOKQI Controller)
+ await post('/ajustes',{invertirPanMando:true});const mano2=setInterval(()=>post('/mover?pan=0.5&tilt=0&fuente=mando').catch(()=>{}),100);
  const gi=await esperar(async()=>{const e=await get(`http://127.0.0.1:${P.pe}/estado`);return e&&Math.abs(e.pan+0.5)<1e-6?e:null;},3000);clearInterval(mano2);
- ok('Invertir izquierda/derecha',gi,gi&&{pan:gi.pan});await post('/ajustes',{invertirPan:false});
+ ok('Ajustes del mando: invertir dirección PAN',gi,gi&&{pan:gi.pan});
+ // el manual gana también en Suave (sin cambiar de modo)
+ await post('/ajustes',{modo:'suave'});const mano4=setInterval(()=>post('/mover?pan=-0.4&tilt=0').catch(()=>{}),100);
+ const gs=await esperar(async()=>{const e=await get(`http://127.0.0.1:${P.pe}/estado`);return e&&Math.abs(e.pan+0.4)<1e-6?e:null;},3000);clearInterval(mano4);
+ const ms=await get(B+'/estado');ok('el manual gana en Suave y el modo no cambia',gs&&ms?.ajustes?.modo==='suave',gs&&{pan:gs.pan,modo:ms?.ajustes?.modo});
+ await post('/ajustes',{modo:'manual'});await sleep(400);
+ // velocidad máxima de giro: límite
+ await post('/ajustes',{maxPan:0.3});const mano5=setInterval(()=>post('/mover?pan=1&tilt=0').catch(()=>{}),100);
+ const gl=await esperar(async()=>{const e=await get(`http://127.0.0.1:${P.pe}/estado`);return e&&Math.abs(e.pan-0.3)<1e-6?e:null;},3000);clearInterval(mano5);
+ ok('velocidad máxima de giro 30 % limita el manual',gl,gl&&{pan:gl.pan});await post('/ajustes',{maxPan:1});await sleep(400);
+ // escala del stick: llega al iPhone por gimbal_config "escala"
+ await post('/ajustes',{escalaPan:30,escalaTilt:20});
+ const ge=await esperar(async()=>{const e=await get(`http://127.0.0.1:${P.pe}/estado`);return e?.escala_pedida?.[0]===30&&e.escala_pedida[1]===20?e:null;},3000);
+ ok('escala del stick 30/20 llega al puente del iPhone',ge,ge&&{escala_pedida:ge.escala_pedida,escala_iphone:[ge.escala_pan,ge.escala_tilt]});
+ await post('/ajustes',{escalaPan:24,escalaTilt:18});
+ // Probar PAN: 10 bytes (138) con la escala probada = 0,417
+ await post('/probar?eje=pan');
+ const gp=await esperar(async()=>{const e=await get(`http://127.0.0.1:${P.pe}/estado`);return e&&Math.abs(e.pan-0.417)<1e-6?e:null;},3000,20);
+ ok('Probar PAN manda 138 (0,417 con escala 24)',gp,gp&&{pan:gp.pan});
+ const gpf=await esperar(async()=>{const e=await get(B+'/estado');return e?.prueba?.texto&&!/en curso/.test(e.prueba.texto)?e:null;},4000);
+ ok('Probar PAN termina y avisa',gpf,gpf?.prueba?.texto);
+ // selector de detector (se recuerda en ajustes)
+ await post('/ajustes',{detector:'medium'});const dm=await esperar(async()=>{const e=await get(B+'/estado');return e?.detector?.nombre==='Medium'?e:null;},2000);
+ ok('detector Medium elegido',dm,dm&&{nombre:dm.detector.nombre,activo:dm.detector.activo,error:dm.detector.error});
+ await post('/ajustes',{detector:'nano2'});
+ const pq=await get(B+'/paquetes');ok('paquetes FFE2: vía iPhone no hay (se avisa)',pq&&pq.disponible===false);
  // PARAR
  const mano3=setInterval(()=>post('/mover?pan=1&tilt=0').catch(()=>{}),100);await sleep(400);
  await post('/parar');const tp=Date.now();
@@ -52,7 +77,7 @@ try{
  // Reposo
  await post('/ajustes',{modo:'reposo'});await sleep(300);const rp=await get(B+'/estado');ok('Reposo: orden quieta',rp?.orden?.pan===0&&rp.orden.control==='reposo');
  // perder la imagen en modo Suave
- await post('/ajustes',{modo:'suave'});await sleep(800);
+ await post('/ajustes',{modo:'suave'});await sleep(2300);   // 2 s sin manual: vuelve el autónomo
  matar(falso);const tc=Date.now();
  const fr=await esperar(async()=>{const e=await get(B+'/estado');return e?.orden?.control?.startsWith('sin imagen')?e:null;},3000,20);
  ok('sin imagen: Suave frena (objetivo <= 300 ms + 50 ms de ciclo)',fr&&Date.now()-tc<=600,{ms:Date.now()-tc,edad_ms:fr?.imagen?.edad_ms});

@@ -3,209 +3,435 @@
 <head>
 <meta charset="utf-8">
 <title>Cerritos Cámara</title>
+<!-- Misma pantalla que TOKQI Controller del Mac (apps/gimbal-director/Sources/TOKQIController/ContentView.swift):
+     encabezado, barra Manual/Autónomo + DETENER, columna GIMBAL / GIMBALS ENCONTRADOS, CONTROL + MANDO FÍSICO, AUTÓNOMO
+     con la vista previa y "Más opciones y diagnóstico" (AJUSTES DEL MANDO, ESCALA, GATT / PROTOCOLO, PAQUETES FFE2).
+     Lo propio de Windows: imagen del iPhone por USB, salida vía iPhone o Bluetooth del PC, modos Suave/Preciso/Reposo. -->
 <style>
-:root{--bg:#111315;--sup:#1F2328;--sup2:#181B1F;--borde:#3A4047;--div:#292E34;--txt:#F7F5EF;--txt2:#D9D9D4;--mut:#8D9295;
- --oro:#D2B273;--oro5:#B08A2E;--ok:#39705A;--okc:#5fbf8f;--mal:#9B4545;--malc:#ff6b6b;--aviso:#c9a23a}
+:root{--bg:#0e1114;--panel:#1a1d24;--cyan:#64d2ff;--verde:#30d158;--naranja:#ff9f0a;--rojo:#ff453a;
+ --t1:#fff;--t7:rgba(255,255,255,.72);--t6:rgba(255,255,255,.6);--t5:rgba(255,255,255,.52);--t4:rgba(255,255,255,.4);--borde:rgba(255,255,255,.12)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt2);font:15px "Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none}
-header{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--sup);border-bottom:1px solid var(--borde);height:58px}
-header img{height:40px;width:40px;border-radius:8px}
-header h1{margin:0;font:800 24px "Segoe UI",Arial;letter-spacing:.02em;text-transform:uppercase;color:var(--txt)}
-.chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
-.chip{display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:20px;background:var(--sup2);border:1px solid var(--borde);font:600 13px Consolas,monospace;color:var(--txt2);white-space:nowrap}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--mut)}
-.dot.ok{background:var(--okc)}.dot.mal{background:var(--malc)}.dot.aviso{background:var(--aviso)}
-main{display:flex;height:calc(100% - 58px)}
-#izq{flex:1;display:flex;flex-direction:column;min-width:0}
-#vid{position:relative;flex:1;background:#000;min-height:0}
-#vid img,#vid canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#sin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--mut);font-size:18px;text-align:center;padding:20px}
-#sin b{color:var(--txt);font-size:22px}
-#flecha{position:absolute;top:12px;left:14px;font:800 30px Consolas;color:var(--oro);text-shadow:0 0 10px #000}
-#barra{padding:8px 16px;background:var(--sup2);border-top:1px solid var(--borde);font:13px Consolas,monospace;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#der{width:360px;flex:none;background:var(--sup);border-left:1px solid var(--borde);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
-h3{margin:0 0 8px;font:700 12px Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--oro)}
-section{background:var(--sup2);border:1px solid var(--div);border-radius:10px;padding:12px}
-button{font:700 14px "Segoe UI",Arial;border:0;border-radius:8px;padding:9px 12px;cursor:pointer;background:var(--div);color:var(--txt)}
-button:hover:not(:disabled){filter:brightness(1.15)}button:disabled{opacity:.4;cursor:default}
-#parar{width:100%;height:84px;font-size:30px;letter-spacing:.06em;background:#c0392b;color:#fff;border-radius:12px;box-shadow:0 0 0 3px #00000040 inset}
-#parar.reanudar{background:var(--ok)}
-#parar small{display:block;font-size:12px;font-weight:600;letter-spacing:0;opacity:.85}
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.seg button{padding:10px 4px;font-size:14px}
-.seg button.on{background:var(--oro5);color:#111315}
-.salidas{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.salidas button.on{background:var(--oro5);color:#111315}
-.fila{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
-.fila label{flex:1}
-.fila input[type=range]{flex:1.3}
-.fila .v{width:44px;text-align:right;font:13px Consolas;color:var(--txt)}
-input[type=text],select{background:var(--bg);color:var(--txt);border:1px solid var(--borde);border-radius:6px;padding:6px 8px;font:14px "Segoe UI"}
-#joy{position:relative;width:170px;height:170px;margin:6px auto 0;border-radius:50%;background:radial-gradient(circle,#2a3036 0,#1b1f23 70%);border:2px solid var(--borde);touch-action:none}
-#joy .p{position:absolute;width:62px;height:62px;left:54px;top:54px;border-radius:50%;background:var(--oro5);box-shadow:0 2px 8px #000a}
-#joy span{position:absolute;color:var(--mut);font-size:16px}
-.pad{display:grid;grid-template-columns:repeat(3,46px);gap:5px;justify-content:center;margin-top:8px}
-.pad button{height:40px;font-size:17px;padding:0}.pad button.dn{background:var(--oro5);color:#111315}
-.ayuda{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.4}
-.est{font:13px Consolas,monospace;color:var(--txt2);line-height:1.55}
-.est .mal{color:var(--malc)}.est .ok{color:var(--okc)}.est .av{color:var(--aviso)}
-#log{max-height:150px;overflow:auto;font:11px Consolas,monospace;color:var(--mut);white-space:pre-wrap;margin-top:6px}
-details summary{cursor:pointer;color:var(--mut);font-size:13px}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--t1);font:13px "Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+#app{display:flex;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:12px;padding:14px 24px;background:var(--panel);flex:none}
+header img{width:32px;height:32px;border-radius:7px}
+header .ico{font-size:24px;color:var(--cyan)}
+header h1{margin:0;font-size:21px;font-weight:700}
+header .sub{font-size:12px;color:rgba(255,255,255,.55)}
+.chips{display:flex;gap:8px;margin-left:auto}
+.chip{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.05);font:600 11px Consolas,monospace;color:var(--t7);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--naranja);flex:none}.dot.ok{background:var(--verde)}.dot.mal{background:var(--rojo)}
+#barraModo{display:flex;align-items:center;gap:14px;padding:8px 24px;flex:none}
+.seg{display:inline-flex;background:rgba(255,255,255,.08);border-radius:7px;padding:2px}
+.seg button{background:transparent;border:0;color:var(--t1);font:500 12px "Segoe UI";padding:4px 14px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:rgba(255,255,255,.22);box-shadow:0 1px 2px #0006}
+#origen{font-size:12px;font-weight:500;color:var(--t7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#origen.det{color:var(--rojo)}
+.esp{flex:1}
+button{font:500 12px "Segoe UI";cursor:pointer}
+.btn{background:rgba(255,255,255,.1);color:var(--t1);border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:5px 12px}
+.btn:hover:not(:disabled){background:rgba(255,255,255,.16)}
+.btn.prom{background:var(--cyan);color:#0e1114;border:0;font-weight:600}
+.btn:disabled,.seg button:disabled{opacity:.4;cursor:default}
+#detener{background:var(--rojo);color:#fff;border:0;border-radius:7px;font:700 13px "Segoe UI";padding:6px 18px;letter-spacing:.02em}
+#detener.reanudar{background:var(--verde)}
+#scroll{flex:1;overflow-y:auto;min-height:0}
+.fila20{display:flex;gap:18px;padding:20px;align-items:flex-start}
+.col340{width:340px;flex:none;display:flex;flex-direction:column;gap:16px}
+.colder{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.tit{font:700 10px "Segoe UI";letter-spacing:.07em;color:var(--t7);display:flex;align-items:center;gap:6px;margin-bottom:12px;text-transform:uppercase}
+.tit i{font-style:normal;font-size:12px}
+.txt11{font-size:11px;color:var(--t5);line-height:1.35}
+.est{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;margin-bottom:12px}
+.botones{display:flex;gap:8px;margin-bottom:12px}
+.botones .btn{flex:1}
+.lista{max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:7px}
+.disp{display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,.045);border-radius:9px;cursor:pointer;border:0;color:var(--t1);text-align:left;width:100%}
+.disp:hover{background:rgba(255,255,255,.08)}
+.disp b{font-size:12px;font-weight:600;display:block}.disp small{font-size:10px;color:rgba(255,255,255,.5)}
+.disp .sello{color:var(--cyan);font-size:14px}.disp .flecha{margin-left:auto;color:var(--t4);font-size:11px}
+/* CONTROL */
+#control{display:flex;gap:24px;min-height:340px;padding:18px}
+#control .izq{display:flex;flex-direction:column;gap:12px}
+#joy{position:relative;width:180px;height:180px;border-radius:50%;background:rgba(0,0,0,.28);border:1px solid var(--borde);touch-action:none;cursor:grab;flex:none}
+#joy .linea{position:absolute;background:rgba(255,255,255,.1)}
+#joy .anillo{position:absolute;left:55px;top:55px;width:70px;height:70px;border-radius:50%;background:rgba(100,210,255,.18)}
+#joy .bola{position:absolute;left:73px;top:73px;width:34px;height:34px;border-radius:50%;background:linear-gradient(#8fe0ff,#3fb8f0);box-shadow:0 0 10px rgba(100,210,255,.45)}
+.vel{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--t6)}
+.vel span:first-child{width:150px}.vel input{width:90px}.vel .v{width:34px;font:10px Consolas,monospace;color:var(--t1)}
+#control .sep{width:1px;height:230px;background:rgba(255,255,255,.08);align-self:center}
+#control .der{flex:1;display:flex;flex-direction:column;gap:11px;padding:6px 0}
+.sw{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;max-width:360px}
+.sw input{appearance:none;width:32px;height:18px;border-radius:9px;background:rgba(255,255,255,.2);position:relative;cursor:pointer;transition:.15s;flex:none}
+.sw input:checked{background:var(--verde)}
+.sw input::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked::after{left:16px}
+.ok{color:var(--verde)}.mal{color:var(--rojo)}.av{color:var(--naranja)}
+/* AUTÓNOMO */
+#autoFila{display:flex;align-items:center;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+select,input[type=text]{background:rgba(255,255,255,.08);color:var(--t1);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:4px 8px;font:12px "Segoe UI"}
+select option{background:#1a1d24}
+#vista{position:relative;height:300px;border-radius:10px;background:rgba(0,0,0,.45);overflow:hidden;margin-bottom:9px}
+#vista img,#vista canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#sin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:11px;color:rgba(255,255,255,.5);text-align:center;padding:20px}
+#sin .g{font-size:22px;color:rgba(255,255,255,.35)}
+.lineas div{font-size:11px;color:var(--t6);margin-bottom:5px}
+#stats{font:10px Consolas,monospace;color:rgba(255,255,255,.55)}
+/* avanzado */
+details{padding:0 24px 10px}
+summary{cursor:pointer;font-size:11px;font-weight:500;color:rgba(255,255,255,.65);list-style:none;padding:4px 0}
+summary::before{content:"▸ ";}details[open] summary::before{content:"▾ ";}
+.filaAv{display:flex;gap:16px;padding:12px 20px;align-items:flex-start}
+.ajm{font-size:10px}
+.ajm label.cb{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:11px}
+.ajm hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:10px 0}
+.esc{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px}
+.esc span:first-child{width:34px}.esc input{width:150px}.esc .v{width:28px;font:10px Consolas,monospace}.esc .sobre{color:var(--naranja)}
+.gatt{max-height:155px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;margin-bottom:10px}
+.gatt b{font:600 11px Consolas,monospace;display:block}.gatt small{font-size:10px;color:rgba(255,255,255,.55)}.gatt small.c{color:var(--cyan)}
+#paq{flex:1;min-width:0;max-height:250px;display:flex;flex-direction:column}
+#paq .cab{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#paq .cab .tit{margin:0}
+#paq .n{font:10px Consolas,monospace;color:rgba(255,255,255,.55)}
+#lista{flex:1;overflow-y:auto;font:10px Consolas,monospace;min-height:120px}
+#lista .r{display:flex;gap:10px;margin-bottom:5px}
+#lista .r span:nth-child(1){width:100px;color:rgba(255,255,255,.45);flex:none}
+#lista .r span:nth-child(2){width:34px;text-align:right;color:var(--cyan);flex:none}
+#lista .r span:nth-child(3){color:rgba(48,209,88,.9);user-select:text}
+#vacio{font-family:"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;min-height:150px;text-align:center}
+#vacio b{font-size:13px;font-weight:500}#vacio span{font-size:11px;color:rgba(255,255,255,.48)}
+.menu{position:relative}
+.menu .op{display:none;position:absolute;right:0;top:22px;background:#2a2e36;border-radius:6px;padding:4px;z-index:5;min-width:130px;box-shadow:0 4px 14px #0008}
+.menu.abierto .op{display:block}
+.menu .op button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--t1);padding:5px 8px;border-radius:4px}
+.menu .op button:hover{background:var(--cyan);color:#0e1114}
+.link{background:transparent;border:0;color:var(--cyan);font-size:11px;padding:0}
+#log{max-height:150px;overflow:auto;font:10px Consolas,monospace;color:rgba(255,255,255,.5);white-space:pre-wrap}
+footer{display:flex;align-items:center;gap:8px;padding:12px 24px;font-size:10px;color:rgba(255,255,255,.58);flex:none}
+footer .der{margin-left:auto;color:var(--t4)}
+input[type=range]{accent-color:var(--cyan);height:14px}
+input[type=checkbox].cbx{accent-color:var(--cyan)}
 </style>
 </head>
 <body>
+<div id="app">
 <header>
- <img src="/logo.png" alt="" onerror="this.style.display='none'">
- <h1>Cerritos Cámara</h1>
+ <img src="/logo.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ico',textContent:'◉'}))">
+ <div><h1>Cerritos Cámara</h1><div class="sub">Control sencillo del estabilizador</div></div>
  <div class="chips">
   <span class="chip"><span class="dot" id="dImg"></span><span id="tImg">iPhone…</span></span>
   <span class="chip"><span class="dot" id="dGim"></span><span id="tGim">Gimbal…</span></span>
   <span class="chip"><span class="dot" id="dDet"></span><span id="tDet">Pelota…</span></span>
  </div>
 </header>
-<main>
- <div id="izq">
-  <div id="vid">
-   <div id="sin"><b>Sin imagen del iPhone</b><span id="sinMotivo">Conecta el iPhone por cable, abre Cerritos Cámara en el iPhone y acepta "Confiar".</span></div>
-   <img id="v" alt="">
-   <canvas id="c"></canvas>
-   <div id="flecha"></div>
-  </div>
-  <div id="barra">…</div>
- </div>
- <div id="der">
-  <button id="parar" title="Espacio">PARAR<small>detiene el gimbal al instante</small></button>
-  <section>
-   <h3>Modo de seguimiento</h3>
-   <div class="seg" id="modos">
-    <button data-m="suave" title="1">Suave</button><button data-m="preciso" title="2">Preciso</button>
-    <button data-m="manual" title="3">Manual</button><button data-m="reposo" title="4">Reposo</button>
+
+<div id="barraModo">
+ <div class="seg" id="modo"><button data-m="manual">Manual</button><button data-m="auto" id="bAuto">Autónomo (Nano 2.0)</button></div>
+ <span id="origen">Manual</span>
+ <span class="esp"></span>
+ <span class="txt11" id="externo"></span>
+ <button id="detener" title="Espacio: DETENER / REANUDAR. Detenido, nada mueve el gimbal (ni el manual ni el autónomo).">⏹ DETENER</button>
+</div>
+
+<div id="scroll">
+ <div class="fila20">
+  <div class="col340">
+   <div class="panel">
+    <div class="tit"><i>◎</i>GIMBAL</div>
+    <div class="est"><span class="dot" id="dCon"></span><span id="tCon">Desconectado</span></div>
+    <div class="seg" id="salida" style="margin-bottom:12px;width:100%"><button data-s="iphone" style="flex:1">Vía iPhone (USB)</button><button data-s="ble" style="flex:1">Bluetooth del PC</button></div>
+    <div class="botones" id="botonesCon"></div>
+    <div class="txt11" id="pista">Enciende el gimbal y pulsa «Buscar gimbal».</div>
+    <div class="txt11" id="latencia" style="margin-top:6px"></div>
    </div>
-   <div class="ayuda" id="ayudaModo"></div>
-  </section>
-  <section>
-   <h3>Manual</h3>
-   <div id="joy"><span style="left:78px;top:2px">▲</span><span style="left:78px;bottom:2px">▼</span><span style="left:6px;top:73px">◀</span><span style="right:6px;top:73px">▶</span><div class="p"></div></div>
-   <div class="pad"><span></span><button data-d="0,-1">▲</button><span></span><button data-d="-1,0">◀</button><span></span><button data-d="1,0">▶</button><span></span><button data-d="0,1">▼</button><span></span></div>
-   <div class="fila"><label>Velocidad manual</label><input id="velManual" type="range" min="0.05" max="1" step="0.05"><span class="v" id="vVelManual"></span></div>
-   <div class="ayuda">Flechas del teclado o joystick: pasa a Manual. Al soltar, el gimbal frena (0,3 s).</div>
-  </section>
-  <section>
-   <h3>Gimbal</h3>
-   <div class="salidas" id="salidas"><button data-s="iphone">Vía iPhone (USB)</button><button data-s="ble">Bluetooth del PC</button></div>
-   <div class="est" id="estGim" style="margin-top:8px">…</div>
-   <div class="fila"><label>Nombre Bluetooth</label><input id="gimbalNombre" type="text" size="8" maxlength="20"></div>
-  </section>
-  <section>
-   <h3>Ajustes</h3>
-   <div class="fila"><label>Velocidad máxima</label><input id="velMax" type="range" min="0.1" max="1" step="0.05"><span class="v" id="vVelMax"></span></div>
-   <div class="fila"><label>Zona central (Suave)</label><input id="zona" type="range" min="0.15" max="0.85" step="0.05"><span class="v" id="vZona"></span></div>
-   <div class="fila"><label><input type="checkbox" id="invertirPan"> Invertir izquierda/derecha</label></div>
-   <div class="fila"><label><input type="checkbox" id="invertirTilt"> Invertir arriba/abajo</label></div>
-  </section>
-  <section>
-   <h3>iPhone</h3>
-   <div class="fila"><select id="udid" style="flex:1"><option value="">El primero conectado por USB</option></select><button id="buscar">Buscar</button></div>
-   <div class="est" id="estImg" style="margin-top:8px">…</div>
-   <details><summary>Registro de procesos</summary><div id="log"></div></details>
-  </section>
+   <div class="panel">
+    <div class="tit"><i>◎</i>GIMBALS ENCONTRADOS</div>
+    <div class="lista" id="encontrados"><div class="txt11" style="padding:10px 0;font-size:12px">Enciéndelo y pulsa «Buscar gimbal».</div></div>
+   </div>
+  </div>
+
+  <div class="colder">
+   <div class="panel" id="control">
+    <div class="izq">
+     <div class="tit" style="margin:0"><i>✥</i>CONTROL</div>
+     <div class="txt11" id="listo" style="color:var(--naranja)">Conecta el gimbal para empezar</div>
+     <div id="joy">
+      <div class="linea" style="left:89px;top:8px;width:1px;height:164px"></div><div class="linea" style="top:89px;left:8px;height:1px;width:164px"></div>
+      <div class="anillo"></div><div class="bola"></div>
+     </div>
+     <div class="vel"><span>Velocidad máxima de giro</span><input type="range" id="maxPan" min="0.1" max="1" step="0.05"><span class="v" id="vMaxPan"></span></div>
+     <div class="vel"><span>Velocidad máxima arriba/abajo</span><input type="range" id="maxTilt" min="0.1" max="1" step="0.05"><span class="v" id="vMaxTilt"></span></div>
+     <button class="btn" id="centrar">⌖ Detener y centrar</button>
+     <div style="font-size:9px;color:rgba(255,255,255,.5)">Flechas: ←/→ PAN · ↑/↓ TILT · mantén para mover · Espacio: DETENER</div>
+    </div>
+    <div class="sep"></div>
+    <div class="der">
+     <div class="tit" style="margin:0"><i>🎮︎</i>MANDO FÍSICO</div>
+     <div style="font-size:12px;color:rgba(255,255,255,.7)" id="mandoTxt">No hay mando conectado</div>
+     <label class="sw">Usar palancas por separado<input type="checkbox" id="palancasSeparadas"></label>
+     <div class="txt11">Activado: izquierda mueve PAN y el eje vertical de la derecha mueve TILT.</div>
+     <label class="sw">Movimiento suave<input type="checkbox" id="movimientoSuave"></label>
+     <div class="txt11">Acelera y frena gradualmente para un movimiento menos brusco.</div>
+     <div class="txt11">El movimiento aumenta poco a poco: cuanto más inclines la palanca, más rápido se moverá.</div>
+     <span class="esp"></span>
+     <div style="font-size:11px;font-weight:500" id="conLbl" class="av">○ Sin conexión</div>
+    </div>
+   </div>
+
+   <div class="panel">
+    <div class="tit"><i>⌖</i>AUTÓNOMO · SIGUE LA PELOTA</div>
+    <div id="autoFila">
+     <div class="seg" id="detector"><button data-d="nano2">Nano 2.0</button><button data-d="medium">Medium</button></div>
+     <select id="udid" title="Cámara: el iPhone conectado por USB (Cerritos Cámara)"><option value="">iPhone por USB (el primero)</option></select>
+     <button class="btn" id="buscarIph" title="Volver a buscar iPhones">↻</button>
+     <div class="seg" id="seguimiento" title="Cómo sigue la pelota"><button data-m="suave">Suave</button><button data-m="preciso">Preciso</button></div>
+    </div>
+    <div id="vista">
+     <img id="v" alt="">
+     <canvas id="c"></canvas>
+     <div id="sin"><span class="g">⊘</span><span id="sinTxt">Sin imagen del iPhone</span></div>
+    </div>
+    <div class="lineas"><div id="estCam">Cámara: …</div><div id="estMod">Detector sin cargar</div></div>
+    <div id="stats">0 cuadros analizados/s · – ms por cuadro</div>
+    <div class="txt11" style="margin-top:6px;font-size:10px;color:rgba(255,255,255,.5)">Usa la cámara montada en el gimbal (el iPhone con Cerritos Cámara). Mover el stick, el mouse o las flechas toma el control; el autónomo vuelve 2 s después de soltar. DETENER, el seguro de 300 ms y la velocidad máxima valen siempre.</div>
+   </div>
+  </div>
  </div>
-</main>
+
+ <details id="avanzado">
+  <summary>⚙ Más opciones y diagnóstico</summary>
+  <div class="filaAv">
+   <div class="col340">
+    <div class="panel ajm">
+     <div class="tit"><i>🎮︎</i>AJUSTES DEL MANDO</div>
+     <label class="cb"><input class="cbx" type="checkbox" id="intercambiarMando">Intercambiar PAN / TILT</label>
+     <label class="cb"><input class="cbx" type="checkbox" id="invertirPanMando">Invertir dirección PAN</label>
+     <label class="cb"><input class="cbx" type="checkbox" id="invertirTiltMando">Invertir dirección TILT</label>
+     <div style="display:flex;gap:8px"><button class="btn" id="probarPan">Probar PAN</button><button class="btn" id="probarTilt">Probar TILT</button></div>
+     <div class="txt11" id="prueba" style="margin-top:6px"></div>
+     <hr>
+     <div class="tit"><i>◔</i>ESCALA DEL STICK</div>
+     <div class="esc"><span>PAN</span><input type="range" id="escalaPan" min="1" max="100" step="1"><span class="v" id="vEscalaPan"></span><span class="sobre" id="sEscalaPan"></span></div>
+     <div class="esc"><span>TILT</span><input type="range" id="escalaTilt" min="1" max="100" step="1"><span class="v" id="vEscalaTilt"></span><span class="sobre" id="sEscalaTilt"></span></div>
+     <button class="btn" id="probada">Volver a la probada (24 / 18)</button>
+     <div class="txt11" style="margin-top:6px;color:rgba(255,255,255,.5)">A fondo = 128 ± escala. Más de 24 / 18 no está probado en el gimbal.</div>
+     <hr>
+     <div class="tit"><i>⌖</i>AUTÓNOMO</div>
+     <label class="cb"><input class="cbx" type="checkbox" id="invertirPan">Invertir PAN del autónomo</label>
+     <label class="cb"><input class="cbx" type="checkbox" id="invertirTilt">Invertir TILT del autónomo</label>
+     <div class="esc"><span style="width:auto">Zona central (Suave)</span><input type="range" id="zona" min="0.15" max="0.85" step="0.05" style="width:110px"><span class="v" id="vZona" style="width:34px"></span></div>
+     <hr>
+     <div class="tit"><i>ᛒ</i>BLUETOOTH</div>
+     <div class="esc"><span style="width:auto">Nombre del gimbal</span><input type="text" id="gimbalNombre" size="8" maxlength="20"></div>
+    </div>
+    <div class="panel">
+     <div class="tit"><i>⋔</i>GATT / PROTOCOLO</div>
+     <div class="gatt" id="gatt"><div class="txt11">Los servicios y características aparecerán al conectar.</div></div>
+     <div style="font-size:10px;font-weight:500;color:var(--verde)">Protocolo M0X · PAN/TILT probado en M0X-020D03</div>
+    </div>
+   </div>
+   <div class="colder">
+    <div class="panel" id="paq">
+     <div class="cab">
+      <div class="tit"><i>∿</i>PAQUETES RECIBIDOS · FFE2</div><span class="esp"></span>
+      <span class="n" id="nPaq">0 paquetes</span>
+      <span class="menu" id="menuExp"><button class="link" id="exportar">Exportar ▾</button><span class="op"><button data-f="CSV">Exportar CSV…</button><button data-f="TXT">Exportar TXT…</button></span></span>
+      <button class="link" id="limpiar">Limpiar</button>
+     </div>
+     <div id="lista"><div id="vacio"><span style="font-size:25px;color:rgba(255,255,255,.35)">∿</span><b>Esperando datos BLE</b><span>Al conectar, las notificaciones y lecturas se mostrarán aquí.</span></div></div>
+    </div>
+    <div class="panel">
+     <div class="tit"><i>≡</i>REGISTRO DE PROCESOS</div>
+     <div id="log"></div>
+    </div>
+   </div>
+  </div>
+ </details>
+</div>
+
+<footer><span>ⓘ</span><span>Suelta la palanca o las flechas para detener el movimiento. Espacio: DETENER / REANUDAR.</span><span class="der">Cerritos Cámara</span></footer>
+</div>
 <script>
 const H={'X-Cerritos':'1'};
 const $=id=>document.getElementById(id);
 const post=(r,cuerpo)=>fetch(r,{method:'POST',headers:cuerpo?{...H,'Content-Type':'application/json'}:H,body:cuerpo?JSON.stringify(cuerpo):undefined}).then(x=>x.json()).catch(()=>({}));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let E=null,editando=0;
-const AYUDA={suave:'Deja la pelota en una zona central grande y corrige suave solo cuando sale (por defecto).',
- preciso:'Mantiene la pelota siempre al centro (más movimiento).',manual:'Solo se mueve con las flechas o el joystick.',
- reposo:'El gimbal queda quieto; se sigue viendo la imagen y la pelota.'};
+const NOMBRE={nano2:'Nano 2.0',medium:'Medium'};
 async function ajustar(n){editando=Date.now();const r=await post('/ajustes',n);if(r.ajustes&&E)E.ajustes=r.ajustes;pintarAjustes(true);}
-document.querySelectorAll('#modos button').forEach(b=>b.onclick=()=>ajustar({modo:b.dataset.m}));
-document.querySelectorAll('#salidas button').forEach(b=>b.onclick=()=>{if(E&&E.ajustes.salida!==b.dataset.s)ajustar({salida:b.dataset.s});});
-for(const k of ['velMax','zona','velManual'])$(k).oninput=()=>{editando=Date.now();$('v'+k[0].toUpperCase()+k.slice(1)).textContent=Math.round($(k).value*100)+'%';};
-for(const k of ['velMax','zona','velManual'])$(k).onchange=()=>ajustar({[k]:+$(k).value});
-for(const k of ['invertirPan','invertirTilt'])$(k).onchange=()=>ajustar({[k]:$(k).checked});
+const auto=m=>m==='suave'||m==='preciso';
+let ultimoAuto='suave';
+
+// ---- barra de modo y DETENER ----
+document.querySelectorAll('#modo button').forEach(b=>b.onclick=()=>{if(!E)return;const m=b.dataset.m==='manual'?'manual':ultimoAuto;if(E.ajustes.modo!==m)ajustar({modo:m});});
+document.querySelectorAll('#seguimiento button').forEach(b=>b.onclick=()=>{ultimoAuto=b.dataset.m;ajustar({modo:b.dataset.m});});
+document.querySelectorAll('#detector button').forEach(b=>b.onclick=()=>{if(E&&E.ajustes.detector!==b.dataset.d)ajustar({detector:b.dataset.d});});
+document.querySelectorAll('#salida button').forEach(b=>b.onclick=()=>{if(E&&E.ajustes.salida!==b.dataset.s)ajustar({salida:b.dataset.s});});
+$('detener').onclick=()=>{if(E?.parado)post('/reanudar');else post('/parar');};
+
+// ---- ajustes ----
+const PCT=['maxPan','maxTilt','zona'],ESC=['escalaPan','escalaTilt'];
+const etiqueta=k=>'v'+k[0].toUpperCase()+k.slice(1);
+function mostrarValor(k,v){if(PCT.includes(k))$(etiqueta(k)).textContent=Math.round(v*100)+'%';
+ else{$(etiqueta(k)).textContent=Math.round(v);$('s'+k[0].toUpperCase()+k.slice(1)).textContent=v>(k==='escalaPan'?24:18)?'sobre lo probado':'';}}
+for(const k of [...PCT,...ESC]){$(k).oninput=()=>{editando=Date.now();mostrarValor(k,+$(k).value);};$(k).onchange=()=>ajustar({[k]:+$(k).value});}
+for(const k of ['palancasSeparadas','movimientoSuave','intercambiarMando','invertirPanMando','invertirTiltMando','invertirPan','invertirTilt'])$(k).onchange=()=>ajustar({[k]:$(k).checked});
+$('probada').onclick=()=>ajustar({escalaPan:24,escalaTilt:18});
 $('gimbalNombre').onchange=()=>ajustar({gimbalNombre:$('gimbalNombre').value.trim()});
 $('udid').onchange=()=>ajustar({udid:$('udid').value});
-$('buscar').onclick=async()=>{$('buscar').disabled=true;$('buscar').textContent='…';
- try{const r=await (await fetch('/iphones')).json();const s=$('udid'),actual=E?.ajustes.udid||'';s.innerHTML='<option value="">El primero conectado por USB</option>';
-  for(const i of r.iphones||[]){if(!i.udid)continue;const o=document.createElement('option');o.value=i.udid;o.textContent=i.nombre;s.append(o);}
+$('probarPan').onclick=()=>post('/probar?eje=pan');$('probarTilt').onclick=()=>post('/probar?eje=tilt');
+$('buscarIph').onclick=async()=>{$('buscarIph').disabled=true;
+ try{const r=await (await fetch('/iphones')).json();const s=$('udid'),actual=E?.ajustes.udid||'';s.innerHTML='<option value="">iPhone por USB (el primero)</option>';
+  for(const i of r.iphones||[]){if(!i.udid)continue;const o=document.createElement('option');o.value=i.udid;o.textContent='iPhone '+i.nombre;s.append(o);}
   if(actual&&![...s.options].some(o=>o.value===actual)){const o=document.createElement('option');o.value=actual;o.textContent=actual+' (no conectado)';s.append(o);}
-  s.value=actual;if(!(r.iphones||[]).length&&r.mensaje)$('estImg').textContent=r.mensaje;}finally{$('buscar').disabled=false;$('buscar').textContent='Buscar';}};
-$('parar').onclick=()=>{if(E?.parado)post('/reanudar');else post('/parar');};
+  s.value=actual;}finally{$('buscarIph').disabled=false;}};
 
-// ---- manual: joystick y flechas (repite cada 100 ms mientras se mantiene) ----
-let dir=null;
-function mover(){if(!dir)return;const v=+$('velManual').value;post('/mover?pan='+(dir[0]*v).toFixed(3)+'&tilt='+(dir[1]*v).toFixed(3));}
-setInterval(mover,100);
-const joy=$('joy'),bola=joy.querySelector('.p');
-function joyPos(e){const r=joy.getBoundingClientRect(),R=r.width/2;let x=(e.clientX-r.left-R)/(R-31),y=(e.clientY-r.top-R)/(R-31);const m=Math.hypot(x,y);if(m>1){x/=m;y/=m;}
- bola.style.left=(54+x*(R-31))+'px';bola.style.top=(54+y*(R-31))+'px';dir=[Math.abs(x)<.08?0:x,Math.abs(y)<.08?0:y];}
-function joyFin(){dir=null;bola.style.left='54px';bola.style.top='54px';}
-joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);joyPos(e);mover();};joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))joyPos(e);};
+// ---- manual: joystick (radio 60), flechas y mando. Mismos bytes que TOKQI Controller ----
+let man=null,mandoActivo=false;
+const enviar=(p,t,fuente)=>post(`/mover?pan=${p.toFixed(3)}&tilt=${t.toFixed(3)}${fuente?'&fuente='+fuente:''}`);
+setInterval(()=>{if(man)enviar(man.pan,man.tilt,man.fuente);},50);
+function soltar(){if(man){man=null;enviar(0,0);}}
+const joy=$('joy'),bola=joy.querySelector('.bola');
+function joyPos(e){const r=joy.getBoundingClientRect();let dx=e.clientX-r.left-90,dy=e.clientY-r.top-90;const d=Math.max(1,Math.hypot(dx,dy)),k=Math.min(60/d,1);dx*=k;dy*=k;
+ bola.style.left=(73+dx)+'px';bola.style.top=(73+dy)+'px';
+ // como ControlManual.joystickPantalla: derecha = PAN +, arriba = TILT + (mismos bytes que el Mac)
+ man={pan:dx/60,tilt:-dy/60,fuente:''};enviar(man.pan,man.tilt);}
+function joyFin(){bola.style.left='73px';bola.style.top='73px';soltar();}
+joy.onpointerdown=e=>{if(!E?.gimbal?.conectado)return;joy.setPointerCapture(e.pointerId);joyPos(e);};
+joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))joyPos(e);};
 joy.onpointerup=joy.onpointercancel=joyFin;
-document.querySelectorAll('.pad [data-d]').forEach(b=>{const d=b.dataset.d.split(',').map(Number);
- b.onpointerdown=()=>{dir=d;b.classList.add('dn');mover();};b.onpointerup=b.onpointerleave=()=>{dir=null;b.classList.remove('dn');};});
-const teclas={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};const apretadas=new Set();
-function dirTeclas(){let x=0,y=0;for(const k of apretadas){x+=teclas[k][0];y+=teclas[k][1];}dir=x||y?[x,y]:null;}
+$('centrar').onclick=()=>{joyFin();enviar(0,0);};
+const FLECHAS={ArrowRight:124,ArrowLeft:123,ArrowDown:125,ArrowUp:126};const apretadas=new Set();
+function flechas(){const d=apretadas.has('ArrowRight')-apretadas.has('ArrowLeft'),b=apretadas.has('ArrowDown')-apretadas.has('ArrowUp');
+ // como ControlManual.flechas del Mac: → da PAN negativo y ↓ TILT negativo
+ if(d||b){man={pan:-d,tilt:-b,fuente:''};enviar(man.pan,man.tilt);}else soltar();}
 onkeydown=e=>{if(e.target.tagName==='INPUT'&&e.target.type==='text')return;
- if(teclas[e.key]){e.preventDefault();if(!apretadas.has(e.key)){apretadas.add(e.key);dirTeclas();mover();}return;}
- if(e.key===' '){e.preventDefault();$('parar').click();return;}
- const m={1:'suave',2:'preciso',3:'manual',4:'reposo'}[e.key];if(m)ajustar({modo:m});};
-onkeyup=e=>{if(teclas[e.key]){apretadas.delete(e.key);dirTeclas();}};
-addEventListener('blur',()=>{apretadas.clear();dir=null;joyFin();});
+ if(FLECHAS[e.key]){e.preventDefault();if(!apretadas.has(e.key)){apretadas.add(e.key);flechas();}return;}
+ if(e.key===' '){e.preventDefault();if(!e.repeat)$('detener').click();return;}
+ const m={1:'suave',2:'preciso',3:'manual',4:'reposo'}[e.key];if(m){if(auto(m))ultimoAuto=m;ajustar({modo:m});}};
+onkeyup=e=>{if(FLECHAS[e.key]){apretadas.delete(e.key);flechas();}};
+addEventListener('blur',()=>{apretadas.clear();joyFin();});
+// Mando físico (Gamepad API de Chromium): curva de TOKQI (zona muerta 5 %, cuadrado); ejes corregidos en el servidor
+const curva=v=>{const m=Math.min(1,Math.abs(v));if(m<=.05)return 0;const l=(m-.05)/.95;return Math.sign(v)*l*l;};
+function ejes(g,sep){const b=i=>!!g.buttons[i]?.pressed;const dx=b(15)-b(14),dy=b(12)-b(13);
+ return {x:dx||(g.axes[0]||0),y:dy||-((sep?g.axes[3]:g.axes[1])||0)};}
+setInterval(()=>{const g=[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected);
+ $('mandoTxt').textContent=g?(/usb|generic|dragonrise/i.test(g.id)?'Mando USB conectado':'Mando conectado'):'No hay mando conectado';
+ if(!g){if(mandoActivo){mandoActivo=false;soltar();}return;}
+ const e=ejes(g,!!E?.ajustes.palancasSeparadas);
+ if(Math.hypot(e.x,e.y)>.05&&E?.gimbal?.conectado){mandoActivo=true;man={pan:curva(e.x),tilt:curva(e.y),fuente:'mando'};}
+ else if(mandoActivo){mandoActivo=false;soltar();}},20);
 
-// ---- estado ----
+// ---- paquetes FFE2 ----
+$('exportar').onclick=e=>{e.stopPropagation();$('menuExp').classList.toggle('abierto');};
+addEventListener('click',()=>$('menuExp').classList.remove('abierto'));
+const dos=n=>String(n).padStart(2,'0');
+function fechaArchivo(){const d=new Date();return `${d.getFullYear()}${dos(d.getMonth()+1)}${dos(d.getDate())}-${dos(d.getHours())}${dos(d.getMinutes())}${dos(d.getSeconds())}`;}
+document.querySelectorAll('#menuExp .op button').forEach(b=>b.onclick=async()=>{const f=b.dataset.f;
+ const d=await (await fetch('/paquetes?todo=1')).json();const ps=d.paquetes||[];
+ const txt=f==='CSV'?'timestamp,hex,length\n'+ps.map(p=>`${p.fecha},"${p.hex}",${p.largo}`).join('\n'):ps.map(p=>`${p.fecha}  [${p.largo} bytes]  ${p.hex}`).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:f==='CSV'?'text/csv':'text/plain'}));
+ a.download=`TOKQI-paquetes-${fechaArchivo()}.${f.toLowerCase()}`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);});
+$('limpiar').onclick=()=>post('/ble/limpiar');
+const hora=f=>{const d=new Date(f);return isNaN(d)?'':`${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3,'0')}`;};
+let totalPaq=-1;
+async function paquetes(){if(!$('avanzado').open||!E)return;const d=await (await fetch('/paquetes').catch(()=>null))?.json().catch(()=>null);if(!d)return;
+ $('nPaq').textContent=`${d.total||0} paquetes`;if(d.total===totalPaq)return;totalPaq=d.total;const l=$('lista');
+ if(!d.disponible){l.innerHTML=`<div id="vacio"><span style="font-size:25px;color:rgba(255,255,255,.35)">∿</span><b>Esperando datos BLE</b><span>${E.ajustes.salida==='iphone'?'Vía iPhone, los paquetes del gimbal no llegan al PC: elige «Bluetooth del PC» para verlos.':'Al conectar, las notificaciones y lecturas se mostrarán aquí.'}</span></div>`;return;}
+ if(!d.paquetes.length){l.innerHTML='<div id="vacio"><span style="font-size:25px;color:rgba(255,255,255,.35)">∿</span><b>Esperando datos BLE</b><span>Al conectar, las notificaciones y lecturas se mostrarán aquí.</span></div>';return;}
+ l.innerHTML=d.paquetes.map(p=>`<div class="r"><span>${hora(p.fecha)}</span><span>${p.largo}B</span><span>${esc(p.hex)}</span></div>`).join('');l.scrollTop=l.scrollHeight;}
+setInterval(paquetes,500);
+
+// ---- pintar estado ----
 function pintarAjustes(forzar){if(!E)return;const a=E.ajustes;
- document.querySelectorAll('#modos button').forEach(b=>b.classList.toggle('on',b.dataset.m===a.modo));
- document.querySelectorAll('#salidas button').forEach(b=>b.classList.toggle('on',b.dataset.s===a.salida));
- $('ayudaModo').textContent=AYUDA[a.modo]||'';
- if(forzar||Date.now()-editando>1500){for(const k of ['velMax','zona','velManual']){$(k).value=a[k];$('v'+k[0].toUpperCase()+k.slice(1)).textContent=Math.round(a[k]*100)+'%';}
-  for(const k of ['invertirPan','invertirTilt'])$(k).checked=!!a[k];
+ if(auto(a.modo))ultimoAuto=a.modo;
+ document.querySelectorAll('#modo button').forEach(b=>b.classList.toggle('on',b.dataset.m==='manual'?!auto(a.modo):auto(a.modo)));
+ document.querySelectorAll('#seguimiento button').forEach(b=>b.classList.toggle('on',b.dataset.m===a.modo));
+ document.querySelectorAll('#detector button').forEach(b=>b.classList.toggle('on',b.dataset.d===a.detector));
+ document.querySelectorAll('#salida button').forEach(b=>b.classList.toggle('on',b.dataset.s===a.salida));
+ $('bAuto').textContent=`Autónomo (${NOMBRE[a.detector]||a.detector})`;
+ if(forzar||Date.now()-editando>1500){for(const k of [...PCT,...ESC]){$(k).value=a[k];mostrarValor(k,a[k]);}
+  for(const k of ['palancasSeparadas','movimientoSuave','intercambiarMando','invertirPanMando','invertirTiltMando','invertirPan','invertirTilt'])$(k).checked=!!a[k];
   if(document.activeElement!==$('gimbalNombre'))$('gimbalNombre').value=a.gimbalNombre;
-  const s=$('udid');if(document.activeElement!==s){if(a.udid&&![...s.options].some(o=>o.value===a.udid)){const o=document.createElement('option');o.value=a.udid;o.textContent=a.udid;s.append(o);}s.value=a.udid;}}}
-const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const s=$('udid');if(document.activeElement!==s){if(a.udid&&![...s.options].some(o=>o.value===a.udid)){const o=document.createElement('option');o.value=a.udid;o.textContent='iPhone '+a.udid;s.append(o);}s.value=a.udid;}}}
+function botonesConexion(g,ble){const b=$('botonesCon');let html;
+ if(!ble)html=`<button class="btn prom" data-a="reiniciar">↻ Reconectar</button>`;
+ else if(g.conectado)html=`<button class="btn prom" data-a="ble/conectar${g.direccion?'?direccion='+encodeURIComponent(g.direccion):''}">↻ Reconectar</button><button class="btn" data-a="ble/desconectar">Desconectar</button>`;
+ else if(g.pausa||!g.responde)html=`<button class="btn prom" data-a="ble/buscar">◉ Buscar gimbal</button>`;
+ else html=`<button class="btn prom" data-a="ble/desconectar">■ Detener búsqueda</button>`;
+ if(b.dataset.h!==html){b.dataset.h=html;b.innerHTML=html;b.querySelectorAll('button').forEach(x=>x.onclick=()=>post('/'+x.dataset.a));}}
 let videoOn=false;
-function pintar(){if(!E)return;pintarAjustes(false);const i=E.imagen,g=E.gimbal,d=E.detector;
- // video
+function pintar(){if(!E)return;pintarAjustes(false);const i=E.imagen,g=E.gimbal,d=E.detector,a=E.ajustes,ble=a.salida==='ble';
+ // encabezado
+ $('dImg').className='dot '+(i.conectado?'ok':'mal');$('tImg').textContent=i.conectado?`iPhone ${i.fps} fps`:'Sin imagen';
+ const lat=g.latencia_ms!=null?` · ${Math.round(g.latencia_ms)} ms`:'';
+ $('dGim').className='dot '+(E.parado||g.detenido?'mal':g.conectado?'ok':'');
+ $('tGim').textContent=(E.parado||g.detenido?'Gimbal DETENIDO':g.conectado?'Gimbal conectado':'Gimbal sin conexión')+lat;
+ $('dDet').className='dot '+(!d.activo?'mal':E.vista.balon?'ok':'');
+ $('tDet').textContent=!d.activo?'Sin detector':E.vista.balon?`Pelota · ${d.detecciones_s}/s`:`Buscando · ${d.detecciones_s}/s`;
+ // barra de modo
+ const o=E.orden,c=o.control||'';
+ const origen=E.parado?'DETENIDO · pulsa Reanudar (o Espacio)':!g.conectado?(auto(a.modo)?'Autónomo · esperando el gimbal':'Manual · esperando el gimbal')
+  :c==='manual'?'Manual':c.startsWith('manual (el')?'Manual · el autónomo vuelve en '+(c.match(/(\d+) s/)?.[1]||2)+' s'
+  :c.startsWith('sin imagen')?'Autónomo · sin imagen analizada (frenado)':auto(c)?'Autónomo · '+(E.vista.balon?'siguiendo la pelota':'sin pelota')+(c==='preciso'?' (Preciso)':'')
+  :c==='reposo'?'Reposo (quieto)':'Manual';
+ $('origen').textContent=origen;$('origen').className=E.parado?'det':'';
+ $('externo').textContent=g.externo?'Puente del gimbal de otro programa (¿Cerritos Director abierto?)':'';
+ const db=$('detener');db.classList.toggle('reanudar',!!E.parado);db.textContent=E.parado?'▶ REANUDAR':'⏹ DETENER';
+ // GIMBAL
+ const conectando=/conectando/i.test(g.texto);
+ $('dCon').className='dot '+(g.conectado?'ok':'');
+ $('tCon').textContent=g.conectado?`Conectado a ${g.nombre||(ble?'gimbal':'gimbal vía iPhone')}`:conectando?'Conectando…':'Desconectado';
+ botonesConexion(g,ble);
+ const buscando=ble&&g.responde&&!g.conectado&&!g.pausa&&/buscando/i.test(g.texto);
+ $('pista').textContent=g.conectado?'Ya puedes controlar el movimiento.':buscando?'Buscando tu gimbal cercano…'
+  :/no tiene Bluetooth|apagado/i.test(g.texto)?'Activa Bluetooth en Configuración de Windows (o usa «Vía iPhone»).'
+  :ble?'Enciende el gimbal y pulsa «Buscar gimbal».':'Enciende el gimbal: el iPhone (Cerritos Cámara) lo busca y lo conecta.';
+ $('latencia').innerHTML=`Estado: <span class="${g.conectado?'ok':'mal'}">${esc(g.texto)}</span>`+
+  (g.latencia_ms!=null?` · ida y vuelta USB ${Math.round(g.latencia_ms)} ms (p95 ${Math.round(g.latencia_p95_ms??g.latencia_ms)})`:'')+
+  `<br>TX PAN ${o.tx?.x??128} · TILT ${o.tx?.y??128}${o.enviada?'':' <span class="mal">(sin puente)</span>'}`;
+ // GIMBALS ENCONTRADOS
+ const lista=$('encontrados');let h;
+ if(!ble)h=`<div class="txt11" style="padding:10px 0;font-size:12px">Vía iPhone: el iPhone busca y conecta el gimbal${g.nombre?` (<b>${esc(g.nombre)}</b>)`:` «${esc(a.gimbalNombre)}»`}.</div>`;
+ else if(!g.encontrados.length)h='<div class="txt11" style="padding:10px 0;font-size:12px">Enciéndelo y pulsa «Buscar gimbal».</div>';
+ else h=g.encontrados.map(x=>`<button class="disp" data-d="${esc(x.direccion)}"><span class="sello">✔︎</span><span><b>${esc(x.nombre)}</b><small>${g.direccion===x.direccion&&g.conectado?'Conectado':'Estabilizador detectado'}</small></span><span class="flecha">›</span></button>`).join('');
+ if(lista.dataset.h!==h){lista.dataset.h=h;lista.innerHTML=h;lista.querySelectorAll('.disp').forEach(x=>x.onclick=()=>post('/ble/conectar?direccion='+encodeURIComponent(x.dataset.d)));}
+ // CONTROL
+ $('listo').textContent=g.conectado?'Listo para mover':'Conecta el gimbal para empezar';$('listo').style.color=g.conectado?'var(--verde)':'var(--naranja)';
+ $('centrar').disabled=!g.conectado;for(const k of ['maxPan','maxTilt'])$(k).disabled=false;
+ $('conLbl').textContent=g.conectado?'✔ Conectado':'○ Sin conexión';$('conLbl').className=g.conectado?'ok':'av';
+ $('probarPan').disabled=$('probarTilt').disabled=!g.conectado;$('prueba').textContent=E.prueba?.texto||'';
+ // AUTÓNOMO
  if(i.conectado&&!videoOn){videoOn=true;$('v').src='/stream.mjpg?t='+Date.now();}
  if(!i.conectado&&videoOn&&i.edad_ms>3000){videoOn=false;$('v').removeAttribute('src');}
  $('sin').style.display=i.conectado?'none':'flex';
  const pr=E.procesos.find(p=>p.nombre.startsWith('receptor'));
- $('sinMotivo').textContent=i.externo?'Usando el receptor de otro programa (puerto 8090).':
-  (pr&&pr.ultimoError?pr.ultimoError+' — ':'')+'Conecta el iPhone por cable, abre Cerritos Cámara en el iPhone y acepta "Confiar".';
- $('dImg').className='dot '+(i.conectado?'ok':'mal');$('tImg').textContent=i.conectado?`iPhone ${i.fps} fps`:'Sin imagen';
- // gimbal
- const lat=g.latencia_ms!=null?` · ${Math.round(g.latencia_ms)} ms`:'';
- $('dGim').className='dot '+(E.parado||g.detenido?'mal':g.conectado?'ok':g.responde?'aviso':'mal');
- $('tGim').textContent=(E.parado||g.detenido?'Gimbal PARADO':g.conectado?'Gimbal conectado':'Gimbal sin conexión')+lat;
- $('estGim').innerHTML=`Salida: <b>${E.ajustes.salida==='iphone'?'vía iPhone (USB)':'Bluetooth del PC'}</b>${g.externo?' <span class="av">(puente de otro programa)</span>':''}<br>`+
-  `Estado: <span class="${g.conectado?'ok':'mal'}">${esc(g.texto)}</span>${g.nombre?' ('+esc(g.nombre)+')':''}<br>`+
-  `Latencia USB ida y vuelta: ${g.latencia_ms!=null?Math.round(g.latencia_ms)+' ms (p95 '+Math.round(g.latencia_p95_ms??g.latencia_ms)+')':E.ajustes.salida==='ble'?'no se mide por Bluetooth del PC':'—'}<br>`+
-  `Orden: ${esc(E.orden.control)} · pan ${(E.orden.fisica?.pan??0).toFixed(2)} tilt ${(E.orden.fisica?.tilt??0).toFixed(2)}${E.orden.enviada?'':' <span class="mal">(sin puente)</span>'}`;
- // detector
- $('dDet').className='dot '+(!d.activo?'mal':E.vista.balon?'ok':'aviso');
- $('tDet').textContent=!d.activo?'Sin detector':E.vista.balon?`Pelota · ${d.detecciones_s}/s`:`Buscando · ${d.detecciones_s}/s`;
- $('estImg').innerHTML=`Imagen: ${i.conectado?'<span class="ok">llega</span>':'<span class="mal">no llega</span>'}${i.edad_ms!=null?' (hace '+i.edad_ms+' ms)':''}${i.receptor?.codec?' · '+esc(i.receptor.codec):''}<br>`+
-  `Detector: ${d.activo?esc(d.proveedor)+(d.gpuOcupada?' (GPU ocupada)':'')+' · '+d.detecciones_s+'/s · '+(d.msInferencia??'—')+' ms':'<span class="mal">'+esc(d.error)+'</span>'}`;
+ $('sinTxt').textContent=i.externo?'Usando el receptor de otro programa (puerto 8090).':(pr&&pr.ultimoError?pr.ultimoError+' — ':'')+'Sin imagen del iPhone: conéctalo por cable, abre Cerritos Cámara y acepta «Confiar».';
+ $('estCam').textContent=i.conectado?`Cámara: iPhone por USB · ${i.fps} fps${i.receptor?.codec?' · '+i.receptor.codec:''}`:'Cámara: sin imagen del iPhone';
+ const em=$('estMod');em.textContent=d.cargando?`Cargando ${d.nombre}…`:d.activo?`${d.nombre} listo · ${d.proveedor}${d.gpuOcupada?' (GPU ocupada por el bot: CPU)':''}`:(d.error||'Detector sin cargar')+(d.error?' El control manual funciona igual.':'');
+ em.style.color=d.activo?'var(--verde)':'var(--t6)';
+ $('stats').textContent=`${d.detecciones_s||0} cuadros analizados/s · ${d.msInferencia!=null?d.msInferencia+' ms':'– ms'} por cuadro${d.ms!=null?' · imagen→detección '+d.ms+' ms':''}`;
  $('log').textContent=E.procesos.map(p=>`== ${p.nombre}: ${p.corriendo?'corriendo':'detenido'}${p.reinicios?' · reinicios '+p.reinicios:''}\n`+p.log.join('\n')).join('\n\n');
- // PARAR
- const pb=$('parar');pb.classList.toggle('reanudar',!!E.parado);pb.innerHTML=E.parado?'REANUDAR<small>el gimbal está detenido</small>':'PARAR<small>detiene el gimbal al instante (Espacio)</small>';
- const o=E.orden.fisica||{pan:0,tilt:0};$('flecha').textContent=E.parado?'■':(o.pan>.05?'→':o.pan<-.05?'←':'')+(o.tilt>.05?'↓':o.tilt<-.05?'↑':'');
- $('barra').textContent=`Sigue: ${E.vista.sigue} · modo ${E.ajustes.modo} · ${d.ms!=null?'retraso imagen→detección '+d.ms+' ms':''}${d.error&&d.activo?' · '+d.error:''}`;
+ // GATT
+ const gt=$('gatt');const gh=!ble?'<div class="txt11">Vía iPhone, el Bluetooth del gimbal lo maneja el iPhone. Elige «Bluetooth del PC» para ver el GATT.</div>'
+  :!g.gatt.length?'<div class="txt11">Los servicios y características aparecerán al conectar.</div>'
+  :g.gatt.map(x=>`<div><b>${esc(x.servicio)} / ${esc(x.uuid)}</b><small class="${x.uuid==='FFE2'?'c':''}">${esc(x.propiedades||'Propiedades no disponibles')}</small></div>`).join('');
+ if(gt.dataset.h!==gh){gt.dataset.h=gh;gt.innerHTML=gh;}
  dibujar();}
-// marcas sobre el video (mismo encuadre que object-fit: contain)
+// marcas sobre el video (mismo encuadre que object-fit: contain): personas celeste, pelota naranja, zona del Suave
 const cv=$('c'),cx=cv.getContext('2d');
 function dibujar(){const im=$('v'),r=cv.getBoundingClientRect();cv.width=r.width;cv.height=r.height;cx.clearRect(0,0,r.width,r.height);
  if(!E||!E.imagen.conectado||!im.naturalWidth)return;const k=Math.min(r.width/im.naturalWidth,r.height/im.naturalHeight),W=im.naturalWidth*k,Hh=im.naturalHeight*k,ox=(r.width-W)/2,oy=(r.height-Hh)/2;
- const v=E.vista;cx.lineWidth=2;cx.strokeStyle='rgba(141,146,149,.8)';for(const p of v.personas||[])cx.strokeRect(ox+(p.x-p.w/2)*W,oy+(p.y-p.h/2)*Hh,p.w*W,p.h*Hh);
- if(v.zona){cx.setLineDash([8,6]);cx.strokeStyle='rgba(255,255,255,.55)';cx.strokeRect(ox+(.5-v.zona.ancho/2)*W,oy+(v.zona.ty-v.zona.alto/2)*Hh,v.zona.ancho*W,v.zona.alto*Hh);cx.setLineDash([]);}
- if(v.objetivo){cx.fillStyle='rgba(210,178,115,.9)';cx.beginPath();cx.arc(ox+v.objetivo.x*W,oy+v.objetivo.y*Hh,7,0,7);cx.fill();}
- if(v.balon){const x=ox+v.balon.x*W,y=oy+v.balon.y*Hh;cx.strokeStyle='#ff3b30';cx.lineWidth=4;cx.beginPath();cx.arc(x,y,18,0,7);cx.stroke();
-  cx.fillStyle='#ff3b30';cx.font='bold 14px Segoe UI';cx.fillText('PELOTA',x+22,y-12);}}
+ const v=E.vista;cx.lineWidth=1.2;cx.strokeStyle='#64d2ff';for(const p of v.personas||[])cx.strokeRect(ox+(p.x-p.w/2)*W,oy+(p.y-p.h/2)*Hh,p.w*W,p.h*Hh);
+ if(v.zona&&auto(E.ajustes.modo)){cx.setLineDash([8,6]);cx.strokeStyle='rgba(255,255,255,.55)';cx.strokeRect(ox+(.5-v.zona.ancho/2)*W,oy+(v.zona.ty-v.zona.alto/2)*Hh,v.zona.ancho*W,v.zona.alto*Hh);cx.setLineDash([]);}
+ if(v.objetivo){cx.fillStyle='rgba(255,255,255,.8)';cx.beginPath();cx.arc(ox+v.objetivo.x*W,oy+v.objetivo.y*Hh,5,0,7);cx.fill();}
+ if(v.balon){const x=ox+v.balon.x*W,y=oy+v.balon.y*Hh;cx.strokeStyle='#ff9f0a';cx.lineWidth=2.5;cx.strokeRect(x-12,y-12,24,24);}}
 $('v').onerror=()=>{videoOn=false;};
 async function ciclo(){try{E=await (await fetch('/estado',{cache:'no-store'})).json();pintar();}catch{$('tImg').textContent='App sin servidor';}setTimeout(ciclo,150);}
 ciclo();addEventListener('resize',dibujar);
+// capturas de prueba: #avanzado abre "Más opciones y diagnóstico"
+if(location.hash==='#avanzado'){$('avanzado').open=true;setTimeout(()=>$('avanzado').scrollIntoView(),300);}
 </script>
 </body>
 </html>

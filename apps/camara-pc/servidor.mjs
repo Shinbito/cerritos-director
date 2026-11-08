@@ -9,11 +9,13 @@
 //  - Seguridad: sin imagen nueva en 300 ms los modos automáticos mandan quieto; si este programa se cae, el puente
 //    lo ve (socket cerrado) y manda quieto; si el receptor se cae, el iPhone frena solo a los 300 ms.
 // Uso: node servidor.mjs [--puerto 8089] [--receptor 8090] [--gimbal-puertos 8766,8767] [--datos carpeta]
-//      [--directo 127.0.0.1:23460 (iPhone simulado)] [--proveedor cpu|dml] [--modelo v3] [--resolucion 320]
+//      [--directo 127.0.0.1:23460 (iPhone simulado)] [--proveedor cpu|dml] [--modelo v3 (fuerza otro que Nano 2.0/Medium)]
+//      [--resolucion 320]
 //      [--sin-detector] [--python ruta]
 import fs from 'node:fs';import http from 'node:http';import net from 'node:net';import {spawn,execFile} from 'node:child_process';
 import {resolve,dirname,join} from 'node:path';import {fileURLToPath} from 'node:url';
-import {AJUSTES_DEFECTO,validarAjustes,decidir,aplicarInversion,resumenGimbal,zonaSuave,permitido} from './control.mjs';
+import {AJUSTES_DEFECTO,validarAjustes,decidir,aplicarInversion,resumenGimbal,zonaSuave,permitido,corregirMando,acercar,
+ ordenPrueba,stick,escalaDistinta,NOMBRE_DETECTOR} from './control.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
 const APPS=process.env.CERRITOS_APPS||resolve(here,'..');
@@ -70,7 +72,9 @@ class Hijo{
 }
 const receptor=new Hijo('receptor iPhone',()=>['-u',RECEPTOR,'--puerto',String(RP),...(ajustes.udid?['--udid',ajustes.udid]:[]),
  ...(DIRECTO?['--directo',DIRECTO]:[]),...(ajustes.salida==='iphone'?['--gimbal','--gimbal-nombre',ajustes.gimbalNombre,'--gimbal-puertos',`${PO},${PE}`]:[])]);
-const ble=new Hijo('gimbal Bluetooth del PC',()=>['-u',GIMBAL_BLE,'--nombre',ajustes.gimbalNombre,'--puertos',`${PO},${PE}`]);
+// --vence 0.3: el seguro de 300 ms del iPhone también en el Bluetooth del PC; --escala: la de los ajustes
+const ble=new Hijo('gimbal Bluetooth del PC',()=>['-u',GIMBAL_BLE,'--nombre',ajustes.gimbalNombre,'--puertos',`${PO},${PE}`,
+ '--vence','0.3','--escala',`${ajustes.escalaPan},${ajustes.escalaTilt}`]);
 
 const responde=async(url,ms=800)=>{try{const r=await fetch(url,{signal:AbortSignal.timeout(ms)});return r.ok?await r.json().catch(()=>({})):null;}catch{return null;}};
 // Si al abrir ya hay un receptor o un puente del gimbal (otro programa, p. ej. Cerritos Director), se usa ese y se avisa.
@@ -95,7 +99,10 @@ const gpuOcupada=fs.existsSync(GPU_LOCK);
 const PROVEEDOR=arg('--proveedor',gpuOcupada?'cpu':(cfg.proveedor||(WIN?'dml':undefined)));
 const RESOLUCION=arg('--resolucion',PROVEEDOR==='cpu'?320:cfg.resolucion);
 cfg.prediccion={...(cfg.prediccion||{}),busqueda:false,modo:ajustes.modo==='preciso'?'preciso':'suave'};
-let det=null,detError=null;
+// Detectores elegibles (models/<carpeta>/rfdetr-<variante>-448-fp16.onnx + clases.json, fuera de git)
+const MODELOS={nano2:{modelo:'v9_2c_nano',resolucion:448,fp16:true},medium:{modelo:'medium_v3',resolucion:448,fp16:true}};
+const MODELO_ARG=arg('--modelo',null);
+let det=null,detError=null,detCargando=false,generacion=0;
 let seguidor=await crearSeguidor(cfg),tracker=new BallTracker();
 function ajustarSeguidor(){const modo=ajustes.modo==='preciso'?'preciso':'suave';if(seguidor.c.modo!==modo)seguidor.setModo(modo);
  Object.assign(seguidor.c,zonaSuave(ajustes.zona),{maxSpeed:ajustes.velMax});}
@@ -104,26 +111,40 @@ ajustarSeguidor();
 let fuente=new FuenteMJPEG(`http://127.0.0.1:${RP}`),visto=0,cuenta=0;
 const vista={fps:0,ms:null,msInferencia:null,balon:null,personas:[],objetivo:null,kind:'quieto',ancho:null,alto:null,error:null};
 async function capturar(){const f=await fuente.siguiente(visto,1500);visto=f.n;return f;}
+// Carga el detector elegido (Nano 2.0 / Medium) y corre su ciclo; al cambiar de modelo, el ciclo viejo termina solo.
 async function iniciarDetector(){
  if(tiene('--sin-detector')){detError='detector apagado (--sin-detector)';return;}
- try{det=await crearDetector({ruta:rutaModelo(LIVE,{modelo:arg('--modelo',cfg.modelo),resolucion:RESOLUCION,fp16:false,porDefecto:cfg.model}),
-   proveedor:PROVEEDOR,hilos:PROVEEDOR==='cpu'?4:(cfg.hilos||6),clases:cfg.clases});
-  console.log(`Detector: ${det.ruta} · ${det.W}x${det.H} · ${det.proveedor}${gpuOcupada?' (GPU ocupada: gpu.lock)':''}`);}
- catch(e){detError='sin detector: '+e.message.split('\n')[0];console.error(detError);return;}
- cicloCanalizado(det,capturar,async(f,d)=>{const balon=tracker.update(d.balls,f.t);seguidor.observe(balon,d.players,f.t,d.balls,f.zoom,f.zoomNormal);cuenta++;
+ const g=++generacion,nombre=MODELO_ARG||NOMBRE_DETECTOR[ajustes.detector];det=null;detError=null;detCargando=true;
+ let nuevo;
+ try{const ruta=MODELO_ARG?rutaModelo(LIVE,{modelo:MODELO_ARG,resolucion:RESOLUCION,fp16:false,porDefecto:cfg.model})
+   :rutaModelo(LIVE,{...(MODELOS[ajustes.detector]||MODELOS.nano2),porDefecto:cfg.model});
+  nuevo=await crearDetector({ruta,proveedor:PROVEEDOR,hilos:PROVEEDOR==='cpu'?4:(cfg.hilos||6),clases:MODELO_ARG?cfg.clases:undefined});}
+ catch(e){if(g===generacion){detError=`sin detector ${nombre}: `+e.message.split('\n')[0];detCargando=false;}console.error(`sin detector ${nombre}: `+e.message);return;}
+ if(g!==generacion){try{await nuevo.session?.release?.();}catch{}return;}
+ det=nuevo;detCargando=false;tracker=new BallTracker();
+ console.log(`Detector ${nombre}: ${det.ruta} · ${det.W}x${det.H} · ${det.proveedor}${gpuOcupada?' (GPU ocupada: gpu.lock)':''}`);
+ cicloCanalizado(nuevo,capturar,async(f,d)=>{if(g!==generacion)return;const balon=tracker.update(d.balls,f.t);seguidor.observe(balon,d.players,f.t,d.balls,f.zoom,f.zoomNormal);cuenta++;
   Object.assign(vista,{ms:Math.round((now()-f.t)*1000),msInferencia:Math.round(d.msInferencia),balon,error:null,
    personas:d.players.slice(0,30).map(p=>({x:p.x,y:p.cy,w:p.w,h:p.h}))});},
-  {alError:e=>{vista.error=e.message;}});}
+  {seguir:()=>g===generacion,alError:e=>{vista.error=e.message;}}).finally(async()=>{try{await nuevo.session?.release?.();}catch{}});}
 setInterval(()=>{vista.fps=cuenta;cuenta=0;},1000);
 
 // ---------- salida al puente del gimbal (127.0.0.1:PO, JSON por línea) ----------
 let puente=null,puenteListo=false,intentoPuente=-9,parado=false,manual=null,ultimaOrden={pan:0,tilt:0,control:'quieto'};
+let rampa={pan:0,tilt:0},prueba=null;   // movimiento suave del manual y botones Probar PAN/TILT
 let gimbal=resumenGimbal(null,ajustes.salida),gimbalCrudo=null;
 function conectarPuente(){if(puente||now()-intentoPuente<1)return;intentoPuente=now();const s=net.createConnection({host:'127.0.0.1',port:PO});puente=s;
  s.setNoDelay(true);s.on('connect',()=>{puenteListo=true;});s.on('error',()=>{});s.on('close',()=>{puenteListo=false;if(puente===s)puente=null;});}
 setInterval(()=>{conectarPuente();const t=now();const g=seguidor.step(t);
  const edad=fuente.ultimo?t-fuente.ultimo.t:null;
- const o=decidir({ajustes,parado,ahora:t,edadCuadro:edad,auto:g,manual});
+ // Probar PAN/TILT: 10 bytes sobre el centro durante 1,26 s (como TOKQI Controller), luego quieto y se compara la lectura
+ if(prueba&&!prueba.fin){if(t<prueba.hasta)manual={pan:prueba.eje==='pan'?prueba.valor:0,tilt:prueba.eje==='tilt'?prueba.valor:0,t,tMueve:t};
+  else{prueba.fin=true;manual={pan:0,tilt:0,t,tMueve:t};const pr=prueba;setTimeout(()=>{const despues=gimbal.lectura_pan;
+   pr.texto=pr.eje==='tilt'?'Prueba TILT finalizada · centrado':pr.antes!=null&&despues!=null?(Math.abs(despues-pr.antes)>=8?`MOVIMIENTO DETECTADO · PAN ${pr.antes} → ${despues}`:`Sin movimiento · PAN ${pr.antes} → ${despues}`):'Prueba enviada, sin lectura de PAN para comparar';},700);}}
+ let o=decidir({ajustes,parado,ahora:t,edadCuadro:edad,auto:g,manual});
+ // Movimiento suave (manual): acelera y frena por pasos; PARAR y el autónomo salen directo
+ if(ajustes.movimientoSuave&&o.control.startsWith('manual')){rampa={pan:acercar(rampa.pan,o.pan),tilt:acercar(rampa.tilt,o.tilt)};o={...o,pan:rampa.pan,tilt:rampa.tilt};}
+ else rampa={pan:o.pan,tilt:o.tilt};
  const fis=aplicarInversion(o,ajustes);
  const modo=ajustes.modo==='manual'?'manual':ajustes.modo==='reposo'||parado?'':ajustes.modo;
  if(puenteListo)puente.write(JSON.stringify({pan:fis.pan,tilt:fis.tilt,...(modo?{modo}:{})})+'\n');
@@ -134,8 +155,10 @@ setInterval(()=>{conectarPuente();const t=now();const g=seguidor.step(t);
 // estado del gimbal (conectado / latencia) cada 0,5 s
 setInterval(async()=>{gimbalCrudo=await responde(`http://127.0.0.1:${PE}/estado`,700);gimbal=resumenGimbal(gimbalCrudo,ajustes.salida);
  // si el puente se reinició (otro proceso o un corte) y la app sigue en PARAR, se vuelve a enganchar el DETENER
- if(parado&&gimbal.responde&&!gimbal.detenido)ordenPuente('detener');},500);
-async function ordenPuente(o){try{const r=await fetch(`http://127.0.0.1:${PE}/${o}`,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(1000)});return r.ok;}catch{return false;}}
+ if(parado&&gimbal.responde&&!gimbal.detenido)ordenPuente('detener');
+ // la escala del stick (velocidad máxima) también se repone si el puente arrancó de nuevo
+ if(gimbal.responde&&escalaDistinta(gimbal,ajustes))ordenPuente('escala',`?pan=${ajustes.escalaPan}&tilt=${ajustes.escalaTilt}`);},500);
+async function ordenPuente(o,q=''){try{const r=await fetch(`http://127.0.0.1:${PE}/${o}${q}`,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(1000)});return r.ok;}catch{return false;}}
 
 // ---------- iPhones por USB ----------
 function listarIphones(){return new Promise(ok=>{if(DIRECTO)return ok({ok:true,iphones:[{udid:'',nombre:'iPhone simulado '+DIRECTO}]});
@@ -149,10 +172,13 @@ async function estado(){const t=now();const r=await responde(`http://127.0.0.1:$
  return {app:'Cerritos Cámara',ajustes,parado,
   imagen:{conectado:edad!==null&&edad<1,edad_ms:edad===null?null:Math.round(edad*1000),fps:fuente.fps,receptor:r?{conectado:!!r.conectado,estado:r.estado,fps:r.fps,codec:r.codec}:null,
    externo:externo.receptor},
-  detector:{activo:!!det,error:detError||vista.error,proveedor:det?.proveedor||null,gpuOcupada,detecciones_s:vista.fps,ms:vista.ms,msInferencia:vista.msInferencia},
+  detector:{activo:!!det,error:detError||vista.error,proveedor:det?.proveedor||null,gpuOcupada,detecciones_s:vista.fps,ms:vista.ms,msInferencia:vista.msInferencia,
+   modelo:MODELO_ARG||ajustes.detector,nombre:MODELO_ARG||NOMBRE_DETECTOR[ajustes.detector],cargando:detCargando,ruta:det?.ruta||null,lado:det?.W||null},
   vista:{balon:vista.balon?{x:vista.balon.x,y:vista.balon.y}:null,personas:vista.personas,objetivo:vista.objetivo,sigue:vista.kind,
    zona:ajustes.modo==='suave'?{ancho:seguidor.c.zonaAncho,alto:seguidor.c.zonaAlto,ty:seguidor.c.tiltTarget}:ajustes.modo==='preciso'?{ancho:seguidor.c.deadzone*2,alto:seguidor.c.deadzone*2,ty:seguidor.c.tiltTarget}:null},
-  orden:ultimaOrden,gimbal:{...gimbal,puente:puenteListo,externo:externo.gimbal,puertos:[PO,PE]},
+  orden:{...ultimaOrden,tx:stick(ultimaOrden.fisica?.pan||0,ultimaOrden.fisica?.tilt||0,ajustes.escalaPan,ajustes.escalaTilt)},
+  prueba:prueba?{eje:prueba.eje,texto:prueba.texto,fin:!!prueba.fin}:null,
+  gimbal:{...gimbal,puente:puenteListo,externo:externo.gimbal,puertos:[PO,PE]},
   procesos:[receptor.resumen(),...(ajustes.salida==='ble'||ble.activo?[ble.resumen()]:[])]};}
 
 // ---------- servidor HTTP ----------
@@ -172,16 +198,28 @@ const srv=http.createServer(async(q,r)=>{
   if(ruta==='/stream.mjpg'){const up=http.get(`http://127.0.0.1:${RP}/stream.mjpg?espera=2`,res=>{r.writeHead(res.statusCode,{'Content-Type':res.headers['content-type']||'multipart/x-mixed-replace; boundary=cuadro','Cache-Control':'no-store'});res.pipe(r);});
    up.on('error',()=>{if(!r.headersSent)r.writeHead(502);r.end();});q.on('close',()=>up.destroy());return;}
   if(ruta==='/iphones')return json(await listarIphones());
+  // paquetes FFE2 recibidos (solo Bluetooth del PC; vía iPhone no llegan al PC). ?todo=1 para exportar
+  if(ruta==='/paquetes'){const d=await responde(`http://127.0.0.1:${PE}/paquetes${u.search}`,1500);
+   return json(d&&Array.isArray(d.paquetes)?{...d,disponible:true}:{total:0,paquetes:[],disponible:false});}
   return r.writeHead(404),r.end();}
  if(q.method!=='POST')return r.writeHead(405),r.end();
  if(!permitido(q.headers))return json({ok:false,error:'falta X-Cerritos'},403);
  if(ruta==='/parar'){parado=true;manual=null;const ok=await ordenPuente('detener');return json({ok:true,puente:ok});}
  if(ruta==='/reanudar'){parado=false;const ok=await ordenPuente('reanudar');return json({ok:true,puente:ok});}
- if(ruta==='/mover'){const p=+u.searchParams.get('pan')||0,t=+u.searchParams.get('tilt')||0;
-  if(ajustes.modo!=='manual'){ajustes=validarAjustes({modo:'manual'},ajustes);ajustarSeguidor();guardarAjustes();}
-  manual={pan:Math.max(-1,Math.min(1,p)),tilt:Math.max(-1,Math.min(1,t)),t:now()};return json({ok:true});}
+ // manual (mouse, flechas o mando): manda en cualquier modo; el autónomo vuelve 2 s después de soltar (como TOKQI)
+ if(ruta==='/mover'){let p=Math.max(-1,Math.min(1,+u.searchParams.get('pan')||0)),t=Math.max(-1,Math.min(1,+u.searchParams.get('tilt')||0));
+  if(u.searchParams.get('fuente')==='mando')({pan:p,tilt:t}=corregirMando(p,t,ajustes));
+  const ahora=now();if(p||t)prueba=null;manual={pan:p,tilt:t,t:ahora,tMueve:p||t?ahora:manual?.tMueve};return json({ok:true});}
+ if(ruta==='/probar'){const eje=u.searchParams.get('eje')==='tilt'?'tilt':'pan';
+  if(!gimbal.conectado){prueba={eje,fin:true,texto:'Conecta el gimbal antes de probar'};return json({ok:false});}
+  prueba={eje,valor:ordenPrueba(eje==='pan'?ajustes.escalaPan:ajustes.escalaTilt),hasta:now()+1.26,antes:gimbal.lectura_pan,texto:`Prueba ${eje.toUpperCase()} en curso…`};
+  return json({ok:true});}
+ // Bluetooth del PC: buscar, conectar a uno de la lista, desconectar y limpiar paquetes (gimbal_ble.py)
+ if(ruta.startsWith('/ble/')){const accion=ruta.slice(5);if(!['buscar','conectar','desconectar','limpiar'].includes(accion))return json({ok:false},404);
+  const d=u.searchParams.get('direccion');const ok=await ordenPuente(accion,d&&/^[0-9A-Fa-f:-]{6,40}$/.test(d)?`?direccion=${encodeURIComponent(d)}`:'');return json({ok});}
  if(ruta==='/ajustes'){const antes=ajustes,n=await leerCuerpo(q);ajustes=validarAjustes(n,ajustes);ajustarSeguidor();guardarAjustes();
-  if(ajustes.modo!=='manual')manual=null;
+  if(antes.detector!==ajustes.detector)iniciarDetector();
+  if(antes.escalaPan!==ajustes.escalaPan||antes.escalaTilt!==ajustes.escalaTilt)ordenPuente('escala',`?pan=${ajustes.escalaPan}&tilt=${ajustes.escalaTilt}`);
   // salida, nombre del gimbal o iPhone distintos: hay que rearrancar los procesos
   if(antes.salida!==ajustes.salida||antes.gimbalNombre!==ajustes.gimbalNombre||antes.udid!==ajustes.udid)aplicarSalida().catch(e=>console.error(e));
   return json({ok:true,ajustes});}
