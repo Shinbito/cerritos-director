@@ -210,7 +210,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
   compilar:async()=>{await guardar();if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip.');if(ops.marcador&&!confirm('El marcador recomprime todo el video: en este PC puede tardar bastante (más que el largo del partido). ¿Seguir?'))return;await api('/partido-completo/linea/compilar',{fixture_id:fixture,tipo:modo});await cargar();},
   cancelar:async()=>{if(!confirm('¿Cancelar el trabajo en curso?'))return;await api('/partido-completo/linea/cancelar',{fixture_id:fixture});await cargar();},
   carpeta:()=>api('/partido-completo/linea/carpeta',{fixture_id:fixture}),
-  subir:async()=>{if(!datos.oauth?.configurado||!datos.oauth?.conectado){const d=await api('/youtube/conectar',{});if(d.url&&!d.abierto)window.open(d.url,'_blank');throw Error('Conecta el canal de YouTube en el navegador que se abrió y vuelve a pulsar Subir.');}
+  subir:async()=>{if(!datos.oauth?.configurado||!datos.oauth?.conectado){const d=await api('/youtube/conectar',{});if(d.url&&!d.abierto)window.open(d.url,'_blank');throw Error('Autoriza el canal de YouTube en el navegador que se abrió (con la cuenta del canal de la liga) y vuelve aquí.');}
    if(highlight)await api('/partido-completo/linea/subir-highlight',{fixture_id:fixture});else{if(!datos.unido)throw Error('Primero compila el video.');if(!confirm('¿Subir este video a YouTube ahora?'))return;await api('/partido-completo/accion',{accion:'subir',fixture_id:fixture});}await cargar();},
  };
  raiz.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const fn=acciones[b.dataset.a];if(fn)avisar(fn);});
@@ -238,8 +238,10 @@ export function crearLinea({cont,api,error,modo='partido'}){
   const s=highlight?datos.subidaHighlight:datos.subida,ps=$('.el-progreso-subida'),yt=highlight?datos.highlightYoutube:datos.youtube;
   ps.hidden=!s;if(s){ps.querySelector('progress').value=s.porcentaje??(s.total?s.bytes/s.total*100:0);ps.querySelector('p').textContent=s.estado==='listo'?'Subida terminada.':s.estado==='error'?'Error al subir: '+s.mensaje:s.estado==='cancelado'?'Subida cancelada.':`Subiendo a YouTube · ${(s.porcentaje??0).toFixed(1)} % · ${s.mb??mb(s.bytes||0)} / ${s.total_mb??mb(s.total||0)} MB · ${s.mb_s!=null?s.mb_s.toFixed(2)+' MB/s':''}${s.restante!=null?' · faltan ~'+reloj(s.restante):''}`;}
   subiendo=highlight?!!s?.activo:datos.estado==='Subiendo a YouTube';raiz.classList.toggle('subiendo',subiendo);
-  const listo=highlight?datos.highlight?.estado==='listo':!!datos.unido;$('[data-a="subir"]').disabled=subiendo||activo||!listo||(!!yt&&!highlight);
-  $('.el-canal').textContent=!datos.oauth?.configurado?'Falta el cliente de Google (youtube-client.json): ver USO.md':!datos.oauth?.conectado?'Canal sin conectar: al pulsar Subir se abre la autorización':!listo?(highlight?'Compila el highlight para subirlo':'Compila el video para subirlo'):yt?'Ya está en YouTube':(!highlight&&datos.error&&datos.estado==='Requiere atención'?'Atención: '+datos.error:'Canal conectado');
+  // Sin canal conectado el botón sirve para conectarlo (aunque todavía no haya video compilado o se esté compilando).
+  const listo=highlight?datos.highlight?.estado==='listo':!!datos.unido,porConectar=!!datos.oauth?.configurado&&!datos.oauth?.conectado,bs=$('[data-a="subir"]');
+  bs.disabled=porConectar?false:subiendo||activo||!listo||(!!yt&&!highlight);bs.textContent=porConectar?'Conectar canal de YouTube':highlight?'Subir highlight a YouTube':'Subir a YouTube';
+  $('.el-canal').textContent=!datos.oauth?.configurado?'Falta el cliente de Google (youtube-client.json): ver USO.md':!datos.oauth?.conectado?'Canal sin conectar: pulsa Conectar y autoriza en el navegador':!listo?(highlight?'Compila el highlight para subirlo':'Compila el video para subirlo'):yt?'Ya está en YouTube':(!highlight&&datos.error&&datos.estado==='Requiere atención'?'Atención: '+datos.error:'Canal conectado');
   $('.el-enlace').replaceChildren(...(yt?[el('a',{href:yt.url,target:'_blank',rel:'noreferrer',text:(highlight?'Highlight':'Partido')+' en YouTube: '+yt.url+' ('+yt.privacidad+')'})]:[]));
  }
  async function cargar(){
