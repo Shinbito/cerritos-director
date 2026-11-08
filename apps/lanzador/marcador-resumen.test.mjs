@@ -56,7 +56,7 @@ test('compilar: la animación de entretiempo generada manda sobre entretiempo.* 
   const et=resolve(dir,'et.mp4'),fi=resolve(dir,'fi.mp4'),video=resolve(dir,'v.mp4');for(const f of [et,fi,video])fs.writeFileSync(f,'x');
   const medios=[{id:'m',ruta:video,nombre:'v.mp4',duracion:20}];
   const items=[{id:'i',tipo:'animacion',animacion:'inicio',nombre:'Animación inicial',inicio:0,fin:2,max:2},{id:'a',tipo:'clip',medio:'m',nombre:'v',inicio:0,fin:10,max:20},
-   {id:'e',tipo:'animacion',animacion:'entretiempo',nombre:'Entretiempo',inicio:0,fin:8,max:8},{id:'b',tipo:'clip',medio:'m',nombre:'v',inicio:10,fin:20,max:20},{id:'f',tipo:'animacion',animacion:'final',nombre:'Animación final',inicio:0,fin:2,max:2}];
+   {id:'e',tipo:'animacion',animacion:'entretiempo',nombre:'Entretiempo',inicio:0,fin:8,max:8},{id:'b',tipo:'clip',medio:'m',nombre:'v',inicio:10,fin:20,max:20},{id:'r',tipo:'animacion',animacion:'resumenPartido',nombre:'Resumen del partido (estadísticas)',inicio:0,fin:8,max:8},{id:'f',tipo:'animacion',animacion:'final',nombre:'Animación final',inicio:0,fin:2,max:2}];
   const fuentes=[];const sonda=async()=>({format:{duration:'10'},streams:[{codec_type:'video',codec_name:'h264',width:1920,height:1080,r_frame_rate:'60/1',pix_fmt:'yuv420p'},{codec_type:'audio',codec_name:'aac',sample_rate:48000,channels:2}]});
   const correr=async args=>{const i=args.indexOf('-i');if(i>=0)fuentes.push(args[i+1]);fs.writeFileSync(args.at(-1),'x');};
   let orden=null;const r=await compilarLinea({items,medios,salida:resolve(dir,'salida.mp4'),animaciones:anim,sonda,correr,placas:{entretiempo:et,final:fi},
@@ -90,4 +90,22 @@ test('2T con 3 videos seguidos: el reloj sigue desde donde terminó lo usado del
  assert.equal(Math.round(relojEn(0,cfg('m4'))),440,'m4 sigue donde terminó m3');
  j.d.linea.ajustesReloj={m2:{video_s:10,reloj_s:300}};
  assert.equal(Math.round(relojEn(30,cfg('m3'))),570,'respeta el ajuste manual del video anterior');assert.equal(Math.round(relojEn(0,cfg('m4'))),740);
+});
+test('marcador: argumentos de codificación por tarjeta (AMF en Windows, VideoToolbox en Mac) en una sola pasada',async()=>{
+ const {argsCodec,elegirCodificador}=await import('./marcador-nativo.mjs');
+ const amf=argsCodec('hevc_amf',{bitrate:12e6});assert.deepEqual(amf.slice(0,2),['-c:v','hevc_amf']);assert.ok(amf.includes('balanced'));assert.ok(amf.includes('20000k'),'mínimo 20 Mbps');
+ const vt=argsCodec('hevc_videotoolbox',{bitrate:40e6});assert.deepEqual(vt.slice(0,2),['-c:v','hevc_videotoolbox']);assert.ok(vt.includes('40000k'));assert.ok(!vt.includes('-threads'),'sin limitar hilos');
+ const probadas=[];assert.equal(await elegirCodificador({plataforma:'darwin',correr:async a=>{probadas.push(a[a.indexOf('-c:v')+1]);}}),'hevc_videotoolbox');
+ assert.equal(await elegirCodificador({plataforma:'win32',correr:async a=>{if(!/amf/.test(a[a.indexOf('-c:v')+1]))throw Error('x');}}),'hevc_amf');
+ const a=argsMarcadorHtml('in.mov','out.mp4',{lista:'l.txt',duracion:60,codec:'hevc_videotoolbox',decodificar:'videotoolbox'});const args=a.args('f.txt');
+ assert.deepEqual(args.slice(0,4),['-hwaccel','videotoolbox','-i','in.mov']);assert.equal(args.filter(x=>x==='-c:v').length,1,'una sola codificación');assert.ok(args.includes('copy'),'audio por copia');
+});
+test('línea: el resumen del partido es un bloque antes de la final (también en líneas viejas) y el entretiempo se pega solo entre 1T y 2T',async()=>{
+ const {conAnimaciones}=await import('./linea-modelo.mjs');
+ const C=(id,extra)=>({id,tipo:'clip',medio:id,nombre:id,inicio:0,fin:10,max:10,...extra});
+ const vieja=[C('a',{periodo:1}),C('b',{periodoManual:2})];
+ const l=conAnimaciones(vieja,{inicio:{duracion:3},final:{duracion:3},resumen:{duracion:8},entretiempo:{duracion:8}});
+ assert.deepEqual(l.map(i=>i.animacion||i.id),['inicio','a','entretiempo','b','resumenPartido','final']);
+ const sin=conAnimaciones(l,{inicio:{duracion:3},final:{duracion:3},resumen:null});assert.ok(!sin.some(i=>i.animacion==='resumenPartido'),'casilla desmarcada: se quita');
+ const otro=conAnimaciones(l,{inicio:{duracion:3},final:{duracion:3}});assert.ok(otro.some(i=>i.animacion==='resumenPartido'),'sin la opción no se toca');
 });

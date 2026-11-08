@@ -5,7 +5,8 @@
 //  - tipo 'transicion': pieza entre clips de un highlight (`numero` 1..5, se alternan solas).
 export const MINIMO=0.1;
 // resumen1T / resumenFinal: el highlight del 1T (entretiempo) y el final, pegados como pieza fija en la línea del partido.
-export const ANIMACIONES=['inicio','entretiempo','final','resumen1T','resumenFinal'];
+// resumenPartido = animación con el resumen y las estadísticas del partido (animacion-resumen.mjs), antes de «final».
+export const ANIMACIONES=['inicio','entretiempo','final','resumen1T','resumenFinal','resumenPartido'];
 export const TRANSICIONES=5;
 let serie=0;
 export const nuevoId=()=>Date.now().toString(36)+'-'+(serie++).toString(36)+'-'+Math.random().toString(36).slice(2,6);
@@ -45,17 +46,21 @@ export function dividir(items,t){
 }
 export const borrar=(items,id)=>items.filter(it=>it.id!==id);
 // Animación inicial al principio y final al final: se agregan solas si existen y `activa` (se pueden quitar).
-export function conAnimaciones(items,{inicio=null,final=null}={}){
- let l=items.filter(it=>!(it.tipo==='animacion'&&(it.animacion==='inicio'||it.animacion==='final')));
+// resumen: la animación del resumen del partido, justo antes de la final (o al final si no hay final).
+// entretiempo: si la línea no lo tiene y se ve el paso 1T -> 2T, se pega ahí.
+export function conAnimaciones(items,{inicio=null,final=null,resumen,entretiempo}={}){
+ let l=items.filter(it=>!(it.tipo==='animacion'&&(it.animacion==='inicio'||it.animacion==='final'||(resumen!==undefined&&it.animacion==='resumenPartido'))));
  if(inicio)l=[crearAnimacion('inicio',inicio.duracion,inicio.extra),...l];
+ if(resumen)l=[...l,{...crearAnimacion('resumenPartido',resumen.duracion,resumen.extra),nombre:'Resumen del partido (estadísticas)'}];
  if(final)l=[...l,crearAnimacion('final',final.duracion,final.extra)];
+ if(entretiempo&&!l.some(it=>it.animacion==='entretiempo')){const k=limite2T(l);if(k>=0)l.splice(k,0,crearAnimacion('entretiempo',entretiempo.duracion,entretiempo.extra));}
  // conserva los id anteriores para no perder la selección
- for(const k of ['inicio','final']){const viejo=items.find(it=>it.tipo==='animacion'&&it.animacion===k),nuevo=l.find(it=>it.tipo==='animacion'&&it.animacion===k);if(viejo&&nuevo)nuevo.id=viejo.id;}
+ for(const k of ['inicio','final','resumenPartido']){const viejo=items.find(it=>it.tipo==='animacion'&&it.animacion===k),nuevo=l.find(it=>it.tipo==='animacion'&&it.animacion===k);if(viejo&&nuevo)nuevo.id=viejo.id;}
  return l;
 }
 // Límite 1T/2T detectado: primer clip de 2T después de uno de 1T (por el periodo del medio o el nombre "2T").
 export function limite2T(items){
- const per=it=>it.tipo!=='clip'?null:it.periodo||(/\b2T\b/i.test(it.nombre||'')?2:/\b1T\b/i.test(it.nombre||'')?1:null);
+ const per=it=>it.tipo!=='clip'?null:+it.periodoManual||it.periodo||(/\b2T\b/i.test(it.nombre||'')?2:/\b1T\b/i.test(it.nombre||'')?1:null);
  let visto1=false;for(let i=0;i<items.length;i++){const p=per(items[i]);if(p===1)visto1=true;if(p===2&&visto1)return i;}return -1;
 }
 // Pega la animación de entretiempo: entre 1T y 2T si se detectan; si no, donde está el cabezal (divide el clip si cae dentro).

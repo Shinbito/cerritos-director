@@ -54,6 +54,7 @@ export async function rutaPieza(item,{animaciones=carpetaAnimaciones(),cache,cor
  if(item.tipo==='transicion'){const propia=p.transiciones[item.numero-1];if(propia)return propia;const f=resolve(cache,`transicion-base-${duracionItem(item)}.mp4`);if(!fs.existsSync(f))await piezaLogo(f,{duracion:duracionItem(item),correr,signal,alAvance});return f;}
  throw Error('No es una pieza.');
 }
+export const QUEMAR_PARALELO=Math.max(1,Number(process.env.CERRITOS_QUEMAR_PARALELO)||2);
 const PESO={copia:.012,exacto:.5,codificar:1.2,marcador:1.6,pieza:1.5,unir:.012};
 // Placa oficial (la misma de Kick: resumen del 1T o del partido, PNG transparente de gol-obs.html) sobre el último
 // cuadro del clip anterior desenfocado y oscurecido, con fundido de entrada y salida. 1920x1080 30 c/s, audio mudo.
@@ -79,13 +80,13 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
  // una placa PNG (respaldo) sólo se usa si no hay entretiempo.* propio.
  const esVideo=f=>/\.(mp4|mov|m4v|mkv)$/i.test(String(f||''));
  const conPlaca=it=>it.tipo==='animacion'&&(it.animacion==='resumenPartido'||(it.animacion==='entretiempo'&&placas.entretiempo&&fs.existsSync(placas.entretiempo)&&(esVideo(placas.entretiempo)||!piezasDisponibles(animaciones).entretiempo)));
- if(modo==='partido'&&placas.final&&fs.existsSync(placas.final)){const k=items.findIndex(it=>it.tipo==='animacion'&&it.animacion==='final');
-  items=[...items];items.splice(k>=0?k:items.length,0,{id:'placa-resumen-partido',tipo:'animacion',animacion:'resumenPartido',nombre:'Resumen del partido (estadísticas)',inicio:0,fin:PLACA_S,max:PLACA_S});}
+ // El resumen del partido es un bloque de la línea (resumenPartido). Sin animación generada ni placa, se omite.
+ if(!(placas.final&&fs.existsSync(placas.final)))items=items.filter(it=>it.animacion!=='resumenPartido');
  const porId=new Map(medios.map(m=>[m.id,m])),dir=resolve(dirname(salida),'.cerritos/linea/trabajo-'+Date.now().toString(36)),cache=resolve(dirname(salida),'.cerritos/linea/piezas');
  fs.mkdirSync(dir,{recursive:true});fs.mkdirSync(cache,{recursive:true});const aux=[];
  const usados=[...new Set(items.filter(it=>it.tipo==='clip').map(it=>it.medio))];
  const quemados=modo==='partido'&&quemar?usados:[];
- const etapas=[{etapa:'preparando',nombre:'Revisando los videos',peso:1},...quemados.map(id=>({etapa:'codificando',nombre:'Marcador en '+porId.get(id).nombre,peso:porId.get(id).duracion*PESO.marcador})),
+ const etapas=[{etapa:'preparando',nombre:'Revisando los videos',peso:1},...(quemados.length?[{etapa:'codificando',nombre:'Marcador en '+(quemados.length===1?porId.get(quemados[0]).nombre:quemados.length+' videos (de a '+Math.min(QUEMAR_PARALELO,quemados.length)+' a la vez)'),peso:quemados.reduce((s,id)=>s+porId.get(id).duracion*PESO.marcador,0)/Math.min(QUEMAR_PARALELO,quemados.length)}]:[]),
   ...items.map(it=>it.tipo==='clip'?{etapa:modo==='partido'?'uniendo':'codificando',nombre:(modo==='partido'?'Cortando ':'Codificando ')+it.nombre,peso:modo==='partido'?(exacto?3:0)+1+duracionItem(it)*(PESO.copia):duracionItem(it)*PESO.codificar}:{etapa:'animaciones',nombre:it.nombre,peso:1+duracionItem(it)*PESO.pieza}),
   {etapa:'uniendo',nombre:'Uniendo el video final',peso:2+items.reduce((s,it)=>s+duracionItem(it),0)*PESO.unir}];
  const prog=new Progreso(etapas);let paso=0;const avisar=f=>alProgreso(prog.avance(paso,f));
@@ -94,9 +95,13 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
   avisar(0);
   const info=new Map();for(const id of usados){signal?.throwIfAborted();const m=porId.get(id);if(!fs.existsSync(m.ruta))throw Error('No encuentro el video '+m.nombre+' ('+m.ruta+'). ¿Se movió o se desconectó el disco?');info.set(id,await sonda(m.ruta));}
   const rutas=new Map(usados.map(id=>[id,porId.get(id).ruta]));const durQuemado=new Map();
-  for(const id of quemados){paso++;avisar(0);signal?.throwIfAborted();const periodo=Object.entries(periodos).find(([k])=>items.find(it=>it.id===k)?.medio===id)?.[1]||1;const q=await quemar(porId.get(id),{periodo,correr:correrPaso(porId.get(id).duracion),signal});rutas.set(id,q);
-   // recomprimir puede acortar el video unos cuadros (iPhone VFR): el recorte no debe quedar fuera de la parte
-   if(q!==porId.get(id).ruta){const iq=await sonda(q);info.set(id,iq);const d=Number(iq.format?.duration);if(d>0)durQuemado.set(id,d);}}
+  // Marcador: varios videos A LA VEZ (el codificador de la tarjeta rinde más con 2 sesiones); avance combinado.
+  if(quemados.length){paso++;avisar(0);const total=quemados.reduce((s,id)=>s+porId.get(id).duracion,0)||1,frac=new Map(),cola=[...quemados];
+   const uno=async id=>{signal?.throwIfAborted();const periodo=Object.entries(periodos).find(([k])=>items.find(it=>it.id===k)?.medio===id)?.[1]||1,m=porId.get(id);
+    const q=await quemar(m,{periodo,signal,correr:(args,o={})=>correr(args,{...o,signal,duracion:o.duracion??m.duracion,alAvance:f=>{frac.set(id,f);avisar([...frac].reduce((s,[k,v])=>s+v*porId.get(k).duracion,0)/total);}})});rutas.set(id,q);frac.set(id,1);
+    // recomprimir puede acortar el video unos cuadros (iPhone VFR): el recorte no debe quedar fuera de la parte
+    if(q!==m.ruta){const iq=await sonda(q);info.set(id,iq);const d=Number(iq.format?.duration);if(d>0)durQuemado.set(id,d);}};
+   await Promise.all(Array.from({length:Math.min(QUEMAR_PARALELO,cola.length)},async()=>{while(cola.length)await uno(cola.shift());}));}
   // Formato de destino = el del primer clip TAL COMO SE UNE (con marcador quemado es el del video quemado, p. ej. H.264
   // aunque el original del iPhone sea HEVC): las animaciones se convierten a ese formato.
   const ref=info.get(items.find(it=>it.tipo==='clip').medio),v0=ref.streams.find(s=>s.codec_type==='video'),a0=ref.streams.find(s=>s.codec_type==='audio');if(!v0)throw Error('El primer clip no tiene video.');
@@ -106,7 +111,11 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
   const archivos=[],piezas=new Map();
   for(const it of items){paso++;avisar(0);signal?.throwIfAborted();const dur=duracionItem(it);
    if(it.tipo==='clip'){
-    if(modo==='partido'){const out=resolve(dir,`${archivos.length}-clip.mp4`);const tope=durQuemado.get(it.medio)??Infinity,fin=Math.min(it.fin,tope),inicio=Math.min(it.inicio,Math.max(0,fin-.05));const r=await preparar(rutas.get(it.medio),out,{inicio,fin,exacto,quitar:[]},{signal,correr:correrPaso(dur),sonda});
+    if(modo==='partido'){const out=resolve(dir,`${archivos.length}-clip.mp4`);const tope=durQuemado.get(it.medio)??Infinity,fin=Math.min(it.fin,tope),inicio=Math.min(it.inicio,Math.max(0,fin-.05));
+     // Clip = el video quemado entero (lo normal con el iPhone): se une tal cual, sin copiarlo antes (evita leer y escribir GB de más).
+     const durArchivo=durQuemado.get(it.medio)??Number(info.get(it.medio)?.format?.duration);
+     if(!exacto&&durQuemado.has(it.medio)&&inicio<=.05&&Number.isFinite(durArchivo)&&fin>=durArchivo-.05){archivos.push({archivo:rutas.get(it.medio),item:it});continue;}
+     const r=await preparar(rutas.get(it.medio),out,{inicio,fin,exacto,quitar:[]},{signal,correr:correrPaso(dur),sonda});
      if(r.archivo!==rutas.get(it.medio))aux.push(r.archivo);archivos.push({archivo:r.archivo,item:it});}
     else{const out=resolve(dir,`${archivos.length}-clip.mp4`);aux.push(out);const tieneAudio=info.get(it.medio).streams.some(s=>s.codec_type==='audio');
      await correrPaso(dur)(['-ss',String(it.inicio),'-i',rutas.get(it.medio),...(tieneAudio?[]:['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']),'-t',String(dur),'-map','0:v:0','-map',tieneAudio?'0:a:0':'1:a:0','-vf','scale=1920:1080:force_original_aspect_ratio=decrease:out_color_matrix=bt709:out_range=tv,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=60,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv','-af','aresample=48000,asetpts=PTS-STARTPTS,apad','-c:v','libx264','-preset','faster','-crf','18','-threads','4','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-video_track_timescale','60000','-movflags','+faststart',out]);

@@ -9,7 +9,7 @@ function el(tag,props={},...hijos){const e=document.createElement(tag);for(const
 export function crearLinea({cont,api,error,modo='partido'}){
  const highlight=modo==='highlight';
  let datos=null,fixture=null,items=[],ops={},sel=null,t=0,pps=4,ajustado=false,reproduciendo=false,guardarTimer=null,ultimoGuardado='',subiendo=false,proxys={},usarProxy=false,arrastre=null;
- const hist=new Historial([]);
+ const hist=new Historial([]);let pedidasAnim=null;
  const raiz=el('div',{class:'editor-linea'+(highlight?' modo-highlight':''),tabindex:'-1'});
  raiz.innerHTML=`<div class="el-arriba"><div class="el-bandeja"><h3>${highlight?'Goles y jugadas (sin VAR)':'Videos del partido'}</h3>
  ${highlight?`<button class="el-grande" data-a="armar">Armar con goles y jugadas</button><p class="suave">Revisa, reordena o recorta; entre cada clip va una transición con el logo (se alternan 1→5).</p>`:`<label class="el-grande el-importar">Importar videos del PC<input type="file" accept=".mov,.mp4,.m4v,.mkv,video/*" multiple hidden></label><p class="suave el-soltar">o arrastra aquí los MOV/MP4 del iPhone (varios a la vez)</p><progress class="el-copia" max="1" hidden></progress><p class="el-copia-estado suave" role="status"></p>`}
@@ -20,7 +20,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
  ${highlight?'':'<span class="el-sep"></span><button data-a="entretiempo" class="el-grande el-pegar">Pegar animación de entretiempo <kbd>E</kbd></button>'}</div>
  <div class="el-linea"><div class="el-lienzo"><div class="el-regla"></div><div class="el-pista"></div><div class="el-cabezal"><span></span></div></div></div>
  <p class="el-ayuda suave">Arrastra un clip para cambiar su orden · arrastra sus bordes para recortar el inicio o el fin · clic en la regla para mover el cabezal · ${highlight?'las transiciones se ponen solas':'la animación inicial y la final se ponen solas; antes de la final va sola la animación con el resumen y las estadísticas del partido'}.</p>
- <div class="el-opciones">${highlight?'':'<label><input type="checkbox" data-o="inicio"> Animación inicial</label><label><input type="checkbox" data-o="final"> Animación final</label><label title="Recomprime sólo los bordes de cada corte (más lento). Sin marcar, los cortes se ajustan a fotogramas clave."><input type="checkbox" data-o="exacto"> Corte exacto</label><label title="Recomprime todo el video con el marcador de la planilla (lento en CPU)."><input type="checkbox" data-o="marcador"> Marcador en la imagen</label>'}<span class="el-resumen suave"></span></div>
+ <div class="el-opciones">${highlight?'':'<label><input type="checkbox" data-o="inicio"> Animación inicial</label><label title="Animación con el resumen y las estadísticas del partido, justo antes de la animación final"><input type="checkbox" data-o="resumen"> Resumen final (estadísticas)</label><label><input type="checkbox" data-o="final"> Animación final</label><label title="Recomprime sólo los bordes de cada corte (más lento). Sin marcar, los cortes se ajustan a fotogramas clave."><input type="checkbox" data-o="exacto"> Corte exacto</label><label title="Recomprime todo el video con el marcador de la planilla (lento en CPU)."><input type="checkbox" data-o="marcador"> Marcador en la imagen</label>'}<span class="el-resumen suave"></span></div>
  <div class="el-trabajo"><div class="el-fila"><button class="el-grande principal" data-a="compilar">${highlight?'Compilar highlight':'Compilar video'}</button><button data-a="cancelar" hidden>Cancelar</button><button data-a="carpeta">Abrir carpeta</button></div><div class="el-progreso" hidden><progress max="100"></progress><p role="status"></p></div></div>
  <div class="el-trabajo el-youtube"><div class="el-fila"><button class="el-grande principal" data-a="subir">${highlight?'Subir highlight a YouTube':'Subir a YouTube'}</button><span class="el-canal suave"></span></div><div class="el-progreso-subida" hidden><progress max="100"></progress><p role="status"></p></div><p class="el-enlace"></p></div>`;
  cont.append(raiz);
@@ -35,7 +35,8 @@ export function crearLinea({cont,api,error,modo='partido'}){
  function normalizar(l){
   if(!datos)return l;const p=datos.piezas||{};
   if(highlight)return conTransiciones(l,n=>p.transiciones?.[n-1]?.duracion||1);
-  return conAnimaciones(l,{inicio:ops.inicio!==false&&p.inicio?.duracion?{duracion:p.inicio.duracion}:null,final:ops.final!==false&&p.final?.duracion?{duracion:p.final.duracion}:null});
+  return conAnimaciones(l,{inicio:ops.inicio!==false&&p.inicio?.duracion?{duracion:p.inicio.duracion}:null,final:ops.final!==false&&p.final?.duracion?{duracion:p.final.duracion}:null,
+   resumen:ops.resumen!==false?{duracion:p.resumenPartido?.duracion||8}:null,entretiempo:ops.entretiempo!==false?{duracion:p.entretiempo?.duracion||8}:null});
  }
  function aplicar(nuevo,{historial=true}={}){nuevo=normalizar(nuevo);if(historial)hist.hacer(nuevo);else hist.actual=nuevo;items=nuevo;t=Math.min(t,duracionTotal(items));pintar();vista(t);programarGuardado();}
  function programarGuardado(){clearTimeout(guardarTimer);guardarTimer=setTimeout(guardar,500);}
@@ -196,7 +197,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
    await api('/partido-completo/linea/ajuste-reloj',{fixture_id:fixture,medio,video_s:x.tv,reloj_s:r.auto||r.reloj==null?null:r.reloj});await cargarMarcador();pintarMarcador();},
   play:()=>reproduciendo?parar():play(),inicio:()=>{vista(0,{tocar:true});seguirCabezal();},atras:()=>{vista(t-5,{tocar:true});seguirCabezal();},adelante:()=>{vista(t+5,{tocar:true});seguirCabezal();},
   dividir:()=>{const n=dividir(items,t);if(n===items)return;aplicar(n);},
-  borrar:()=>{const it=items.find(x=>x.id===sel);if(!it||it.tipo==='transicion')return;if(it.tipo==='animacion'&&it.animacion!=='entretiempo'){ops[it.animacion]=false;sincronizarOpciones();}sel=null;aplicar(borrar(items,it.id));},
+  borrar:()=>{const it=items.find(x=>x.id===sel);if(!it||it.tipo==='transicion')return;if(it.tipo==='animacion'){ops[it.animacion==='resumenPartido'?'resumen':it.animacion]=false;sincronizarOpciones();}sel=null;aplicar(borrar(items,it.id));},
   deshacer:()=>{const l=hist.deshacer();if(l){items=l;pintar();vista(t);programarGuardado();}},rehacer:()=>{const l=hist.rehacer();if(l){items=l;pintar();vista(t);programarGuardado();}},
   acercar:()=>zoom(1.5),alejar:()=>zoom(1/1.5),ajustar:verTodo,
   entretiempo:()=>{if(fixture!=null&&!datos?.piezas?.entretiempo?.generado)api('/partido-completo/linea/animaciones',{fixture_id:fixture}).catch(()=>{});const d=datos?.piezas?.entretiempo?.duracion||4;const yaHabia=items.some(it=>it.animacion==='entretiempo');const n=insertarEntretiempo(items,t,d);aplicar(n);const it=n.find(x=>x.animacion==='entretiempo');sel=it.id;const p=posiciones(items).find(x=>x.id===it.id);if(p){vista(p.t0);seguirCabezal();}pintar();$('.el-resumen').textContent+=yaHabia?' · Entretiempo movido':' · Entretiempo pegado';},
@@ -208,7 +209,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
    if(highlight)await api('/partido-completo/linea/subir-highlight',{fixture_id:fixture});else{if(!datos.unido)throw Error('Primero compila el video.');if(!confirm('¿Subir este video a YouTube ahora?'))return;await api('/partido-completo/accion',{accion:'subir',fixture_id:fixture});}await cargar();},
  };
  raiz.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const fn=acciones[b.dataset.a];if(fn)avisar(fn);});
- function sincronizarOpciones(){for(const c of raiz.querySelectorAll('input[data-o]'))if(c.dataset.o!=='proxy')c.checked=c.dataset.o==='inicio'||c.dataset.o==='final'?ops[c.dataset.o]!==false:!!ops[c.dataset.o];}
+ function sincronizarOpciones(){for(const c of raiz.querySelectorAll('input[data-o]'))if(c.dataset.o!=='proxy')c.checked=['inicio','final','resumen'].includes(c.dataset.o)?ops[c.dataset.o]!==false:!!ops[c.dataset.o];}
  raiz.addEventListener('change',e=>{const c=e.target.closest('input[data-o]');if(!c)return;e.stopPropagation();
   if(c.dataset.o==='proxy'){usarProxy=c.checked;if(usarProxy)avisar(async()=>{for(const id of new Set(items.filter(it=>it.tipo==='clip').map(it=>it.medio)))if(proxys[id]?.estado!=='listo'){try{proxys[id]=await api('/partido-completo/linea/proxy',{fixture_id:fixture,id});}catch(e){if(!/otra vista/.test(e.message))throw e;}}pintarMedios();});video.dataset.src='';vista(t);return;}
   ops[c.dataset.o]=c.checked;aplicar(items);if(c.dataset.o==='marcador')cargarMarcador();});
@@ -235,6 +236,8 @@ export function crearLinea({cont,api,error,modo='partido'}){
  }
  async function cargar(){
   const d=await api('/partido-completo/linea/estado');const cambio=String(d.fixture_id)!==String(fixture);datos=d;fixture=d.fixture_id;
+  // las animaciones de resumen (entretiempo y final) se generan solas para verlas en la vista previa
+  if(!highlight&&fixture!=null&&d.linea?.opciones?.marcador!==undefined&&(!d.piezas?.entretiempo?.generado||!d.piezas?.resumenPartido?.archivo)&&pedidasAnim!==String(fixture)){pedidasAnim=String(fixture);api('/partido-completo/linea/animaciones',{fixture_id:fixture}).catch(()=>{});}
   if(!highlight)try{proxys=await api('/partido-completo/linea/proxys?'+q());}catch{}
   if(cambio){ops={...(highlight?d.lineaHighlight.opciones:d.linea.opciones)};sincronizarOpciones();const guardados=(highlight?d.lineaHighlight:d.linea).items;items=normalizar(guardados);hist.reiniciar(items);ultimoGuardado=JSON.stringify({fixture_id:fixture,tipo:modo,items,opciones:ops});sel=null;t=0;verTodo();vista(0);if(JSON.stringify(items)!==JSON.stringify(guardados))programarGuardado();if(highlight&&!items.length&&medios().length)acciones.armar();}
   else pintarMedios();

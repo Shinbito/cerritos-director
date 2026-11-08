@@ -9,7 +9,7 @@ import {configMarcador,leerTimer,firmaMarcador,datosBarras} from './fuente-parti
 import {sondear} from './media.mjs';
 import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
-import {validarLinea,periodos,periodosPorMedio,velocidadSubida,TRANSICIONES} from './linea-modelo.mjs';
+import {validarLinea,periodos,periodosPorMedio,velocidadSubida,TRANSICIONES,crearAnimacion} from './linea-modelo.mjs';
 import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso} from './linea-media.mjs';
 import {contenidoResumen,generarResumen,buscarEstadisticas,golesObs,firmaResumen,RESUMEN_S} from './animacion-resumen.mjs';
 import {claveAnon} from './oauth.mjs';
@@ -33,7 +33,7 @@ const VIDEO=/\.(mov|mp4|m4v|mkv|ts)$/i;
 // Entretiempo: 8 s (alcanza para leer la placa oficial del resumen del 1T, como en Kick).
 const ENTRETIEMPO_S=8,TRANSICION_S=1;
 // El video del partido va con el marcador en la imagen por defecto (se puede desmarcar).
-const opcionesBase={inicio:true,final:true,exacto:false,marcador:true};
+const opcionesBase={inicio:true,final:true,resumen:true,entretiempo:true,exacto:false,marcador:true};
 export class EditorLinea{
  constructor({completos,log=()=>{},sonda=sondearCompleto,compilarFn=compilarLinea,proxy=crearProxy,foto=miniatura,renderizar=renderOficial,generarResumenFn=generarResumen,obsFn=golesObs}){Object.assign(this,{completos,log,sonda,compilarFn,proxy,foto,renderizar,generarResumenFn,obsFn});this.duraciones=new Map();this.fotos=Promise.resolve();this.enCola=0;}
  // Placas oficiales de gol-obs.html (resumen del 1T y del partido). Si no hay Chrome/Edge o conexión, se sigue sin ellas.
@@ -72,6 +72,7 @@ export class EditorLinea{
   for(const k of ['inicio','final','entretiempo'])r[k]=p[k]?{duracion:await this.duracion(p[k]).catch(()=>null),archivo:basename(p[k])}:k==='entretiempo'?{duracion:ENTRETIEMPO_S,archivo:null}:null;
   // Entretiempo con estadísticas generado para este partido (manda sobre entretiempo.* al compilar).
   const gen=this.resumenGenerado(j,'entretiempo');if(gen)r.entretiempo={duracion:RESUMEN_S,archivo:basename(gen),generado:true};
+  const fin=this.resumenGenerado(j,'final');r.resumenPartido={duracion:RESUMEN_S,archivo:fin?basename(fin):null};
   for(const [k,f] of Object.entries(this.resumenes(j)))r[k]=f&&fs.existsSync(f)?{duracion:await this.duracion(f).catch(()=>null),archivo:basename(f)}:null;
   r.transiciones=await Promise.all(p.transiciones.map(async(f,i)=>({numero:i+1,duracion:f?await this.duracion(f).catch(()=>TRANSICION_S):TRANSICION_S,archivo:f?basename(f):null})));
   return r;}
@@ -119,7 +120,7 @@ export class EditorLinea{
  // Se puede guardar mientras compila: la compilación usa la foto de la línea que tomó al empezar.
  guardar(fixture,{tipo='partido',items,opciones={}}){const j=this.trabajo(fixture),d=this.datos(j),compilando=j.compilacion?.estado==='trabajando';
   const highlight=tipo==='highlight',medios=highlight?this.mediosHighlight(j):this.medios(j),limpia=validarLinea(items,medios),dest=highlight?d.lineaHighlight:d.linea;
-  const ops={};for(const k of ['inicio','final','exacto','marcador'])if(k in opciones)ops[k]=!!opciones[k];
+  const ops={};for(const k of ['inicio','final','resumen','entretiempo','exacto','marcador'])if(k in opciones)ops[k]=!!opciones[k];
   const antes=JSON.stringify([dest.items,dest.opciones]);dest.items=limpia;dest.opciones={...dest.opciones,...ops};
   if(!highlight&&!compilando&&antes!==JSON.stringify([dest.items,dest.opciones])&&d.unido?.fuente?.tipo==='linea'){if(d.youtube.video)throw Error('Este partido ya se subió a YouTube: no se cambia la versión publicada.');d.unido=null;d.pedidos={};}
   this.completos.guardar(j);return {ok:true,items:limpia.length};}
@@ -129,7 +130,9 @@ export class EditorLinea{
   if(c.ocupado)throw Error('Ya hay un trabajo en curso (unión o subida). Espera o cancélalo.');
   if(!highlight)c.editable(j);
   // FOTO de la línea en este momento: se puede seguir editando y guardando mientras compila.
-  const lineaViva=highlight?d.lineaHighlight:d.linea,linea=JSON.parse(JSON.stringify(lineaViva)),firma=firmaLinea(lineaViva),medios=highlight?this.mediosHighlight(j):this.medios(j);const items=validarLinea(linea.items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
+  const lineaViva=highlight?d.lineaHighlight:d.linea,linea=JSON.parse(JSON.stringify(lineaViva)),firma=firmaLinea(lineaViva),medios=highlight?this.mediosHighlight(j):this.medios(j);let items=validarLinea(linea.items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
+  // Líneas guardadas antes del bloque «Resumen del partido» (o armadas solas): se agrega antes de la animación final.
+  if(!highlight&&linea.opciones?.resumen!==false&&!items.some(it=>it.animacion==='resumenPartido')){const k=items.findIndex(it=>it.animacion==='final');items.splice(k<0?items.length:k,0,{...crearAnimacion('resumenPartido',RESUMEN_S),nombre:'Resumen del partido (estadísticas)'});}
   // Marcador por defecto: si el partido no tiene planilla (goles) se compila sin él y queda el aviso.
   let avisoMarcador=null,quemar=null;this.avisoMarcador=null;
   if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items,{...(linea.ajustesReloj||{})});}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}

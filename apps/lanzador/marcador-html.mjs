@@ -79,7 +79,7 @@ export async function renderMarcador({c,cfg,duracion,dir,fixture,local,visita,da
 // Argumentos de ffmpeg: video + capa del marcador (concat) + latido + barras.
 export function argsMarcadorHtml(entrada,salida,{lista,pulso,barras=[],duracion,codec='libx264',bitrate,ancho:W=1920,alto:H=1080,decodificar=null}){
  // decodificar: 'd3d11va' = el HEVC del iPhone se decodifica en el bloque de video de la tarjeta (VCN), no en la CPU.
- const ins=[...(decodificar?['-hwaccel',decodificar]:[]),'-i',entrada,'-f','concat','-safe','0','-i',lista];let n=2,cad=`[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v0];[1:v]format=rgba[mk];[v0][mk]overlay=0:0:eof_action=repeat[v1]`,ult='v1';
+ const ins=[...(decodificar?['-hwaccel',decodificar]:[]),'-i',entrada,'-f','concat','-safe','0','-i',lista];let n=2,cad=`[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1[v0];[1:v]format=rgba[mk];[v0][mk]overlay=0:0:eof_action=repeat:format=yuv420[v1]`,ult='v1';
  if(pulso){ins.push('-stream_loop','-1','-framerate',String(FPS),'-t',String(Math.ceil(duracion+1)),'-i',pulso.patron);const en=pulso.intervalos.map(i=>`between(t,${i.desde.toFixed(3)},${(i.hasta-.001).toFixed(3)})`).join('+');cad+=`;[${n}:v]format=rgba[pl];[${ult}][pl]overlay=${Math.round(pulso.x)}:${Math.round(pulso.y)}:eof_action=pass:enable='${en}'[v2]`;ult='v2';n++;}
  for(const b of barras){ins.push('-framerate',String(b.fps||FPS),'-i',b.patron);cad+=`;[${n}:v]setpts=PTS-STARTPTS+${b.desde.toFixed(3)}/TB,scale=${W}:${H},format=rgba[b${n}];[${ult}][b${n}]overlay=0:0:eof_action=pass:enable='between(t,${b.desde.toFixed(3)},${b.hasta.toFixed(3)})'[m${n}]`;ult='m'+n;n++;}
  return {ins,filtro:cad,salida:ult,args:(script)=>[...ins,'-/filter_complex',script,'-map','['+ult+']','-map','0:a?','-c:a','copy',...argsCodec(codec,{bitrate}),'-movflags','+faststart',salida]};
@@ -104,10 +104,11 @@ export async function quemarMarcadorHtml(entrada,salida,cfg,{correr,sonda,conect
   const t1=Date.now();let barras=[];if(cfg.golesPlanilla&&capa.datos)try{barras=await renderBarras({datos:capa.datos,goles:golesAlVideo(cfg.golesPlanilla,cfg,{largo1t:Number(datos?.largo_1t)||23*60}),cfg,dir,conectar,url});}catch(e){log('Barras de gol: '+e.message+' (sigue sin barras).');}
   const cod=codec||await elegirCodificador({correr}),bitrate=info.bitrate||await bitrateDe(entrada);
   const script=resolve(dir,'filtro.txt'),t2=Date.now();let usado=cod,a=argsMarcadorHtml(entrada,salida,{lista:capa.lista,pulso:capa.pulso,barras,duracion,codec:cod,bitrate,decodificar:decodificar||null});fs.writeFileSync(script,a.filtro);
-  try{await correr(a.args(script));}
-  catch(e){if(cod==='libx264'&&!decodificar)throw e;log('Marcador: '+cod+(decodificar?' + '+decodificar:'')+' falló ('+String(e.message).split(String.fromCharCode(10))[0].slice(0,160)+'); se repite en CPU (libx264).');
-   usado='libx264';a=argsMarcadorHtml(entrada,salida,{lista:capa.lista,pulso:capa.pulso,barras,duracion,codec:'libx264',bitrate});await correr(a.args(script));}
+  // Intentos: tarjeta + decodificación por tarjeta -> tarjeta sola -> (Mac) h264_videotoolbox -> CPU (último recurso, avisado).
+  const intentos=[[cod,decodificar||null],[cod,null],...(process.platform==='darwin'&&cod!=='h264_videotoolbox'?[['h264_videotoolbox',null]]:[]),['libx264',null]].filter((x,i,l)=>l.findIndex(y=>y[0]===x[0]&&y[1]===x[1])===i);
+  for(let k=0;k<intentos.length;k++){const [cc,dd]=intentos[k];a=argsMarcadorHtml(entrada,salida,{lista:capa.lista,pulso:capa.pulso,barras,duracion,codec:cc,bitrate,decodificar:dd});usado=cc;
+   try{await correr(a.args(script));break;}catch(e){if(k===intentos.length-1)throw e;log('Marcador: '+cc+(dd?' + '+dd:'')+' falló ('+String(e.message).split(String.fromCharCode(10))[0].slice(0,160)+'); se prueba '+intentos[k+1].filter(Boolean).join(' + ')+'.');}}
   const cod2=usado;log(`Marcador HTML: capas ${((t1-t0)/1000).toFixed(1)} s, barras ${((t2-t1)/1000).toFixed(1)} s, video ${((Date.now()-t2)/1000).toFixed(1)} s (${cod2}${decodificar&&cod2!=='libx264'?' + '+decodificar:''}).`);
   const seg=(Date.now()-t0)/1000;return {codec:cod2,bitrate,segundos:seg,segundosPorMinuto:seg/(duracion/60),barras:barras.length,estados:capa.estados,motor:'html'};}
- finally{fs.rmSync(dir,{recursive:true,force:true});}
+ finally{if(process.env.CERRITOS_MARCADOR_CONSERVAR)log('Marcador: carpeta de trabajo conservada en '+dir);else fs.rmSync(dir,{recursive:true,force:true});}
 }

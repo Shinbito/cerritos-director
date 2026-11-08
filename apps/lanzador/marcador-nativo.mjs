@@ -101,7 +101,8 @@ export function argsCodec(c,{bitrate=0}={}){const b=Math.max(Number(bitrate)||0,
  if(c==='libx264')return ['-c:v','libx264','-preset','veryfast','-crf','18'];
  const base=['-c:v',c,'-b:v',k+'k','-maxrate',Math.round(k*1.5)+'k','-bufsize',k*2+'k'];
  if(/videotoolbox/.test(c))return [...base,'-realtime','0',...(/hevc/.test(c)?['-tag:v','hvc1']:[])];
- if(/amf/.test(c))return [...base,'-quality','quality','-rc','vbr_peak',...(/hevc/.test(c)?['-tag:v','hvc1']:[])];
+ // AMF «balanced»: medido 08-11-2026 en la RX 9060 XT: 60 s de 1080p60 en 9,3 s (quality: 16,2 s), a 20 Mbps.
+ if(/amf/.test(c))return [...base,'-quality',process.env.CERRITOS_AMF_CALIDAD||'balanced','-rc','vbr_peak',...(/hevc/.test(c)?['-tag:v','hvc1']:[])];
  if(/nvenc/.test(c))return [...base,'-preset','p5','-rc','vbr',...(/hevc/.test(c)?['-tag:v','hvc1']:[])];
  return [...base,...(/hevc/.test(c)?['-tag:v','hvc1']:[])];}
 export function argsMarcador(entrada,salida,cfg,{dir,codec='libx264',bitrate,ancho,alto}={}){
