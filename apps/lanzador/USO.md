@@ -26,6 +26,20 @@
 
 En **YouTube**, después de **Cargar partido**, la sección **2. Editar el partido (línea de tiempo)** permite: **Importar videos del PC** (botón o arrastrar varios MOV/MP4; en la app de escritorio se usan en su lugar, sin copiar), revisarlos con el cabezal, **Dividir** (S), **Borrar** (Supr), recortar arrastrando los bordes, reordenar arrastrando, Zoom, **Deshacer/Rehacer** (Ctrl+Z / Ctrl+Y) y **Pegar animación de entretiempo** (E). La animación inicial y la final se ponen solas (casillas para quitarlas). **Compilar video** muestra %, etapa, tiempo restante y **Cancelar**; **Subir a YouTube** muestra %, MB, MB/s y el enlace. En **Highlight**, la misma línea arma goles y jugadas (sin VAR) con transiciones 1→5 (`animaciones/transiciones/`). Paso a paso: `tareas/ENTREGA_EDITOR_TIMELINE.md`. Prueba: `node apps/lanzador/probar-editor.mjs <largo.mov> <corto.mov>` contra una instancia aislada (8199, `--sin-dispositivos`).
 
+### Marcador igual al de Kick y animaciones de resumen (08-11-2026)
+
+- **Marcador en la imagen** (casilla del editor, activa por defecto): se quema la MISMA página del marcador de OBS/Kick
+  (`ligacerritos.cl/gol-obs.html`, con escudos y nombres cortos del VPS), renderizada en Chrome/Edge sin ventana y superpuesta
+  con ffmpeg (`marcador-html.mjs`): mismo diseño, letras, colores, posición, reloj (con el latido del punto), destello GOL y
+  barras de gol. Queda en `<partido>/.cerritos/marcador/*-kick.mp4`. La vista previa del editor muestra esa misma página
+  sobre el video. Los videos grabados por OBS (índice de OBS o nombre `AAAA-MM-DD HH-MM-SS`) no reciben otro marcador.
+  Sin Chrome/Edge o sin conexión se usa el marcador nativo de respaldo y la compilación lo avisa.
+- **Entretiempo**: «Pegar animación de entretiempo» (y la línea automática) usa la animación con el resumen del 1T y logo
+  de Liga Cerritos. **Final**: antes de la animación del logo (`final.mp4`) va sola la animación con el resumen del partido.
+  Estadísticas del bot opcionales: `estadisticas-1T.json` / `estadisticas.json` en la carpeta del partido.
+- Pruebas: `node apps/lanzador/probar-marcador-html.mjs <video> <carpeta>` (compara con la página) y
+  `node apps/lanzador/probar-marcador-resumen.mjs <video> <trabajo> <capturas> [estadisticas.json]` (compila de punta a punta).
+
 ## Director 8: videos ya grabados
 
 La ventana tiene tres vistas. **Director** conserva cámaras, grabación, VAR, planilla y el panel **Repetición** (REPETIR JUGADA, Repetir último gol, diseño, segundos de clip, espera tras gol y repetición automática de goles). **YouTube** prepara el partido completo. **Highlight** edita las jugadas y exporta Instagram; los highlights no se suben a YouTube.

@@ -10,16 +10,52 @@ import {sondear} from './media.mjs';
 import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
 import {validarLinea,periodos,velocidadSubida,TRANSICIONES} from './linea-modelo.mjs';
-import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO} from './linea-media.mjs';
+import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso} from './linea-media.mjs';
+import {contenidoResumen,generarResumen,buscarEstadisticas,golesObs,firmaResumen,RESUMEN_S} from './animacion-resumen.mjs';
+import {claveAnon} from './oauth.mjs';
+import {URL_MARCADOR} from './marcador-html.mjs';
+import {SCRIPT_PAGINA} from './marcador-estado.mjs';
+import {LOGO_LIGA} from './animacion-resumen.mjs';
+// gol-obs.html para la vista previa: la del sitio (10 min en memoria) con <base> al sitio y el script de estado.
+let paginaCache=null;
+export async function paginaMarcador({fetchFn=fetch}={}){
+ if(paginaCache&&Date.now()-paginaCache.t<600000)return paginaCache.html;let html=null;
+ try{const r=await fetchFn(URL_MARCADOR,{signal:AbortSignal.timeout(6000)});if(r.ok)html=await r.text();}catch{}
+ const local=resolve(import.meta.dirname,'../../tareas/diseno_ligacerritos/gol-obs.html');if(!html&&fs.existsSync(local))html=fs.readFileSync(local,'utf8');
+ if(!html)return '<!doctype html><title>Sin marcador</title>';
+ const base=new URL('.',URL_MARCADOR).href;html=html.replace(/<head>/i,`<head><base href="${base}">`).replace(/<\/body>/i,`<script>${SCRIPT_PAGINA}</script></body>`);
+ paginaCache={t:Date.now(),html};return html;}
 const VIDEO=/\.(mov|mp4|m4v|mkv|ts)$/i;
 // Entretiempo: 8 s (alcanza para leer la placa oficial del resumen del 1T, como en Kick).
 const ENTRETIEMPO_S=8,TRANSICION_S=1;
 // El video del partido va con el marcador en la imagen por defecto (se puede desmarcar).
 const opcionesBase={inicio:true,final:true,exacto:false,marcador:true};
 export class EditorLinea{
- constructor({completos,log=()=>{},sonda=sondearCompleto,compilarFn=compilarLinea,proxy=crearProxy,foto=miniatura,renderizar=renderOficial}){Object.assign(this,{completos,log,sonda,compilarFn,proxy,foto,renderizar});this.duraciones=new Map();this.fotos=Promise.resolve();this.enCola=0;}
+ constructor({completos,log=()=>{},sonda=sondearCompleto,compilarFn=compilarLinea,proxy=crearProxy,foto=miniatura,renderizar=renderOficial,generarResumenFn=generarResumen,obsFn=golesObs}){Object.assign(this,{completos,log,sonda,compilarFn,proxy,foto,renderizar,generarResumenFn,obsFn});this.duraciones=new Map();this.fotos=Promise.resolve();this.enCola=0;}
  // Placas oficiales de gol-obs.html (resumen del 1T y del partido). Si no hay Chrome/Edge o conexión, se sigue sin ellas.
- async placas(j,signal){try{const r=await this.renderizar(j.b,[],{resumenes:true,signal});if(r?.ok)return {entretiempo:r.entretiempo,final:r.final};this.log('Placas oficiales: '+(r?.mensaje||'sin respuesta'));}catch(e){if(signal?.aborted)throw e;this.log('Placas oficiales: '+e.message);}return {};}
+ // Ahora primero van las ANIMACIONES de resumen con estadísticas (logo Liga Cerritos, animacion-resumen.mjs); las placas
+ // oficiales quedan de respaldo si no se pudieron generar.
+ async placas(j,signal){let out={};try{out=await this.animacionesResumen(j,{signal});}catch(e){if(signal?.aborted)throw e;this.log('Animaciones de resumen: '+e.message);}
+  if(out.entretiempo&&out.final)return out;
+  try{const r=await this.renderizar(j.b,[],{resumenes:true,signal});if(r?.ok)return {entretiempo:out.entretiempo||r.entretiempo,final:out.final||r.final};this.log('Placas oficiales: '+(r?.mensaje||'sin respuesta'));}catch(e){if(signal?.aborted)throw e;this.log('Placas oficiales: '+e.message);}return out;}
+ // Datos del partido para el resumen: goles_obs del VPS (los mismos de Kick: escudos, nombres cortos, autores,
+ // asistencias, tarjetas) o, sin conexión / en Simulación, la planilla del Director.
+ async datosResumen(j){const p=j.d.partido,planilla=await this.completos.planillaDe(j).catch(()=>null);
+  const obs=await this.obsFn(p.fixture_id,{anon:claveAnon(),local:p.equipo_local,visita:p.equipo_visitante}).catch(()=>null);
+  const datos=obs||(planilla?{...datosBarras(p,planilla),tarjetas:this.tarjetasPlanilla(p,planilla)}:null);
+  let mvp=null;if(planilla?.mvp!=null)for(const eq of Object.values(planilla.equipos||{})){const x=(eq.jugadores||[]).find(x=>String(x.id)===String(planilla.mvp));if(x)mvp=x.nombre;}
+  return {datos,mvp};}
+ tarjetasPlanilla(p,planilla){const m=new Map();for(const t of planilla?.tarjetas||[]){const lado=t.lado||t.equipo;const eq=planilla.equipos?.[lado];const jug=(eq?.jugadores||[]).find(x=>String(x.id)===String(t.jugador_id));const k=lado+'|'+t.jugador_id;
+  const x=m.get(k)||{equipo:lado==='visita'?p.equipo_visitante:p.equipo_local,jugador:jug?.nombre||'Jugador',amarillas:0,roja:false};if(t.tipo==='roja')x.roja=true;else x.amarillas++;m.set(k,x);}return [...m.values()];}
+ // Genera (o reusa) entretiempo y final en <partido>/.cerritos/animaciones/. Necesita Chrome/Edge (CPU, sin ventana).
+ async animacionesResumen(j,{signal}={}){const nav=navegadorInstalado();if(!nav)throw Error('No hay Chrome/Edge para dibujar las animaciones de resumen.');
+  const {datos,mvp}=await this.datosResumen(j);if(!datos)throw Error('Sin datos del partido (planilla o VPS) para el resumen.');
+  const out={};for(const modo of ['entretiempo','final']){signal?.throwIfAborted();const est=buscarEstadisticas(j.b.dir,modo);const c=contenidoResumen(datos,{modo,estadisticas:est?.datos,mvp:modo==='final'?mvp:null,partido:j.d.partido});
+   const f=resolve(j.b.dir,'.cerritos/animaciones',`${modo}-${firmaResumen(c,RESUMEN_S)}.mp4`);
+   if(!fs.existsSync(f))await this.generarResumenFn(c,f,{conectar:()=>abrirCDP(nav),correr:(args,o={})=>ffmpegProgreso(args,{...o,signal}),signal,log:this.log});
+   out[modo]=f;}
+  this.datos(j).animacionesResumen=out;this.completos.guardar(j);return out;}
+ resumenGenerado(j,modo){const f=j.d.animacionesResumen?.[modo];return f&&fs.existsSync(f)?f:null;}
  trabajo(fixture){const c=this.completos;if(fixture!=null&&fixture!==''){const j=c.trabajos.get(String(fixture));if(!j)throw Error('Partido desconocido: vuelve a cargarlo.');return j;}return c.abrir();}
  datos(j){const d=j.d;d.linea||={medios:[],items:[],opciones:{...opcionesBase}};d.linea.opciones={...opcionesBase,...d.linea.opciones};d.lineaHighlight||={items:[],opciones:{}};return d;}
  // Videos del partido: los del PC (en su lugar) y las partes ya copiadas con "Importar videos del partido".
@@ -30,6 +66,8 @@ export class EditorLinea{
  async duracion(ruta){if(!ruta)return null;const st=fs.statSync(ruta),k=ruta+':'+st.mtimeMs;if(!this.duraciones.has(k)){const d=await this.sonda(ruta);this.duraciones.set(k,Number(d.format?.duration)||0);}return this.duraciones.get(k);}
  async piezas(j){const dir=j.d.config.animaciones||carpetaAnimaciones(),p=piezasDisponibles(dir),r={carpeta:dir,logo:!!LOGO};
   for(const k of ['inicio','final','entretiempo'])r[k]=p[k]?{duracion:await this.duracion(p[k]).catch(()=>null),archivo:basename(p[k])}:k==='entretiempo'?{duracion:ENTRETIEMPO_S,archivo:null}:null;
+  // Entretiempo con estadísticas generado para este partido (manda sobre entretiempo.* al compilar).
+  const gen=this.resumenGenerado(j,'entretiempo');if(gen)r.entretiempo={duracion:RESUMEN_S,archivo:basename(gen),generado:true};
   for(const [k,f] of Object.entries(this.resumenes(j)))r[k]=f&&fs.existsSync(f)?{duracion:await this.duracion(f).catch(()=>null),archivo:basename(f)}:null;
   r.transiciones=await Promise.all(p.transiciones.map(async(f,i)=>({numero:i+1,duracion:f?await this.duracion(f).catch(()=>TRANSICION_S):TRANSICION_S,archivo:f?basename(f):null})));
   return r;}
@@ -66,7 +104,7 @@ export class EditorLinea{
   const ruta=resolve(j.b.dir,'.cerritos/linea/miniaturas',`${m.id}-${t}.jpg`);if(fs.existsSync(ruta))return ruta;
   if(this.enCola>40)throw Error('Demasiadas miniaturas pendientes.');this.enCola++;
   const tarea=this.fotos.then(()=>fs.existsSync(ruta)?ruta:this.foto(m.ruta,ruta,t));this.fotos=tarea.catch(()=>{}).finally(()=>this.enCola--);return tarea;}
- pieza(fixture,clave){const j=this.trabajo(fixture);if(/^resumen(1T|Final)$/.test(clave)){const f=this.resumenes(j)[clave];return f&&fs.existsSync(f)?f:null;}const p=piezasDisponibles(j.d.config.animaciones||carpetaAnimaciones());const m=/^transicion_([1-5])$/.exec(clave);const f=m?p.transiciones[m[1]-1]:p[clave];if(!f)return null;return f;}
+ pieza(fixture,clave){const j=this.trabajo(fixture);if(/^resumen(1T|Final)$/.test(clave)){const f=this.resumenes(j)[clave];return f&&fs.existsSync(f)?f:null;}if(clave==='entretiempo'||clave==='resumenPartido'){const g=this.resumenGenerado(j,clave==='entretiempo'?'entretiempo':'final');if(g)return g;}const p=piezasDisponibles(j.d.config.animaciones||carpetaAnimaciones());const m=/^transicion_([1-5])$/.exec(clave);const f=m?p.transiciones[m[1]-1]:p[clave];if(!f)return null;return f;}
  proxyEstado(j){return j.proxys||(j.proxys={});}
  pedirProxy(fixture,id){const j=this.trabajo(fixture),m=this.medio(j,id),destino=this.rutaProxy(j,m),estado=this.proxyEstado(j);if(fs.existsSync(destino))return {estado:'listo'};if(estado[id]?.estado==='trabajando')return estado[id];
   if(Object.values(estado).some(e=>e.estado==='trabajando'))throw Error('Ya se está preparando otra vista liviana; espera que termine.');
@@ -85,7 +123,7 @@ export class EditorLinea{
   if(!highlight)c.editable(j);
   const linea=highlight?d.lineaHighlight:d.linea,medios=highlight?this.mediosHighlight(j):this.medios(j);const items=validarLinea(linea.items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
   // Marcador por defecto: si el partido no tiene planilla (goles) se compila sin él y queda el aviso.
-  let avisoMarcador=null,quemar=null;
+  let avisoMarcador=null,quemar=null;this.avisoMarcador=null;
   if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items);}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}
   const alcance1T=highlight&&linea.alcance==='1T';
   const salida=highlight?resolve(j.b.dir,alcance1T?'Highlight 1T.mp4':'Highlight.mp4'):resolve(j.b.dir,nombreSeguro(basename(j.b.dir)+' - Partido completo')+'.mp4');
@@ -98,7 +136,7 @@ export class EditorLinea{
     if(alcance1T){d.highlight1T={archivo:salida,creado:new Date().toISOString(),duracion:r.duracion,clips:items.filter(it=>it.tipo==='clip').length};}
     else if(highlight){j.b.highlight({estado:'listo',archivo:basename(salida),ruta:salida,creado:new Date().toISOString(),clips:items.filter(it=>it.tipo==='clip').length,fps:60,diseno:'linea de tiempo',obsoleto:false,aviso:null,fuentes:['linea']});}
     else{d.unido={archivo:salida,metodo:'linea de tiempo',duracion:r.duracion,duraciones:r.duraciones,calidad:r.calidad,marcas:r.marcas,creado:new Date().toISOString(),fuente:{tipo:'linea',texto:'Línea de tiempo del editor'+(linea.opciones.marcador?' con marcador':'')},recortes:[],avisos:[]};d.estado='Partido unido, listo para subir';d.error=null;}
-    j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),duracion:r.duracion,fin:new Date().toISOString(),avisos:[avisoMarcador,highlight||placas.final?null:'Sin placas oficiales (resumen 1T y del partido): revisa Chrome/Edge y la conexión'].filter(Boolean)};
+    j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),duracion:r.duracion,fin:new Date().toISOString(),avisos:[avisoMarcador,highlight?null:this.avisoMarcador,highlight||placas.final?null:'Sin placas oficiales (resumen 1T y del partido): revisa Chrome/Edge y la conexión'].filter(Boolean)};
    }catch(e){const cancelado=j.control?.signal.aborted;j.compilacion={...j.compilacion,estado:cancelado?'cancelado':'error',mensaje:cancelado?'Compilación cancelada.':e.message};if(!highlight)d.estado=cancelado?'Compilación cancelada':'Requiere atención';if(!cancelado)this.log('Compilar línea: '+e.message);}
    finally{d.ultimaCompilacion=j.compilacion;c.ocupado=false;c.actual=null;j.control=null;c.guardar(j);}})();
   this.ultimo=trabajo;return j.compilacion;}
@@ -114,18 +152,29 @@ export class EditorLinea{
   if(!planilla)return {ok:false,mensaje:'Sin planilla del partido: el marcador necesita los goles (carga el partido desde el fixture).'};
   const items=d.linea.items,eventos=leerTimer(j.b.dir),per=periodos(items),porMedio={};
   for(const it of items)if(it.tipo==='clip'&&!porMedio[it.medio]){const m=this.medios(j).find(x=>x.id===it.medio);if(m)porMedio[m.id]=this.cfgMarcador(j,items,planilla,eventos,m,per[it.id]||1).cfg;}
-  return {ok:true,local:j.d.partido.equipo_local||'Local',visita:j.d.partido.equipo_visitante||'Visita',porMedio,ajustes:d.linea.ajustesReloj||{}};}
+  const obs=this.medios(j).filter(m=>this.esObs(j,m)).map(m=>m.id);
+  return {ok:true,local:j.d.partido.equipo_local||'Local',visita:j.d.partido.equipo_visitante||'Visita',porMedio,obs,datos:datosBarras(j.d.partido,planilla),ajustes:d.linea.ajustesReloj||{}};}
+ // Genera en segundo plano las animaciones de resumen (para verlas en la vista previa antes de compilar).
+ prepararAnimaciones(fixture){const j=this.trabajo(fixture);if(j.animando)return {estado:'trabajando'};
+  j.animando=this.animacionesResumen(j).then(r=>{j.animando=null;return r;},e=>{j.animando=null;this.log('Animaciones de resumen: '+e.message);});return {estado:'trabajando'};}
  // "En el segundo video_s de este video el reloj marca reloj_s" (null = volver al cálculo automático).
  ajustarReloj(fixture,{medio,video_s,reloj_s}){const j=this.trabajo(fixture),d=this.datos(j);if(!this.medios(j).some(m=>m.id===medio))throw Error('Video desconocido.');
   d.linea.ajustesReloj||={};if(reloj_s==null)delete d.linea.ajustesReloj[medio];else{if(!(+video_s>=0)||!(+reloj_s>=0)||+reloj_s>60*60)throw Error('Tiempo inválido.');d.linea.ajustesReloj[medio]={video_s:Math.round(+video_s*10)/10,reloj_s:Math.round(+reloj_s)};}
   if(d.unido?.fuente?.tipo==='linea'&&!d.youtube.video){d.unido=null;d.pedidos={};}
   this.completos.guardar(j);return {ok:true,ajustes:d.linea.ajustesReloj};}
+ // Grabación de OBS (limpia o programa): ya trae el marcador de Kick. Se reconoce por el índice de OBS del partido,
+ // por el nombre por defecto de OBS (2026-11-08 10-15-30.mp4) o porque el usuario la marcó (m.obs).
+ esObs(j,m){if(m.obs!=null)return !!m.obs;const n=basename(m.ruta||'');if(/^\d{4}-\d{2}-\d{2}[ _]\d{2}-\d{2}-\d{2}/.test(n))return true;
+  try{const idx=JSON.parse(fs.readFileSync(resolve(j.b.dir,'.cerritos/obs-grabacion.json'),'utf8'));return (idx.segmentos||[]).some(s=>s.archivo&&resolve(String(s.archivo)).toLowerCase()===resolve(m.ruta).toLowerCase());}catch{return false;}}
  async quemador(j,items){const c=this.completos,planilla=await c.planillaDe(j);if(!planilla)throw Error('El marcador necesita la planilla del partido (goles): carga el partido desde el fixture o desmarca «Marcador en la imagen».');
   const eventos=leerTimer(j.b.dir);
-  return async(m,{periodo,correr,signal})=>{const {a,cfg}=this.cfgMarcador(j,items,planilla,eventos,m,periodo);
-   const dir=resolve(j.b.dir,'.cerritos/marcador'),salida=resolve(dir,m.id+'-'+firmaMarcador(a,cfg)+'.mp4');fs.mkdirSync(dir,{recursive:true});if(fs.existsSync(salida)&&fs.statSync(salida).size>0)return salida;
+  return async(m,{periodo,correr,signal})=>{if(this.esObs(j,m)){this.log('Marcador: '+m.nombre+' es una grabación de OBS (ya trae el marcador): no se le agrega otro.');return m.ruta;}
+   const {a,cfg}=this.cfgMarcador(j,items,planilla,eventos,m,periodo);
+   // Marcador = la misma página de OBS/Kick (marcador-html.mjs). «-kick» en el nombre: no reusa quemados del marcador viejo.
+   const dir=resolve(j.b.dir,'.cerritos/marcador'),salida=resolve(dir,m.id+'-'+firmaMarcador(a,cfg)+'-kick.mp4');fs.mkdirSync(dir,{recursive:true});if(fs.existsSync(salida)&&fs.statSync(salida).size>0)return salida;
    const parcial=salida.replace(/\.mp4$/,'.parcial.mp4'),nav=navegadorInstalado();
-   try{await c.marcador(m.ruta,parcial,cfg,{correr:args=>correr(args,{signal}),sonda:sondear,conectar:nav?()=>abrirCDP(nav):null,datos:datosBarras(j.d.partido,planilla),log:this.log,codec:gpuOcupada()?'libx264':null});fs.renameSync(parcial,salida);return salida;}
+   try{const r=await c.marcador(m.ruta,parcial,cfg,{correr:args=>correr(args,{signal}),sonda:sondear,conectar:nav?()=>abrirCDP(nav):null,datos:datosBarras(j.d.partido,planilla),log:this.log,codec:gpuOcupada()?'libx264':null});
+    const final=r?.motor==='nativo'?salida.replace(/-kick\.mp4$/,'-nativo.mp4'):salida;if(final!==salida)this.avisoMarcador='El marcador de '+m.nombre+' salió con el respaldo nativo (no idéntico al de Kick): '+(r.aviso||'sin Chrome/Edge');fs.renameSync(parcial,final);return final;}
    catch(e){fs.rmSync(parcial,{force:true});throw Error('No se pudo quemar el marcador en '+m.nombre+': '+e.message);}};}
  // Highlight a YouTube (el partido usa la acción «subir» de siempre). Progreso con MB, velocidad y enlace final.
  subirHighlight(fixture,{privacidad}={}){const c=this.completos,j=this.trabajo(fixture),d=this.datos(j),h=j.b.lista().highlight;
@@ -150,9 +199,12 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
    if(ruta==='estado')return json(await editor.estado(f)),true;
    if(ruta==='proxys')return json(editor.proxys(f)),true;
    if(ruta==='marcador')return json(await editor.marcadorPrevia(f)),true;
+   // La página del marcador de OBS/Kick, servida desde la app (mismo origen que el editor: el iframe se maneja
+   // desde la vista previa). Contenido = ligacerritos.cl/gol-obs.html (copia local si no hay conexión).
+   if(ruta==='gol-obs.html'){const h=await paginaMarcador();r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});r.end(h);return true;}
    if(ruta==='video')return servirVideo(q,r,editor.archivoVideo(f,u.searchParams.get('medio'),u.searchParams.get('proxy')==='1')),true;
    if(ruta==='pieza'){const p=editor.pieza(f,u.searchParams.get('clave'));if(!p){r.writeHead(404);r.end();return true;}servirVideo(q,r,p);return true;}
-   if(ruta==='logo'){if(!LOGO){r.writeHead(404);r.end();return true;}r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=3600'});r.end(fs.readFileSync(LOGO));return true;}
+   if(ruta==='logo'){const f=u.searchParams.get('cual')==='liga'&&fs.existsSync(LOGO_LIGA)?LOGO_LIGA:LOGO;if(!f){r.writeHead(404);r.end();return true;}r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=3600'});r.end(fs.readFileSync(f));return true;}
    if(ruta==='miniatura'){const p=await editor.miniatura(f,u.searchParams.get('medio'),Number(u.searchParams.get('t')));r.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'max-age=86400'});r.end(fs.readFileSync(p));return true;}
    json({error:'Ruta desconocida.'},404);return true;}
   if(q.method!=='POST'||q.headers['x-cerritos']!=='1')return json({error:'Orden local no autorizada.'},403),true;
@@ -166,6 +218,7 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   else if(ruta==='cancelar')json(editor.cancelar(fx));
   else if(ruta==='proxy')json(editor.pedirProxy(fx,d.id));
   else if(ruta==='ajuste-reloj')json(editor.ajustarReloj(fx,d));
+  else if(ruta==='animaciones')json(editor.prepararAnimaciones(fx));
   else if(ruta==='subir-highlight')json(editor.subirHighlight(fx,d));
   else if(ruta==='carpeta'){abrirCarpeta(editor.trabajo(fx).b.dir);json({ok:true});}
   else json({error:'Ruta desconocida.'},404);

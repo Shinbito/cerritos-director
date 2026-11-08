@@ -1,0 +1,88 @@
+{
+ "video": "D:\\futbol-bot-director\\.cache\\marc\\e2e\\partido\\partido - Partido completo.mp4",
+ "compilacion": {
+  "estado": "listo",
+  "avisos": [],
+  "duracion": 77.906553
+ },
+ "marcas": [
+  {
+   "nombre": "Animación inicial",
+   "tipo": "animacion",
+   "inicio": 0,
+   "duracion": 3.4
+  },
+  {
+   "nombre": "IMG_0001.MOV",
+   "tipo": "clip",
+   "inicio": 3.4,
+   "duracion": 30.033333
+  },
+  {
+   "nombre": "Entretiempo",
+   "tipo": "animacion",
+   "inicio": 33.433333,
+   "duracion": 8
+  },
+  {
+   "nombre": "IMG_0002.MOV",
+   "tipo": "clip",
+   "inicio": 41.433333,
+   "duracion": 25.05
+  },
+  {
+   "nombre": "Resumen del partido (estadísticas)",
+   "tipo": "animacion",
+   "inicio": 66.483333,
+   "duracion": 8
+  },
+  {
+   "nombre": "Animación final",
+   "tipo": "animacion",
+   "inicio": 74.483333,
+   "duracion": 3.4
+  }
+ ],
+ "fotos": [
+  {
+   "t": 13.4,
+   "archivo": "D:\\futbol-bot-director\\tareas\\capturas\\marcador_y_animaciones\\01-1T-marcador-corriendo.png"
+  },
+  {
+   "t": 26,
+   "archivo": "D:\\futbol-bot-director\\tareas\\capturas\\marcador_y_animaciones\\02-1T-gol-destello.png"
+  },
+  {
+   "t": 29.4,
+   "archivo": "D:\\futbol-bot-director\\tareas\\capturas\\marcador_y_animaciones\\03-1T-barra-gol.png"
+  },
+  {
+   "t": 33.683333,
+   "archivo": "D:\\futbol-bot-director\\tareas\\capturas\\marcador_y_animaciones\\04-entretiempo-entrada.png"
+  },
+  {
+   "t": 38.933333,
+   "archivo": "D:\\futbol-bot-director\\tareas\\capturas\\marcador_y_animaciones\\05-entretiempo-resumen-1T.png"
+  },
+  {
+   "t": 47.433333,
+   "archivo": "D:\\futbol-bot-director\\tareas\\capturas\\marcador_y_animaciones\\06-2T-marcador.png"
+  },
+  {
+   "t": 56.933333,
+   "archivo": "D:\\futbol-bot-director\\tareas\\capturas\\marcador_y_animaciones\\07-2T-gol-destello-y-barra.png"
+  },
+  {
+   "t": 71.983333,
+   "archivo": "D:\\futbol-bot-director\\tareas\\capturas\\marcador_y_animaciones\\08-final-resumen-partido.png"
+  },
+  {
+   "t": 75.983333,
+   "archivo": "D:\\futbol-bot-director\\tareas\\capturas\\marcador_y_animaciones\\09-final-mp4-logo.png"
+  }
+ ],
+ "animaciones": {
+  "entretiempo": "D:\\futbol-bot-director\\.cache\\marc\\e2e\\partido\\.cerritos\\animaciones\\entretiempo-5507d430d8fe.mp4",
+  "final": "D:\\futbol-bot-director\\.cache\\marc\\e2e\\partido\\.cerritos\\animaciones\\final-15be7a7186a0.mp4"
+ }
+}

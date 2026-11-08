@@ -1,0 +1,69 @@
+{
+ "resultado": {
+  "codec": "libx264",
+  "bitrate": 11831064,
+  "segundos": 72.608,
+  "segundosPorMinuto": 87.06285239358394,
+  "barras": 1,
+  "estados": 64,
+  "motor": "html"
+ },
+ "momentos": [
+  {
+   "t": 1,
+   "n": "antes-saque",
+   "reloj": "1T 11:30",
+   "goles": "0-1",
+   "psnr_marcador_db": 38.343974,
+   "captura": "D:\\futbol-bot-director\\.cache\\marc\\prueba\\salida\\comparar-antes-saque.png"
+  },
+  {
+   "t": 10.5,
+   "n": "corriendo",
+   "reloj": "1T 11:38",
+   "goles": "0-1",
+   "psnr_marcador_db": 38.606472,
+   "captura": "D:\\futbol-bot-director\\.cache\\marc\\prueba\\salida\\comparar-corriendo.png"
+  },
+  {
+   "t": 24.6,
+   "n": "gol-destello",
+   "reloj": "1T 11:52",
+   "goles": "1-1",
+   "psnr_marcador_db": 35.52776,
+   "captura": "D:\\futbol-bot-director\\.cache\\marc\\prueba\\salida\\comparar-gol-destello.png"
+  },
+  {
+   "t": 27.5,
+   "n": "barra-gol",
+   "reloj": "1T 11:55",
+   "goles": "1-1",
+   "psnr_marcador_db": 38.184442,
+   "captura": "D:\\futbol-bot-director\\.cache\\marc\\prueba\\salida\\comparar-barra-gol.png"
+  },
+  {
+   "t": 32,
+   "n": "pausa",
+   "reloj": "1T 11:58 · PAUSA",
+   "goles": "1-1",
+   "psnr_marcador_db": 37.247837,
+   "captura": "D:\\futbol-bot-director\\.cache\\marc\\prueba\\salida\\comparar-pausa.png"
+  },
+  {
+   "t": 42,
+   "n": "var",
+   "reloj": "VAR",
+   "goles": "1-1",
+   "psnr_marcador_db": 38.806603,
+   "captura": "D:\\futbol-bot-director\\.cache\\marc\\prueba\\salida\\comparar-var.png"
+  },
+  {
+   "t": 47,
+   "n": "despues",
+   "reloj": "1T 12:07",
+   "goles": "1-1",
+   "psnr_marcador_db": 36.464244,
+   "captura": "D:\\futbol-bot-director\\.cache\\marc\\prueba\\salida\\comparar-despues.png"
+  }
+ ]
+}

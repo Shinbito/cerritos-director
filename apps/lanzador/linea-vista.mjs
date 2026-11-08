@@ -1,6 +1,7 @@
 // Editor con línea de tiempo tipo Premiere/DaVinci. El MISMO componente sirve para el partido (pestaña YouTube) y para
 // el highlight (pestaña Highlight): cambian los videos de la bandeja y las piezas automáticas (animaciones o transiciones).
 import {posiciones,duracionTotal,itemEn,crearClip,mover,recortar,dividir,borrar,conAnimaciones,insertarEntretiempo,conTransiciones,Historial,reloj,duracionItem} from '/linea-modelo.mjs';
+import {estadoMarcador,textoRelojEn,relojEn} from '/marcador-estado.mjs';
 const BLOQUE=4*1024**2;
 const mb=b=>(b/1048576).toFixed(b>1e9?0:1);
 const natural=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});
@@ -13,12 +14,12 @@ export function crearLinea({cont,api,error,modo='partido'}){
  raiz.innerHTML=`<div class="el-arriba"><div class="el-bandeja"><h3>${highlight?'Goles y jugadas (sin VAR)':'Videos del partido'}</h3>
  ${highlight?`<button class="el-grande" data-a="armar">Armar con goles y jugadas</button><p class="suave">Revisa, reordena o recorta; entre cada clip va una transición con el logo (se alternan 1→5).</p>`:`<label class="el-grande el-importar">Importar videos del PC<input type="file" accept=".mov,.mp4,.m4v,.mkv,video/*" multiple hidden></label><p class="suave el-soltar">o arrastra aquí los MOV/MP4 del iPhone (varios a la vez)</p><progress class="el-copia" max="1" hidden></progress><p class="el-copia-estado suave" role="status"></p>`}
  <div class="el-medios"></div></div>
- <div class="el-visor"><div class="el-pantalla"><video playsinline preload="auto"></video><div class="el-pieza" hidden><img alt=""><strong></strong></div><div class="el-marcador" hidden><span class="em-l"></span><b class="em-g"></b><span class="em-v"></span><small class="em-r"></small></div><p class="el-sinvideo">Agrega videos a la línea de tiempo</p></div>
+ <div class="el-visor"><div class="el-pantalla"><video playsinline preload="auto"></video><div class="el-pieza" hidden><img alt=""><strong></strong></div><iframe class="el-marcador" hidden tabindex="-1" aria-hidden="true" title="Marcador (el mismo de Kick)"></iframe><small class="el-marcador-nota" hidden></small><p class="el-sinvideo">Agrega videos a la línea de tiempo</p></div>
  <div class="el-transporte"><button data-a="inicio" title="Ir al inicio (Inicio)">|◀</button><button data-a="atras" title="Atrás 5 s (←)">◀◀ 5 s</button><button class="el-grande el-play" data-a="play">▶ Reproducir <kbd>Espacio</kbd></button><button data-a="adelante" title="Adelante 5 s (→)">5 s ▶▶</button><span class="el-tiempo">0:00 / 0:00</span>${highlight?'':'<label class="el-proxy"><input type="checkbox" data-o="proxy"> Vista liviana</label>'}</div></div></div>
  <div class="el-herramientas"><button data-a="dividir" class="el-grande">Dividir en el cabezal <kbd>S</kbd></button>${highlight?'':'<button data-a="reloj" title="Si el video viene cortado y el reloj del marcador queda corrido: fija cuánto marca el reloj en este punto del video.">Ajustar reloj aquí</button>'}<button data-a="borrar" class="el-grande">Borrar clip <kbd>Supr</kbd></button><button data-a="deshacer">Deshacer <kbd>Ctrl+Z</kbd></button><button data-a="rehacer">Rehacer <kbd>Ctrl+Y</kbd></button><span class="el-sep"></span><button data-a="alejar" title="Alejar (−)">Zoom −</button><button data-a="ajustar">Ver todo</button><button data-a="acercar" title="Acercar (+)">Zoom +</button>
  ${highlight?'':'<span class="el-sep"></span><button data-a="entretiempo" class="el-grande el-pegar">Pegar animación de entretiempo <kbd>E</kbd></button>'}</div>
  <div class="el-linea"><div class="el-lienzo"><div class="el-regla"></div><div class="el-pista"></div><div class="el-cabezal"><span></span></div></div></div>
- <p class="el-ayuda suave">Arrastra un clip para cambiar su orden · arrastra sus bordes para recortar el inicio o el fin · clic en la regla para mover el cabezal · ${highlight?'las transiciones se ponen solas':'la animación inicial y la final se ponen solas'}.</p>
+ <p class="el-ayuda suave">Arrastra un clip para cambiar su orden · arrastra sus bordes para recortar el inicio o el fin · clic en la regla para mover el cabezal · ${highlight?'las transiciones se ponen solas':'la animación inicial y la final se ponen solas; antes de la final va sola la animación con el resumen y las estadísticas del partido'}.</p>
  <div class="el-opciones">${highlight?'':'<label><input type="checkbox" data-o="inicio"> Animación inicial</label><label><input type="checkbox" data-o="final"> Animación final</label><label title="Recomprime sólo los bordes de cada corte (más lento). Sin marcar, los cortes se ajustan a fotogramas clave."><input type="checkbox" data-o="exacto"> Corte exacto</label><label title="Recomprime todo el video con el marcador de la planilla (lento en CPU)."><input type="checkbox" data-o="marcador"> Marcador en la imagen</label>'}<span class="el-resumen suave"></span></div>
  <div class="el-trabajo"><div class="el-fila"><button class="el-grande principal" data-a="compilar">${highlight?'Compilar highlight':'Compilar video'}</button><button data-a="cancelar" hidden>Cancelar</button><button data-a="carpeta">Abrir carpeta</button></div><div class="el-progreso" hidden><progress max="100"></progress><p role="status"></p></div></div>
  <div class="el-trabajo el-youtube"><div class="el-fila"><button class="el-grande principal" data-a="subir">${highlight?'Subir highlight a YouTube':'Subir a YouTube'}</button><span class="el-canal suave"></span></div><div class="el-progreso-subida" hidden><progress max="100"></progress><p role="status"></p></div><p class="el-enlace"></p></div>`;
@@ -93,19 +94,29 @@ export function crearLinea({cont,api,error,modo='partido'}){
   $('.el-resumen').textContent=`${clips.length} clip(s) · duración total ${reloj(total)}${av}`;
   pintarCabezal();pintarMedios();
  }
- // ---------- marcador en la vista previa (el mismo cálculo que el quemado del video final) ----------
- let marc=null;
- const mmss=x=>{x=Math.max(0,Math.floor(x));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0');};
- function relojDe(tv,cfg){const ps=[...(cfg.pausas||[])].sort((a,b)=>a.desde-b.desde);if(cfg.fin!=null&&tv>=cfg.fin)return cfg.textoFin||'FINAL';const p=ps.find(p=>tv>=p.desde&&tv<p.hasta);if(p?.tipo==='var')return 'VAR';
-  let r=cfg.base||0;if(tv>(cfg.saque||0)){let c2=tv-(cfg.saque||0);for(const q2 of ps)c2-=Math.min(Math.max(tv-q2.desde,0),q2.hasta-q2.desde);r+=Math.max(0,c2);}return (cfg.periodo===2?'2T ':'1T ')+mmss(r)+(p?' · PAUSA':'');}
- async function cargarMarcador(){if(highlight||!ops.marcador||fixture==null){marc=null;pintarMarcador();return;}try{marc=await api('/partido-completo/linea/marcador?'+q());}catch(e){marc={ok:false,mensaje:e.message};}pintarMarcador();}
+ // ---------- marcador en la vista previa ----------
+ // La MISMA página del marcador de OBS/Kick (gol-obs.html, servida por la app) en un iframe 1280x720 escalado sobre
+ // el video, con el mismo estado que se quema (marcador-estado.mjs): lo que se ve aquí es lo que sale en el video.
+ let marc=null,paginaDe=null;
+ const relojDe=(tv,cfg)=>textoRelojEn(tv,cfg);
+ async function cargarMarcador(){if(highlight||!ops.marcador||fixture==null){marc=null;pintarMarcador();return;}try{marc=await api('/partido-completo/linea/marcador?'+q());}catch(e){marc={ok:false,mensaje:e.message};}prepararPagina();pintarMarcador();}
+ function prepararPagina(){const fr=$('.el-marcador');if(!fr||!marc?.ok)return;const firma=JSON.stringify([fixture,marc.datos]);if(paginaDe===firma)return;paginaDe=firma;
+  fr.onload=async()=>{try{const w=fr.contentWindow;for(let i=0;i<100&&typeof w.cargarDatos!=='function';i++)await new Promise(r=>setTimeout(r,50));
+    // los mismos datos que OBS (goles_obs pedido desde la página); si es otro partido o no hay conexión, los del Director
+    let d=null;try{d=await w.eval(`(async()=>{try{const q=new URLSearchParams({apikey:KEY,p_fixture:${JSON.stringify(String(marc.datos?.fixture_id??''))}});const r=await fetch(URL_API+'?'+q,{cache:'no-store'});return r.ok?await r.json():null;}catch{return null;}})()`);}catch{}
+    const n=s=>String(s??'').trim().toLowerCase();if(!(d?.ok&&n(d.local)===n(marc.datos?.local)&&n(d.visitante)===n(marc.datos?.visitante)))d=marc.datos;
+    w.cargarDatos(d);}catch{}pintarMarcador();};
+  fr.src='/partido-completo/linea/gol-obs.html?render=1&duracion=10';}
+ // Calza con el área donde se ve el video (object-fit: contain deja bandas si el visor no es 16:9).
+ function escalarMarcador(){const fr=$('.el-marcador'),p=$('.el-pantalla');if(!fr||!p)return;const W=p.clientWidth,H=p.clientHeight,ar=(video.videoWidth&&video.videoHeight)?video.videoWidth/video.videoHeight:16/9;
+  const w=Math.min(W,H*ar),h=w/ar;fr.style.left=((W-w)/2)+'px';fr.style.top=((H-h)/2)+'px';fr.style.transform=`scale(${w/1280})`;}
  function tiempoVideo(){const e=itemEn(items,t);return e&&e.item.tipo==='clip'?{e,tv:e.item.inicio+(t-e.t0)}:null;}
- function pintarMarcador(){const caja=$('.el-marcador');if(!caja)return;const x=tiempoVideo(),cfg=x&&marc?.ok?marc.porMedio?.[x.e.item.medio]:null;
-  if(!ops.marcador||highlight||!x){caja.hidden=true;return;}caja.hidden=false;
-  if(!cfg){caja.querySelector('.em-l').textContent='';caja.querySelector('.em-v').textContent='';caja.querySelector('.em-g').textContent='—';caja.querySelector('.em-r').textContent=marc?.mensaje||'Cargando marcador…';return;}
-  const g={local:cfg.previos?.local||0,visita:cfg.previos?.visita||0};for(const gol of cfg.goles||[])if(gol.t<=x.tv)g[gol.lado]=(g[gol.lado]||0)+1;
-  caja.querySelector('.em-l').textContent=marc.local;caja.querySelector('.em-v').textContent=marc.visita;caja.querySelector('.em-g').textContent=g.local+' - '+g.visita;
-  caja.querySelector('.em-r').textContent=relojDe(x.tv,cfg)+(cfg.manual?' (ajustado)':cfg.estimado?' (estimado)':'');}
+ function pintarMarcador(){const fr=$('.el-marcador'),nota=$('.el-marcador-nota');if(!fr)return;const x=tiempoVideo(),cfg=x&&marc?.ok?marc.porMedio?.[x.e.item.medio]:null,obs=!!(x&&marc?.obs?.includes(x.e.item.medio));
+  if(!ops.marcador||highlight||!x||obs){fr.hidden=true;nota.hidden=!(x&&obs&&ops.marcador&&!highlight);nota.textContent='Grabación de OBS: ya trae el marcador (no se agrega otro)';return;}
+  if(!cfg){fr.hidden=true;nota.hidden=false;nota.textContent=marc?.mensaje||'Cargando marcador…';return;}
+  nota.hidden=!(cfg.manual||cfg.estimado);nota.textContent=cfg.manual?'Reloj ajustado a mano':'Reloj estimado (sin cronómetro de la liga): ajústalo con «Ajustar reloj aquí»';
+  let w=null;try{w=fr.contentWindow;}catch{}if(!w||typeof w.__estadoMarcador!=='function'||typeof w.cuadro!=='function'){fr.hidden=true;return;}
+  escalarMarcador();w.cuadro(cfg.periodo||1,relojEn(x.tv,cfg));w.__estadoMarcador(estadoMarcador(x.tv,cfg));fr.hidden=false;}
  function pintarCabezal(){pintarMarcador();const total=duracionTotal(items);cabezal.style.left=xDe(t)+'px';cabezal.firstChild.textContent=reloj(t);$('.el-tiempo').textContent=`${reloj(t)} / ${reloj(total)}`;}
  function seguirCabezal(){const x=xDe(t),z=zonaLinea;if(x<z.scrollLeft+20||x>z.scrollLeft+z.clientWidth-40)z.scrollLeft=Math.max(0,x-z.clientWidth/3);}
  function zoom(f,centro=t){const z=zonaLinea,antes=xDe(centro)-z.scrollLeft;pps=Math.max(.02,Math.min(80,pps*f));ajustado=false;pintar();z.scrollLeft=Math.max(0,xDe(centro)-antes);}
@@ -122,11 +133,12 @@ export function crearLinea({cont,api,error,modo='partido'}){
   else{const clave=e.item.tipo==='transicion'?'transicion_'+e.item.numero:e.item.animacion,p=datos?.piezas,archivo=e.item.tipo==='transicion'?p?.transiciones?.[e.item.numero-1]?.archivo:p?.[clave]?.archivo;
    if(archivo){src=`/partido-completo/linea/pieza?${q()}&clave=${clave}`;local=t-e.t0;}}
   pieza.hidden=!!src;
-  if(!src){video.pause();pieza.querySelector('strong').textContent=e.item.nombre;pieza.querySelector('img').src=datos?.piezas?.logo?'/partido-completo/linea/logo':'';relojPieza=performance.now()-(t-e.t0)*1000;return;}
+  if(!src){video.pause();pieza.querySelector('strong').textContent=e.item.nombre;pieza.querySelector('img').src=e.item.tipo==='animacion'&&/^(entretiempo|resumenPartido)$/.test(e.item.animacion)?'/partido-completo/linea/logo?cual=liga':datos?.piezas?.logo?'/partido-completo/linea/logo':'';relojPieza=performance.now()-(t-e.t0)*1000;return;}
   if(video.dataset.src!==src){video.dataset.src=src;video.src=src;cargaPendiente=local;video.onloadedmetadata=()=>{if(cargaPendiente!=null){video.currentTime=cargaPendiente;cargaPendiente=null;}if(reproduciendo)video.play().catch(()=>{});};}
   else if(Math.abs(video.currentTime-local)>(reproduciendo&&!tocar?.6:.04)){if(video.readyState>=1)video.currentTime=local;else cargaPendiente=local;}
   if(reproduciendo&&video.paused&&video.readyState>=2)video.play().catch(()=>{});
  }
+ video.addEventListener('loadedmetadata',()=>escalarMarcador());
  video.onerror=()=>{if(!highlight&&actual?.item.tipo==='clip'&&!usarProxy)error(Error('Este video no se puede reproducir aquí (por ejemplo HEVC sin decodificador). Marca «Vista liviana» para preparar una copia liviana solo para revisar; el video final usa el original.'));};
  function bucle(){if(!reproduciendo)return;const e=actual;
   if(e){const fin=e.t1;let ahora;
@@ -155,6 +167,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
  const soltar=e=>{const a=arrastre;arrastre=null;if(a?.soltar)a.soltar(e);};lienzo.addEventListener('pointerup',soltar);lienzo.addEventListener('pointercancel',()=>{arrastre=null;pintar();});
  zonaLinea.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(e.deltaY<0?1.25:.8,sDe(e.clientX-lienzo.getBoundingClientRect().left));}},{passive:false});
  new ResizeObserver(()=>{if(ajustado)verTodo();else pintar();}).observe(zonaLinea);
+ new ResizeObserver(escalarMarcador).observe($('.el-pantalla'));
  // ---------- acciones ----------
  const acciones={
   reloj:async()=>{const x=tiempoVideo();if(!x)throw Error('Pon el cabezal sobre un clip del partido.');const cfg=marc?.porMedio?.[x.e.item.medio];
@@ -167,7 +180,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
   borrar:()=>{const it=items.find(x=>x.id===sel);if(!it||it.tipo==='transicion')return;if(it.tipo==='animacion'&&it.animacion!=='entretiempo'){ops[it.animacion]=false;sincronizarOpciones();}sel=null;aplicar(borrar(items,it.id));},
   deshacer:()=>{const l=hist.deshacer();if(l){items=l;pintar();vista(t);programarGuardado();}},rehacer:()=>{const l=hist.rehacer();if(l){items=l;pintar();vista(t);programarGuardado();}},
   acercar:()=>zoom(1.5),alejar:()=>zoom(1/1.5),ajustar:verTodo,
-  entretiempo:()=>{const d=datos?.piezas?.entretiempo?.duracion||4;const yaHabia=items.some(it=>it.animacion==='entretiempo');const n=insertarEntretiempo(items,t,d);aplicar(n);const it=n.find(x=>x.animacion==='entretiempo');sel=it.id;const p=posiciones(items).find(x=>x.id===it.id);if(p){vista(p.t0);seguirCabezal();}pintar();$('.el-resumen').textContent+=yaHabia?' · Entretiempo movido':' · Entretiempo pegado';},
+  entretiempo:()=>{if(fixture!=null&&!datos?.piezas?.entretiempo?.generado)api('/partido-completo/linea/animaciones',{fixture_id:fixture}).catch(()=>{});const d=datos?.piezas?.entretiempo?.duracion||4;const yaHabia=items.some(it=>it.animacion==='entretiempo');const n=insertarEntretiempo(items,t,d);aplicar(n);const it=n.find(x=>x.animacion==='entretiempo');sel=it.id;const p=posiciones(items).find(x=>x.id===it.id);if(p){vista(p.t0);seguirCabezal();}pintar();$('.el-resumen').textContent+=yaHabia?' · Entretiempo movido':' · Entretiempo pegado';},
   armar:()=>{const l=[...medios()].filter(m=>m.incluir).sort((a,b)=>a.orden-b.orden);const lista=l.length?l:[...medios()].sort((a,b)=>a.orden-b.orden);if(!lista.length)throw Error('No hay goles ni jugadas guardadas.');if(items.some(it=>it.tipo==='clip')&&!confirm('¿Reemplazar la línea actual por todos los goles y jugadas?'))return;sel=null;aplicar(lista.map(m=>crearClip(m)));verTodo();},
   compilar:async()=>{await guardar();if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip.');if(ops.marcador&&!confirm('El marcador recomprime todo el video: en este PC puede tardar bastante (más que el largo del partido). ¿Seguir?'))return;await api('/partido-completo/linea/compilar',{fixture_id:fixture,tipo:modo});await cargar();},
   cancelar:async()=>{if(!confirm('¿Cancelar el trabajo en curso?'))return;await api('/partido-completo/linea/cancelar',{fixture_id:fixture});await cargar();},

@@ -9,6 +9,8 @@
 // (window.momentosAnimados); el resto de la barra es un cuadro quieto copiado. Overlay en su instante.
 // Uso CLI: node apps/lanzador/marcador-nativo.mjs entrada.mp4 salida.mp4 config.json
 import fs from 'node:fs';import os from 'node:os';import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
+import {pausasOrden,relojEn,videoDeReloj,textoRelojEn} from './marcador-estado.mjs';
+export {relojEn,videoDeReloj,textoRelojEn};
 const AQUI=dirname(fileURLToPath(import.meta.url));
 export const FUENTES={titulo:resolve(AQUI,'fuentes/marcador-titulo.ttf'),etiqueta:resolve(AQUI,'fuentes/marcador-etiqueta.ttf')};
 const ANCHOS=JSON.parse(fs.readFileSync(resolve(AQUI,'fuentes/marcador-anchos.json'),'utf8'));
@@ -23,12 +25,8 @@ const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padSt
 
 // ---------- reloj <-> video ----------
 // cfg: {saque (s del video en que el reloj vale base), base=0, pausas:[{desde,hasta,tipo:'pausa'|'var'}] (s del video)}
-const pausasOrden=cfg=>(cfg.pausas||[]).filter(p=>p.hasta>p.desde).map(p=>({...p,desde:Math.max(p.desde,cfg.saque),hasta:Math.max(p.hasta,cfg.saque)})).filter(p=>p.hasta>p.desde).sort((a,b)=>a.desde-b.desde);
-export function relojEn(t,cfg){if(t<cfg.saque)return cfg.base||0;let c=t-cfg.saque;for(const p of pausasOrden(cfg))c-=Math.min(Math.max(t-p.desde,0),p.hasta-p.desde);return (cfg.base||0)+Math.max(0,c);}
-export function videoDeReloj(c,cfg){let t=cfg.saque+Math.max(0,c-(cfg.base||0));for(const p of pausasOrden(cfg)){if(p.desde<t)t+=p.hasta-p.desde;else break;}return t;}
 // misma formula como expresion de ffmpeg (variable t)
 export function exprReloj(cfg){const f=n=>Number(n).toFixed(3);let e=`max(t-${f(cfg.saque)},0)`;for(const p of pausasOrden(cfg))e+=`-min(max(t-${f(p.desde)},0),${f(p.hasta-p.desde)})`;return `(${f(cfg.base||0)}+max(${e},0))`;}
-export function textoRelojEn(t,cfg){const p=pausasOrden(cfg).find(p=>t>=p.desde&&t<p.hasta);if(cfg.fin!=null&&t>=cfg.fin)return cfg.textoFin||'FINAL';if(p?.tipo==='var')return 'VAR';const txt=`${cfg.periodo===2?'2T':'1T'} ${mmss(relojEn(t,cfg))}`;return p?txt+' · PAUSA':txt;}
 // goles de la planilla /api/app/partido (equipo = del autor; autogol suma al otro; minuto/segundo/periodo, 2T desde el 23
 // como en gol-obs.html) -> {lado beneficiado, t del video}
 export function golesAlVideo(goles,cfg,{largo1t=23*60}={}){return goles.map(g=>{const mitad=g.periodo||(g.minuto>=23?2:1);const s=(g.minuto||0)*60+(g.segundo||0)-(mitad===2?largo1t:0);const autor=g.lado||g.equipo,lado=g.en_contra||g.autogol?(autor==='local'?'visita':'local'):autor;return {...g,lado,mitad,s,t:mitad===cfg.periodo?videoDeReloj(s,cfg):(mitad<cfg.periodo?-1:Infinity)};});}

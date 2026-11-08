@@ -9,8 +9,10 @@ import {sondearCompleto,unirPartido} from './partido-media.mjs';
 import {prepararParte} from './partes-media.mjs';
 import {argsSalida,normalizarPieza,buscarAnimacion,carpetaAnimaciones} from './partido-edicion.mjs';
 import {Progreso,posiciones,duracionItem,validarLinea,TRANSICIONES} from './linea-modelo.mjs';
+import {LOGO_LIGA} from './animacion-resumen.mjs';
 const AQUI=dirname(fileURLToPath(import.meta.url));
-export const LOGO=[resolve(AQUI,'escudo-cerritos-pro.png'),resolve(AQUI,'../escritorio/build/icon.png')].find(f=>fs.existsSync(f))||null;
+export const LOGO_CERRITOS=[resolve(AQUI,'escudo-cerritos-pro.png'),resolve(AQUI,'../escritorio/build/icon.png')].find(f=>fs.existsSync(f))||null;
+export const LOGO=LOGO_CERRITOS;
 // GPU ocupada por el análisis (D:\futbol-bot\gpu.lock): todo en CPU.
 export const gpuOcupada=()=>[process.env.CERRITOS_GPU_LOCK,'D:/futbol-bot/gpu.lock'].filter(Boolean).some(f=>{try{return fs.existsSync(f);}catch{return false;}});
 // ffmpeg con prioridad baja que informa avance (0..1) según out_time sobre la duración esperada.
@@ -25,7 +27,7 @@ export function ffmpegProgreso(args,{signal,duracion=0,alAvance=()=>{},cwd}={}){
 }
 function fuenteTexto(){const f=[resolve(process.env.WINDIR||'C:/Windows','Fonts/arialbd.ttf'),resolve(process.env.WINDIR||'C:/Windows','Fonts/arial.ttf'),'/System/Library/Fonts/Supplemental/Arial Bold.ttf','/System/Library/Fonts/Supplemental/Arial.ttf','/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'].find(f=>fs.existsSync(f));return f?"fontfile='"+f.replaceAll('\\','/').replaceAll(':','\\:')+"':":'';}
 // Pieza de respaldo con el logo de Cerritos (entretiempo sin archivo, o transición base). 1920x1080 30 c/s con audio mudo.
-export async function piezaLogo(salida,{texto='',duracion=4,correr=ffmpegProgreso,signal,alAvance}={}){
+export async function piezaLogo(salida,{texto='',duracion=4,correr=ffmpegProgreso,signal,alAvance,logo:LOGO=LOGO_CERRITOS}={}){
  fs.mkdirSync(dirname(salida),{recursive:true});const tmp=salida+'.parcial.mp4',txt=salida+'.txt';
  const fo=Math.max(.1,Math.min(.5,duracion/4)),entradas=['-f','lavfi','-i',`color=c=0x0d1117:s=1920x1080:r=30:d=${duracion}`,...(LOGO?['-loop','1','-framerate','30','-i',LOGO]:[]),'-f','lavfi','-i','anullsrc=r=48000:cl=stereo'];
  let filtro=LOGO?`[1:v]scale=-1:${texto?420:560},format=rgba[logo];[0:v][logo]overlay=(W-w)/2:(H-h)/2-${texto?70:0}:shortest=1`:'[0:v]null';
@@ -47,7 +49,8 @@ export async function rutaPieza(item,{animaciones=carpetaAnimaciones(),cache,cor
  // Resúmenes (highlight del 1T / final): archivos del partido, no de la carpeta de animaciones.
  if(item.tipo==='animacion'&&/^resumen/.test(item.animacion)){const f=resumenes[item.animacion];if(!f||!fs.existsSync(f))throw Error('Falta el '+(item.animacion==='resumen1T'?'highlight del 1T':'highlight final')+': compílalo en la pestaña Highlight o quita la pieza.');return f;}
  if(item.tipo==='animacion'){if(p[item.animacion])return p[item.animacion];if(item.animacion!=='entretiempo')throw Error('Falta la animación '+item.animacion+' en '+animaciones);
-  const f=resolve(cache,`entretiempo-${duracionItem(item)}.mp4`);if(!fs.existsSync(f))await piezaLogo(f,{texto:'ENTRETIEMPO',duracion:duracionItem(item),correr,signal,alAvance});return f;}
+  // Entretiempo de respaldo (sin animación con estadísticas ni entretiempo.*): logo de LIGA CERRITOS, no el de Cerritos Pro.
+  const f=resolve(cache,`entretiempo-liga-${duracionItem(item)}.mp4`);if(!fs.existsSync(f))await piezaLogo(f,{texto:'ENTRETIEMPO',duracion:duracionItem(item),correr,signal,alAvance,logo:fs.existsSync(LOGO_LIGA)?LOGO_LIGA:LOGO});return f;}
  if(item.tipo==='transicion'){const propia=p.transiciones[item.numero-1];if(propia)return propia;const f=resolve(cache,`transicion-base-${duracionItem(item)}.mp4`);if(!fs.existsSync(f))await piezaLogo(f,{duracion:duracionItem(item),correr,signal,alAvance});return f;}
  throw Error('No es una pieza.');
 }
@@ -72,9 +75,12 @@ export async function piezaPlaca(png,salida,{fondo=null,duracion=PLACA_S,correr=
 // el resumen del 1T y antes de la animación final se agrega «Resumen del partido», como en la transmisión de Kick.
 export async function compilarLinea({items,medios,salida,modo='partido',exacto=false,quemar=null,animaciones=carpetaAnimaciones(),signal,alProgreso=()=>{},sonda=sondearCompleto,correr=ffmpegProgreso,preparar=prepararParte,unir=unirPartido,periodos={},resumenes={},placas={}}){
  items=validarLinea(items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('La línea de tiempo no tiene clips.');
- const conPlaca=it=>it.tipo==='animacion'&&(it.animacion==='resumenPartido'||(it.animacion==='entretiempo'&&placas.entretiempo&&fs.existsSync(placas.entretiempo)&&!piezasDisponibles(animaciones).entretiempo));
+ // Un MP4 en placas (animación de resumen con estadísticas, animacion-resumen.mjs) manda sobre entretiempo.* de la carpeta;
+ // una placa PNG (respaldo) sólo se usa si no hay entretiempo.* propio.
+ const esVideo=f=>/\.(mp4|mov|m4v|mkv)$/i.test(String(f||''));
+ const conPlaca=it=>it.tipo==='animacion'&&(it.animacion==='resumenPartido'||(it.animacion==='entretiempo'&&placas.entretiempo&&fs.existsSync(placas.entretiempo)&&(esVideo(placas.entretiempo)||!piezasDisponibles(animaciones).entretiempo)));
  if(modo==='partido'&&placas.final&&fs.existsSync(placas.final)){const k=items.findIndex(it=>it.tipo==='animacion'&&it.animacion==='final');
-  items=[...items];items.splice(k>=0?k:items.length,0,{id:'placa-resumen-partido',tipo:'animacion',animacion:'resumenPartido',nombre:'Resumen del partido',inicio:0,fin:PLACA_S,max:PLACA_S});}
+  items=[...items];items.splice(k>=0?k:items.length,0,{id:'placa-resumen-partido',tipo:'animacion',animacion:'resumenPartido',nombre:'Resumen del partido (estadísticas)',inicio:0,fin:PLACA_S,max:PLACA_S});}
  const porId=new Map(medios.map(m=>[m.id,m])),dir=resolve(dirname(salida),'.cerritos/linea/trabajo-'+Date.now().toString(36)),cache=resolve(dirname(salida),'.cerritos/linea/piezas');
  fs.mkdirSync(dir,{recursive:true});fs.mkdirSync(cache,{recursive:true});const aux=[];
  const usados=[...new Set(items.filter(it=>it.tipo==='clip').map(it=>it.medio))];
@@ -87,16 +93,20 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
  try{
   avisar(0);
   const info=new Map();for(const id of usados){signal?.throwIfAborted();const m=porId.get(id);if(!fs.existsSync(m.ruta))throw Error('No encuentro el video '+m.nombre+' ('+m.ruta+'). ¿Se movió o se desconectó el disco?');info.set(id,await sonda(m.ruta));}
+  const rutas=new Map(usados.map(id=>[id,porId.get(id).ruta]));const durQuemado=new Map();
+  for(const id of quemados){paso++;avisar(0);signal?.throwIfAborted();const periodo=Object.entries(periodos).find(([k])=>items.find(it=>it.id===k)?.medio===id)?.[1]||1;const q=await quemar(porId.get(id),{periodo,correr:correrPaso(porId.get(id).duracion),signal});rutas.set(id,q);
+   // recomprimir puede acortar el video unos cuadros (iPhone VFR): el recorte no debe quedar fuera de la parte
+   if(q!==porId.get(id).ruta){const iq=await sonda(q);info.set(id,iq);const d=Number(iq.format?.duration);if(d>0)durQuemado.set(id,d);}}
+  // Formato de destino = el del primer clip TAL COMO SE UNE (con marcador quemado es el del video quemado, p. ej. H.264
+  // aunque el original del iPhone sea HEVC): las animaciones se convierten a ese formato.
   const ref=info.get(items.find(it=>it.tipo==='clip').medio),v0=ref.streams.find(s=>s.codec_type==='video'),a0=ref.streams.find(s=>s.codec_type==='audio');if(!v0)throw Error('El primer clip no tiene video.');
   // Highlight: formato común 1080p 60 c/s H.264 + AAC (los clips vienen de cámaras y cortes distintos).
   const vh={codec_name:'h264',width:1920,height:1080,r_frame_rate:'60/1',pix_fmt:'yuv420p',time_base:'1/60000',color_space:'bt709',color_primaries:'bt709',color_transfer:'bt709'},ah={codec_name:'aac',sample_rate:48000,channels:2,bit_rate:192000};
   const destino=modo==='partido'?{v:v0,a:a0}:{v:vh,a:ah};
-  const rutas=new Map(usados.map(id=>[id,porId.get(id).ruta]));
-  for(const id of quemados){paso++;avisar(0);signal?.throwIfAborted();const periodo=Object.entries(periodos).find(([k])=>items.find(it=>it.id===k)?.medio===id)?.[1]||1;rutas.set(id,await quemar(porId.get(id),{periodo,correr:correrPaso(porId.get(id).duracion),signal}));}
   const archivos=[],piezas=new Map();
   for(const it of items){paso++;avisar(0);signal?.throwIfAborted();const dur=duracionItem(it);
    if(it.tipo==='clip'){
-    if(modo==='partido'){const out=resolve(dir,`${archivos.length}-clip.mp4`);const r=await preparar(rutas.get(it.medio),out,{inicio:it.inicio,fin:it.fin,exacto,quitar:[]},{signal,correr:correrPaso(dur),sonda});
+    if(modo==='partido'){const out=resolve(dir,`${archivos.length}-clip.mp4`);const tope=durQuemado.get(it.medio)??Infinity,fin=Math.min(it.fin,tope),inicio=Math.min(it.inicio,Math.max(0,fin-.05));const r=await preparar(rutas.get(it.medio),out,{inicio,fin,exacto,quitar:[]},{signal,correr:correrPaso(dur),sonda});
      if(r.archivo!==rutas.get(it.medio))aux.push(r.archivo);archivos.push({archivo:r.archivo,item:it});}
     else{const out=resolve(dir,`${archivos.length}-clip.mp4`);aux.push(out);const tieneAudio=info.get(it.medio).streams.some(s=>s.codec_type==='audio');
      await correrPaso(dur)(['-ss',String(it.inicio),'-i',rutas.get(it.medio),...(tieneAudio?[]:['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']),'-t',String(dur),'-map','0:v:0','-map',tieneAudio?'0:a:0':'1:a:0','-vf','scale=1920:1080:force_original_aspect_ratio=decrease:out_color_matrix=bt709:out_range=tv,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=60,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv','-af','aresample=48000,asetpts=PTS-STARTPTS,apad','-c:v','libx264','-preset','faster','-crf','18','-threads','4','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-video_track_timescale','60000','-movflags','+faststart',out]);
@@ -104,7 +114,7 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
    }else{
     const placa=conPlaca(it),clave=placa?'placa:'+it.id:it.tipo+':'+(it.animacion||it.numero)+':'+dur;
     if(!piezas.has(clave)){const previo=[...archivos].reverse().find(a=>a.item.tipo==='clip')?.archivo||null;
-     let fuente;if(placa){fuente=resolve(dir,`placa-${piezas.size}.mp4`);aux.push(fuente);await piezaPlaca(it.animacion==='entretiempo'?placas.entretiempo:placas.final,fuente,{fondo:previo,duracion:dur,correr:correrPaso(dur),signal,alAvance:f=>avisar(f*.3)});}
+     let fuente;const png=it.animacion==='entretiempo'?placas.entretiempo:placas.final;if(placa&&esVideo(png))fuente=png;else if(placa){fuente=resolve(dir,`placa-${piezas.size}.mp4`);aux.push(fuente);await piezaPlaca(it.animacion==='entretiempo'?placas.entretiempo:placas.final,fuente,{fondo:previo,duracion:dur,correr:correrPaso(dur),signal,alAvance:f=>avisar(f*.3)});}
      else fuente=await rutaPieza(it,{animaciones,cache,correr:correrPaso(dur),signal,alAvance:f=>avisar(f*.3),resumenes});const out=resolve(dir,`pieza-${piezas.size}.mp4`);aux.push(out);
      await normalizarPieza(fuente,out,{v:destino.v,a:destino.a,signal,sonda,correr:correrPaso(dur)});
      piezas.set(clave,out);}

@@ -1,0 +1,20 @@
+{
+ "fixture": "demo-cerritos",
+ "previa": {
+  "ok": true
+ },
+ "vista": {
+  "visible": true,
+  "texto": "1T 11:39",
+  "goles": "0-0",
+  "nombres": [
+   "Cuervos",
+   "3 Leches"
+  ],
+  "tiempo": "0:15 / 0:46",
+  "x": 565.328125,
+  "y": 748.1875,
+  "w": 966.671875,
+  "h": 520
+ }
+}

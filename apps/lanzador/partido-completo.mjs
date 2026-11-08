@@ -10,14 +10,14 @@ import {prepararParte,tramosConservados} from './partes-media.mjs';
 import {nombreParte,validarPartes} from './partes-modelo.mjs';
 import {medirCalidad} from './calidad.mjs';
 import {fuentePartido,prepararSegmentoObs,configMarcador,leerTimer,firmaMarcador,datosBarras,FUENTES_PARTIDO} from './fuente-partido.mjs';
-import {quemarMarcador} from './marcador-nativo.mjs';
+import {quemarMarcadorHtml} from './marcador-html.mjs';
 import {ejecutar,sondear} from './media.mjs';
 import {velocidadSubida} from './linea-modelo.mjs';
 import {abrirCDP,navegadorInstalado} from './diseno.mjs';
 // Recomprimir con el marcador puede acortar el video en un cuadro: el recorte guardado no debe quedar fuera.
 const ajustarEdicion=(e,dur)=>!Number.isFinite(dur)||!(e.fin>dur)?e:{...e,fin:dur,quitar:(e.quitar||[]).map(q=>({...q,fin:Math.min(q.fin,dur)})).filter(q=>q.fin>q.inicio)};
 export class PartidosCompletos {
- constructor({produccion,liga,oauth,partido,seleccionado,puertos,dir=resolve('apps/lanzador/.local'),log=()=>{},unir=editarPartido,recibir=recibirDeReceptor,subidor,sonda=sondearCompleto,preparar=prepararParte,fuente=fuentePartido,marcador=quemarMarcador,correr=ejecutar,prepararObs=prepararSegmentoObs}={}){
+ constructor({produccion,liga,oauth,partido,seleccionado,puertos,dir=resolve('apps/lanzador/.local'),log=()=>{},unir=editarPartido,recibir=recibirDeReceptor,subidor,sonda=sondearCompleto,preparar=prepararParte,fuente=fuentePartido,marcador=quemarMarcadorHtml,correr=ejecutar,prepararObs=prepararSegmentoObs}={}){
   Object.assign(this,{produccion,liga,oauth,partido,seleccionado,puertos,dir,log,unir,recibir,sonda,preparar,elegirFuente:fuente,marcador,correr,prepararObs});this.trabajos=new Map();this.ocupado=false;this.timer=null;
   this.subidor=subidor||new SubidaYoutube({oauth});this.registro=resolve(dir,'partidos-completos.json');
   if(fs.existsSync(this.registro))try{const lista=JSON.parse(fs.readFileSync(this.registro,'utf8'));if(!Array.isArray(lista))throw Error('Formato inválido.');for(const p of lista)try{this.abrir(p,false);}catch(e){this.log('No se pudo recuperar un partido completo: '+e.message);}}catch(e){this.registroOmitido=true;this.log('Registro de partidos dañado; se conserva el archivo para recuperarlo. '+e.message);}
@@ -35,11 +35,11 @@ export class PartidosCompletos {
  resumenFuente(j){try{const f=this.fuenteDe(j);return {tipo:f.tipo,modo:f.modo||null,texto:f.esperando||f.faltan||f.texto,aviso:f.aviso||null,esperando:!!f.esperando,falta:!!f.faltan,partes:f.segmentos?.map(s=>s.nombre)||null};}catch(e){return {tipo:null,texto:'No se pudo revisar la grabación de OBS: '+e.message};}}
  async planillaDe(j){const d=j.d;if(!d.planilla&&String(this.liga.actual?.fixture_id)===String(d.partido.fixture_id))d.planilla=await this.liga.plantel(d.partido.fixture_id);return d.planilla||null;}
  // Marcador quemado en una parte cruda del iPhone (se guarda en .cerritos/marcador y se reusa si no cambió nada).
- async conMarcador(j,a,cfg){const dir=resolve(j.b.dir,'.cerritos/marcador'),clave=a.id.slice(0,16);fs.mkdirSync(dir,{recursive:true});const salida=resolve(dir,clave+'-'+firmaMarcador(a,cfg)+'.mp4');
+ async conMarcador(j,a,cfg){const dir=resolve(j.b.dir,'.cerritos/marcador'),clave=a.id.slice(0,16);fs.mkdirSync(dir,{recursive:true});const salida=resolve(dir,clave+'-'+firmaMarcador(a,cfg)+'-kick.mp4');
   if(fs.existsSync(salida)&&fs.statSync(salida).size>0)return {archivo:salida,reusado:true,estimado:cfg.estimado};
   for(const f of fs.readdirSync(dir))if(f.startsWith(clave+'-'))fs.rmSync(resolve(dir,f),{force:true});
   const parcial=salida.replace(/\.mp4$/,'.parcial.mp4'),nav=navegadorInstalado(),signal=j.control?.signal;
-  try{const r=await this.marcador(j.t.ruta(a),parcial,cfg,{correr:args=>this.correr(args,{signal}),sonda:sondear,conectar:nav?()=>abrirCDP(nav):null,datos:datosBarras(j.d.partido,j.d.planilla),log:this.log});fs.renameSync(parcial,salida);return {archivo:salida,...r,estimado:cfg.estimado};}
+  try{const r=await this.marcador(j.t.ruta(a),parcial,cfg,{correr:args=>this.correr(args,{signal}),sonda:sondear,conectar:nav?()=>abrirCDP(nav):null,datos:datosBarras(j.d.partido,j.d.planilla),log:this.log});const final=r?.motor==='nativo'?salida.replace(/-kick\.mp4$/,'-nativo.mp4'):salida;fs.renameSync(parcial,final);return {archivo:final,...r,estimado:cfg.estimado};}
   catch(e){fs.rmSync(parcial,{force:true});throw Error('No se pudo quemar el marcador en '+(a.nombre||a.id)+': '+e.message);}}
  seguro(j){return {fixture_id:j.d.partido.fixture_id,partido:j.d.partido,config:j.d.config,estado:j.d.estado,error:j.d.error||null,archivos:j.t.lista().map(({info,...a})=>a),fuente:this.resumenFuente(j),unido:j.d.unido?{nombre:basename(j.d.unido.archivo),creado:j.d.unido.creado,metodo:j.d.unido.metodo,fuente:j.d.unido.fuente||null,duracion:j.d.unido.duracion,calidad:j.d.unido.calidad,recortes:j.d.unido.recortes,marcas:j.d.unido.marcas||[],avisos:j.d.unido.avisos||[]}:null,youtube:j.d.youtube.video||null,highlightYoutube:j.d.highlightYoutube.video||null,analisis:j.d.analisis||null,progreso:j.progreso||null};}
  async elegir({fixture_id,fecha}){const {partido:p,planilla}=await this.liga.consultarPartido(fixture_id);if(fecha&&!/^\d{4}-\d{2}-\d{2}$/.test(fecha))throw Error('Fecha inválida.');p.fecha=p.fecha||fecha||new Date().toLocaleDateString('sv-SE');const j=this.abrir(p);if(this.ocupado&&this.actual===j)throw Error('Espera a que termine el trabajo.');j.d.partido={...j.d.partido,...p};j.d.planilla=planilla;j.t.partido=j.d.partido;j.b.finalizar(j.d.partido);this.elegido=j.d.partido;this.guardar(j);return this.seguro(j);}
