@@ -1,5 +1,8 @@
 # futbol-bot (proyecto madre)
 
+> **¿Estás en el Mac del usuario?** Para compilar las apps (cámara del iPhone, app DT y el Director para Mac) sigue
+> `mac/LEEME_MAC.md` y corre `bash mac/compilar_apps_mac.sh`.
+
 Bot que analiza videos de futbol 5x5 amateur (Liga Cerritos, Chile) y entrega un reporte: posesion (total y por
 tiempo), pases, remates, robos, conducciones, mapas de calor y estadisticas por jugador (reporte.html interactivo).
 
