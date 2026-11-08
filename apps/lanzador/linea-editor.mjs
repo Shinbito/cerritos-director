@@ -201,11 +201,19 @@ export class EditorLinea{
    // Un solo codificador para todos los videos del partido (se unen por copia: mismo codec obligatorio).
    codecFijo??=await elegirCodificador({correr:args=>correr(args,{signal})});const fam=familiaCodec(codecFijo);
    // Formato de referencia = el del primer video del partido (fps y audio): los demás se ajustan al quemarlos.
-   if(!formatoFijo){const id0=items.find(it=>it.tipo==='clip')?.medio,m0=this.medios(j).find(x=>x.id===id0);try{const d0=await this.sonda(m0.ruta),v=d0.streams.find(x=>x.codec_type==='video'),au=d0.streams.find(x=>x.codec_type==='audio'),[n,q=1]=String(v?.r_frame_rate||'60').split('/').map(Number);formatoFijo={fps:Math.round(n/q)||60,...(au?{ar:Number(au.sample_rate)||48000,ac:Number(au.channels)||2}:{})};}catch{formatoFijo={fps:60};}}
+   // El audio de referencia es el del primer video QUE TENGA audio: los videos sin audio (la cámara del iPhone antes
+   // de la versión con micrófono) reciben una pista de silencio para que el partido se pueda unir por copia.
+   if(!formatoFijo){const ids=[...new Set(items.filter(it=>it.tipo==='clip').map(it=>it.medio))],ms=ids.map(id=>this.medios(j).find(x=>x.id===id)).filter(Boolean);
+    try{const d0=await this.sonda(ms[0].ruta),v=d0.streams.find(x=>x.codec_type==='video'),[n,q=1]=String(v?.r_frame_rate||'60').split('/').map(Number);formatoFijo={fps:Math.round(n/q)||60};
+     for(const mm of ms){const au=(await this.sonda(mm.ruta).catch(()=>null))?.streams?.find(x=>x.codec_type==='audio');if(au){formatoFijo.ar=Number(au.sample_rate)||48000;formatoFijo.ac=Number(au.channels)||2;break;}}}
+    catch{formatoFijo={fps:60};}}
    // Marcador = la misma página de OBS/Kick (marcador-html.mjs). «-kick» en el nombre: no reusa quemados del marcador viejo.
    const dir=resolve(j.b.dir,'.cerritos/marcador'),salida=resolve(dir,m.id+'-'+firmaMarcador(a,cfg)+'-kick.mp4');fs.mkdirSync(dir,{recursive:true});
    // Caché: se reusa sólo si es de la misma familia de codec que el resto (si no, se vuelve a quemar ESTE video).
-   if(fs.existsSync(salida)&&fs.statSync(salida).size>0){const v=(await this.sonda(salida).catch(()=>null))?.streams?.find(s=>s.codec_type==='video');if(v&&familiaCodec(v.codec_name)===fam)return salida;this.log('Marcador: '+m.nombre+' estaba quemado en '+(v?.codec_name||'?')+' y el partido va en '+fam+': se vuelve a quemar.');fs.rmSync(salida,{force:true});}
+   // Y sólo si su audio calza con el del partido (un quemado sin audio o con otra frecuencia no se une por copia).
+   if(fs.existsSync(salida)&&fs.statSync(salida).size>0){const ss=(await this.sonda(salida).catch(()=>null))?.streams||[],v=ss.find(s=>s.codec_type==='video'),au=ss.find(s=>s.codec_type==='audio');
+    const audioOk=!formatoFijo.ar||(au&&au.codec_name==='aac'&&Number(au.sample_rate)===Number(formatoFijo.ar)&&Number(au.channels)===Number(formatoFijo.ac));
+    if(v&&familiaCodec(v.codec_name)===fam&&audioOk)return salida;this.log('Marcador: '+m.nombre+(audioOk?' estaba quemado en '+(v?.codec_name||'?')+' y el partido va en '+fam:' estaba quemado '+(au?'con otro audio':'sin audio'))+': se vuelve a quemar.');fs.rmSync(salida,{force:true});}
    const parcial=salida.replace(/\.mp4$/,'.parcial.mp4'),nav=navegadorInstalado();
    try{const r=await c.marcador(m.ruta,parcial,cfg,{correr:args=>correr(args,{signal}),sonda:sondear,conectar:nav?()=>abrirCDP(nav):null,datos:datosBarras(j.d.partido,planilla),log:this.log,codec:codecFijo,formato:formatoFijo,sondaCompleta:this.sonda});
     const final=r?.motor==='nativo'?salida.replace(/-kick\.mp4$/,'-nativo.mp4'):salida;if(final!==salida)this.avisoMarcador='El marcador de '+m.nombre+' salió con el respaldo nativo (no idéntico al de Kick): '+(r.aviso||'sin Chrome/Edge');fs.renameSync(parcial,final);return final;}

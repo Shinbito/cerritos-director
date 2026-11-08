@@ -86,7 +86,9 @@ export function argsMarcadorHtml(entrada,salida,{lista,pulso,barras=[],duracion,
  const ins=[...(decodificar?['-hwaccel',decodificar]:[]),'-i',entrada,'-f','concat','-safe','0','-i',lista];let n=2,cad=`[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1${fps>0?',fps='+fps:''}[v0];[1:v]format=rgba[mk];[v0][mk]overlay=0:0:eof_action=repeat:format=yuv420[v1]`,ult='v1';
  if(pulso){ins.push('-stream_loop','-1','-framerate',String(FPS),'-t',String(Math.ceil(duracion+1)),'-i',pulso.patron);const en=pulso.intervalos.map(i=>`between(t,${i.desde.toFixed(3)},${(i.hasta-.001).toFixed(3)})`).join('+');cad+=`;[${n}:v]format=rgba[pl];[${ult}][pl]overlay=${Math.round(pulso.x)}:${Math.round(pulso.y)}:eof_action=pass:enable='${en}'[v2]`;ult='v2';n++;}
  for(const b of barras){ins.push('-framerate',String(b.fps||FPS),'-i',b.patron);cad+=`;[${n}:v]setpts=PTS-STARTPTS+${b.desde.toFixed(3)}/TB,scale=${W}:${H},format=rgba[b${n}];[${ult}][b${n}]overlay=0:0:eof_action=pass:enable='between(t,${b.desde.toFixed(3)},${b.hasta.toFixed(3)})'[m${n}]`;ult='m'+n;n++;}
- return {ins,filtro:cad,salida:ult,args:(script)=>[...ins,'-/filter_complex',script,'-map','['+ult+']','-map','0:a?',...(audio?['-c:a','aac','-b:a','192k','-ar',String(audio.ar),'-ac',String(audio.ac)]:['-c:a','copy']),...argsCodec(codec,{bitrate}),'-movflags','+faststart',salida]};
+ // audio.silencio: el video no trae audio -> pista de silencio del largo del video (para unir con los que sí traen).
+ let mapaAudio='0:a?';if(audio?.silencio){ins.push('-f','lavfi','-t',String(duracion),'-i',`anullsrc=r=${audio.ar}:cl=${Number(audio.ac)===1?'mono':'stereo'}`);mapaAudio=n+':a';n++;}
+ return {ins,filtro:cad,salida:ult,args:(script)=>[...ins,'-/filter_complex',script,'-map','['+ult+']','-map',mapaAudio,...(audio?['-c:a','aac','-b:a','192k','-ar',String(audio.ar),'-ac',String(audio.ac)]:['-c:a','copy']),...argsCodec(codec,{bitrate}),'-movflags','+faststart',salida]};
 }
 // Igual firma que quemarMarcador (marcador-nativo.mjs): reemplazo directo.
 // opciones extra: fixture, local, visita (para pedir goles_obs a la página), url.
@@ -116,7 +118,8 @@ export async function quemarMarcadorHtml(entrada,salida,cfg,{correr,sonda,conect
   // que unirse por copia con el mismo codec (si no: «Las partes tienen formatos distintos» al final).
   let ajusteFormato={};if(formato&&sondaCompleta)try{const d=await sondaCompleta(entrada),v=d.streams.find(x=>x.codec_type==='video'),au=d.streams.find(x=>x.codec_type==='audio'),r=s=>{const [n,q=1]=String(s||0).split('/').map(Number);return q?n/q:0;};
    if(formato.fps&&Math.round(r(v?.r_frame_rate))!==Math.round(formato.fps))ajusteFormato.fps=Math.round(formato.fps);
-   if(formato.ar&&au&&(au.codec_name!=='aac'||Number(au.sample_rate)!==Number(formato.ar)||Number(au.channels)!==Number(formato.ac)))ajusteFormato.audio={ar:formato.ar,ac:formato.ac||2};
+   if(formato.ar&&!au)ajusteFormato.audio={ar:formato.ar,ac:formato.ac||2,silencio:true};
+   else if(formato.ar&&au&&(au.codec_name!=='aac'||Number(au.sample_rate)!==Number(formato.ar)||Number(au.channels)!==Number(formato.ac)))ajusteFormato.audio={ar:formato.ar,ac:formato.ac||2};
    if(Object.keys(ajusteFormato).length)log('Marcador: '+entrada.split(/[\/]/).at(-1)+' se ajusta al formato del partido ('+JSON.stringify(ajusteFormato)+').');}catch{}
   const fam=familiaCodec(cod),cpu=fam==='hevc'?'libx265':'libx264';
   const intentos=[[cod,decodificar||null],[cod,null],...(process.platform==='darwin'&&fam==='h264'&&cod!=='h264_videotoolbox'?[['h264_videotoolbox',null]]:[]),[cpu,null]].filter((x,i,l)=>l.findIndex(y=>y[0]===x[0]&&y[1]===x[1])===i);

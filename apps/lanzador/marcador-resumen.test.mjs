@@ -130,4 +130,7 @@ test('formato del partido: el respaldo por CPU conserva HEVC/H.264 y el audio/fp
  assert.deepEqual(argsCodec('libx265').slice(0,2),['-c:v','libx265']);
  const igual=argsMarcadorHtml('in.mov','o.mp4',{lista:'l.txt',duracion:10,codec:'hevc_amf'}).args('f');assert.ok(igual.includes('copy'),'audio por copia si calza');
  const otro=argsMarcadorHtml('in.mov','o.mp4',{lista:'l.txt',duracion:10,codec:'hevc_amf',fps:60,audio:{ar:44100,ac:2}});assert.match(otro.filtro,/fps=60/);const a=otro.args('f');assert.equal(a[a.indexOf('-ar')+1],'44100');
+ // Video sin audio (cámara del iPhone sin micrófono): pista de silencio del largo del video, mapeada desde esa entrada.
+ const mudo=argsMarcadorHtml('in.mov','o.mp4',{lista:'l.txt',duracion:10,codec:'hevc_amf',audio:{ar:44100,ac:2,silencio:true}}).args('f');
+ assert.ok(mudo.some(x=>/^anullsrc=r=44100:cl=stereo$/.test(x)),'entrada de silencio');assert.equal(mudo[mudo.lastIndexOf('-map')+1],'2:a');assert.ok(!mudo.includes('0:a?'));
 });
