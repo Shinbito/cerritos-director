@@ -7,15 +7,19 @@ import {medirCalidad} from './calidad.mjs';
 import {carpetaAnimaciones} from './partido-edicion.mjs';
 import {configMarcador,leerTimer,firmaMarcador,datosBarras} from './fuente-partido.mjs';
 import {sondear} from './media.mjs';
-import {abrirCDP,navegadorInstalado} from './diseno.mjs';
+import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
 import {validarLinea,periodos,velocidadSubida,TRANSICIONES} from './linea-modelo.mjs';
 import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO} from './linea-media.mjs';
 const VIDEO=/\.(mov|mp4|m4v|mkv|ts)$/i;
-const ENTRETIEMPO_S=4,TRANSICION_S=1;
-const opcionesBase={inicio:true,final:true,exacto:false,marcador:false};
+// Entretiempo: 8 s (alcanza para leer la placa oficial del resumen del 1T, como en Kick).
+const ENTRETIEMPO_S=8,TRANSICION_S=1;
+// El video del partido va con el marcador en la imagen por defecto (se puede desmarcar).
+const opcionesBase={inicio:true,final:true,exacto:false,marcador:true};
 export class EditorLinea{
- constructor({completos,log=()=>{},sonda=sondearCompleto,compilarFn=compilarLinea,proxy=crearProxy,foto=miniatura}){Object.assign(this,{completos,log,sonda,compilarFn,proxy,foto});this.duraciones=new Map();this.fotos=Promise.resolve();this.enCola=0;}
+ constructor({completos,log=()=>{},sonda=sondearCompleto,compilarFn=compilarLinea,proxy=crearProxy,foto=miniatura,renderizar=renderOficial}){Object.assign(this,{completos,log,sonda,compilarFn,proxy,foto,renderizar});this.duraciones=new Map();this.fotos=Promise.resolve();this.enCola=0;}
+ // Placas oficiales de gol-obs.html (resumen del 1T y del partido). Si no hay Chrome/Edge o conexión, se sigue sin ellas.
+ async placas(j,signal){try{const r=await this.renderizar(j.b,[],{resumenes:true,signal});if(r?.ok)return {entretiempo:r.entretiempo,final:r.final};this.log('Placas oficiales: '+(r?.mensaje||'sin respuesta'));}catch(e){if(signal?.aborted)throw e;this.log('Placas oficiales: '+e.message);}return {};}
  trabajo(fixture){const c=this.completos;if(fixture!=null&&fixture!==''){const j=c.trabajos.get(String(fixture));if(!j)throw Error('Partido desconocido: vuelve a cargarlo.');return j;}return c.abrir();}
  datos(j){const d=j.d;d.linea||={medios:[],items:[],opciones:{...opcionesBase}};d.linea.opciones={...opcionesBase,...d.linea.opciones};d.lineaHighlight||={items:[],opciones:{}};return d;}
  // Videos del partido: los del PC (en su lugar) y las partes ya copiadas con "Importar videos del partido".
@@ -80,26 +84,45 @@ export class EditorLinea{
   if(c.ocupado||j.compilacion?.estado==='trabajando')throw Error('Ya hay un trabajo en curso (compilación, unión o subida). Espera o cancélalo.');
   if(!highlight)c.editable(j);
   const linea=highlight?d.lineaHighlight:d.linea,medios=highlight?this.mediosHighlight(j):this.medios(j);const items=validarLinea(linea.items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
-  const quemar=!highlight&&linea.opciones.marcador?await this.quemador(j,items):null;
+  // Marcador por defecto: si el partido no tiene planilla (goles) se compila sin él y queda el aviso.
+  let avisoMarcador=null,quemar=null;
+  if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items);}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}
   const alcance1T=highlight&&linea.alcance==='1T';
   const salida=highlight?resolve(j.b.dir,alcance1T?'Highlight 1T.mp4':'Highlight.mp4'):resolve(j.b.dir,nombreSeguro(basename(j.b.dir)+' - Partido completo')+'.mp4');
   c.ocupado=true;c.actual=j;j.control=new AbortController();j.compilacion={tipo,estado:'trabajando',porcentaje:0,etapa:'preparando',detalle:'Revisando los videos',restante:null,inicio:new Date().toISOString()};
   if(!highlight){d.unido=null;d.pedidos={};}d.estado=highlight?d.estado:'Compilando la línea de tiempo';c.guardar(j);
   const trabajo=(async()=>{try{
-    const r=await this.compilarFn({items,medios,salida,modo:highlight?'highlight':'partido',exacto:!!linea.opciones.exacto,quemar,animaciones:d.config.animaciones||carpetaAnimaciones(),signal:j.control.signal,periodos:periodos(items),resumenes:this.resumenes(j),alProgreso:p=>{j.compilacion={...j.compilacion,...p};}});
+    if(!highlight)j.compilacion={...j.compilacion,detalle:'Preparando las placas oficiales (resumen del 1T y del partido)'};
+    const placas=highlight?{}:await this.placas(j,j.control.signal);
+    const r=await this.compilarFn({items,medios,salida,modo:highlight?'highlight':'partido',exacto:!!linea.opciones.exacto,quemar,animaciones:d.config.animaciones||carpetaAnimaciones(),signal:j.control.signal,periodos:periodos(items),resumenes:this.resumenes(j),placas,alProgreso:p=>{j.compilacion={...j.compilacion,...p};}});
     if(alcance1T){d.highlight1T={archivo:salida,creado:new Date().toISOString(),duracion:r.duracion,clips:items.filter(it=>it.tipo==='clip').length};}
     else if(highlight){j.b.highlight({estado:'listo',archivo:basename(salida),ruta:salida,creado:new Date().toISOString(),clips:items.filter(it=>it.tipo==='clip').length,fps:60,diseno:'linea de tiempo',obsoleto:false,aviso:null,fuentes:['linea']});}
     else{d.unido={archivo:salida,metodo:'linea de tiempo',duracion:r.duracion,duraciones:r.duraciones,calidad:r.calidad,marcas:r.marcas,creado:new Date().toISOString(),fuente:{tipo:'linea',texto:'Línea de tiempo del editor'+(linea.opciones.marcador?' con marcador':'')},recortes:[],avisos:[]};d.estado='Partido unido, listo para subir';d.error=null;}
-    j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),duracion:r.duracion,fin:new Date().toISOString()};
+    j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),duracion:r.duracion,fin:new Date().toISOString(),avisos:[avisoMarcador,highlight||placas.final?null:'Sin placas oficiales (resumen 1T y del partido): revisa Chrome/Edge y la conexión'].filter(Boolean)};
    }catch(e){const cancelado=j.control?.signal.aborted;j.compilacion={...j.compilacion,estado:cancelado?'cancelado':'error',mensaje:cancelado?'Compilación cancelada.':e.message};if(!highlight)d.estado=cancelado?'Compilación cancelada':'Requiere atención';if(!cancelado)this.log('Compilar línea: '+e.message);}
    finally{d.ultimaCompilacion=j.compilacion;c.ocupado=false;c.actual=null;j.control=null;c.guardar(j);}})();
   this.ultimo=trabajo;return j.compilacion;}
  cancelar(fixture){const j=this.trabajo(fixture);if(j.compilacion?.estado!=='trabajando'&&!j.progresoHighlight?.activo)throw Error('No hay nada que cancelar.');j.control?.abort(Error('Cancelado por el usuario.'));return {ok:true};}
  // Marcador quemado por video (se guarda en .cerritos/marcador y se reusa si no cambió nada), igual que la fuente «iPhone + marcador».
+ // Configuración del marcador de un video de la línea (reloj + goles en segundos del video). La usan el quemado y la
+ // vista previa, así lo que se ve al editar es lo que sale. El ajuste manual del reloj (por video) manda.
+ cfgMarcador(j,items,planilla,eventos,m,periodo){const orden=[];for(const it of items)if(it.tipo==='clip'&&!orden.includes(it.medio))orden.push(it.medio);
+  const previas=orden.slice(0,orden.indexOf(m.id)).map(id=>this.medios(j).find(x=>x.id===id)).filter(x=>x&&(x.periodo||1)===periodo).map((x,i)=>({id:x.id,periodo,segmento:i+1,duracion:x.duracion}));
+  const a={id:m.id,periodo,segmento:previas.length+1,duracion:m.duracion,...(m.creado_ms?{inicio_unix_ms:m.creado_ms}:{})};
+  return {a,cfg:configMarcador(a,{partido:j.d.partido,planilla,eventos,previas,ajuste:this.datos(j).linea.ajustesReloj?.[m.id]||null})};}
+ async marcadorPrevia(fixture){const j=this.trabajo(fixture),d=this.datos(j),planilla=await this.completos.planillaDe(j).catch(()=>null);
+  if(!planilla)return {ok:false,mensaje:'Sin planilla del partido: el marcador necesita los goles (carga el partido desde el fixture).'};
+  const items=d.linea.items,eventos=leerTimer(j.b.dir),per=periodos(items),porMedio={};
+  for(const it of items)if(it.tipo==='clip'&&!porMedio[it.medio]){const m=this.medios(j).find(x=>x.id===it.medio);if(m)porMedio[m.id]=this.cfgMarcador(j,items,planilla,eventos,m,per[it.id]||1).cfg;}
+  return {ok:true,local:j.d.partido.equipo_local||'Local',visita:j.d.partido.equipo_visitante||'Visita',porMedio,ajustes:d.linea.ajustesReloj||{}};}
+ // "En el segundo video_s de este video el reloj marca reloj_s" (null = volver al cálculo automático).
+ ajustarReloj(fixture,{medio,video_s,reloj_s}){const j=this.trabajo(fixture),d=this.datos(j);if(!this.medios(j).some(m=>m.id===medio))throw Error('Video desconocido.');
+  d.linea.ajustesReloj||={};if(reloj_s==null)delete d.linea.ajustesReloj[medio];else{if(!(+video_s>=0)||!(+reloj_s>=0)||+reloj_s>60*60)throw Error('Tiempo inválido.');d.linea.ajustesReloj[medio]={video_s:Math.round(+video_s*10)/10,reloj_s:Math.round(+reloj_s)};}
+  if(d.unido?.fuente?.tipo==='linea'&&!d.youtube.video){d.unido=null;d.pedidos={};}
+  this.completos.guardar(j);return {ok:true,ajustes:d.linea.ajustesReloj};}
  async quemador(j,items){const c=this.completos,planilla=await c.planillaDe(j);if(!planilla)throw Error('El marcador necesita la planilla del partido (goles): carga el partido desde el fixture o desmarca «Marcador en la imagen».');
-  const eventos=leerTimer(j.b.dir),orden=[];for(const it of items)if(it.tipo==='clip'&&!orden.includes(it.medio))orden.push(it.medio);
-  return async(m,{periodo,correr,signal})=>{const previas=orden.slice(0,orden.indexOf(m.id)).map(id=>this.medios(j).find(x=>x.id===id)).filter(x=>x&&(x.periodo||1)===periodo).map((x,i)=>({id:x.id,periodo,segmento:i+1,duracion:x.duracion}));
-   const a={id:m.id,periodo,segmento:previas.length+1,duracion:m.duracion,...(m.creado_ms?{inicio_unix_ms:m.creado_ms}:{})},cfg=configMarcador(a,{partido:j.d.partido,planilla,eventos,previas});
+  const eventos=leerTimer(j.b.dir);
+  return async(m,{periodo,correr,signal})=>{const {a,cfg}=this.cfgMarcador(j,items,planilla,eventos,m,periodo);
    const dir=resolve(j.b.dir,'.cerritos/marcador'),salida=resolve(dir,m.id+'-'+firmaMarcador(a,cfg)+'.mp4');fs.mkdirSync(dir,{recursive:true});if(fs.existsSync(salida)&&fs.statSync(salida).size>0)return salida;
    const parcial=salida.replace(/\.mp4$/,'.parcial.mp4'),nav=navegadorInstalado();
    try{await c.marcador(m.ruta,parcial,cfg,{correr:args=>correr(args,{signal}),sonda:sondear,conectar:nav?()=>abrirCDP(nav):null,datos:datosBarras(j.d.partido,planilla),log:this.log,codec:gpuOcupada()?'libx264':null});fs.renameSync(parcial,salida);return salida;}
@@ -126,6 +149,7 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   if(q.method==='GET'){
    if(ruta==='estado')return json(await editor.estado(f)),true;
    if(ruta==='proxys')return json(editor.proxys(f)),true;
+   if(ruta==='marcador')return json(await editor.marcadorPrevia(f)),true;
    if(ruta==='video')return servirVideo(q,r,editor.archivoVideo(f,u.searchParams.get('medio'),u.searchParams.get('proxy')==='1')),true;
    if(ruta==='pieza'){const p=editor.pieza(f,u.searchParams.get('clave'));if(!p){r.writeHead(404);r.end();return true;}servirVideo(q,r,p);return true;}
    if(ruta==='logo'){if(!LOGO){r.writeHead(404);r.end();return true;}r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=3600'});r.end(fs.readFileSync(LOGO));return true;}
@@ -141,6 +165,7 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   else if(ruta==='compilar')json(await editor.compilar(fx,d.tipo));
   else if(ruta==='cancelar')json(editor.cancelar(fx));
   else if(ruta==='proxy')json(editor.pedirProxy(fx,d.id));
+  else if(ruta==='ajuste-reloj')json(editor.ajustarReloj(fx,d));
   else if(ruta==='subir-highlight')json(editor.subirHighlight(fx,d));
   else if(ruta==='carpeta'){abrirCarpeta(editor.trabajo(fx).b.dir);json({ok:true});}
   else json({error:'Ruta desconocida.'},404);

@@ -81,8 +81,12 @@ export function golesParte(goles,cfg,{duracion,largo1t=LARGO_1T}={}){
 export function datosBarras(p,planilla){const eq=planilla?.equipos||{},nombre=l=>l==='visita'?p.equipo_visitante:p.equipo_local,jugador=(id,l)=>(eq[l]?.jugadores||[]).find(j=>String(j.id)===String(id))?.nombre||null;
  return {ok:true,fixture_id:p.fixture_id,local:p.equipo_local,visitante:p.equipo_visitante,goles_local:p.goles_local||0,goles_visitante:p.goles_visitante||0,etapa:p.etapa||'',fase:p.fase||'',largo_1t:LARGO_1T,tarjetas:[],tarjetas_eventos:[],jugadas:[],
   goles:(planilla?.goles||[]).map(g=>{const l=sumaGol(g),autor=autorGol(g);return {id:g.id,equipo:nombre(l),equipo_jugador:nombre(autor),jugador:jugador(g.jugador_id,autor),asistencia:jugador(g.asistencia_id,autor),autogol:!!g.en_contra,minuto:g.minuto||0,segundo:g.segundo||0,periodo:g.periodo||1};})};}
-export function configMarcador(a,{partido,planilla,eventos,previas,largo1t=LARGO_1T}){
- const reloj=relojParte(a,{eventos,previas,largo1t}),g=golesParte(planilla?.goles,reloj,{duracion:Number(a.duracion)||0,largo1t});
+// ajuste (opcional, del editor): {video_s, reloj_s} = "en el segundo video_s de este video el reloj marca reloj_s".
+// Sirve cuando el video viene cortado y el reloj calculado queda corrido: manda sobre el timer y lo estimado.
+export function configMarcador(a,{partido,planilla,eventos,previas,largo1t=LARGO_1T,ajuste=null}){
+ let reloj=relojParte(a,{eventos,previas,largo1t});
+ if(ajuste&&Number.isFinite(+ajuste.video_s)&&Number.isFinite(+ajuste.reloj_s))reloj={periodo:reloj.periodo,saque:Math.max(0,+ajuste.video_s),base:Math.max(0,+ajuste.reloj_s),pausas:(reloj.pausas||[]).filter(p=>p.desde>=+ajuste.video_s),...(reloj.fin!=null&&reloj.fin>+ajuste.video_s?{fin:reloj.fin,textoFin:reloj.textoFin}:{}),estimado:false,manual:true};
+ const g=golesParte(planilla?.goles,reloj,{duracion:Number(a.duracion)||0,largo1t});
  return {local:partido.equipo_local||'Local',visita:partido.equipo_visitante||'Visita',...reloj,goles:g.goles,previos:g.previos,...(g.planilla.length?{golesPlanilla:g.planilla}:{})};
 }
 export const firmaMarcador=(a,cfg)=>createHash('sha1').update(JSON.stringify([a.id,a.sha256,cfg])).digest('hex').slice(0,10);

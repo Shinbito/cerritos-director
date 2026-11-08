@@ -13,9 +13,9 @@ export function crearLinea({cont,api,error,modo='partido'}){
  raiz.innerHTML=`<div class="el-arriba"><div class="el-bandeja"><h3>${highlight?'Goles y jugadas (sin VAR)':'Videos del partido'}</h3>
  ${highlight?`<button class="el-grande" data-a="armar">Armar con goles y jugadas</button><p class="suave">Revisa, reordena o recorta; entre cada clip va una transición con el logo (se alternan 1→5).</p>`:`<label class="el-grande el-importar">Importar videos del PC<input type="file" accept=".mov,.mp4,.m4v,.mkv,video/*" multiple hidden></label><p class="suave el-soltar">o arrastra aquí los MOV/MP4 del iPhone (varios a la vez)</p><progress class="el-copia" max="1" hidden></progress><p class="el-copia-estado suave" role="status"></p>`}
  <div class="el-medios"></div></div>
- <div class="el-visor"><div class="el-pantalla"><video playsinline preload="auto"></video><div class="el-pieza" hidden><img alt=""><strong></strong></div><p class="el-sinvideo">Agrega videos a la línea de tiempo</p></div>
+ <div class="el-visor"><div class="el-pantalla"><video playsinline preload="auto"></video><div class="el-pieza" hidden><img alt=""><strong></strong></div><div class="el-marcador" hidden><span class="em-l"></span><b class="em-g"></b><span class="em-v"></span><small class="em-r"></small></div><p class="el-sinvideo">Agrega videos a la línea de tiempo</p></div>
  <div class="el-transporte"><button data-a="inicio" title="Ir al inicio (Inicio)">|◀</button><button data-a="atras" title="Atrás 5 s (←)">◀◀ 5 s</button><button class="el-grande el-play" data-a="play">▶ Reproducir <kbd>Espacio</kbd></button><button data-a="adelante" title="Adelante 5 s (→)">5 s ▶▶</button><span class="el-tiempo">0:00 / 0:00</span>${highlight?'':'<label class="el-proxy"><input type="checkbox" data-o="proxy"> Vista liviana</label>'}</div></div></div>
- <div class="el-herramientas"><button data-a="dividir" class="el-grande">Dividir en el cabezal <kbd>S</kbd></button><button data-a="borrar" class="el-grande">Borrar clip <kbd>Supr</kbd></button><button data-a="deshacer">Deshacer <kbd>Ctrl+Z</kbd></button><button data-a="rehacer">Rehacer <kbd>Ctrl+Y</kbd></button><span class="el-sep"></span><button data-a="alejar" title="Alejar (−)">Zoom −</button><button data-a="ajustar">Ver todo</button><button data-a="acercar" title="Acercar (+)">Zoom +</button>
+ <div class="el-herramientas"><button data-a="dividir" class="el-grande">Dividir en el cabezal <kbd>S</kbd></button>${highlight?'':'<button data-a="reloj" title="Si el video viene cortado y el reloj del marcador queda corrido: fija cuánto marca el reloj en este punto del video.">Ajustar reloj aquí</button>'}<button data-a="borrar" class="el-grande">Borrar clip <kbd>Supr</kbd></button><button data-a="deshacer">Deshacer <kbd>Ctrl+Z</kbd></button><button data-a="rehacer">Rehacer <kbd>Ctrl+Y</kbd></button><span class="el-sep"></span><button data-a="alejar" title="Alejar (−)">Zoom −</button><button data-a="ajustar">Ver todo</button><button data-a="acercar" title="Acercar (+)">Zoom +</button>
  ${highlight?'':'<span class="el-sep"></span><button data-a="entretiempo" class="el-grande el-pegar">Pegar animación de entretiempo <kbd>E</kbd></button>'}</div>
  <div class="el-linea"><div class="el-lienzo"><div class="el-regla"></div><div class="el-pista"></div><div class="el-cabezal"><span></span></div></div></div>
  <p class="el-ayuda suave">Arrastra un clip para cambiar su orden · arrastra sus bordes para recortar el inicio o el fin · clic en la regla para mover el cabezal · ${highlight?'las transiciones se ponen solas':'la animación inicial y la final se ponen solas'}.</p>
@@ -38,7 +38,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
  }
  function aplicar(nuevo,{historial=true}={}){nuevo=normalizar(nuevo);if(historial)hist.hacer(nuevo);else hist.actual=nuevo;items=nuevo;t=Math.min(t,duracionTotal(items));pintar();vista(t);programarGuardado();}
  function programarGuardado(){clearTimeout(guardarTimer);guardarTimer=setTimeout(guardar,500);}
- async function guardar(){const cuerpo={fixture_id:fixture,tipo:modo,items,opciones:ops};const f=JSON.stringify(cuerpo);if(f===ultimoGuardado)return;try{await api('/partido-completo/linea/guardar',cuerpo);ultimoGuardado=f;}catch(e){error(e);}}
+ async function guardar(){const cuerpo={fixture_id:fixture,tipo:modo,items,opciones:ops};const f=JSON.stringify(cuerpo);if(f===ultimoGuardado)return;try{await api('/partido-completo/linea/guardar',cuerpo);ultimoGuardado=f;if(ops.marcador)cargarMarcador();}catch(e){error(e);}}
  // ---------- bandeja ----------
  function pintarMedios(){
   const lista=[...medios()].sort((a,b)=>highlight?(a.orden-b.orden):natural(a.nombre,b.nombre));
@@ -93,7 +93,20 @@ export function crearLinea({cont,api,error,modo='partido'}){
   $('.el-resumen').textContent=`${clips.length} clip(s) · duración total ${reloj(total)}${av}`;
   pintarCabezal();pintarMedios();
  }
- function pintarCabezal(){const total=duracionTotal(items);cabezal.style.left=xDe(t)+'px';cabezal.firstChild.textContent=reloj(t);$('.el-tiempo').textContent=`${reloj(t)} / ${reloj(total)}`;}
+ // ---------- marcador en la vista previa (el mismo cálculo que el quemado del video final) ----------
+ let marc=null;
+ const mmss=x=>{x=Math.max(0,Math.floor(x));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0');};
+ function relojDe(tv,cfg){const ps=[...(cfg.pausas||[])].sort((a,b)=>a.desde-b.desde);if(cfg.fin!=null&&tv>=cfg.fin)return cfg.textoFin||'FINAL';const p=ps.find(p=>tv>=p.desde&&tv<p.hasta);if(p?.tipo==='var')return 'VAR';
+  let r=cfg.base||0;if(tv>(cfg.saque||0)){let c2=tv-(cfg.saque||0);for(const q2 of ps)c2-=Math.min(Math.max(tv-q2.desde,0),q2.hasta-q2.desde);r+=Math.max(0,c2);}return (cfg.periodo===2?'2T ':'1T ')+mmss(r)+(p?' · PAUSA':'');}
+ async function cargarMarcador(){if(highlight||!ops.marcador||fixture==null){marc=null;pintarMarcador();return;}try{marc=await api('/partido-completo/linea/marcador?'+q());}catch(e){marc={ok:false,mensaje:e.message};}pintarMarcador();}
+ function tiempoVideo(){const e=itemEn(items,t);return e&&e.item.tipo==='clip'?{e,tv:e.item.inicio+(t-e.t0)}:null;}
+ function pintarMarcador(){const caja=$('.el-marcador');if(!caja)return;const x=tiempoVideo(),cfg=x&&marc?.ok?marc.porMedio?.[x.e.item.medio]:null;
+  if(!ops.marcador||highlight||!x){caja.hidden=true;return;}caja.hidden=false;
+  if(!cfg){caja.querySelector('.em-l').textContent='';caja.querySelector('.em-v').textContent='';caja.querySelector('.em-g').textContent='—';caja.querySelector('.em-r').textContent=marc?.mensaje||'Cargando marcador…';return;}
+  const g={local:cfg.previos?.local||0,visita:cfg.previos?.visita||0};for(const gol of cfg.goles||[])if(gol.t<=x.tv)g[gol.lado]=(g[gol.lado]||0)+1;
+  caja.querySelector('.em-l').textContent=marc.local;caja.querySelector('.em-v').textContent=marc.visita;caja.querySelector('.em-g').textContent=g.local+' - '+g.visita;
+  caja.querySelector('.em-r').textContent=relojDe(x.tv,cfg)+(cfg.manual?' (ajustado)':cfg.estimado?' (estimado)':'');}
+ function pintarCabezal(){pintarMarcador();const total=duracionTotal(items);cabezal.style.left=xDe(t)+'px';cabezal.firstChild.textContent=reloj(t);$('.el-tiempo').textContent=`${reloj(t)} / ${reloj(total)}`;}
  function seguirCabezal(){const x=xDe(t),z=zonaLinea;if(x<z.scrollLeft+20||x>z.scrollLeft+z.clientWidth-40)z.scrollLeft=Math.max(0,x-z.clientWidth/3);}
  function zoom(f,centro=t){const z=zonaLinea,antes=xDe(centro)-z.scrollLeft;pps=Math.max(.02,Math.min(80,pps*f));ajustado=false;pintar();z.scrollLeft=Math.max(0,xDe(centro)-antes);}
  function verTodo(){const total=duracionTotal(items)||60;pps=Math.max(.02,Math.min(80,(zonaLinea.clientWidth-60)/total));ajustado=true;pintar();zonaLinea.scrollLeft=0;}
@@ -144,6 +157,11 @@ export function crearLinea({cont,api,error,modo='partido'}){
  new ResizeObserver(()=>{if(ajustado)verTodo();else pintar();}).observe(zonaLinea);
  // ---------- acciones ----------
  const acciones={
+  reloj:async()=>{const x=tiempoVideo();if(!x)throw Error('Pon el cabezal sobre un clip del partido.');const cfg=marc?.porMedio?.[x.e.item.medio];
+   const actual=cfg?relojDe(x.tv,cfg).replace(/^[12]T /,'').replace(/ .*$/,''):'';
+   const r=prompt('¿Cuánto marca el reloj del partido en este punto del video? (min:seg del tiempo, ej. 12:30). Deja vacío para volver al cálculo automático.',actual);if(r==null)return;
+   const m=/^\s*(\d{1,2})(?::(\d{1,2}))?\s*$/.exec(r);if(r.trim()&&!m)throw Error('Escribe el tiempo como min:seg, por ejemplo 12:30.');
+   await guardar();await api('/partido-completo/linea/ajuste-reloj',{fixture_id:fixture,medio:x.e.item.medio,video_s:x.tv,reloj_s:r.trim()?(+m[1])*60+(+(m[2]||0)):null});await cargarMarcador();},
   play:()=>reproduciendo?parar():play(),inicio:()=>{vista(0,{tocar:true});seguirCabezal();},atras:()=>{vista(t-5,{tocar:true});seguirCabezal();},adelante:()=>{vista(t+5,{tocar:true});seguirCabezal();},
   dividir:()=>{const n=dividir(items,t);if(n===items)return;aplicar(n);},
   borrar:()=>{const it=items.find(x=>x.id===sel);if(!it||it.tipo==='transicion')return;if(it.tipo==='animacion'&&it.animacion!=='entretiempo'){ops[it.animacion]=false;sincronizarOpciones();}sel=null;aplicar(borrar(items,it.id));},
@@ -161,7 +179,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
  function sincronizarOpciones(){for(const c of raiz.querySelectorAll('input[data-o]'))if(c.dataset.o!=='proxy')c.checked=c.dataset.o==='inicio'||c.dataset.o==='final'?ops[c.dataset.o]!==false:!!ops[c.dataset.o];}
  raiz.addEventListener('change',e=>{const c=e.target.closest('input[data-o]');if(!c)return;e.stopPropagation();
   if(c.dataset.o==='proxy'){usarProxy=c.checked;if(usarProxy)avisar(async()=>{for(const id of new Set(items.filter(it=>it.tipo==='clip').map(it=>it.medio)))if(proxys[id]?.estado!=='listo'){try{proxys[id]=await api('/partido-completo/linea/proxy',{fixture_id:fixture,id});}catch(e){if(!/otra vista/.test(e.message))throw e;}}pintarMedios();});video.dataset.src='';vista(t);return;}
-  ops[c.dataset.o]=c.checked;aplicar(items);});
+  ops[c.dataset.o]=c.checked;aplicar(items);if(c.dataset.o==='marcador')cargarMarcador();});
  // Atajos (solo con el editor visible y sin estar escribiendo).
  addEventListener('keydown',e=>{if(!raiz.offsetParent||e.target.closest('input,select,textarea')||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey;let hecho=true;
   if(c&&k==='z'&&!e.shiftKey)acciones.deshacer();else if(c&&(k==='y'||(k==='z'&&e.shiftKey)))acciones.rehacer();else if(c||e.altKey)hecho=false;
@@ -189,6 +207,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
   if(cambio){ops={...(highlight?d.lineaHighlight.opciones:d.linea.opciones)};sincronizarOpciones();const guardados=(highlight?d.lineaHighlight:d.linea).items;items=normalizar(guardados);hist.reiniciar(items);ultimoGuardado=JSON.stringify({fixture_id:fixture,tipo:modo,items,opciones:ops});sel=null;t=0;verTodo();vista(0);if(JSON.stringify(items)!==JSON.stringify(guardados))programarGuardado();if(highlight&&!items.length&&medios().length)acciones.armar();}
   else pintarMedios();
   pintarTrabajo();
+  if(cambio||!marc)cargarMarcador();
  }
  let ocupado=false;async function sondeo(){if(ocupado||!raiz.offsetParent&&!subiendo)return;ocupado=true;try{await cargar();}catch{}finally{ocupado=false;}}
  setInterval(()=>{if(document.hidden)return;const rapido=raiz.classList.contains('trabajando')||raiz.classList.contains('subiendo');if(rapido||Date.now()%3000<1100)sondeo();},1000);

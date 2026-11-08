@@ -52,9 +52,29 @@ export async function rutaPieza(item,{animaciones=carpetaAnimaciones(),cache,cor
  throw Error('No es una pieza.');
 }
 const PESO={copia:.012,exacto:.5,codificar:1.2,marcador:1.6,pieza:1.5,unir:.012};
+// Placa oficial (la misma de Kick: resumen del 1T o del partido, PNG transparente de gol-obs.html) sobre el último
+// cuadro del clip anterior desenfocado y oscurecido, con fundido de entrada y salida. 1920x1080 30 c/s, audio mudo.
+export const PLACA_S=8;
+export async function piezaPlaca(png,salida,{fondo=null,duracion=PLACA_S,correr=ffmpegProgreso,signal,alAvance}={}){
+ fs.mkdirSync(dirname(salida),{recursive:true});const tmp=salida+'.parcial.mp4',cuadro=salida+'.fondo.png';
+ try{let base=['-f','lavfi','-i',`color=c=0x0d1117:s=1920x1080:r=30:d=${duracion}`];
+  if(fondo){try{await correr(['-sseof','-2','-i',fondo,'-an','-vf','scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=12:2,eq=brightness=-0.25','-update','1',cuadro],{signal});if(fs.existsSync(cuadro))base=['-loop','1','-framerate','30','-t',String(duracion),'-i',cuadro];}catch{}}
+  const fo=Math.min(.6,duracion/5);
+  await correr([...base,'-loop','1','-framerate','30','-t',String(duracion),'-i',png,'-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-filter_complex',
+   `[0:v]scale=1920:1080,setsar=1,format=yuv420p[f];[1:v]scale=1920:1080:force_original_aspect_ratio=decrease,format=rgba[p];[f][p]overlay=(W-w)/2:(H-h)/2:shortest=1,fade=t=in:st=0:d=${fo},fade=t=out:st=${Math.max(0,duracion-fo)}:d=${fo},format=yuv420p[v]`,
+   '-map','[v]','-map','2:a:0','-t',String(duracion),'-r','30','-c:v','libx264','-preset','veryfast','-crf','18','-c:a','aac','-b:a','192k','-movflags','+faststart',tmp],{signal,duracion,alAvance});
+  fs.renameSync(tmp,salida);}
+ finally{fs.rmSync(tmp,{force:true});fs.rmSync(cuadro,{force:true});}
+ return salida;
+}
 // items: línea validada; medios: [{id,ruta,nombre,duracion}]; quemar(medio,{periodo,correr,signal}) => ruta con marcador (opcional).
-export async function compilarLinea({items,medios,salida,modo='partido',exacto=false,quemar=null,animaciones=carpetaAnimaciones(),signal,alProgreso=()=>{},sonda=sondearCompleto,correr=ffmpegProgreso,preparar=prepararParte,unir=unirPartido,periodos={},resumenes={}}){
+// placas: {entretiempo, final} PNG oficiales (renderOficial con resumenes): el entretiempo sin animación propia muestra
+// el resumen del 1T y antes de la animación final se agrega «Resumen del partido», como en la transmisión de Kick.
+export async function compilarLinea({items,medios,salida,modo='partido',exacto=false,quemar=null,animaciones=carpetaAnimaciones(),signal,alProgreso=()=>{},sonda=sondearCompleto,correr=ffmpegProgreso,preparar=prepararParte,unir=unirPartido,periodos={},resumenes={},placas={}}){
  items=validarLinea(items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('La línea de tiempo no tiene clips.');
+ const conPlaca=it=>it.tipo==='animacion'&&(it.animacion==='resumenPartido'||(it.animacion==='entretiempo'&&placas.entretiempo&&fs.existsSync(placas.entretiempo)&&!piezasDisponibles(animaciones).entretiempo));
+ if(modo==='partido'&&placas.final&&fs.existsSync(placas.final)){const k=items.findIndex(it=>it.tipo==='animacion'&&it.animacion==='final');
+  items=[...items];items.splice(k>=0?k:items.length,0,{id:'placa-resumen-partido',tipo:'animacion',animacion:'resumenPartido',nombre:'Resumen del partido',inicio:0,fin:PLACA_S,max:PLACA_S});}
  const porId=new Map(medios.map(m=>[m.id,m])),dir=resolve(dirname(salida),'.cerritos/linea/trabajo-'+Date.now().toString(36)),cache=resolve(dirname(salida),'.cerritos/linea/piezas');
  fs.mkdirSync(dir,{recursive:true});fs.mkdirSync(cache,{recursive:true});const aux=[];
  const usados=[...new Set(items.filter(it=>it.tipo==='clip').map(it=>it.medio))];
@@ -82,8 +102,10 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
      await correrPaso(dur)(['-ss',String(it.inicio),'-i',rutas.get(it.medio),...(tieneAudio?[]:['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']),'-t',String(dur),'-map','0:v:0','-map',tieneAudio?'0:a:0':'1:a:0','-vf','scale=1920:1080:force_original_aspect_ratio=decrease:out_color_matrix=bt709:out_range=tv,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=60,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv','-af','aresample=48000,asetpts=PTS-STARTPTS,apad','-c:v','libx264','-preset','faster','-crf','18','-threads','4','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-video_track_timescale','60000','-movflags','+faststart',out]);
      archivos.push({archivo:out,item:it});}
    }else{
-    const clave=it.tipo+':'+(it.animacion||it.numero)+':'+dur;
-    if(!piezas.has(clave)){const fuente=await rutaPieza(it,{animaciones,cache,correr:correrPaso(dur),signal,alAvance:f=>avisar(f*.3),resumenes});const out=resolve(dir,`pieza-${piezas.size}.mp4`);aux.push(out);
+    const placa=conPlaca(it),clave=placa?'placa:'+it.id:it.tipo+':'+(it.animacion||it.numero)+':'+dur;
+    if(!piezas.has(clave)){const previo=[...archivos].reverse().find(a=>a.item.tipo==='clip')?.archivo||null;
+     let fuente;if(placa){fuente=resolve(dir,`placa-${piezas.size}.mp4`);aux.push(fuente);await piezaPlaca(it.animacion==='entretiempo'?placas.entretiempo:placas.final,fuente,{fondo:previo,duracion:dur,correr:correrPaso(dur),signal,alAvance:f=>avisar(f*.3)});}
+     else fuente=await rutaPieza(it,{animaciones,cache,correr:correrPaso(dur),signal,alAvance:f=>avisar(f*.3),resumenes});const out=resolve(dir,`pieza-${piezas.size}.mp4`);aux.push(out);
      await normalizarPieza(fuente,out,{v:destino.v,a:destino.a,signal,sonda,correr:correrPaso(dur)});
      piezas.set(clave,out);}
     archivos.push({archivo:piezas.get(clave),item:it});}
