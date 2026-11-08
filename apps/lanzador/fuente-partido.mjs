@@ -88,9 +88,15 @@ export function datosBarras(p,planilla){const eq=planilla?.equipos||{},nombre=l=
 // (cortados): el reloj no corre en ellos (sólo en reloj estimado o ajustado a mano).
 export function configMarcador(a,{partido,planilla,eventos,previas,largo1t=LARGO_1T,ajuste=null,continuar=null,huecos=[]}){
  let reloj=relojParte(a,{eventos,previas,largo1t});
- if(ajuste&&Number.isFinite(+ajuste.video_s)&&Number.isFinite(+ajuste.reloj_s))reloj={periodo:reloj.periodo,saque:Math.max(0,+ajuste.video_s),base:Math.max(0,+ajuste.reloj_s),pausas:(reloj.pausas||[]).filter(p=>p.desde>=+ajuste.video_s),...(reloj.fin!=null&&reloj.fin>+ajuste.video_s?{fin:reloj.fin,textoFin:reloj.textoFin}:{}),estimado:false,manual:true};
+ // Ajuste manual = ANCLA: el reloj vale reloj_s en video_s y corre igual hacia adelante Y HACIA ATRÁS (9:40 en el
+ // ancla -> 9:39 un segundo antes...) hasta 0:00; no se detiene en el ancla. Las pausas del cronómetro y lo cortado
+ // por la línea (huecos) no cuentan en ninguna dirección.
+ if(ajuste&&Number.isFinite(+ajuste.video_s)&&Number.isFinite(+ajuste.reloj_s)){const v=Math.max(0,+ajuste.video_s),r=Math.max(0,+ajuste.reloj_s);
+  const pausas=[...(reloj.pausas||[]),...huecos.filter(h=>h.hasta>h.desde).map(h=>({desde:h.desde,hasta:h.hasta,tipo:'corte'}))],cero={saque:0,base:0,pausas},activo=relojEn(v,cero);
+  let saque=0,base=r-activo;if(base<0){saque=videoDeReloj(activo-r,cero);base=0;}
+  reloj={periodo:reloj.periodo,saque,base,pausas,...(reloj.fin!=null&&reloj.fin>v?{fin:reloj.fin,textoFin:reloj.textoFin}:{}),estimado:false,manual:true};}
  else if(reloj.estimado&&continuar&&Number.isFinite(+continuar.base))reloj={...reloj,saque:Math.max(0,+continuar.saque||0),base:Math.max(0,+continuar.base)};
- if((reloj.estimado||reloj.manual)&&huecos.length)reloj={...reloj,pausas:[...(reloj.pausas||[]),...huecos.filter(h=>h.hasta>reloj.saque).map(h=>({desde:Math.max(h.desde,reloj.saque),hasta:h.hasta,tipo:'corte'}))]};
+ if(reloj.estimado&&huecos.length)reloj={...reloj,pausas:[...(reloj.pausas||[]),...huecos.filter(h=>h.hasta>reloj.saque).map(h=>({desde:Math.max(h.desde,reloj.saque),hasta:h.hasta,tipo:'corte'}))]};
  const g=golesParte(planilla?.goles,reloj,{duracion:Number(a.duracion)||0,largo1t});
  return {local:partido.equipo_local||'Local',visita:partido.equipo_visitante||'Visita',...reloj,goles:g.goles,previos:g.previos,...(g.planilla.length?{golesPlanilla:g.planilla}:{})};
 }
