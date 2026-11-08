@@ -1,0 +1,78 @@
+{
+ "previa": {
+  "2T-a.mp4": {
+   "periodo": 2,
+   "saque": 0,
+   "base": 0
+  },
+  "2T-b.mp4": {
+   "periodo": 2,
+   "saque": 5,
+   "base": 10
+  },
+  "2T-c.mp4": {
+   "periodo": 2,
+   "saque": 0,
+   "base": 20
+  }
+ },
+ "guardarMientrasCompila": {
+  "ok": true,
+  "compilacion": "trabajando"
+ },
+ "encolado": true,
+ "segundaEmpezo": "249.2 s",
+ "fin": "286.4 s",
+ "cambiadoAlFinal": false,
+ "marcas": [
+  {
+   "nombre": "Animación inicial",
+   "tipo": "animacion",
+   "inicio": 0,
+   "duracion": 3.4
+  },
+  {
+   "nombre": "fuente-h264.mp4",
+   "tipo": "clip",
+   "inicio": 3.4,
+   "duracion": 8.335964
+  },
+  {
+   "nombre": "Entretiempo",
+   "tipo": "animacion",
+   "inicio": 11.735964000000001,
+   "duracion": 8
+  },
+  {
+   "nombre": "2T-a.mp4",
+   "tipo": "clip",
+   "inicio": 19.735964000000003,
+   "duracion": 12.515556
+  },
+  {
+   "nombre": "2T-b.mp4",
+   "tipo": "clip",
+   "inicio": 32.25152,
+   "duracion": 12.504331
+  },
+  {
+   "nombre": "2T-c.mp4",
+   "tipo": "clip",
+   "inicio": 44.755851,
+   "duracion": 8.335964
+  },
+  {
+   "nombre": "Resumen del partido (estadísticas)",
+   "tipo": "animacion",
+   "inicio": 53.091815,
+   "duracion": 8
+  },
+  {
+   "nombre": "Animación final",
+   "tipo": "animacion",
+   "inicio": 61.091815,
+   "duracion": 3.4
+  }
+ ],
+ "video": "D:\\futbol-bot-director\\.cache\\marc\\srv3\\2026-11-01 Cuervos vs 3 Leches\\2026-11-01 Cuervos vs 3 Leches - Partido completo.mp4"
+}

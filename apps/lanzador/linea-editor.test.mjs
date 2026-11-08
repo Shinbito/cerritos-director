@@ -38,7 +38,7 @@ test('editor: rutas del PC, errores claros, cancelar y videos que no existen',{s
   const foto=await ed.miniatura(7,m.id,1);assert.ok(fs.statSync(foto).size>500);
   assert.throws(()=>ed.archivoVideo(7,'pc-otro'),/desconocido/);
   ed.guardar(7,{tipo:'partido',items:[crearClip(m)]});assert.throws(()=>ed.quitarMedio(7,m.id),/línea de tiempo/);
-  await assert.rejects(ed.compilar(7,'partido').then(()=>ed.compilar(7,'partido')),/trabajo en curso/);await ed.cancelar(7);await ed.ultimo;assert.ok(['cancelado','listo'].includes(j.compilacion.estado));
+  await ed.compilar(7,'partido');assert.equal((await ed.compilar(7,'partido')).encolado,true,'la segunda se encola');assert.equal(j.cola,'partido');await ed.cancelar(7);await ed.ultimo;assert.ok(['cancelado','listo'].includes(j.compilacion.estado));
   fs.renameSync(m.ruta,m.ruta+'.movido');await ed.compilar(7,'partido');await ed.ultimo;assert.equal(j.compilacion.estado,'error');assert.match(j.compilacion.mensaje,/No encuentro el video/);
   assert.equal(completos.ocupado,false);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}

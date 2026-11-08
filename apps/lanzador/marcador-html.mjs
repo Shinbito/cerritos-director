@@ -13,7 +13,7 @@ import fs from 'node:fs';import os from 'node:os';import {resolve} from 'node:pa
 import {estadoMarcador,claveEstado,SCRIPT_PAGINA,pausasOrden,relojEn,videoDeReloj} from './marcador-estado.mjs';
 import {renderBarras,golesAlVideo,argsCodec,elegirCodificador,bitrateDe,quemarMarcador as quemarNativo} from './marcador-nativo.mjs';
 export const URL_MARCADOR=process.env.CERRITOS_MARCADOR_URL||'https://ligacerritos.cl/gol-obs.html';
-const FPS=30,ESCALA=1.5;
+const FPS=30,ESCALA=1.5,PARALELO=Math.max(1,Number(process.env.CERRITOS_MARCADOR_PARALELO)||4);
 const norm=s=>String(s??'').trim().toLowerCase();
 const esperar=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -35,7 +35,7 @@ function bezier(x){const [x1,y1,x2,y2]=[.25,.1,.25,1];let lo=0,hi=1,t=x;for(let 
 export function latido(p){if(p>=.7)return {spread:6*(1-bezier((p-.7)/.3)),alfa:0};const e=bezier(p/.7);return {spread:6*e,alfa:.7*(1-e)};}
 
 // Abre gol-obs.html en modo render y deja la página lista con los datos. Devuelve {evaluar, foto, datos}.
-export async function abrirMarcador(c,{url=URL_MARCADOR,fixture,local,visita,datosRespaldo,marcador=true,duracion=10}){
+export async function abrirMarcador(c,{url=URL_MARCADOR,fixture,local,visita,datosRespaldo,marcador=true,duracion=10,datosFijos=null}){
  const evaluar=async expression=>{const r=await c.pedir('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error('La página del marcador falló: '+(r.exceptionDetails.exception?.description||r.exceptionDetails.text||'').split('\n')[0]);return r.result?.value;};
  await c.pedir('Page.enable');await c.pedir('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:ESCALA,mobile:false});await c.pedir('Emulation.setDefaultBackgroundColorOverride',{color:{r:0,g:0,b:0,a:0}});
  const u=new URL(url);u.search=new URLSearchParams({render:'1',marcador:marcador?'1':'0',duracion:String(duracion),...(fixture!=null?{fixture:String(fixture)}:{})});
@@ -43,7 +43,7 @@ export async function abrirMarcador(c,{url=URL_MARCADOR,fixture,local,visita,dat
  let listo=false;for(let i=0;i<150&&!listo;i++){try{listo=await evaluar("document.readyState==='complete'&&typeof window.cuadro==='function'&&typeof window.cargarDatos==='function'");}catch{}if(!listo)await esperar(100);}
  if(!listo)throw Error('La página del marcador no quedó lista.');
  // Los mismos datos que usa OBS (goles_obs del VPS, con escudos y nombres cortos), pedidos desde la página.
- let datos=null;if(fixture!=null&&/^\d+$/.test(String(fixture)))try{datos=await evaluar(`(async()=>{try{const q=new URLSearchParams({apikey:KEY,p_fixture:${JSON.stringify(String(fixture))}});const r=await fetch(URL_API+'?'+q,{cache:'no-store'});return r.ok?await r.json():null;}catch{return null;}})()`);}catch{}
+ let datos=datosFijos;if(!datos&&fixture!=null&&/^\d+$/.test(String(fixture)))try{datos=await evaluar(`(async()=>{try{const q=new URLSearchParams({apikey:KEY,p_fixture:${JSON.stringify(String(fixture))}});const r=await fetch(URL_API+'?'+q,{cache:'no-store'});return r.ok?await r.json():null;}catch{return null;}})()`);}catch{}
  const mismo=d=>d?.ok&&norm(d.local)===norm(local)&&norm(d.visitante)===norm(visita);
  if(!mismo(datos))datos=datosRespaldo;
  await evaluar('window.cargarDatos('+JSON.stringify(datos)+');'+SCRIPT_PAGINA);
@@ -54,14 +54,17 @@ export async function abrirMarcador(c,{url=URL_MARCADOR,fixture,local,visita,dat
 }
 const par=v=>2*Math.floor(v/2),parArriba=v=>2*Math.ceil(v/2);
 // Renderiza las capas del marcador chico para un video de `duracion` s. dir: carpeta temporal.
-export async function renderMarcador({c,cfg,duracion,dir,fixture,local,visita,datosRespaldo,url=URL_MARCADOR,log=()=>{}}){
+// extras: más conexiones CDP (otros Chrome sin ventana) para dibujar los estados en paralelo (~4x más rápido).
+export async function renderMarcador({c,cfg,duracion,dir,fixture,local,visita,datosRespaldo,url=URL_MARCADOR,log=()=>{},extras=[]}){
  const p=await abrirMarcador(c,{url,fixture,local,visita,datosRespaldo});
+ const otras=(await Promise.all(extras.map(x=>abrirMarcador(x,{url,fixture,local,visita,datosRespaldo,datosFijos:p.datos}).catch(()=>null)))).filter(Boolean);
  // Recorte fijo para todos los estados: el marcador más ancho posible (+ sombra de la página).
  await p.evaluar(`window.__estadoMarcador({gl:88,gv:88,texto:'2T 88:88 · PAUSA',quieto:true,var:false,gol:0})`);await p.fuentes();
  const caja=await p.evaluar("(()=>{const r=document.getElementById('mini').getBoundingClientRect(),d=document.querySelector('#m-reloj .pt').getBoundingClientRect();return {w:r.right,h:r.bottom,dx:d.left,dy:d.top,dw:d.width,dh:d.height};})()");
  const clip={x:0,y:0,width:Math.min(1280,parArriba(caja.w+28)),height:Math.min(720,parArriba(caja.h+28))};
  const tramos=tramosMarcador(cfg,duracion),pngs=new Map();let n=0;const t0=Date.now();
- for(const t of tramos){if(pngs.has(t.clave))continue;await p.evaluar('window.__estadoMarcador('+JSON.stringify(t.estado)+')');const f=resolve(dir,`m${String(n++).padStart(5,'0')}.png`);await p.foto(f,clip);pngs.set(t.clave,f);}
+ const unicos=[];for(const t of tramos)if(!pngs.has(t.clave)){const f=resolve(dir,`m${String(n++).padStart(5,'0')}.png`);pngs.set(t.clave,f);unicos.push({estado:t.estado,f});}
+ const paginas=[p,...otras];await Promise.all(paginas.map(async(q,k)=>{for(let i=k;i<unicos.length;i+=paginas.length){const u=unicos[i];await q.evaluar('window.__estadoMarcador('+JSON.stringify(u.estado)+')');await q.foto(u.f,clip);}}));
  const esc=f=>f.replace(/\\/g,'/').replace(/'/g,"'\\''");
  const lista=resolve(dir,'marcador.txt');fs.writeFileSync(lista,'ffconcat version 1.0\n'+tramos.map(t=>`file '${esc(pngs.get(t.clave))}'\nduration ${(t.hasta-t.desde).toFixed(4)}`).join('\n')+`\nfile '${esc(pngs.get(tramos.at(-1).clave))}'\n`);
  // Latido del punto: sólo el anillo (box-shadow del punto) sobre transparente; el punto ya está en la capa 1.
@@ -70,33 +73,41 @@ export async function renderMarcador({c,cfg,duracion,dir,fixture,local,visita,da
   await p.evaluar(`(()=>{const s=document.createElement('style');s.textContent='#mini{filter:none!important}#mini .mini-f{visibility:hidden}#m-reloj{background:transparent!important}#m-txt{visibility:hidden}#m-reloj .pt{background:transparent!important}';document.head.appendChild(s);window.__estadoMarcador({gl:0,gv:0,texto:'1T 00:00',quieto:false,var:false,gol:0});})()`);
   const cuadros=Math.round(1.6*FPS);for(let k=0;k<cuadros;k++){const l=latido(k/cuadros);await p.evaluar(`document.querySelector('#m-reloj .pt').style.boxShadow='0 0 0 ${l.spread.toFixed(3)}px rgba(229,86,78,${l.alfa.toFixed(4)})'`);await p.foto(resolve(carpeta,String(k).padStart(3,'0')+'.png'),pc);}
   pulso={patron:resolve(carpeta,'%03d.png'),x:pc.x*ESCALA,y:pc.y*ESCALA,intervalos:corriendo};}
- log(`Marcador HTML: ${pngs.size} estados distintos en ${tramos.length} tramos (${((Date.now()-t0)/1000).toFixed(1)} s).`);
+ log(`Marcador HTML: ${pngs.size} estados distintos en ${tramos.length} tramos, ${paginas.length} páginas en paralelo (${((Date.now()-t0)/1000).toFixed(1)} s).`);
  return {lista,tramos,estados:pngs.size,pulso,datos:p.datos};
 }
 // Argumentos de ffmpeg: video + capa del marcador (concat) + latido + barras.
-export function argsMarcadorHtml(entrada,salida,{lista,pulso,barras=[],duracion,codec='libx264',bitrate,ancho:W=1920,alto:H=1080}){
- const ins=['-i',entrada,'-f','concat','-safe','0','-i',lista];let n=2,cad=`[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v0];[1:v]format=rgba[mk];[v0][mk]overlay=0:0:eof_action=repeat[v1]`,ult='v1';
+export function argsMarcadorHtml(entrada,salida,{lista,pulso,barras=[],duracion,codec='libx264',bitrate,ancho:W=1920,alto:H=1080,decodificar=null}){
+ // decodificar: 'd3d11va' = el HEVC del iPhone se decodifica en el bloque de video de la tarjeta (VCN), no en la CPU.
+ const ins=[...(decodificar?['-hwaccel',decodificar]:[]),'-i',entrada,'-f','concat','-safe','0','-i',lista];let n=2,cad=`[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v0];[1:v]format=rgba[mk];[v0][mk]overlay=0:0:eof_action=repeat[v1]`,ult='v1';
  if(pulso){ins.push('-stream_loop','-1','-framerate',String(FPS),'-t',String(Math.ceil(duracion+1)),'-i',pulso.patron);const en=pulso.intervalos.map(i=>`between(t,${i.desde.toFixed(3)},${(i.hasta-.001).toFixed(3)})`).join('+');cad+=`;[${n}:v]format=rgba[pl];[${ult}][pl]overlay=${Math.round(pulso.x)}:${Math.round(pulso.y)}:eof_action=pass:enable='${en}'[v2]`;ult='v2';n++;}
  for(const b of barras){ins.push('-framerate',String(b.fps||FPS),'-i',b.patron);cad+=`;[${n}:v]setpts=PTS-STARTPTS+${b.desde.toFixed(3)}/TB,scale=${W}:${H},format=rgba[b${n}];[${ult}][b${n}]overlay=0:0:eof_action=pass:enable='between(t,${b.desde.toFixed(3)},${b.hasta.toFixed(3)})'[m${n}]`;ult='m'+n;n++;}
  return {ins,filtro:cad,salida:ult,args:(script)=>[...ins,'-/filter_complex',script,'-map','['+ult+']','-map','0:a?','-c:a','copy',...argsCodec(codec,{bitrate}),'-movflags','+faststart',salida]};
 }
 // Igual firma que quemarMarcador (marcador-nativo.mjs): reemplazo directo.
 // opciones extra: fixture, local, visita (para pedir goles_obs a la página), url.
-export async function quemarMarcadorHtml(entrada,salida,cfg,{correr,sonda,conectar=null,datos=null,codec=null,log=()=>{},fixture=datos?.fixture_id,local=datos?.local,visita=datos?.visitante,url=URL_MARCADOR}={}){
+// Codificación: por defecto el codificador de video de la tarjeta (AMF en Windows, VideoToolbox en Mac). Usa el bloque
+// VCN/media engine, que es aparte de los núcleos que entrenan redes: no compite con el entrenamiento. Si falla, CPU.
+export const DECODIFICAR=process.env.CERRITOS_DECODIFICAR??(process.platform==='win32'?'d3d11va':process.platform==='darwin'?'videotoolbox':'');
+export async function quemarMarcadorHtml(entrada,salida,cfg,{correr,sonda,conectar=null,datos=null,codec=null,log=()=>{},fixture=datos?.fixture_id,local=datos?.local,visita=datos?.visitante,url=URL_MARCADOR,decodificar=DECODIFICAR}={}){
  if(!conectar){log('Marcador: no hay Chrome/Edge; se usa el marcador nativo de respaldo (no es idéntico al de Kick).');return {...await quemarNativo(entrada,salida,cfg,{correr,sonda,conectar,datos,codec,log}),motor:'nativo'};}
  if(cfg.golesPlanilla&&!cfg.goles)cfg={...cfg,goles:golesAlVideo(cfg.golesPlanilla,cfg,{largo1t:Number(datos?.largo_1t)||23*60}).filter(g=>Number.isFinite(g.t)&&g.t>=0).map(g=>({lado:g.lado,t:g.t}))};
  const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-marcador-html-'));const t0=Date.now();
  try{const info=sonda?await sonda(entrada):{};const duracion=Number(info.duracion||info.format?.duration)||Number(cfg.duracion)||0;if(!(duracion>0))throw Error('No sé cuánto dura el video.');
-  let capa,c;
-  try{c=await conectar();capa=await renderMarcador({c,cfg,duracion,dir,fixture,local,visita,datosRespaldo:datos,url,log});}
+  let capa,c,extras=[];
+  try{c=await conectar();extras=(await Promise.allSettled(Array.from({length:PARALELO-1},()=>conectar()))).filter(r=>r.status==='fulfilled').map(r=>r.value);
+   capa=await renderMarcador({c,cfg,duracion,dir,fixture,local,visita,datosRespaldo:datos,url,log,extras});}
   catch(e){log('Marcador HTML: '+e.message+' -> se usa el marcador nativo de respaldo.');return {...await quemarNativo(entrada,salida,cfg,{correr,sonda,conectar:null,datos,codec,log}),motor:'nativo',aviso:e.message};}
-  finally{c?.cerrar();}
+  finally{c?.cerrar();for(const x of extras)x.cerrar();}
   // Ojo: el largo del 1T es el del reloj del Director (datosBarras, 23 min, igual que window.cuadro de la página), no
   // el largo_1t real de goles_obs: si no, la barra de un gol del 2T queda corrida y vacía.
   const t1=Date.now();let barras=[];if(cfg.golesPlanilla&&capa.datos)try{barras=await renderBarras({datos:capa.datos,goles:golesAlVideo(cfg.golesPlanilla,cfg,{largo1t:Number(datos?.largo_1t)||23*60}),cfg,dir,conectar,url});}catch(e){log('Barras de gol: '+e.message+' (sigue sin barras).');}
   const cod=codec||await elegirCodificador({correr}),bitrate=info.bitrate||await bitrateDe(entrada);
-  const a=argsMarcadorHtml(entrada,salida,{lista:capa.lista,pulso:capa.pulso,barras,duracion,codec:cod,bitrate});const script=resolve(dir,'filtro.txt');fs.writeFileSync(script,a.filtro);
-  const t2=Date.now();await correr(a.args(script));log(`Marcador HTML: capas ${((t1-t0)/1000).toFixed(1)} s, barras ${((t2-t1)/1000).toFixed(1)} s, video ${((Date.now()-t2)/1000).toFixed(1)} s (${cod}).`);
-  const seg=(Date.now()-t0)/1000;return {codec:cod,bitrate,segundos:seg,segundosPorMinuto:seg/(duracion/60),barras:barras.length,estados:capa.estados,motor:'html'};}
+  const script=resolve(dir,'filtro.txt'),t2=Date.now();let usado=cod,a=argsMarcadorHtml(entrada,salida,{lista:capa.lista,pulso:capa.pulso,barras,duracion,codec:cod,bitrate,decodificar:decodificar||null});fs.writeFileSync(script,a.filtro);
+  try{await correr(a.args(script));}
+  catch(e){if(cod==='libx264'&&!decodificar)throw e;log('Marcador: '+cod+(decodificar?' + '+decodificar:'')+' falló ('+String(e.message).split(String.fromCharCode(10))[0].slice(0,160)+'); se repite en CPU (libx264).');
+   usado='libx264';a=argsMarcadorHtml(entrada,salida,{lista:capa.lista,pulso:capa.pulso,barras,duracion,codec:'libx264',bitrate});await correr(a.args(script));}
+  const cod2=usado;log(`Marcador HTML: capas ${((t1-t0)/1000).toFixed(1)} s, barras ${((t2-t1)/1000).toFixed(1)} s, video ${((Date.now()-t2)/1000).toFixed(1)} s (${cod2}${decodificar&&cod2!=='libx264'?' + '+decodificar:''}).`);
+  const seg=(Date.now()-t0)/1000;return {codec:cod2,bitrate,segundos:seg,segundosPorMinuto:seg/(duracion/60),barras:barras.length,estados:capa.estados,motor:'html'};}
  finally{fs.rmSync(dir,{recursive:true,force:true});}
 }

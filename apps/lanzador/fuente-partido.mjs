@@ -83,9 +83,14 @@ export function datosBarras(p,planilla){const eq=planilla?.equipos||{},nombre=l=
   goles:(planilla?.goles||[]).map(g=>{const l=sumaGol(g),autor=autorGol(g);return {id:g.id,equipo:nombre(l),equipo_jugador:nombre(autor),jugador:jugador(g.jugador_id,autor),asistencia:jugador(g.asistencia_id,autor),autogol:!!g.en_contra,minuto:g.minuto||0,segundo:g.segundo||0,periodo:g.periodo||1};})};}
 // ajuste (opcional, del editor): {video_s, reloj_s} = "en el segundo video_s de este video el reloj marca reloj_s".
 // Sirve cuando el video viene cortado y el reloj calculado queda corrido: manda sobre el timer y lo estimado.
-export function configMarcador(a,{partido,planilla,eventos,previas,largo1t=LARGO_1T,ajuste=null}){
+// continuar (opcional, del editor): {saque, base} = sin cronómetro de la liga, el reloj sigue donde terminó el video
+// anterior del mismo tiempo (saque = inicio de lo usado de este video). huecos: tramos del video que la línea no usa
+// (cortados): el reloj no corre en ellos (sólo en reloj estimado o ajustado a mano).
+export function configMarcador(a,{partido,planilla,eventos,previas,largo1t=LARGO_1T,ajuste=null,continuar=null,huecos=[]}){
  let reloj=relojParte(a,{eventos,previas,largo1t});
  if(ajuste&&Number.isFinite(+ajuste.video_s)&&Number.isFinite(+ajuste.reloj_s))reloj={periodo:reloj.periodo,saque:Math.max(0,+ajuste.video_s),base:Math.max(0,+ajuste.reloj_s),pausas:(reloj.pausas||[]).filter(p=>p.desde>=+ajuste.video_s),...(reloj.fin!=null&&reloj.fin>+ajuste.video_s?{fin:reloj.fin,textoFin:reloj.textoFin}:{}),estimado:false,manual:true};
+ else if(reloj.estimado&&continuar&&Number.isFinite(+continuar.base))reloj={...reloj,saque:Math.max(0,+continuar.saque||0),base:Math.max(0,+continuar.base)};
+ if((reloj.estimado||reloj.manual)&&huecos.length)reloj={...reloj,pausas:[...(reloj.pausas||[]),...huecos.filter(h=>h.hasta>reloj.saque).map(h=>({desde:Math.max(h.desde,reloj.saque),hasta:h.hasta,tipo:'corte'}))]};
  const g=golesParte(planilla?.goles,reloj,{duracion:Number(a.duracion)||0,largo1t});
  return {local:partido.equipo_local||'Local',visita:partido.equipo_visitante||'Visita',...reloj,goles:g.goles,previos:g.previos,...(g.planilla.length?{golesPlanilla:g.planilla}:{})};
 }

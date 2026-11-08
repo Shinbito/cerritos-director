@@ -70,7 +70,12 @@ export function insertarEntretiempo(items,t,duracion,{detectar=true,extra={}}={}
  l.splice(i,0,pieza);return l;
 }
 // Periodo de cada clip: antes del entretiempo 1T, después 2T (sin entretiempo: el del medio o 1T).
-export function periodos(items){const k=items.findIndex(it=>it.tipo==='animacion'&&it.animacion==='entretiempo');const m={};items.forEach((it,i)=>{if(it.tipo==='clip')m[it.id]=k>=0?(i<k?1:2):(it.periodo||1);});return m;}
+// Tiempo (1T/2T) de cada clip: el elegido a mano en el editor (periodoManual) manda; si no, antes/después de la
+// animación de entretiempo; sin entretiempo, el de la parte (it.periodo) o 1T.
+// Un entretiempo sin ningún clip antes (p. ej. pegado con el cabezal al inicio) no convierte todo en 2T.
+export function periodos(items){let k=items.findIndex(it=>it.tipo==='animacion'&&it.animacion==='entretiempo');if(k>=0&&!items.slice(0,k).some(it=>it.tipo==='clip'))k=-1;const m={};items.forEach((it,i)=>{if(it.tipo==='clip')m[it.id]=[1,2].includes(+it.periodoManual)?+it.periodoManual:k>=0?(i<k?1:2):(it.periodo||1);});return m;}
+// Tiempo de cada video (el de su primer clip en la línea): un video se quema con un solo marcador.
+export function periodosPorMedio(items){const per=periodos(items),m={};for(const it of items)if(it.tipo==='clip'&&!(it.medio in m))m[it.medio]=per[it.id]||1;return m;}
 // Highlight: una transición entre cada par de clips, alternando 1,2,3,4,5,1,... (se recalculan tras cada cambio).
 // duracion: segundos, o función numero=>segundos (cada transición puede durar distinto).
 export function conTransiciones(items,duracion,n=TRANSICIONES){
@@ -90,7 +95,7 @@ export function validarLinea(items,medios=[]){
   if(it.tipo==='transicion'&&!(it.numero>=1&&it.numero<=TRANSICIONES))throw Error('Transición inválida.');
  }
  if(items.filter(it=>it.animacion==='entretiempo').length>1)throw Error('Hay más de una animación de entretiempo.');
- return items.map(it=>({id:it.id,tipo:it.tipo,nombre:String(it.nombre||'').slice(0,200),inicio:r3(+it.inicio),fin:r3(+it.fin),max:r3(+it.max||+it.fin),...(it.tipo==='clip'?{medio:it.medio,...(it.periodo?{periodo:+it.periodo}:{})}:{}),...(it.animacion?{animacion:it.animacion}:{}),...(it.numero?{numero:+it.numero}:{}),...(it.clip?{clip:String(it.clip)}:{})}));
+ return items.map(it=>({id:it.id,tipo:it.tipo,nombre:String(it.nombre||'').slice(0,200),inicio:r3(+it.inicio),fin:r3(+it.fin),max:r3(+it.max||+it.fin),...(it.tipo==='clip'?{medio:it.medio,...(it.periodo?{periodo:+it.periodo}:{}),...([1,2].includes(+it.periodoManual)?{periodoManual:+it.periodoManual}:{})}:{}),...(it.animacion?{animacion:it.animacion}:{}),...(it.numero?{numero:+it.numero}:{}),...(it.clip?{clip:String(it.clip)}:{})}));
 }
 // Deshacer / rehacer: guarda copias de la lista completa (son pocas decenas de items).
 export class Historial{

@@ -18,6 +18,10 @@ dialog.ev-final .botones .principal{background:var(--oro);color:#111;border-colo
 `;
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function el(tag,props={},...hijos){const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v);}e.append(...hijos.filter(h=>h!=null));return e;}
+// Electron no implementa window.prompt(): pedir un texto con un <dialog> propio. null = cancelado.
+function pedirTexto(mensaje,valor=''){const d=document.createElement('dialog');d.className='pedir-texto';d.innerHTML='<form method="dialog"><p></p><input name="t" style="width:100%;font-size:15px" autocomplete="off"><menu style="display:flex;gap:8px;justify-content:flex-end;padding:0;margin:12px 0 0"><button value="no">Cancelar</button><button value="si">Guardar</button></menu></form>';
+ d.querySelector('p').textContent=mensaje;const f=d.querySelector('form');f.t.value=valor;document.body.append(d);
+ return new Promise(ok=>{d.onclose=()=>{ok(d.returnValue==='si'?f.t.value:null);d.remove();};d.showModal();f.t.focus();});}
 export function iniciarEnVivo({api,error,cambiarPestana}){
  document.head.append(el('style',{text:CSS}));
  const banner=el('div',{class:'ev-corte',role:'alertdialog','aria-label':'Corte para análisis',hidden:true},
@@ -29,7 +33,7 @@ export function iniciarEnVivo({api,error,cambiarPestana}){
  const fCapsulas=el('p',{class:'suave'});
  const bAire=el('button',{text:'Pasar highlight al aire',title:'Pone el highlight en la escena «Highlight» de OBS (vuelve sola al terminar)',onclick:()=>accion(ultimo?.alAire?'volver':'al-aire')});
  const bBot=el('button',{text:'Enviar al bot',title:'Une la cámara fija completa (sin marcador ni animaciones) y la deja lista para pipeline/analizar.py',onclick:()=>accion('enviar-bot')});
- const bLink=el('button',{class:'discreto',text:'Link de subida al VPS',onclick:()=>{const l=prompt('Link de subida firmado para las cápsulas de la cámara fija (puede llevar {nombre}). Vacío = no subir.','');if(l!==null)accion('config',{link:l.trim()});}});
+ const bLink=el('button',{class:'discreto',text:'Link de subida al VPS',onclick:async()=>{const l=await pedirTexto('Link de subida firmado para las cápsulas de la cámara fija (puede llevar {nombre}). Vacío = no subir.');if(l!==null)accion('config',{link:l.trim()});}});
  const hl=el('p',{class:'suave'});
  const bRearmar=el('button',{class:'discreto',text:'Rearmar la línea',hidden:true,title:'Vuelve a armar la línea del partido (usa los videos del iPhone importados en la pestaña YouTube si calzan con la hora de cada tramo)',onclick:()=>{if(confirm('¿Rearmar la línea del partido? Se reemplazan los cambios hechos a mano.'))accion('rearmar');}});
  const bPregunta=el('button',{class:'discreto',text:'Ver resumen del final',hidden:true,onclick:()=>{if(ultimo){pintarFinal(ultimo);dlg.showModal();}}});

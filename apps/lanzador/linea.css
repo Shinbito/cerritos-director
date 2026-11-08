@@ -70,3 +70,13 @@
 .el-marcador[hidden] { display: none; }
 .el-marcador-nota { position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 4px; background: rgba(13,17,23,.8); color: #c9d1d9; font-size: 12px; pointer-events: none; }
 .el-marcador-nota[hidden] { display: none; }
+
+/* Diálogo «Ajustar reloj aquí» */
+dialog.el-reloj { max-width: 460px; border: 1px solid #30363d; border-radius: 8px; background: #161b22; color: #e6edf3; padding: 18px 20px; }
+dialog.el-reloj::backdrop { background: rgba(0,0,0,.55); }
+dialog.el-reloj h3 { margin: 0 0 6px; }
+dialog.el-reloj .er-campos { display: flex; gap: 18px; align-items: end; margin: 8px 0; }
+dialog.el-reloj label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+dialog.el-reloj select, dialog.el-reloj input { font-size: 20px; padding: 4px 8px; }
+dialog.el-reloj .er-error { color: #ff7b72; min-height: 1.2em; margin: 4px 0; }
+dialog.el-reloj menu { display: flex; gap: 8px; justify-content: flex-end; padding: 0; margin: 12px 0 0; }

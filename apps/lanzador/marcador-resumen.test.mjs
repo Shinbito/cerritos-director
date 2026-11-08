@@ -4,6 +4,8 @@ import {tramosMarcador,tramosCorriendo,latido,argsMarcadorHtml} from './marcador
 import {contenidoResumen,filasEstadisticas,buscarEstadisticas,htmlResumen,firmaResumen} from './animacion-resumen.mjs';
 import {compilarLinea} from './linea-media.mjs';
 import {relojEn} from './marcador-nativo.mjs';
+import {periodos,periodosPorMedio,validarLinea} from './linea-modelo.mjs';
+import {EditorLinea} from './linea-editor.mjs';
 const cfg={periodo:1,saque:2,base:690,pausas:[{desde:30,hasta:34,tipo:'pausa'},{desde:40,hasta:44,tipo:'var'}],goles:[{lado:'local',t:24}],previos:{local:0,visita:1},fin:48,textoFin:'ENTRETIEMPO'};
 test('marcador: estado igual al de gol-obs.html (goles, reloj, pausa, VAR, final y destello GOL)',()=>{
  assert.equal(relojEn(10,cfg),698,'marcador-nativo reusa el mismo reloj');
@@ -63,4 +65,29 @@ test('compilar: la animación de entretiempo generada manda sobre entretiempo.* 
   assert.ok(fuentes.includes(et),'entretiempo = la animación generada (no entretiempo.* de la carpeta)');assert.ok(fuentes.includes(fi),'resumen final = la animación generada');
   assert.ok(!fuentes.includes(resolve(anim,'entretiempo.mp4')));assert.equal(orden.length,6);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('periodo del marcador: manual por video manda; entretiempo al inicio no pasa todo a 2T; reloj sigue del video anterior del mismo tiempo',()=>{
+ const A=(id,an)=>({id,tipo:'animacion',animacion:an,nombre:an,inicio:0,fin:3,max:3}),C=(id,medio,extra={})=>({id,tipo:'clip',medio,nombre:medio,inicio:0,fin:10,max:600,...extra});
+ assert.deepEqual(periodos([A('i','inicio'),C('a','m1'),A('e','entretiempo'),C('b','m2')]),{a:1,b:2});
+ assert.deepEqual(periodos([A('i','inicio'),A('e','entretiempo'),C('a','m1')]),{a:1},'entretiempo sin clips antes');
+ assert.deepEqual(periodos([A('i','inicio'),C('a','m1'),A('e','entretiempo'),C('b','m2',{periodoManual:1})]),{a:1,b:1},'manual manda');
+ const medios=[{id:'m1',duracion:600},{id:'m2',duracion:600},{id:'m3',duracion:600}];
+ assert.equal(validarLinea([C('b','m2',{periodoManual:2})],medios)[0].periodoManual,2,'se guarda');
+ const items=[C('a','m1'),A('e','entretiempo'),C('b','m2',{periodoManual:1}),C('c','m3')];assert.deepEqual(periodosPorMedio(items),{m1:1,m2:1,m3:2});
+ const j={b:{dir:'.'},d:{partido:{equipo_local:'L',equipo_visitante:'V'},linea:{medios,items,opciones:{}}},t:{lista:()=>[]}};const ed=new EditorLinea({completos:{}});
+ const {cfg}=ed.cfgMarcador(j,items,{goles:[]},[],medios[1],1);assert.equal(cfg.periodo,1);assert.equal(cfg.base,10,'sigue donde terminó lo usado (10 s) del video anterior del 1T');
+ assert.equal(ed.cfgMarcador(j,items,{goles:[]},[],medios[2],2).cfg.base,0,'el primer video del 2T parte en 0');
+});
+test('2T con 3 videos seguidos: el reloj sigue desde donde terminó lo usado del anterior (recortes y ajuste manual)',()=>{
+ const A=(id,an)=>({id,tipo:'animacion',animacion:an,nombre:an,inicio:0,fin:3,max:3}),C=(id,medio,inicio,fin)=>({id,tipo:'clip',medio,nombre:medio,inicio,fin,max:600});
+ const medios=[{id:'m1',duracion:600},{id:'m2',duracion:600},{id:'m3',duracion:600},{id:'m4',duracion:600}];
+ // m2: usa 10-100 y 120-300 (se cortaron 20 s); m3: usa 30-200; m4: usa 0-50
+ const items=[C('a','m1',0,600),A('e','entretiempo'),C('b','m2',10,100),C('b2','m2',120,300),C('c','m3',30,200),C('d','m4',0,50)];
+ const j={b:{dir:'.'},d:{partido:{equipo_local:'L',equipo_visitante:'V'},linea:{medios,items,opciones:{}}},t:{lista:()=>[]}};const ed=new EditorLinea({completos:{}});
+ const cfg=id=>ed.cfgMarcador(j,items,{goles:[]},[],medios.find(m=>m.id===id),2).cfg;
+ assert.equal(Math.round(relojEn(10,cfg('m2'))),0,'el 2T parte en 0 al inicio de lo usado');assert.equal(Math.round(relojEn(300,cfg('m2'))),270,'90 + 180 s usados (lo cortado no cuenta)');
+ assert.equal(Math.round(relojEn(30,cfg('m3'))),270,'m3 sigue donde terminó m2');assert.equal(Math.round(relojEn(200,cfg('m3'))),440);
+ assert.equal(Math.round(relojEn(0,cfg('m4'))),440,'m4 sigue donde terminó m3');
+ j.d.linea.ajustesReloj={m2:{video_s:10,reloj_s:300}};
+ assert.equal(Math.round(relojEn(30,cfg('m3'))),570,'respeta el ajuste manual del video anterior');assert.equal(Math.round(relojEn(0,cfg('m4'))),740);
 });

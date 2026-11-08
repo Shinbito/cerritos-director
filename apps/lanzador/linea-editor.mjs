@@ -9,12 +9,16 @@ import {configMarcador,leerTimer,firmaMarcador,datosBarras} from './fuente-parti
 import {sondear} from './media.mjs';
 import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
-import {validarLinea,periodos,velocidadSubida,TRANSICIONES} from './linea-modelo.mjs';
+import {validarLinea,periodos,periodosPorMedio,velocidadSubida,TRANSICIONES} from './linea-modelo.mjs';
 import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso} from './linea-media.mjs';
 import {contenidoResumen,generarResumen,buscarEstadisticas,golesObs,firmaResumen,RESUMEN_S} from './animacion-resumen.mjs';
 import {claveAnon} from './oauth.mjs';
 import {URL_MARCADOR} from './marcador-html.mjs';
-import {SCRIPT_PAGINA} from './marcador-estado.mjs';
+import {SCRIPT_PAGINA,relojEn} from './marcador-estado.mjs';
+const firmaLinea=l=>createHash('sha1').update(JSON.stringify([l.items,l.opciones,l.ajustesReloj||{}])).digest('hex').slice(0,12);
+// Tramos [inicio,fin] de un video que usa la línea (unidos y ordenados por tiempo del video).
+export function tramosUsados(items,medio){const l=items.filter(it=>it.tipo==='clip'&&it.medio===medio).map(it=>({inicio:+it.inicio,fin:+it.fin})).sort((a,b)=>a.inicio-b.inicio),out=[];
+ for(const t of l){const u=out.at(-1);if(u&&t.inicio<=u.fin+.05)u.fin=Math.max(u.fin,t.fin);else out.push({...t});}return out;}
 import {LOGO_LIGA} from './animacion-resumen.mjs';
 // gol-obs.html para la vista previa: la del sitio (10 min en memoria) con <base> al sitio y el script de estado.
 let paginaCache=null;
@@ -77,7 +81,7 @@ export class EditorLinea{
   return {fixture_id:d.partido.fixture_id,partido:d.partido,medios:this.medios(j).map(({ruta,...m})=>({...m,carpeta:ruta.replace(/[\\/][^\\/]*$/,'')})),mediosHighlight:this.mediosHighlight(j).map(({ruta,...m})=>m),piezas:await this.piezas(j),
    linea:{items:d.linea.items,opciones:d.linea.opciones,huecos:d.linea.huecos||[],faltan:d.linea.faltan||[],automatica:d.linea.automatica||null},lineaHighlight:{items:d.lineaHighlight.items,opciones:d.lineaHighlight.opciones,alcance:d.lineaHighlight.alcance||'final'},highlight1T:d.highlight1T?{archivo:basename(d.highlight1T.archivo),creado:d.highlight1T.creado,duracion:d.highlight1T.duracion}:null,
    compilacion:j.compilacion||d.ultimaCompilacion||null,subida:j.progreso||null,subidaHighlight:j.progresoHighlight||null,estado:d.estado,error:d.error||null,
-   unido:d.unido?{nombre:basename(d.unido.archivo),duracion:d.unido.duracion,creado:d.unido.creado,linea:d.unido.fuente?.tipo==='linea',marcas:d.unido.marcas||[]}:null,
+   unido:d.unido?{nombre:basename(d.unido.archivo),duracion:d.unido.duracion,creado:d.unido.creado,linea:d.unido.fuente?.tipo==='linea',marcas:d.unido.marcas||[],cambiado:!!d.unido.firma&&d.unido.firma!==firmaLinea(d.linea)}:null,cola:j.cola||null,
    highlight:j.b.lista().highlight||null,youtube:d.youtube.video||null,highlightYoutube:d.highlightYoutube.video||null,oauth:this.completos.oauth.estado(),gpu:gpuOcupada()};}
  // Registra videos del PC por su ruta (app de escritorio): no se copian, se usan en su lugar.
  async agregarRutas(fixture,rutas){const j=this.trabajo(fixture),d=this.datos(j);if(!Array.isArray(rutas)||!rutas.length||rutas.length>200)throw Error('Elige uno o más videos.');const nuevos=[],errores=[];
@@ -112,19 +116,23 @@ export class EditorLinea{
   this.proxy(m.ruta,destino,{duracion:m.duracion,signal:control.signal,alAvance:f=>estado[id].porcentaje=Math.round(f*1000)/10}).then(()=>estado[id]={estado:'listo',porcentaje:100},e=>{estado[id]={estado:'error',mensaje:e.message};this.log('Vista liviana: '+e.message);});
   return {estado:'trabajando',porcentaje:0};}
  proxys(fixture){const j=this.trabajo(fixture),r={};for(const m of this.medios(j)){const e=this.proxyEstado(j)[m.id];r[m.id]=fs.existsSync(this.rutaProxy(j,m))?{estado:'listo'}:e?{estado:e.estado,porcentaje:e.porcentaje,mensaje:e.mensaje}:null;}return r;}
- guardar(fixture,{tipo='partido',items,opciones={}}){const j=this.trabajo(fixture),d=this.datos(j);if(j.compilacion?.estado==='trabajando')throw Error('Espera a que termine la compilación (o cancélala).');
+ // Se puede guardar mientras compila: la compilación usa la foto de la línea que tomó al empezar.
+ guardar(fixture,{tipo='partido',items,opciones={}}){const j=this.trabajo(fixture),d=this.datos(j),compilando=j.compilacion?.estado==='trabajando';
   const highlight=tipo==='highlight',medios=highlight?this.mediosHighlight(j):this.medios(j),limpia=validarLinea(items,medios),dest=highlight?d.lineaHighlight:d.linea;
   const ops={};for(const k of ['inicio','final','exacto','marcador'])if(k in opciones)ops[k]=!!opciones[k];
   const antes=JSON.stringify([dest.items,dest.opciones]);dest.items=limpia;dest.opciones={...dest.opciones,...ops};
-  if(!highlight&&antes!==JSON.stringify([dest.items,dest.opciones])&&d.unido?.fuente?.tipo==='linea'){if(d.youtube.video)throw Error('Este partido ya se subió a YouTube: no se cambia la versión publicada.');d.unido=null;d.pedidos={};}
+  if(!highlight&&!compilando&&antes!==JSON.stringify([dest.items,dest.opciones])&&d.unido?.fuente?.tipo==='linea'){if(d.youtube.video)throw Error('Este partido ya se subió a YouTube: no se cambia la versión publicada.');d.unido=null;d.pedidos={};}
   this.completos.guardar(j);return {ok:true,items:limpia.length};}
  async compilar(fixture,tipo='partido'){const c=this.completos,j=this.trabajo(fixture),d=this.datos(j),highlight=tipo==='highlight';
-  if(c.ocupado||j.compilacion?.estado==='trabajando')throw Error('Ya hay un trabajo en curso (compilación, unión o subida). Espera o cancélalo.');
+  // Ya compila este partido: se encola UNA compilación más, que toma la línea como esté cuando le toque.
+  if(j.compilacion?.estado==='trabajando'){j.cola=tipo;this.log('Compilación encolada ('+tipo+').');return {...j.compilacion,encolado:true};}
+  if(c.ocupado)throw Error('Ya hay un trabajo en curso (unión o subida). Espera o cancélalo.');
   if(!highlight)c.editable(j);
-  const linea=highlight?d.lineaHighlight:d.linea,medios=highlight?this.mediosHighlight(j):this.medios(j);const items=validarLinea(linea.items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
+  // FOTO de la línea en este momento: se puede seguir editando y guardando mientras compila.
+  const lineaViva=highlight?d.lineaHighlight:d.linea,linea=JSON.parse(JSON.stringify(lineaViva)),firma=firmaLinea(lineaViva),medios=highlight?this.mediosHighlight(j):this.medios(j);const items=validarLinea(linea.items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
   // Marcador por defecto: si el partido no tiene planilla (goles) se compila sin él y queda el aviso.
   let avisoMarcador=null,quemar=null;this.avisoMarcador=null;
-  if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items);}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}
+  if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items,{...(linea.ajustesReloj||{})});}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}
   const alcance1T=highlight&&linea.alcance==='1T';
   const salida=highlight?resolve(j.b.dir,alcance1T?'Highlight 1T.mp4':'Highlight.mp4'):resolve(j.b.dir,nombreSeguro(basename(j.b.dir)+' - Partido completo')+'.mp4');
   c.ocupado=true;c.actual=j;j.control=new AbortController();j.compilacion={tipo,estado:'trabajando',porcentaje:0,etapa:'preparando',detalle:'Revisando los videos',restante:null,inicio:new Date().toISOString()};
@@ -135,19 +143,28 @@ export class EditorLinea{
     const r=await this.compilarFn({items,medios,salida,modo:highlight?'highlight':'partido',exacto:!!linea.opciones.exacto,quemar,animaciones:d.config.animaciones||carpetaAnimaciones(),signal:j.control.signal,periodos:periodos(items),resumenes:this.resumenes(j),placas,alProgreso:p=>{j.compilacion={...j.compilacion,...p};}});
     if(alcance1T){d.highlight1T={archivo:salida,creado:new Date().toISOString(),duracion:r.duracion,clips:items.filter(it=>it.tipo==='clip').length};}
     else if(highlight){j.b.highlight({estado:'listo',archivo:basename(salida),ruta:salida,creado:new Date().toISOString(),clips:items.filter(it=>it.tipo==='clip').length,fps:60,diseno:'linea de tiempo',obsoleto:false,aviso:null,fuentes:['linea']});}
-    else{d.unido={archivo:salida,metodo:'linea de tiempo',duracion:r.duracion,duraciones:r.duraciones,calidad:r.calidad,marcas:r.marcas,creado:new Date().toISOString(),fuente:{tipo:'linea',texto:'Línea de tiempo del editor'+(linea.opciones.marcador?' con marcador':'')},recortes:[],avisos:[]};d.estado='Partido unido, listo para subir';d.error=null;}
+    else{d.unido={archivo:salida,metodo:'linea de tiempo',duracion:r.duracion,duraciones:r.duraciones,calidad:r.calidad,marcas:r.marcas,creado:new Date().toISOString(),fuente:{tipo:'linea',texto:'Línea de tiempo del editor'+(linea.opciones.marcador?' con marcador':'')},recortes:[],avisos:[],firma};d.estado='Partido unido, listo para subir';d.error=null;}
     j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),duracion:r.duracion,fin:new Date().toISOString(),avisos:[avisoMarcador,highlight?null:this.avisoMarcador,highlight||placas.final?null:'Sin placas oficiales (resumen 1T y del partido): revisa Chrome/Edge y la conexión'].filter(Boolean)};
    }catch(e){const cancelado=j.control?.signal.aborted;j.compilacion={...j.compilacion,estado:cancelado?'cancelado':'error',mensaje:cancelado?'Compilación cancelada.':e.message};if(!highlight)d.estado=cancelado?'Compilación cancelada':'Requiere atención';if(!cancelado)this.log('Compilar línea: '+e.message);}
-   finally{d.ultimaCompilacion=j.compilacion;c.ocupado=false;c.actual=null;j.control=null;c.guardar(j);}})();
+   finally{d.ultimaCompilacion=j.compilacion;c.ocupado=false;c.actual=null;j.control=null;c.guardar(j);
+    if(j.cola){const t=j.cola;j.cola=null;try{await this.compilar(fixture,t);await this.ultimo;}catch(e){this.log('Compilación encolada: '+e.message);}}}})();
   this.ultimo=trabajo;return j.compilacion;}
- cancelar(fixture){const j=this.trabajo(fixture);if(j.compilacion?.estado!=='trabajando'&&!j.progresoHighlight?.activo)throw Error('No hay nada que cancelar.');j.control?.abort(Error('Cancelado por el usuario.'));return {ok:true};}
+ cancelar(fixture){const j=this.trabajo(fixture);if(j.compilacion?.estado!=='trabajando'&&!j.progresoHighlight?.activo)throw Error('No hay nada que cancelar.');j.cola=null;j.control?.abort(Error('Cancelado por el usuario.'));return {ok:true};}
  // Marcador quemado por video (se guarda en .cerritos/marcador y se reusa si no cambió nada), igual que la fuente «iPhone + marcador».
  // Configuración del marcador de un video de la línea (reloj + goles en segundos del video). La usan el quemado y la
  // vista previa, así lo que se ve al editar es lo que sale. El ajuste manual del reloj (por video) manda.
- cfgMarcador(j,items,planilla,eventos,m,periodo){const orden=[];for(const it of items)if(it.tipo==='clip'&&!orden.includes(it.medio))orden.push(it.medio);
-  const previas=orden.slice(0,orden.indexOf(m.id)).map(id=>this.medios(j).find(x=>x.id===id)).filter(x=>x&&(x.periodo||1)===periodo).map((x,i)=>({id:x.id,periodo,segmento:i+1,duracion:x.duracion}));
+ cfgMarcador(j,items,planilla,eventos,m,periodo,ajustes=null){const orden=[];for(const it of items)if(it.tipo==='clip'&&!orden.includes(it.medio))orden.push(it.medio);
+  // videos anteriores del MISMO tiempo según la línea (periodo manual o entretiempo), no según el nombre del archivo
+  const pm=periodosPorMedio(items),ids=orden.slice(0,orden.indexOf(m.id)).filter(id=>(pm[id]||1)===periodo),previas=ids.map(id=>this.medios(j).find(x=>x.id===id)).filter(Boolean).map((x,i)=>({id:x.id,periodo,segmento:i+1,duracion:x.duracion}));
   const a={id:m.id,periodo,segmento:previas.length+1,duracion:m.duracion,...(m.creado_ms?{inicio_unix_ms:m.creado_ms}:{})};
-  return {a,cfg:configMarcador(a,{partido:j.d.partido,planilla,eventos,previas,ajuste:this.datos(j).linea.ajustesReloj?.[m.id]||null})};}
+  // Lo que la línea usa de este video: el reloj parte al inicio de lo usado y no corre en lo cortado entre clips.
+  const usado=tramosUsados(items,m.id),huecos=usado.slice(1).map((u,i)=>({desde:usado[i].fin,hasta:u.inicio}));
+  // Sin cronómetro: sigue donde terminó el video anterior del mismo tiempo (su reloj al final de lo usado; respeta su
+  // ajuste manual). Así el 2.º, 3.º... video del 2T no vuelve a 0:00.
+  let continuar=null;const prev=ids.at(-1)&&this.medios(j).find(x=>x.id===ids.at(-1));
+  if(prev){const pc=this.cfgMarcador(j,items,planilla,eventos,prev,periodo,ajustes).cfg,fin=tramosUsados(items,prev.id).at(-1)?.fin??prev.duracion;continuar={saque:usado[0]?.inicio||0,base:relojEn(fin,pc)};}
+  else if(usado[0]?.inicio)continuar={saque:usado[0].inicio,base:0};
+  return {a,cfg:configMarcador(a,{partido:j.d.partido,planilla,eventos,previas,ajuste:(ajustes||this.datos(j).linea.ajustesReloj||{})[m.id]||null,continuar,huecos})};}
  async marcadorPrevia(fixture){const j=this.trabajo(fixture),d=this.datos(j),planilla=await this.completos.planillaDe(j).catch(()=>null);
   if(!planilla)return {ok:false,mensaje:'Sin planilla del partido: el marcador necesita los goles (carga el partido desde el fixture).'};
   const items=d.linea.items,eventos=leerTimer(j.b.dir),per=periodos(items),porMedio={};
@@ -166,14 +183,14 @@ export class EditorLinea{
  // por el nombre por defecto de OBS (2026-11-08 10-15-30.mp4) o porque el usuario la marcó (m.obs).
  esObs(j,m){if(m.obs!=null)return !!m.obs;const n=basename(m.ruta||'');if(/^\d{4}-\d{2}-\d{2}[ _]\d{2}-\d{2}-\d{2}/.test(n))return true;
   try{const idx=JSON.parse(fs.readFileSync(resolve(j.b.dir,'.cerritos/obs-grabacion.json'),'utf8'));return (idx.segmentos||[]).some(s=>s.archivo&&resolve(String(s.archivo)).toLowerCase()===resolve(m.ruta).toLowerCase());}catch{return false;}}
- async quemador(j,items){const c=this.completos,planilla=await c.planillaDe(j);if(!planilla)throw Error('El marcador necesita la planilla del partido (goles): carga el partido desde el fixture o desmarca «Marcador en la imagen».');
+ async quemador(j,items,ajustes=null){const c=this.completos,planilla=await c.planillaDe(j);if(!planilla)throw Error('El marcador necesita la planilla del partido (goles): carga el partido desde el fixture o desmarca «Marcador en la imagen».');
   const eventos=leerTimer(j.b.dir);
   return async(m,{periodo,correr,signal})=>{if(this.esObs(j,m)){this.log('Marcador: '+m.nombre+' es una grabación de OBS (ya trae el marcador): no se le agrega otro.');return m.ruta;}
-   const {a,cfg}=this.cfgMarcador(j,items,planilla,eventos,m,periodo);
+   const {a,cfg}=this.cfgMarcador(j,items,planilla,eventos,m,periodo,ajustes);
    // Marcador = la misma página de OBS/Kick (marcador-html.mjs). «-kick» en el nombre: no reusa quemados del marcador viejo.
    const dir=resolve(j.b.dir,'.cerritos/marcador'),salida=resolve(dir,m.id+'-'+firmaMarcador(a,cfg)+'-kick.mp4');fs.mkdirSync(dir,{recursive:true});if(fs.existsSync(salida)&&fs.statSync(salida).size>0)return salida;
    const parcial=salida.replace(/\.mp4$/,'.parcial.mp4'),nav=navegadorInstalado();
-   try{const r=await c.marcador(m.ruta,parcial,cfg,{correr:args=>correr(args,{signal}),sonda:sondear,conectar:nav?()=>abrirCDP(nav):null,datos:datosBarras(j.d.partido,planilla),log:this.log,codec:gpuOcupada()?'libx264':null});
+   try{const r=await c.marcador(m.ruta,parcial,cfg,{correr:args=>correr(args,{signal}),sonda:sondear,conectar:nav?()=>abrirCDP(nav):null,datos:datosBarras(j.d.partido,planilla),log:this.log,codec:null});
     const final=r?.motor==='nativo'?salida.replace(/-kick\.mp4$/,'-nativo.mp4'):salida;if(final!==salida)this.avisoMarcador='El marcador de '+m.nombre+' salió con el respaldo nativo (no idéntico al de Kick): '+(r.aviso||'sin Chrome/Edge');fs.renameSync(parcial,final);return final;}
    catch(e){fs.rmSync(parcial,{force:true});throw Error('No se pudo quemar el marcador en '+m.nombre+': '+e.message);}};}
  // Highlight a YouTube (el partido usa la acción «subir» de siempre). Progreso con MB, velocidad y enlace final.

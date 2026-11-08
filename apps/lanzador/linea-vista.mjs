@@ -85,7 +85,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
    const w=Math.max(8,xDe(it.t1-it.t0)),fijo=it.tipo==='transicion'||(!highlight&&it.tipo==='animacion'&&it.animacion!=='entretiempo');
    const caja=el('div',{class:`el-item el-${it.tipo}${it.animacion?' el-'+it.animacion:''}${sel===it.id?' sel':''}${fijo?' fijo':''}`,style:`left:${xDe(it.t0)}px;width:${w}px`,'data-i':i,title:`${it.nombre} · ${reloj(duracionItem(it))}${it.tipo==='clip'?` (desde ${reloj(it.inicio)} hasta ${reloj(it.fin)} del video)`:''}`});
    if(it.tipo==='clip'){const n=Math.max(1,Math.min(24,Math.floor(w/110)));const fotos=el('div',{class:'el-fotos'});if(w>40)for(let k=0;k<n;k++)fotos.append(el('img',{src:urlFoto(it.medio,it.inicio+(k+.5)*(it.fin-it.inicio)/n),alt:'',loading:'lazy',draggable:'false'}));caja.append(fotos,el('div',{class:'el-borde izq',title:'Arrastra para recortar el inicio'}),el('div',{class:'el-borde der',title:'Arrastra para recortar el fin'}));}
-   else if(datos?.piezas?.logo)caja.append(el('img',{class:'el-logo',src:'/partido-completo/linea/logo',alt:'',draggable:'false'}));
+   else if(datos?.piezas?.logo)caja.append(el('img',{class:'el-logo',src:'/partido-completo/linea/logo'+(it.tipo==='animacion'?'?cual=liga':''),alt:'',draggable:'false'}));
    caja.append(el('span',{class:'el-nombre',text:w>50?`${it.nombre} · ${reloj(duracionItem(it))}`:''}));return caja;}));
   const e=sel&&items.find(it=>it.id===sel);
   $('[data-a="dividir"]').disabled=!(itemEn(items,t)?.item.tipo==='clip');$('[data-a="borrar"]').disabled=!e||e.tipo==='transicion';
@@ -168,13 +168,29 @@ export function crearLinea({cont,api,error,modo='partido'}){
  zonaLinea.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(e.deltaY<0?1.25:.8,sDe(e.clientX-lienzo.getBoundingClientRect().left));}},{passive:false});
  new ResizeObserver(()=>{if(ajustado)verTodo();else pintar();}).observe(zonaLinea);
  new ResizeObserver(escalarMarcador).observe($('.el-pantalla'));
+ // Diálogo «Ajustar reloj aquí» (dentro de la página: Electron no implementa prompt()).
+ function dialogoReloj({periodo=1,reloj:valor='',donde=''}){let d=raiz.querySelector('dialog.el-reloj');
+  if(!d){d=el('dialog',{class:'el-reloj'});d.innerHTML=`<form method="dialog"><h3>Reloj del marcador</h3><p class="suave er-donde"></p>
+   <p>En este punto del video el reloj del partido marca:</p>
+   <div class="er-campos"><label>Tiempo <select name="periodo"><option value="1">1T</option><option value="2">2T</option></select></label>
+   <label>Reloj (min:seg) <input name="reloj" inputmode="numeric" placeholder="12:30" autocomplete="off" size="6"></label></div>
+   <p class="suave">El tiempo (1T/2T) se aplica a todo este video. Reloj vacío = se calcula solo.</p><p class="er-error" role="alert"></p>
+   <menu><button value="auto" type="submit" class="discreto">Volver a automático</button><button value="cancelar" type="submit" formnovalidate>Cancelar</button><button value="guardar" type="submit" class="el-grande">Guardar</button></menu></form>`;raiz.append(d);}
+  const f=d.querySelector('form');f.periodo.value=String(periodo===2?2:1);f.reloj.value=valor;d.querySelector('.er-donde').textContent=donde;d.querySelector('.er-error').textContent='';
+  return new Promise(ok=>{
+   f.onsubmit=e=>{const b=e.submitter?.value;if(b!=='guardar')return;const v=f.reloj.value.trim(),m=/^(\d{1,2})(?::(\d{1,2}))?$/.exec(v);
+    if(v&&(!m||+(m[2]||0)>59)){e.preventDefault();d.querySelector('.er-error').textContent='Escribe el reloj como min:seg, por ejemplo 12:30.';f.reloj.focus();}};
+   d.onclose=()=>{const b=d.returnValue;if(b==='guardar'){const v=f.reloj.value.trim(),m=/^(\d{1,2})(?::(\d{1,2}))?$/.exec(v);ok({periodo:+f.periodo.value,reloj:v&&m?(+m[1])*60+(+(m[2]||0)):null});}else if(b==='auto')ok({auto:true});else ok(null);};
+   d.returnValue='';d.showModal();f.reloj.focus();f.reloj.select();});}
  // ---------- acciones ----------
  const acciones={
-  reloj:async()=>{const x=tiempoVideo();if(!x)throw Error('Pon el cabezal sobre un clip del partido.');const cfg=marc?.porMedio?.[x.e.item.medio];
-   const actual=cfg?relojDe(x.tv,cfg).replace(/^[12]T /,'').replace(/ .*$/,''):'';
-   const r=prompt('¿Cuánto marca el reloj del partido en este punto del video? (min:seg del tiempo, ej. 12:30). Deja vacío para volver al cálculo automático.',actual);if(r==null)return;
-   const m=/^\s*(\d{1,2})(?::(\d{1,2}))?\s*$/.exec(r);if(r.trim()&&!m)throw Error('Escribe el tiempo como min:seg, por ejemplo 12:30.');
-   await guardar();await api('/partido-completo/linea/ajuste-reloj',{fixture_id:fixture,medio:x.e.item.medio,video_s:x.tv,reloj_s:r.trim()?(+m[1])*60+(+(m[2]||0)):null});await cargarMarcador();},
+  // Electron no tiene window.prompt(): diálogo propio con el tiempo (1T/2T) y el reloj (min:seg) de ESTE video.
+  reloj:async()=>{const x=tiempoVideo();if(!x)throw Error('Pon el cabezal sobre un clip del partido.');const medio=x.e.item.medio,cfg=marc?.porMedio?.[medio];
+   const actual=cfg?relojDe(x.tv,cfg).replace(/^[12]T /,'').replace(/ .*$/,''):'',per=cfg?.periodo||x.e.item.periodoManual||1;
+   const r=await dialogoReloj({periodo:per,reloj:/^\d+:\d+$/.test(actual)?actual:'',donde:reloj(t)+' de la línea · '+(x.e.item.nombre||'video')+' '+reloj(x.tv)});if(!r)return;
+   const nuevos=items.map(it=>it.tipo==='clip'&&it.medio===medio?(r.auto?(({periodoManual,...resto})=>resto)(it):{...it,periodoManual:r.periodo}):it);
+   aplicar(nuevos);clearTimeout(guardarTimer);await guardar();
+   await api('/partido-completo/linea/ajuste-reloj',{fixture_id:fixture,medio,video_s:x.tv,reloj_s:r.auto||r.reloj==null?null:r.reloj});await cargarMarcador();pintarMarcador();},
   play:()=>reproduciendo?parar():play(),inicio:()=>{vista(0,{tocar:true});seguirCabezal();},atras:()=>{vista(t-5,{tocar:true});seguirCabezal();},adelante:()=>{vista(t+5,{tocar:true});seguirCabezal();},
   dividir:()=>{const n=dividir(items,t);if(n===items)return;aplicar(n);},
   borrar:()=>{const it=items.find(x=>x.id===sel);if(!it||it.tipo==='transicion')return;if(it.tipo==='animacion'&&it.animacion!=='entretiempo'){ops[it.animacion]=false;sincronizarOpciones();}sel=null;aplicar(borrar(items,it.id));},
@@ -203,9 +219,9 @@ export function crearLinea({cont,api,error,modo='partido'}){
  // ---------- estado del servidor ----------
  function pintarTrabajo(){
   const c=datos.compilacion,prog=$('.el-progreso'),activo=c?.estado==='trabajando'&&c.tipo===modo;const propio=c&&c.tipo===modo;
-  prog.hidden=!propio;raiz.classList.toggle('trabajando',activo);$('[data-a="cancelar"]').hidden=!activo;$('[data-a="compilar"]').disabled=activo||!!datos.compilacion&&datos.compilacion.estado==='trabajando';
+  prog.hidden=!propio;raiz.classList.toggle('trabajando',activo);$('[data-a="cancelar"]').hidden=!activo;const bc=$('[data-a="compilar"]');bc.disabled=!!datos.cola;bc.textContent=activo?(datos.cola?'Compilación siguiente en cola':'Encolar otra compilación (con los cambios)'):(highlight?'Compilar highlight':'Compilar video');
   if(propio){prog.querySelector('progress').value=c.porcentaje||0;const etapas={preparando:'Preparando',uniendo:'Uniendo',animaciones:'Animaciones',codificando:'Codificando'};
-   prog.querySelector('p').textContent=c.estado==='trabajando'?`${(c.porcentaje||0).toFixed(1)} % · ${etapas[c.etapa]||c.etapa||''}: ${c.detalle||''} · paso ${c.paso||1} de ${c.pasos||'?'} · ${c.restante!=null?'faltan ~'+reloj(c.restante):'calculando tiempo…'} · lleva ${reloj(c.transcurrido||0)}`:c.estado==='listo'?`Listo: ${c.archivo} (${reloj(c.duracion)}). ${highlight?'Ya puedes revisarlo, pasarlo al aire o subirlo.':'Ya puedes subirlo a YouTube.'}`:c.estado==='cancelado'?'Compilación cancelada.':'Error: '+(c.mensaje||'');
+   prog.querySelector('p').textContent=c.estado==='trabajando'?`${datos.cola?'(hay otra compilación en cola) ':''}Compilando en segundo plano (puedes seguir editando; se compila la línea como estaba al pulsar Compilar) · ${(c.porcentaje||0).toFixed(1)} % · ${etapas[c.etapa]||c.etapa||''}: ${c.detalle||''} · paso ${c.paso||1} de ${c.pasos||'?'} · ${c.restante!=null?'faltan ~'+reloj(c.restante):'calculando tiempo…'} · lleva ${reloj(c.transcurrido||0)}`:c.estado==='listo'?`Listo: ${c.archivo} (${reloj(c.duracion)}). ${highlight?'Ya puedes revisarlo, pasarlo al aire o subirlo.':'Ya puedes subirlo a YouTube.'}${!highlight&&datos.unido?.cambiado?' Ojo: la línea cambió después de compilar; vuelve a compilar para incluir los cambios.':''}`:c.estado==='cancelado'?'Compilación cancelada.':'Error: '+(c.mensaje||'');
    prog.classList.toggle('error',c.estado==='error');}
   const s=highlight?datos.subidaHighlight:datos.subida,ps=$('.el-progreso-subida'),yt=highlight?datos.highlightYoutube:datos.youtube;
   ps.hidden=!s;if(s){ps.querySelector('progress').value=s.porcentaje??(s.total?s.bytes/s.total*100:0);ps.querySelector('p').textContent=s.estado==='listo'?'Subida terminada.':s.estado==='error'?'Error al subir: '+s.mensaje:s.estado==='cancelado'?'Subida cancelada.':`Subiendo a YouTube · ${(s.porcentaje??0).toFixed(1)} % · ${s.mb??mb(s.bytes||0)} / ${s.total_mb??mb(s.total||0)} MB · ${s.mb_s!=null?s.mb_s.toFixed(2)+' MB/s':''}${s.restante!=null?' · faltan ~'+reloj(s.restante):''}`;}
