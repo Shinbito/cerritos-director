@@ -82,7 +82,7 @@ export class EditorLinea{
   return {fixture_id:d.partido.fixture_id,partido:d.partido,medios:this.medios(j).map(({ruta,...m})=>({...m,carpeta:ruta.replace(/[\\/][^\\/]*$/,'')})),mediosHighlight:this.mediosHighlight(j).map(({ruta,...m})=>m),piezas:await this.piezas(j),
    linea:{items:d.linea.items,opciones:d.linea.opciones,huecos:d.linea.huecos||[],faltan:d.linea.faltan||[],automatica:d.linea.automatica||null},lineaHighlight:{items:d.lineaHighlight.items,opciones:d.lineaHighlight.opciones,alcance:d.lineaHighlight.alcance||'final'},highlight1T:d.highlight1T?{archivo:basename(d.highlight1T.archivo),creado:d.highlight1T.creado,duracion:d.highlight1T.duracion}:null,
    compilacion:j.compilacion||d.ultimaCompilacion||null,subida:j.progreso||null,subidaHighlight:j.progresoHighlight||null,estado:d.estado,error:d.error||null,
-   unido:d.unido?{nombre:basename(d.unido.archivo),duracion:d.unido.duracion,creado:d.unido.creado,linea:d.unido.fuente?.tipo==='linea',marcas:d.unido.marcas||[],cambiado:!!d.unido.firma&&d.unido.firma!==firmaLinea(d.linea)}:null,cola:j.cola||null,
+   unido:d.unido?{nombre:basename(d.unido.archivo),duracion:d.unido.duracion,creado:d.unido.creado,linea:d.unido.fuente?.tipo==='linea',marcas:d.unido.marcas||[],cambiado:!!d.unido.firma&&d.unido.firma!==firmaLinea(d.linea)}:null,cola:j.cola||null,otraCompilacion:(()=>{const o=this.completos.actual;if(!o||o===j||o.compilacion?.estado!=='trabajando')return null;const p=o.d?.partido||{};return {partido:(p.equipo_local||'')+' vs '+(p.equipo_visitante||''),porcentaje:o.compilacion.porcentaje,detalle:o.compilacion.detalle,restante:o.compilacion.restante};})(),
    highlight:j.b.lista().highlight||null,youtube:d.youtube.video||null,highlightYoutube:d.highlightYoutube.video||null,oauth:this.completos.oauth.estado(),gpu:gpuOcupada()};}
  // Registra videos del PC por su ruta (app de escritorio): no se copian, se usan en su lugar.
  async agregarRutas(fixture,rutas){const j=this.trabajo(fixture),d=this.datos(j);if(!Array.isArray(rutas)||!rutas.length||rutas.length>200)throw Error('Elige uno o más videos.');const nuevos=[],errores=[];
@@ -127,7 +127,11 @@ export class EditorLinea{
  async compilar(fixture,tipo='partido'){const c=this.completos,j=this.trabajo(fixture),d=this.datos(j),highlight=tipo==='highlight';
   // Ya compila este partido: se encola UNA compilación más, que toma la línea como esté cuando le toque.
   if(j.compilacion?.estado==='trabajando'){j.cola=tipo;this.log('Compilación encolada ('+tipo+').');return {...j.compilacion,encolado:true};}
-  if(c.ocupado)throw Error('Ya hay un trabajo en curso (unión o subida). Espera o cancélalo.');
+  // Otro trabajo en curso (la compilación de OTRO partido, una unión o una subida): queda en cola y parte sola.
+  if(c.ocupado){const otro=c.actual,nombre=otro?.d?.partido?(otro.d.partido.equipo_local+' vs '+otro.d.partido.equipo_visitante):'el trabajo actual',fx=String(d.partido.fixture_id??fixture);
+   this.colaGlobal=(this.colaGlobal||[]).filter(x=>x.fixture!==fx);this.colaGlobal.push({fixture:fx,tipo});
+   j.compilacion={tipo,estado:'en_cola',porcentaje:0,etapa:'en cola',detalle:'En cola: empieza sola cuando termine '+nombre,inicio:new Date().toISOString()};this.programarCola();this.log('Compilación en cola ('+fx+'): espera a '+nombre+'.');
+   return {...j.compilacion,encolado:true};}
   if(!highlight)c.editable(j);
   // FOTO de la línea en este momento: se puede seguir editando y guardando mientras compila.
   const lineaViva=highlight?d.lineaHighlight:d.linea,linea=JSON.parse(JSON.stringify(lineaViva)),firma=firmaLinea(lineaViva),medios=highlight?this.mediosHighlight(j):this.medios(j);let items=validarLinea(linea.items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
@@ -152,7 +156,10 @@ export class EditorLinea{
    finally{d.ultimaCompilacion=j.compilacion;c.ocupado=false;c.actual=null;j.control=null;c.guardar(j);
     if(j.cola){const t=j.cola;j.cola=null;try{await this.compilar(fixture,t);await this.ultimo;}catch(e){this.log('Compilación encolada: '+e.message);}}}})();
   this.ultimo=trabajo;return j.compilacion;}
- cancelar(fixture){const j=this.trabajo(fixture);if(j.compilacion?.estado!=='trabajando'&&!j.progresoHighlight?.activo)throw Error('No hay nada que cancelar.');j.cola=null;j.control?.abort(Error('Cancelado por el usuario.'));return {ok:true};}
+ // Cola entre partidos: revisa cada 3 s y arranca la siguiente cuando no hay otro trabajo.
+ programarCola(){if(this.timerCola)return;this.timerCola=setInterval(async()=>{const c=this.completos;if(!this.colaGlobal?.length){clearInterval(this.timerCola);this.timerCola=null;return;}if(c.ocupado||this.arrancando)return;
+  const x=this.colaGlobal.shift();this.arrancando=true;try{const j=this.trabajo(x.fixture);if(j.compilacion?.estado==='en_cola')j.compilacion=null;await this.compilar(x.fixture,x.tipo);}catch(e){this.log('Compilación en cola: '+e.message);try{const j=this.trabajo(x.fixture);j.compilacion={tipo:x.tipo,estado:'error',mensaje:e.message};}catch{}}finally{this.arrancando=false;}},3000);this.timerCola.unref?.();}
+ cancelar(fixture){const j=this.trabajo(fixture);if(j.compilacion?.estado==='en_cola'){const fx=String(j.d.partido.fixture_id);this.colaGlobal=(this.colaGlobal||[]).filter(x=>x.fixture!==fx);j.compilacion={...j.compilacion,estado:'cancelado',mensaje:'Compilación cancelada.'};return {ok:true};}if(j.compilacion?.estado!=='trabajando'&&!j.progresoHighlight?.activo)throw Error('No hay nada que cancelar.');j.cola=null;j.control?.abort(Error('Cancelado por el usuario.'));return {ok:true};}
  // Marcador quemado por video (se guarda en .cerritos/marcador y se reusa si no cambió nada), igual que la fuente «iPhone + marcador».
  // Configuración del marcador de un video de la línea (reloj + goles en segundos del video). La usan el quemado y la
  // vista previa, así lo que se ve al editar es lo que sale. El ajuste manual del reloj (por video) manda.

@@ -109,3 +109,18 @@ test('línea: el resumen del partido es un bloque antes de la final (también en
  const sin=conAnimaciones(l,{inicio:{duracion:3},final:{duracion:3},resumen:null});assert.ok(!sin.some(i=>i.animacion==='resumenPartido'),'casilla desmarcada: se quita');
  const otro=conAnimaciones(l,{inicio:{duracion:3},final:{duracion:3}});assert.ok(otro.some(i=>i.animacion==='resumenPartido'),'sin la opción no se toca');
 });
+test('cola entre partidos: si compila OTRO partido (o una unión), «Compilar» queda en cola, muestra su avance y parte solo',async()=>{
+ const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-cola-'));
+ try{const video=resolve(dir,'v.mp4');fs.writeFileSync(video,'x');
+  const nuevo=(fx)=>{const d={partido:{fixture_id:fx,equipo_local:'L'+fx,equipo_visitante:'V'+fx},config:{},youtube:{},highlightYoutube:{},pedidos:{},linea:{medios:[{id:'m',ruta:video,nombre:'v.mp4',duracion:10}],items:[{id:'a',tipo:'clip',medio:'m',nombre:'v',inicio:0,fin:10,max:10}],opciones:{marcador:false,resumen:false}}};
+   return {b:{dir,archivo:n=>resolve(dir,n),highlight(){},lista:()=>({clips:[],highlight:null})},d,t:{lista:()=>[],ruta:()=>null}};};
+  const j1=nuevo(820),j2=nuevo(821);j1.compilacion={tipo:'partido',estado:'trabajando',porcentaje:85,detalle:'Marcador en 4 videos'};
+  const completos={trabajos:new Map([['820',j1],['821',j2]]),abrir:()=>j2,guardar(){},editable(){},ocupado:true,actual:j1,planillaDe:async()=>({goles:[]}),oauth:{estado:()=>({})}};
+  let compilados=0;const ed=new EditorLinea({completos,compilarFn:async({salida})=>{compilados++;fs.writeFileSync(salida,'x');return {duracion:10,duraciones:[10],marcas:[]};},renderizar:async()=>({ok:false}),generarResumenFn:async(c,f)=>{fs.mkdirSync(resolve(f,'..'),{recursive:true});fs.writeFileSync(f,'x');return f;},obsFn:async()=>null});
+  const r=await ed.compilar(821,'partido');assert.equal(r.encolado,true);assert.equal(j2.compilacion.estado,'en_cola');assert.match(j2.compilacion.detalle,/L820 vs V820/);
+  const e=await ed.estado(821);assert.equal(e.otraCompilacion.porcentaje,85,'se ve el avance del otro partido');
+  completos.ocupado=false;completos.actual=null;j1.compilacion={...j1.compilacion,estado:'listo'};
+  for(let i=0;i<40&&compilados===0;i++)await new Promise(r=>setTimeout(r,250));await ed.ultimo;
+  assert.equal(compilados,1,'la compilación en cola partió sola');assert.equal(j2.d.ultimaCompilacion.estado,'listo');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
