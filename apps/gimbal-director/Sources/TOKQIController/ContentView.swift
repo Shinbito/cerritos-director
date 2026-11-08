@@ -3,6 +3,7 @@ import CoreBluetooth
 
 struct ContentView: View {
     @EnvironmentObject private var ble: BLEController
+    @EnvironmentObject private var vision: VisionAutonoma
     @State private var joystick = CGSize.zero
     @State private var showAdvanced = false
 
@@ -12,26 +13,26 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            HStack {
-                Toggle("Seguimiento automático", isOn: $ble.automaticEnabled)
-                    .disabled(!ble.protocolReady)
-                Text(ble.automationStatus).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button("Detener automático") { ble.automaticEnabled = false }
-            }.padding(.horizontal, 24).padding(.vertical, 8)
-            HStack(alignment: .top, spacing: 18) {
-                VStack(spacing: 16) {
-                    connectionPanel
-                    devicePanel
-                }.frame(width: 340)
-                controlPanel.frame(maxWidth: .infinity)
+            modeBar
+            ScrollView(.vertical) {
+                VStack(spacing: 0) {
+                    HStack(alignment: .top, spacing: 18) {
+                        VStack(spacing: 16) {
+                            connectionPanel
+                            devicePanel
+                        }.frame(width: 340)
+                        VStack(spacing: 16) {
+                            controlPanel
+                            autonomoPanel
+                        }.frame(maxWidth: .infinity)
+                    }
+                    .padding(20)
+                    advancedPanel
+                }
             }
-            .padding(20)
-            advancedPanel
-            Spacer(minLength: 0)
             footer
         }
-        .frame(minWidth: 940, minHeight: 560)
+        .frame(minWidth: 940, minHeight: 600)
         .background(background.ignoresSafeArea())
         .onChange(of: ble.connectionState) { state in if state == "Desconectado" { joystick = .zero } }
     }
@@ -47,6 +48,29 @@ struct ContentView: View {
         }
         .padding(.horizontal, 24).padding(.vertical, 18)
         .background(panel)
+    }
+
+    /// Modo Manual / Autónomo, quién manda, DETENER (prioridad sobre todo) y la entrada externa de siempre.
+    private var modeBar: some View {
+        HStack(spacing: 14) {
+            Picker("Modo", selection: $ble.modoAutonomo) {
+                Text("Manual").tag(false)
+                Text("Autónomo (\(VisionAutonoma.nombre(vision.modelo)))").tag(true)
+            }.pickerStyle(.segmented).frame(width: 300).labelsHidden()
+            Text(ble.origenControl).font(.system(size: 12, weight: .medium))
+                .foregroundStyle(ble.detenido ? Color.red : Color.white.opacity(0.75)).lineLimit(1)
+            Spacer()
+            Toggle("Entrada externa (8766)", isOn: $ble.automaticEnabled)
+                .toggleStyle(.checkbox).font(.system(size: 11)).disabled(!ble.protocolReady)
+                .help("Seguimiento automático por 127.0.0.1:8766 (Cerritos Director). \(ble.automationStatus)")
+            Button { ble.alternarDetener() } label: {
+                Label(ble.detenido ? "REANUDAR" : "DETENER", systemImage: ble.detenido ? "play.circle.fill" : "stop.circle.fill")
+                    .font(.system(size: 13, weight: .bold)).padding(.horizontal, 10).padding(.vertical, 4)
+            }
+            .buttonStyle(.borderedProminent).tint(ble.detenido ? Color.green : Color.red)
+            .keyboardShortcut(.space, modifiers: [])
+            .help("Espacio: DETENER / REANUDAR. Detenido, nada mueve el gimbal (ni el manual ni el autónomo).")
+        }.padding(.horizontal, 24).padding(.vertical, 8)
     }
 
     private var connectionPanel: some View {
@@ -140,25 +164,19 @@ struct ContentView: View {
                         let dx = value.location.x - 90, dy = value.location.y - 90
                         let distance = max(1, hypot(dx, dy)), scale = min(60 / distance, 1)
                         joystick = CGSize(width: dx * scale, height: dy * scale)
-                        // DragGesture coordinates use points (0...60); the BLE
-                        // stick expects normalized velocity around 128.
-                        let gain = 127.0 * ble.joystickSpeed / 60.0
-                        let x = Int((Double(GimbalProtocol.center) + joystick.width * gain).rounded())
-                        let y = Int((Double(GimbalProtocol.center) - joystick.height * gain).rounded())
-                        ble.updateJoystick(x: x, y: y)
+                        // DragGesture coordinates use points (0...60) → milésimas; MandoGimbal pone la escala del stick.
+                        let orden = ControlManual.joystickPantalla(dx: Double(joystick.width), dy: Double(joystick.height))
+                        ble.updateJoystick(pan: orden.pan, tilt: orden.tilt)
                     }.onEnded { _ in
                         withAnimation(.spring(response: 0.25)) { joystick = .zero }
                         ble.stopAndCenter()
                     })
-                HStack {
-                    Text("Velocidad máxima").font(.system(size: 10)).foregroundStyle(.white.opacity(0.6))
-                    Slider(value: $ble.joystickSpeed, in: 0.08...1.0).frame(width: 100).disabled(!ble.protocolReady)
-                    Text("\(Int(ble.joystickSpeed * 100))%").font(.system(size: 10, design: .monospaced)).frame(width: 32)
-                }
+                speedSlider("Velocidad máxima de giro", value: $ble.maxPan)
+                speedSlider("Velocidad máxima arriba/abajo", value: $ble.maxTilt)
                 Button { withAnimation { joystick = .zero }; ble.stopAndCenter() } label: {
                     Label("Detener y centrar", systemImage: "scope").frame(maxWidth: .infinity)
                 }.buttonStyle(.bordered).disabled(!ble.protocolReady)
-                Text("Flechas: ←/→ PAN · ↑/↓ TILT · mantén para mover")
+                Text("Flechas: ←/→ PAN · ↑/↓ TILT · mantén para mover · Espacio: DETENER")
                     .font(.system(size: 9)).foregroundStyle(.white.opacity(0.5))
             }
             Rectangle().fill(Color.white.opacity(0.08)).frame(width: 1, height: 230)
@@ -180,7 +198,79 @@ struct ContentView: View {
                 Label(ble.protocolReady ? "Conectado" : "Sin conexión", systemImage: ble.protocolReady ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(ble.protocolReady ? .green : .orange)
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
-        }.padding(18).background(panel, in: RoundedRectangle(cornerRadius: 14)).frame(height: 310)
+        }.padding(18).background(panel, in: RoundedRectangle(cornerRadius: 14)).frame(height: 340)
+    }
+
+    private func speedSlider(_ title: String, value: Binding<Double>) -> some View {
+        HStack(spacing: 6) {
+            Text(title).font(.system(size: 10)).foregroundStyle(.white.opacity(0.6)).frame(width: 150, alignment: .leading)
+            Slider(value: value, in: ControlManual.maximoMinimo...1, step: 0.05).frame(width: 90)
+            Text("\(Int((value.wrappedValue * 100).rounded()))%").font(.system(size: 10, design: .monospaced)).frame(width: 34)
+        }.help("Limita el manual, el autónomo y la entrada externa. Nunca supera la escala del stick (máximo probado del gimbal).")
+    }
+
+    /// Autónomo: cámara del Mac (iPhone por Continuity Camera, capturadora o webcam), detector y vista previa con cajas.
+    private var autonomoPanel: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            sectionTitle("AUTÓNOMO · SIGUE LA PELOTA", icon: "scope")
+            HStack(spacing: 10) {
+                Picker("Detector", selection: $vision.modelo) {
+                    Text("Nano 2.0").tag(VivoModelo.nano)
+                    Text("Medium").tag(VivoModelo.medium)
+                }.pickerStyle(.segmented).frame(width: 180).labelsHidden()
+                if vision.camaras.isEmpty {
+                    Text("No hay cámaras").font(.system(size: 11)).foregroundStyle(.orange)
+                } else {
+                    Picker("Cámara", selection: $vision.camaraID) {
+                        ForEach(vision.camaras) { camara in Text(camara.nombre).tag(camara.id) }
+                    }.labelsHidden().frame(maxWidth: 220)
+                }
+                Button(vision.encendida ? "Apagar cámara" : "Encender cámara") {
+                    if vision.encendida { vision.apagar() } else { vision.encender() }
+                }.buttonStyle(.bordered)
+                Button { vision.refrescarCamaras() } label: { Image(systemName: "arrow.clockwise") }
+                    .buttonStyle(.borderless).help("Volver a buscar cámaras")
+                Spacer(minLength: 0)
+            }
+            preview.frame(maxWidth: .infinity).frame(height: 240)
+            Text(vision.estadoCamara).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
+            Text(vision.estadoModelo).font(.system(size: 11))
+                .foregroundStyle(vision.modeloListo ? Color.green : Color.white.opacity(0.6)).lineLimit(2)
+            Text(detectorStats).font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.55))
+            Text("Usa la cámara montada en el gimbal. Mover el stick, el mouse o las flechas toma el control; el autónomo vuelve 2 s después de soltar. DETENER, el seguro de 300 ms y la velocidad máxima valen siempre.")
+                .font(.system(size: 10)).foregroundStyle(.white.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(panel, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var detectorStats: String {
+        let ms = vision.msDeteccion.map { String(format: "%.0f ms", $0) } ?? "– ms"
+        return "\(vision.detecciones) cuadros analizados/s · \(ms) por cuadro · objetivo \(Int(vision.hz)) Hz"
+    }
+
+    private var preview: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.45))
+            if let imagen = vision.imagen {
+                Image(decorative: imagen, scale: 1)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .overlay(GeometryReader { g in
+                        ForEach(vision.cajas) { c in
+                            Rectangle()
+                                .stroke(c.esPelota ? Color.orange : Color.cyan, lineWidth: c.esPelota ? 2.5 : 1.2)
+                                .frame(width: max(2, CGFloat(c.x2 - c.x1) * g.size.width),
+                                       height: max(2, CGFloat(c.y2 - c.y1) * g.size.height))
+                                .position(x: CGFloat((c.x1 + c.x2) / 2) * g.size.width,
+                                          y: CGFloat((c.y1 + c.y2) / 2) * g.size.height)
+                        }
+                    })
+            } else {
+                VStack(spacing: 6) {
+                    Image(systemName: "video.slash").font(.system(size: 22)).foregroundStyle(.white.opacity(0.35))
+                    Text(vision.encendida ? "Esperando imagen…" : "Cámara apagada").font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+                }
+            }
+        }.clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
     private var packetPanel: some View {
@@ -245,13 +335,38 @@ struct ContentView: View {
                 Button("Probar PAN") { ble.testPan() }.disabled(!ble.protocolReady)
                 Button("Probar TILT") { ble.testTilt() }.disabled(!ble.protocolReady)
             }.buttonStyle(.bordered)
+            Divider()
+            sectionTitle("ESCALA DEL STICK", icon: "speedometer")
+            scaleSlider("PAN", value: $ble.escalaPan, probada: MandoGimbal.escalaPan)
+            scaleSlider("TILT", value: $ble.escalaTilt, probada: MandoGimbal.escalaTilt)
+            Button("Volver a la probada (24 / 18)") { ble.restablecerEscalaProbada() }.buttonStyle(.bordered)
+            Text("A fondo = 128 ± escala. Más de 24 / 18 no está probado en el gimbal.")
+                .foregroundStyle(.white.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
+            Divider()
+            sectionTitle("AUTÓNOMO", icon: "scope")
+            Toggle("Invertir PAN del autónomo", isOn: $ble.invertirAutoPan).toggleStyle(.checkbox)
+            Toggle("Invertir TILT del autónomo", isOn: $ble.invertirAutoTilt).toggleStyle(.checkbox)
+            HStack {
+                Text("Cuadros analizados por segundo")
+                Slider(value: $vision.hz, in: 5...15, step: 1).frame(width: 100)
+                Text("\(Int(vision.hz))").font(.system(size: 10, design: .monospaced))
+            }
         }.font(.system(size: 10)).padding(14).background(panel, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func scaleSlider(_ title: String, value: Binding<Double>, probada: Double) -> some View {
+        HStack(spacing: 6) {
+            Text(title).frame(width: 34, alignment: .leading)
+            Slider(value: value, in: 1...MandoGimbal.escalaMaxima, step: 1).frame(width: 150)
+            Text("\(Int(value.wrappedValue.rounded()))").font(.system(size: 10, design: .monospaced)).frame(width: 28)
+            Text(value.wrappedValue > probada ? "sobre lo probado" : "").foregroundStyle(.orange)
+        }
     }
 
     private var footer: some View {
         HStack {
             Image(systemName: "info.circle")
-            Text("Suelta la palanca o las flechas para detener el movimiento.")
+            Text("Suelta la palanca o las flechas para detener el movimiento. Espacio: DETENER / REANUDAR.")
             Spacer()
             Text("TOKQI Controller").foregroundStyle(.white.opacity(0.4))
         }.font(.system(size: 10)).foregroundStyle(.white.opacity(0.58)).padding(.horizontal, 24).padding(.vertical, 12)

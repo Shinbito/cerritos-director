@@ -10,7 +10,7 @@ haz esto. El usuario escribe en español de Chile.
 |---|---|---|---|
 | `CerritosCamera.ipa` | app de cámara del iPhone: **gimbal TOKQI + audio + Nano 2.0 + envío al PC + BLE** | `Shinbito/cerritos-camera-ios`, rama `iphone-completa` | Sideloadly + Apple ID (dura 7 días) |
 | `CerritosDT.ipa` | app de los DTs (Flutter) | `Shinbito/cerritos-analisis-app`, rama `main` | Sideloadly + Apple ID (dura 7 días) |
-| `TOKQI Controller.app` | control manual del gimbal con mouse/teclado/mando, macOS 13+ (SwiftUI, sin dependencias) | `Shinbito/cerritos-director`, rama `director-app`, carpeta `apps/gimbal-director` (`Scripts/build-app.sh`) | copiarla a Aplicaciones; 1ª vez: clic derecho → Abrir |
+| `TOKQI Controller.app` | gimbal TOKQI: manual (mouse/teclado/mando) + autónomo con Nano 2.0 o Medium (CoreML), macOS 13+ (SwiftUI, sin dependencias; los modelos los baja con `gh`) | `Shinbito/cerritos-director`, rama `director-app`, carpeta `apps/gimbal-director` (`Scripts/build-app.sh`) | copiarla a Aplicaciones; 1ª vez: clic derecho → Abrir |
 | `Cerritos-1.0.0-<arch>.dmg` | Director para este Mac (Electron) | `Shinbito/cerritos-director`, rama `director-app` | abrir el .dmg y arrastrar a Aplicaciones; 1ª vez: clic derecho → Abrir |
 
 Si TOKQI Controller no compila, el script sigue con el Director y lo avisa al final ("OJO, hubo problemas").
@@ -46,3 +46,17 @@ Las ramas se cambian con variables: `RAMA_CAMARA=... RAMA_DT=... RAMA_DIRECTOR=.
 - Electron 43 a propósito (corre en macOS 12). No lo subas de versión.
 - Las compilaciones en GitHub Actions (workflow `Escritorio`) se cancelan solas (sin minutos de macOS en repos
   privados): por eso se compila en este Mac.
+
+## TOKQI Controller: qué probar en el Mac (0.2.0, armado en Windows sin compilar)
+- `cd ~/cerritos-build/director/apps/gimbal-director && bash Scripts/build-app.sh`. Primero corre dos pruebas sin
+  hardware (`Scripts/pruebas_gimbal.swift`, copia del iPhone, y `Scripts/pruebas_tokqi.swift`); si alguna falla, arréglala
+  (commit en `director-app`). Si falla `swift build`, revisa primero `VisionAutonoma.swift`, `BLEController.swift` y
+  `ContentView.swift` (lo nuevo); los archivos copiados del iPhone (`GimbalMando`, `GimbalSuave`, `VivoDetector`,
+  `VivoPostproceso`, `CameraWire`, `GimbalProtocol`) compilan en iOS: si algo de macOS falla ahí, avísale al usuario.
+- Modelos: `Scripts/preparar_modelos.sh` baja con `gh` el Nano 2.0 (`Modelos/nano_2_0/RFDETRNano.mlpackage.zip` de
+  `cerritos-camera-ios`, rama `iphone-completa`) y el Medium (release `modelos-v1`) y los mete en el `.app`.
+- **Velocidad de los detectores** (lo pide el usuario): `bash Scripts/medir_modelos.sh --imagen <un cuadro de la cancha>.jpg`
+  imprime carga, primera, p50/p90/máx ms por cuadro y cuadros/s de Nano 2.0 y Medium. El autónomo necesita ≥ 10/s.
+  Pega la tabla en `apps/gimbal-director/NOTAS.md` y recomienda el de por defecto (hoy Nano 2.0).
+- Con el gimbal: manual (mouse, flechas, mando; "Probar PAN" → `TX PAN 138`), DETENER/Espacio, y autónomo con el
+  iPhone en el gimbal por Continuity Camera (sentido: si gira al revés, "Invertir PAN/TILT del autónomo").

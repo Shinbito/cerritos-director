@@ -1,3 +1,5 @@
+// Copiado sin cambios de Shinbito/cerritos-camera-ios, rama iphone-completa (bca3947), CerritosCamera/GimbalProtocol.swift.
+// No editar aquí: si cambia en el iPhone, volver a copiarlo (así TOKQI Controller y Cerritos Cámara no se separan).
 import Foundation
 
 /// Interoperability implementation based on the MIT-licensed OpenGimbal project.

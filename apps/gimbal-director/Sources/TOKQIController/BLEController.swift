@@ -13,6 +13,10 @@ struct PacketRecord: Identifiable {
     let length: Int
 }
 
+/// Bluetooth del gimbal TOKQI y todas las entradas (mouse, flechas, mandos GameController/HID, entrada externa 8766 y
+/// modo autónomo con detector). Todas las órdenes pasan por el mismo `MandoGimbal` de Cerritos Cámara (GimbalMando.swift):
+/// un solo límite de velocidad máxima, una sola escala del stick, un solo seguro de 300 ms y un solo DETENER.
+/// Unidades internas: milésimas (-1000..1000), ver ControlManual.swift.
 @MainActor
 final class BLEController: NSObject, ObservableObject {
     @Published var bluetoothState = "Iniciando Bluetooth…"
@@ -26,24 +30,27 @@ final class BLEController: NSObject, ObservableObject {
     @Published var packetCount = 0
     @Published var isScanning = false
     @Published var gamepadNames: [String] = []
+    /// Entrada externa de velocidades (127.0.0.1:8766, AutomationBridge). Excluye al modo autónomo propio.
     @Published var automaticEnabled = false {
-        didSet { if !automaticEnabled && oldValue { stopAndCenter() } }
+        didSet {
+            if automaticEnabled && modoAutonomo { modoAutonomo = false }
+            if !automaticEnabled && oldValue { stopAndCenter() }
+        }
     }
     @Published var automationStatus = "Esperando detector local"
     private var automationBridge: AutomationBridge?
     private var stopTask: Task<Void, Never>?
     @Published var protocolReady = false
     @Published var motionStatus = "Movimiento bloqueado hasta completar conexión"
-    @Published var joystickSpeed = 1.0
     @Published var smoothMotion = UserDefaults.standard.bool(forKey: "smoothMotion") {
         didSet {
             UserDefaults.standard.set(smoothMotion, forKey: "smoothMotion")
             guard !smoothMotion else { return }
             smoothMotionTask?.cancel()
             smoothMotionTask = nil
-            commandedX = desiredX
-            commandedY = desiredY
-            if protocolReady { writeFrameDirect(x: commandedX, y: commandedY) }
+            commandedPan = desiredPan
+            commandedTilt = desiredTilt
+            if protocolReady { emitir(pan: commandedPan, tilt: commandedTilt) }
         }
     }
     @Published var splitAnalogSticks = UserDefaults.standard.bool(forKey: "splitAnalogSticks") {
@@ -69,6 +76,74 @@ final class BLEController: NSObject, ObservableObject {
     /// Lectura de PAN reportada por el gimbal (valor 3 de la telemetría). Sirve para comprobar movimiento real.
     @Published var panReading: Int?
 
+    // MARK: velocidad máxima y escala (como Ajustes de Cerritos Cámara; mismas claves de UserDefaults)
+    /// "Velocidad máxima de giro" (0,1..1): límite de todas las órdenes; nunca supera la escala del stick.
+    @Published var maxPan = ControlManual.limitarMaximo(UserDefaults.standard.object(forKey: "gimbalMaxPan") as? Double) {
+        didSet {
+            let v = ControlManual.limitarMaximo(maxPan)
+            if v != maxPan { maxPan = v }
+            UserDefaults.standard.set(v, forKey: "gimbalMaxPan")
+            mando.maxPan = v
+        }
+    }
+    /// "Velocidad máxima arriba/abajo" (0,1..1).
+    @Published var maxTilt = ControlManual.limitarMaximo(UserDefaults.standard.object(forKey: "gimbalMaxTilt") as? Double) {
+        didSet {
+            let v = ControlManual.limitarMaximo(maxTilt)
+            if v != maxTilt { maxTilt = v }
+            UserDefaults.standard.set(v, forKey: "gimbalMaxTilt")
+            mando.maxTilt = v
+        }
+    }
+    /// Escala del stick PAN (bytes sobre 128 a fondo). 24 = máximo probado; hasta 100 (gimbal_config "escala").
+    @Published var escalaPan = MandoGimbal.limitarEscala(UserDefaults.standard.object(forKey: "gimbalEscalaPan") as? Double,
+                                                         defecto: MandoGimbal.escalaPan) {
+        didSet {
+            let v = MandoGimbal.limitarEscala(escalaPan, defecto: MandoGimbal.escalaPan)
+            if v != escalaPan { escalaPan = v }
+            UserDefaults.standard.set(v, forKey: "gimbalEscalaPan")
+            mando.escalaPanActual = v
+        }
+    }
+    /// Escala del stick TILT. 18 = máximo probado.
+    @Published var escalaTilt = MandoGimbal.limitarEscala(UserDefaults.standard.object(forKey: "gimbalEscalaTilt") as? Double,
+                                                          defecto: MandoGimbal.escalaTilt) {
+        didSet {
+            let v = MandoGimbal.limitarEscala(escalaTilt, defecto: MandoGimbal.escalaTilt)
+            if v != escalaTilt { escalaTilt = v }
+            UserDefaults.standard.set(v, forKey: "gimbalEscalaTilt")
+            mando.escalaTiltActual = v
+        }
+    }
+
+    // MARK: modo autónomo (detector Nano 2.0 / Medium + seguidor Suave del iPhone)
+    /// Manual / Autónomo. No se guarda: la app siempre abre en Manual.
+    @Published var modoAutonomo = false {
+        didSet { if modoAutonomo != oldValue { cambioModoAutonomo() } }
+    }
+    /// Gimbal montado al revés para el autónomo (solo cambia lo que sale, no lo que cree el seguidor).
+    @Published var invertirAutoPan = UserDefaults.standard.bool(forKey: "autonomoInvertirPan") {
+        didSet { UserDefaults.standard.set(invertirAutoPan, forKey: "autonomoInvertirPan"); seguidor.reiniciar() }
+    }
+    @Published var invertirAutoTilt = UserDefaults.standard.bool(forKey: "autonomoInvertirTilt") {
+        didSet { UserDefaults.standard.set(invertirAutoTilt, forKey: "autonomoInvertirTilt"); seguidor.reiniciar() }
+    }
+    /// DETENER enganchado (botón rojo o Espacio): quieto hasta Reanudar, también para el autónomo y la entrada externa.
+    @Published private(set) var detenido = false
+    /// Quién manda ahora (texto para la pantalla).
+    @Published private(set) var origenControl = "Manual"
+    /// Video y detector del autónomo.
+    let vision = VisionAutonoma()
+
+    private var mando = MandoGimbal()
+    private let seguidor = SeguidorSuave()
+    private var autonomoActivo = false
+    private var horaManual = -Double.infinity      // última entrada manual que mueve
+    private var ultimaEscritura = -Double.infinity
+    private var ultimaSalidaMovia = false
+    private var quietosPendientes = 0              // tramas quietas que faltan después de moverse
+    private var tickTask: Task<Void, Never>?
+
     private var central: CBCentralManager!
     private var target: CBPeripheral?
     private var notifyCharacteristic: CBCharacteristic?
@@ -85,10 +160,10 @@ final class BLEController: NSObject, ObservableObject {
     private var keyboardEventMonitor: Any?
     private var keyboardFocusObserver: NSObjectProtocol?
     private var keyboardKeys: Set<UInt16> = []
-    private var keyboardX = GimbalProtocol.center
-    private var keyboardY = GimbalProtocol.center
-    private var joystickX = 0
-    private var joystickY = 0
+    private var keyboardPan = 0
+    private var keyboardTilt = 0
+    private var joystickPan = 0
+    private var joystickTilt = 0
     private var joystickInputRevision = 0
     private var hidGamepadNames: [String] = []
     private var hidAxisX = 0.0
@@ -101,21 +176,29 @@ final class BLEController: NSObject, ObservableObject {
     private var hidDpadY = 0.0
     private var hidRightYUsage: UInt32 = 0x32
     private var usesGameControllerInput = false
-    private var commandedX = GimbalProtocol.center
-    private var commandedY = GimbalProtocol.center
-    private var desiredX = GimbalProtocol.center
-    private var desiredY = GimbalProtocol.center
+    private var commandedPan = 0
+    private var commandedTilt = 0
+    private var desiredPan = 0
+    private var desiredTilt = 0
     private var lastMotionTargetUpdate = Date.distantPast
     private var archivedRecords: [PacketRecord] = []
 
     override init() {
         super.init()
+        mando.maxPan = maxPan
+        mando.maxTilt = maxTilt
+        mando.escalaPanActual = escalaPan
+        mando.escalaTiltActual = escalaTilt
         central = CBCentralManager(delegate: self, queue: .main)
         automationBridge = AutomationBridge(ble: self)
+        vision.alDetectar = { [weak self] pelotas, pies, t in
+            self?.observarDetecciones(pelotas: pelotas, pies: pies, t: t)
+        }
         startGenericHIDInput()
         refreshControllers()
         keyboardEventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
             let keyCode = event.keyCode
+            // Espacio (DETENER / REANUDAR) lo toma el botón DETENER con .keyboardShortcut(.space) en ContentView.
             guard keyCode == 123 || keyCode == 124 || keyCode == 125 || keyCode == 126 else { return event }
             let pressed = event.type == .keyDown
             if pressed && event.isARepeat { return nil }
@@ -124,6 +207,7 @@ final class BLEController: NSObject, ObservableObject {
         }
         keyboardFocusObserver = NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
+                // Sin foco no llegan las teclas al soltar: se frena el manual (el autónomo sigue, si está mandando).
                 if self?.automaticEnabled != true { self?.stopAndCenter() }
             }
         }
@@ -138,6 +222,7 @@ final class BLEController: NSObject, ObservableObject {
                 self?.refreshControllers()
             }
         }
+        iniciarTick()
     }
 
     deinit {
@@ -148,6 +233,8 @@ final class BLEController: NSObject, ObservableObject {
             IOHIDManagerClose(hidManager, IOOptionBits(kIOHIDOptionsTypeNone))
         }
     }
+
+    private static func ahora() -> Double { ProcessInfo.processInfo.systemUptime }
 
     func scan() {
         guard central.state == .poweredOn else { bluetoothState = "Activa Bluetooth en Ajustes del Sistema"; return }
@@ -190,13 +277,12 @@ final class BLEController: NSObject, ObservableObject {
         peripheral.name ?? discoveredNames[peripheral.identifier] ?? "Dispositivo sin nombre"
     }
 
-    func applyAutomaticTarget(x: Int, y: Int) {
+    /// Entrada externa (AutomationBridge, 127.0.0.1:8766), en milésimas. Usa las correcciones del mando físico, como antes.
+    func applyAutomaticTarget(pan: Int, tilt: Int) {
         guard automaticEnabled, protocolReady else { return }
-        var pan = x - 128, tilt = y - 128
-        if swapPhysicalAxes { swap(&pan, &tilt) }
-        if invertPhysicalPan { pan = -pan }
-        if invertPhysicalTilt { tilt = -tilt }
-        setMotionTarget(x: 128 + pan, y: 128 + tilt)
+        let c = ControlManual.corregirEjes(pan: pan, tilt: tilt, intercambiar: swapPhysicalAxes,
+                                           invertirPan: invertPhysicalPan, invertirTilt: invertPhysicalTilt)
+        setMotionTarget(pan: c.pan, tilt: c.tilt)
     }
 
     func disconnect() {
@@ -205,36 +291,46 @@ final class BLEController: NSObject, ObservableObject {
         central.cancelPeripheralConnection(target)
     }
 
-    func steer(x: Int, y: Int) {
+    /// Entrada manual de la pantalla (mouse, flechas, pruebas), en milésimas. Siempre toma el control.
+    func steer(pan: Int, tilt: Int) {
         if automaticEnabled { automaticEnabled = false }
-        setMotionTarget(x: x, y: y)
+        tomarManual(pan: pan, tilt: tilt)
+        setMotionTarget(pan: pan, tilt: tilt)
     }
 
-    /// Applies the physical stick's axis swap and direction corrections.
-    func steerPhysicalController(x: Int, y: Int) {
+    /// Mando físico: aplica el intercambio de ejes y las inversiones de Ajustes del mando.
+    func steerPhysicalController(pan: Int, tilt: Int) {
         if automaticEnabled { automaticEnabled = false }
-        var pan = x - GimbalProtocol.center
-        var tilt = y - GimbalProtocol.center
-        if swapPhysicalAxes { swap(&pan, &tilt) }
-        if invertPhysicalPan { pan = -pan }
-        if invertPhysicalTilt { tilt = -tilt }
-        setMotionTarget(x: GimbalProtocol.center + pan, y: GimbalProtocol.center + tilt)
+        let c = ControlManual.corregirEjes(pan: pan, tilt: tilt, intercambiar: swapPhysicalAxes,
+                                           invertirPan: invertPhysicalPan, invertirTilt: invertPhysicalTilt)
+        tomarManual(pan: c.pan, tilt: c.tilt)
+        setMotionTarget(pan: c.pan, tilt: c.tilt)
     }
 
-    private func setMotionTarget(x: Int, y: Int) {
+    /// El manual gana: una orden que mueve suspende el autónomo hasta `ControlManual.manualGana` s después de soltar.
+    private func tomarManual(pan: Int, tilt: Int) {
+        guard pan != 0 || tilt != 0 else { return }
+        horaManual = Self.ahora()
+        if autonomoActivo {
+            autonomoActivo = false
+            seguidor.reiniciar()
+        }
+    }
+
+    private func setMotionTarget(pan: Int, tilt: Int) {
         stopTask?.cancel()
         stopTask = nil
         lastMotionTargetUpdate = Date()
-        let requestedX = min(255, max(0, x))
-        let requestedY = min(255, max(0, y))
+        let requestedPan = max(-1000, min(1000, pan))
+        let requestedTilt = max(-1000, min(1000, tilt))
         if smoothMotion {
             // Ignore 1-byte analog jitter while moving; preserve exact center
             // so release still uses the intended gentle stop ramp.
-            if requestedX == GimbalProtocol.center || abs(requestedX - desiredX) >= 2 { desiredX = requestedX }
-            if requestedY == GimbalProtocol.center || abs(requestedY - desiredY) >= 2 { desiredY = requestedY }
+            if requestedPan == 0 || abs(requestedPan - desiredPan) >= ControlManual.ruidoSuave { desiredPan = requestedPan }
+            if requestedTilt == 0 || abs(requestedTilt - desiredTilt) >= ControlManual.ruidoSuave { desiredTilt = requestedTilt }
         } else {
-            desiredX = requestedX
-            desiredY = requestedY
+            desiredPan = requestedPan
+            desiredTilt = requestedTilt
         }
         guard protocolReady else { lastMotionCommand = "Protocolo no listo"; return }
         guard target != nil, writeCharacteristic != nil else { lastMotionCommand = "Sin conexión de escritura"; return }
@@ -244,9 +340,9 @@ final class BLEController: NSObject, ObservableObject {
         guard smoothMotion else {
             smoothMotionTask?.cancel()
             smoothMotionTask = nil
-            commandedX = desiredX
-            commandedY = desiredY
-            writeFrameDirect(x: commandedX, y: commandedY)
+            commandedPan = desiredPan
+            commandedTilt = desiredTilt
+            emitir(pan: commandedPan, tilt: commandedTilt)
             return
         }
         guard smoothMotionTask == nil else { return }
@@ -256,66 +352,200 @@ final class BLEController: NSObject, ObservableObject {
                     try? await Task.sleep(for: .milliseconds(5))
                     continue
                 }
-                let nextX = Self.approachMotion(self.commandedX, self.desiredX)
-                let nextY = Self.approachMotion(self.commandedY, self.desiredY)
+                let nextPan = ControlManual.acercar(self.commandedPan, self.desiredPan)
+                let nextTilt = ControlManual.acercar(self.commandedTilt, self.desiredTilt)
                 // Keep a fixed BLE cadence even when the stick is held steady.
                 // Avoids switching between ramp writes and 20 ms direct writes.
-                self.writeFrameDirect(x: nextX, y: nextY)
-                self.commandedX = nextX
-                self.commandedY = nextY
-                let isCenteredAndIdle = self.commandedX == GimbalProtocol.center
-                    && self.commandedY == GimbalProtocol.center
-                    && self.desiredX == GimbalProtocol.center
-                    && self.desiredY == GimbalProtocol.center
+                self.emitir(pan: nextPan, tilt: nextTilt)
+                self.commandedPan = nextPan
+                self.commandedTilt = nextTilt
+                let isCenteredAndIdle = self.commandedPan == 0 && self.commandedTilt == 0
+                    && self.desiredPan == 0 && self.desiredTilt == 0
                     && Date().timeIntervalSince(self.lastMotionTargetUpdate) > 0.12
                 if isCenteredAndIdle { break }
                 try? await Task.sleep(for: .milliseconds(30))
             }
             self.smoothMotionTask = nil
             if !Task.isCancelled, self.protocolReady,
-               (self.commandedX != self.desiredX || self.commandedY != self.desiredY) {
-                self.setMotionTarget(x: self.desiredX, y: self.desiredY)
+               (self.commandedPan != self.desiredPan || self.commandedTilt != self.desiredTilt) {
+                self.setMotionTarget(pan: self.desiredPan, tilt: self.desiredTilt)
             }
         }
     }
 
-    private static func approach(_ current: Int, _ target: Int, step: Int) -> Int {
-        if current < target { return min(target, current + step) }
-        if current > target { return max(target, current - step) }
-        return current
+    /// Orden manual (o de la entrada externa) hacia el gimbal: pasa por MandoGimbal (límite, seguro de 300 ms, DETENER).
+    /// Con el autónomo mandando, un "quieto" manual (ruido del mando, soltar) no lo pisa: solo una orden que mueve
+    /// toma el control (tomarManual).
+    private func emitir(pan: Int, tilt: Int) {
+        if autonomoActivo && pan == 0 && tilt == 0 { return }
+        let ahora = Self.ahora()
+        mando.ordenLocal(pan: pan, tilt: tilt, ahora: ahora)
+        escribirSalida(ahora: ahora)
     }
 
-    /// Uses fine steps while moving so mid-stick adjustments stay even. On
-    /// release, restore the original soft stop ramp (8 bytes every 30 ms).
-    private static func approachMotion(_ current: Int, _ target: Int) -> Int {
-        let error = abs(target - current)
-        let step = target == GimbalProtocol.center
-            ? 8
-            : min(4, max(1, Int((Double(error) * 0.35).rounded(.up))))
-        return approach(current, target, step: step)
+    /// Escribe lo que MandoGimbal deja salir ahora (con el seguro, el límite y DETENER) y se lo cuenta al seguidor.
+    @discardableResult
+    private func escribirSalida(ahora: Double) -> Bool {
+        let s = mando.salida(ahora: ahora)
+        let enviada = writeFrame(mando.tramaActual(pan: s.pan, tilt: s.tilt), pan: s.pan, tilt: s.tilt)
+        ultimaEscritura = ahora
+        let mueve = s.pan != 0 || s.tilt != 0
+        if mueve { quietosPendientes = 3 } else if quietosPendientes > 0 { quietosPendientes -= 1 }
+        ultimaSalidaMovia = mueve
+        // El seguidor descuenta el giro que de verdad salió, en sus propios ejes (sin la inversión del autónomo).
+        let r = ControlManual.ordenAutonoma(pan: enviada ? Double(s.pan) / 1000 : 0, tilt: enviada ? Double(s.tilt) / 1000 : 0,
+                                            invertirPan: invertirAutoPan, invertirTilt: invertirAutoTilt)
+        seguidor.registrar(pan: Double(r.pan) / 1000, tilt: Double(r.tilt) / 1000, t: ahora)
+        return enviada
     }
 
-    private func writeFrameDirect(x: Int, y: Int) {
-        guard protocolReady else { lastMotionCommand = "Protocolo no listo"; return }
-        guard let target, let writeCharacteristic else { lastMotionCommand = "Sin conexión de escritura"; return }
-        let frame = GimbalProtocol.stickFrame(x: x, y: y)
+    /// Trama quieta en el acto (DETENER), sin esperar el ciclo.
+    private func escribirQuieto() {
+        _ = writeFrame(mando.tramaActual(pan: 0, tilt: 0), pan: 0, tilt: 0)
+        ultimaEscritura = Self.ahora()
+        ultimaSalidaMovia = false
+    }
+
+    private func writeFrame(_ frame: Data, pan: Int, tilt: Int) -> Bool {
+        guard protocolReady else { lastMotionCommand = "Protocolo no listo"; return false }
+        guard let target, let writeCharacteristic else { lastMotionCommand = "Sin conexión de escritura"; return false }
         guard target.canSendWriteWithoutResponse else {
             // Keep only the newest requested position so the control catches up
             // immediately when CoreBluetooth signals that the BLE queue is ready.
             pendingWriteFrame = frame
             lastMotionCommand = "Esperando canal BLE"
-            return
+            return true
         }
         pendingWriteFrame = nil
         target.writeValue(frame, for: writeCharacteristic, type: .withoutResponse)
-        if x != GimbalProtocol.center || y != GimbalProtocol.center {
-            lastMotionCommand = "TX PAN \(x) · TILT \(y)"
+        if pan != 0 || tilt != 0 {
+            let b = MandoGimbal.stick(pan: pan, tilt: tilt, escalaPan: mando.escalaPanActual, escalaTilt: mando.escalaTiltActual)
+            lastMotionCommand = "TX PAN \(b.x) · TILT \(b.y)"
         }
+        return true
+    }
+
+    // MARK: ciclo de 20 Hz: autónomo, seguro de 300 ms y estado
+    private func iniciarTick() {
+        tickTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                self?.cadaTick()
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+    }
+
+    private func cadaTick() {
+        let ahora = Self.ahora()
+        let puede = protocolReady && ControlManual.autonomoPuedeMandar(
+            modoAutonomo: modoAutonomo, detenido: mando.detenido, ahora: ahora, ultimaManual: horaManual)
+        if puede != autonomoActivo {
+            autonomoActivo = puede
+            seguidor.reiniciar()
+        }
+        if autonomoActivo {
+            let o = seguidor.paso(ahora)
+            // Sin cuadro analizado en 300 ms no hay orden nueva: el seguro de MandoGimbal deja el gimbal quieto.
+            if ControlManual.cuadroFresco(ahora: ahora, ultimoCuadro: vision.horaUltimoCuadro) {
+                let m = ControlManual.ordenAutonoma(pan: o.pan, tilt: o.tilt, invertirPan: invertirAutoPan, invertirTilt: invertirAutoTilt)
+                mando.ordenLocal(pan: m.pan, tilt: m.tilt, ahora: ahora)
+            }
+            escribirSalida(ahora: ahora)
+        } else if protocolReady, ahora - ultimaEscritura >= 0.045, ultimaSalidaMovia || quietosPendientes > 0 {
+            // Si las entradas dejaron de mandar sin soltar, aquí actúa el seguro: a los 300 ms sale quieto.
+            escribirSalida(ahora: ahora)
+        }
+        actualizarOrigen(ahora: ahora)
+    }
+
+    private func actualizarOrigen(ahora: Double) {
+        let texto: String
+        if mando.detenido { texto = "DETENIDO · pulsa Reanudar (o Espacio)" }
+        else if !protocolReady { texto = modoAutonomo ? "Autónomo · esperando el gimbal" : "Manual · esperando el gimbal" }
+        else if automaticEnabled { texto = "Entrada externa (127.0.0.1:8766)" }
+        else if autonomoActivo {
+            if !ControlManual.cuadroFresco(ahora: ahora, ultimoCuadro: vision.horaUltimoCuadro) {
+                texto = "Autónomo · sin imagen analizada (frenado)"
+            } else {
+                texto = "Autónomo · " + (seguidor.viendoPelota ? "siguiendo la pelota" : "sin pelota")
+            }
+        } else if modoAutonomo {
+            let falta = max(0, ControlManual.manualGana - (ahora - horaManual))
+            texto = "Manual · el autónomo vuelve en \(Int(falta.rounded(.up))) s"
+        } else { texto = mando.frenado && ultimaSalidaMovia ? "Manual · frenado (seguro 300 ms)" : "Manual" }
+        if origenControl != texto { origenControl = texto }
+    }
+
+    private func cambioModoAutonomo() {
+        if modoAutonomo {
+            if automaticEnabled { automaticEnabled = false }
+            horaManual = -Double.infinity
+            seguidor.reiniciar()
+            vision.usarDetector(true)
+        } else {
+            vision.usarDetector(false)
+            if autonomoActivo {
+                autonomoActivo = false
+                seguidor.reiniciar()
+                let ahora = Self.ahora()
+                mando.ordenLocal(pan: 0, tilt: 0, ahora: ahora)
+                if protocolReady { escribirSalida(ahora: ahora) }
+            }
+        }
+        actualizarOrigen(ahora: Self.ahora())
+    }
+
+    /// Pelotas y pies de jugadores del último cuadro analizado (VisionAutonoma, en main).
+    private func observarDetecciones(pelotas: [(x: Double, y: Double, conf: Double)], pies: [(x: Double, y: Double)], t: Double) {
+        guard modoAutonomo else { return }
+        seguidor.observar(candidatos: pelotas, jugadores: pies, t: t)
+    }
+
+    // MARK: DETENER (prioridad sobre todo)
+    func detener() {
+        mando.detener()
+        detenido = true
+        cancelarEntradasManuales()
+        smoothMotionTask?.cancel()
+        smoothMotionTask = nil
+        commandedPan = 0; commandedTilt = 0; desiredPan = 0; desiredTilt = 0
+        if protocolReady { escribirQuieto() }
+        motionStatus = "DETENIDO: el gimbal no se mueve hasta Reanudar"
+        actualizarOrigen(ahora: Self.ahora())
+    }
+
+    func reanudar() {
+        mando.reanudar()
+        detenido = false
+        seguidor.reiniciar()
+        motionStatus = protocolReady ? "Reanudado" : motionStatus
+        actualizarOrigen(ahora: Self.ahora())
+    }
+
+    func alternarDetener() { detenido ? reanudar() : detener() }
+
+    func restablecerEscalaProbada() {
+        escalaPan = MandoGimbal.escalaPan
+        escalaTilt = MandoGimbal.escalaTilt
+    }
+
+    private func cancelarEntradasManuales() {
+        joystickMotionTask?.cancel()
+        joystickMotionTask = nil
+        gamepadMotionTask?.cancel()
+        gamepadMotionTask = nil
+        hidMotionTask?.cancel()
+        hidMotionTask = nil
+        keyboardMotionTask?.cancel()
+        keyboardMotionTask = nil
+        keyboardKeys.removeAll()
+        joystickPan = 0
+        joystickTilt = 0
     }
 
     /// Keep the velocity command flowing even when the mouse remains still while held.
     /// The M0X stick frame is a rate command, so a single frame is not a sustained move.
-    func updateJoystick(x: Int, y: Int) {
+    func updateJoystick(pan: Int, tilt: Int) {
         guard protocolReady else { return }
         keyboardMotionTask?.cancel()
         keyboardMotionTask = nil
@@ -324,13 +554,13 @@ final class BLEController: NSObject, ObservableObject {
         gamepadMotionTask = nil
         hidMotionTask?.cancel()
         hidMotionTask = nil
-        joystickX = x
-        joystickY = y
+        joystickPan = pan
+        joystickTilt = tilt
         joystickInputRevision &+= 1
-        lastMotionCommand = "Entrada PAN \(x) · TILT \(y)"
+        lastMotionCommand = "Entrada PAN \(pan) · TILT \(tilt) (milésimas)"
         // Send each mouse/gamepad update immediately; the repeat loop below only
         // keeps the last rate command alive when the control is held still.
-        steer(x: x, y: y)
+        steer(pan: pan, tilt: tilt)
         guard joystickMotionTask == nil else { return }
         joystickMotionTask = Task { @MainActor in
             var lastRevision = self.joystickInputRevision
@@ -339,7 +569,7 @@ final class BLEController: NSObject, ObservableObject {
                 guard !Task.isCancelled, self.protocolReady else { break }
                 let revision = self.joystickInputRevision
                 if revision == lastRevision {
-                    self.steer(x: self.joystickX, y: self.joystickY)
+                    self.steer(pan: self.joystickPan, tilt: self.joystickTilt)
                 }
                 lastRevision = revision
             }
@@ -351,9 +581,9 @@ final class BLEController: NSObject, ObservableObject {
         guard protocolReady else { return }
         if pressed { keyboardKeys.insert(keyCode) } else { keyboardKeys.remove(keyCode) }
 
-        let horizontal = (keyboardKeys.contains(124) ? 1 : 0) - (keyboardKeys.contains(123) ? 1 : 0)
-        let vertical = (keyboardKeys.contains(125) ? 1 : 0) - (keyboardKeys.contains(126) ? 1 : 0)
-        guard horizontal != 0 || vertical != 0 else {
+        let f = ControlManual.flechas(derecha: keyboardKeys.contains(124), izquierda: keyboardKeys.contains(123),
+                                      abajo: keyboardKeys.contains(125), arriba: keyboardKeys.contains(126))
+        guard f.pan != 0 || f.tilt != 0 else {
             keyboardMotionTask?.cancel()
             keyboardMotionTask = nil
             stopAndCenter()
@@ -367,18 +597,17 @@ final class BLEController: NSObject, ObservableObject {
         hidMotionTask?.cancel()
         hidMotionTask = nil
 
-        let gain = 127.0 * joystickSpeed
-        keyboardX = Int((Double(GimbalProtocol.center) - Double(horizontal) * gain).rounded())
-        keyboardY = Int((Double(GimbalProtocol.center) - Double(vertical) * gain).rounded())
-        lastMotionCommand = "Teclas · PAN \(keyboardX) · TILT \(keyboardY)"
-        steer(x: keyboardX, y: keyboardY)
+        keyboardPan = f.pan
+        keyboardTilt = f.tilt
+        lastMotionCommand = "Teclas · PAN \(keyboardPan) · TILT \(keyboardTilt) (milésimas)"
+        steer(pan: keyboardPan, tilt: keyboardTilt)
 
         guard keyboardMotionTask == nil else { return }
         keyboardMotionTask = Task { @MainActor in
             while !Task.isCancelled, self.protocolReady, !self.keyboardKeys.isEmpty {
                 try? await Task.sleep(for: .milliseconds(20))
                 guard !Task.isCancelled, self.protocolReady, !self.keyboardKeys.isEmpty else { break }
-                self.steer(x: self.keyboardX, y: self.keyboardY)
+                self.steer(pan: self.keyboardPan, tilt: self.keyboardTilt)
             }
             self.keyboardMotionTask = nil
             if !Task.isCancelled { self.stopAndCenter() }
@@ -386,16 +615,17 @@ final class BLEController: NSObject, ObservableObject {
     }
 
     /// Sends a short, documented low-speed PAN command without depending on mouse drag events.
+    /// 10 bytes sobre el centro (138) con la escala vigente, dentro del límite de velocidad máxima.
     func testPan() {
         guard protocolReady else { motionStatus = "Conecta el gimbal antes de probar"; return }
         joystickMotionTask?.cancel()
-        joystickX = 138 // centro 128 + 10: dentro del rango que envió Gimbal Show (112...145)
-        joystickY = GimbalProtocol.center
+        joystickPan = ControlManual.milesimasPrueba(bytes: 10, escala: mando.escalaPanActual)
+        joystickTilt = 0
         let before = panReading
         motionStatus = "Prueba PAN en curso…"
         joystickMotionTask = Task { @MainActor in
             for _ in 0..<30 {
-                self.steer(x: self.joystickX, y: self.joystickY)
+                self.steer(pan: self.joystickPan, tilt: self.joystickTilt)
                 try? await Task.sleep(for: .milliseconds(42))
             }
             self.joystickMotionTask = nil
@@ -414,12 +644,12 @@ final class BLEController: NSObject, ObservableObject {
     func testTilt() {
         guard protocolReady else { motionStatus = "Conecta el gimbal antes de probar"; return }
         joystickMotionTask?.cancel()
-        joystickX = GimbalProtocol.center
-        joystickY = 138
+        joystickPan = 0
+        joystickTilt = ControlManual.milesimasPrueba(bytes: 10, escala: mando.escalaTiltActual)
         motionStatus = "Prueba TILT en curso…"
         joystickMotionTask = Task { @MainActor in
             for _ in 0..<30 {
-                self.steer(x: self.joystickX, y: self.joystickY)
+                self.steer(pan: self.joystickPan, tilt: self.joystickTilt)
                 try? await Task.sleep(for: .milliseconds(42))
             }
             self.joystickMotionTask = nil
@@ -431,20 +661,10 @@ final class BLEController: NSObject, ObservableObject {
 
     func stopAndCenter(pauseAutomatic: Bool = true) {
         if pauseAutomatic && automaticEnabled { automaticEnabled = false; return }
-        joystickMotionTask?.cancel()
-        joystickMotionTask = nil
-        gamepadMotionTask?.cancel()
-        gamepadMotionTask = nil
-        hidMotionTask?.cancel()
-        hidMotionTask = nil
-        keyboardMotionTask?.cancel()
-        keyboardMotionTask = nil
-        keyboardKeys.removeAll()
-        joystickX = GimbalProtocol.center
-        joystickY = GimbalProtocol.center
+        cancelarEntradasManuales()
         guard protocolReady else { return }
-        motionStatus = "Deteniendo y centrando…"
-        setMotionTarget(x: GimbalProtocol.center, y: GimbalProtocol.center)
+        if !detenido { motionStatus = "Deteniendo y centrando…" }
+        setMotionTarget(pan: 0, tilt: 0)
         stopTask?.cancel()
         stopTask = Task { @MainActor in
             while self.smoothMotionTask != nil, !Task.isCancelled {
@@ -452,10 +672,11 @@ final class BLEController: NSObject, ObservableObject {
             }
             for _ in 0..<3 {
                 guard !Task.isCancelled else { return }
-                self.writeFrameDirect(x: GimbalProtocol.center, y: GimbalProtocol.center)
+                // Con el autónomo mandando, esto reenvía su orden (no lo pisa); si no, sale quieto.
+                self.escribirSalida(ahora: Self.ahora())
                 try? await Task.sleep(for: .milliseconds(45))
             }
-            self.motionStatus = "Centrado"
+            if !self.detenido { self.motionStatus = "Centrado" }
         }
     }
 
@@ -517,10 +738,12 @@ final class BLEController: NSObject, ObservableObject {
                 guard let pad else { return }
                 Task { @MainActor in
                     let (rawX, rawY) = self.physicalAxes(for: pad)
-                    guard self.protocolReady, hypot(rawX, rawY) > 0.05 else {
-                        self.gamepadMotionTask?.cancel()
-                        self.gamepadMotionTask = nil
-                        self.stopAndCenter()
+                    guard self.protocolReady, hypot(rawX, rawY) > ControlManual.zonaMuerta else {
+                        if self.gamepadMotionTask != nil || !self.autonomoActivo {
+                            self.gamepadMotionTask?.cancel()
+                            self.gamepadMotionTask = nil
+                            self.stopAndCenter()
+                        }
                         return
                     }
                     self.keyboardMotionTask?.cancel()
@@ -534,13 +757,10 @@ final class BLEController: NSObject, ObservableObject {
                     self.gamepadMotionTask = Task { @MainActor in
                         while !Task.isCancelled, self.protocolReady {
                             let (rawX, rawY) = self.physicalAxes(for: pad)
-                            if hypot(rawX, rawY) <= 0.05 { break }
-                            let currentX = self.progressiveAxis(rawX)
-                            let currentY = self.progressiveAxis(rawY)
-                            let gain = 127.0 * self.joystickSpeed
-                            let outputX = Int((Double(GimbalProtocol.center) + currentX * gain).rounded())
-                            let outputY = Int((Double(GimbalProtocol.center) + currentY * gain).rounded())
-                            self.steerPhysicalController(x: outputX, y: outputY)
+                            if hypot(rawX, rawY) <= ControlManual.zonaMuerta { break }
+                            let pan = ControlManual.milesimas(ControlManual.curvaMando(rawX))
+                            let tilt = ControlManual.milesimas(ControlManual.curvaMando(rawY))
+                            self.steerPhysicalController(pan: pan, tilt: tilt)
                             try? await Task.sleep(for: .milliseconds(20))
                         }
                         if !Task.isCancelled {
@@ -564,17 +784,6 @@ final class BLEController: NSObject, ObservableObject {
             ? (abs(dpadY) > 0.05 ? dpadY : rightY)
             : (abs(dpadY) > 0.05 ? dpadY : leftY)
         return (x, y)
-    }
-
-    /// Removes the stick's center noise, then scales the remaining travel
-    /// linearly: small deflections stay slow and full deflection reaches max speed.
-    private func progressiveAxis(_ value: Double) -> Double {
-        let deadZone = 0.05
-        let magnitude = abs(value)
-        guard magnitude > deadZone else { return 0 }
-        let linear = (magnitude - deadZone) / (1 - deadZone)
-        let scaled = linear * linear
-        return value < 0 ? -scaled : scaled
     }
 
     /// Reads standard USB HID joystick/gamepad axes when macOS does not expose
@@ -650,7 +859,7 @@ final class BLEController: NSObject, ObservableObject {
         default: return
         } }
         let (activeX, activeY) = activeHIDAxes()
-        guard hypot(activeX, activeY) > 0.05 else {
+        guard hypot(activeX, activeY) > ControlManual.zonaMuerta else {
             if hidMotionTask != nil {
                 hidMotionTask?.cancel()
                 hidMotionTask = nil
@@ -670,13 +879,10 @@ final class BLEController: NSObject, ObservableObject {
         hidMotionTask = Task { @MainActor in
             while !Task.isCancelled, self.protocolReady {
                 let (rawX, rawY) = self.activeHIDAxes()
-                guard hypot(rawX, rawY) > 0.05 else { break }
-                let xAxis = self.progressiveAxis(rawX)
-                let yAxis = self.progressiveAxis(rawY)
-                let gain = 127.0 * self.joystickSpeed
-                let x = Int((Double(GimbalProtocol.center) + xAxis * gain).rounded())
-                let y = Int((Double(GimbalProtocol.center) + yAxis * gain).rounded())
-                self.steerPhysicalController(x: x, y: y)
+                guard hypot(rawX, rawY) > ControlManual.zonaMuerta else { break }
+                let pan = ControlManual.milesimas(ControlManual.curvaMando(rawX))
+                let tilt = ControlManual.milesimas(ControlManual.curvaMando(rawY))
+                self.steerPhysicalController(pan: pan, tilt: tilt)
                 try? await Task.sleep(for: .milliseconds(20))
             }
             self.hidMotionTask = nil
@@ -711,6 +917,9 @@ final class BLEController: NSObject, ObservableObject {
             protocolReady = true
             motionStatus = "Datos M0X recibidos · enlace BLE activo"
             handshakeTask?.cancel()
+            // Como el iPhone: la primera trama después del inicio es quieta.
+            mando.quieto()
+            escribirQuieto()
         }
     }
 
@@ -719,6 +928,17 @@ final class BLEController: NSObject, ObservableObject {
     }
     private static func fileDate() -> String {
         let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss"; return f.string(from: Date())
+    }
+
+    /// Bluetooth cortado o gimbal desconectado: quieto hasta la próxima orden (el DETENER enganchado se mantiene).
+    fileprivate func perdioGimbal() {
+        mando.quieto()
+        cancelarEntradasManuales()
+        smoothMotionTask?.cancel()
+        smoothMotionTask = nil
+        commandedPan = 0; commandedTilt = 0; desiredPan = 0; desiredTilt = 0
+        pendingWriteFrame = nil
+        if autonomoActivo { autonomoActivo = false; seguidor.reiniciar() }
     }
 }
 
@@ -740,7 +960,7 @@ extension BLEController: CBCentralManagerDelegate {
         Task { @MainActor in
             switch central.state {
             case .poweredOn: self.bluetoothState = "Bluetooth listo"
-            case .poweredOff: self.bluetoothState = "Bluetooth apagado"
+            case .poweredOff: self.bluetoothState = "Bluetooth apagado"; self.perdioGimbal()
             case .unauthorized: self.bluetoothState = "Permiso Bluetooth denegado"
             case .unsupported: self.bluetoothState = "BLE no compatible"
             case .resetting: self.bluetoothState = "Restableciendo Bluetooth…"
@@ -786,6 +1006,7 @@ extension BLEController: CBCentralManagerDelegate {
             self.connectedName = nil; self.notifyCharacteristic = nil
             self.writeCharacteristic = nil; self.protocolReady = false
             self.handshakeTask?.cancel()
+            self.perdioGimbal()
         }
     }
 }

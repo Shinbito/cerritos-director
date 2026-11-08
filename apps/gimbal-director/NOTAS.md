@@ -1,3 +1,15 @@
+## 08-11-2026: TOKQI Controller 0.2.0 al día con el gimbal de Cerritos Cámara + autónomo (sin compilar: hecho en Windows)
+
+- Copiados sin cambios del iPhone (iphone-completa bca3947): GimbalProtocol, GimbalMando, GimbalSuave, CameraWire,
+  VivoPostproceso, VivoDetector y pruebas_gimbal.swift. Todo pasa por MandoGimbal: límite de velocidad máxima
+  (deslizadores, UserDefaults gimbalMaxPan/Tilt), escala 24/18 ajustable 1-100, seguro de 300 ms y DETENER (Espacio).
+- Cambio de comportamiento: el manual a fondo ahora es 128±24/±18 (lo probado) y no 128±127.
+- Autónomo: AVCaptureDevice (Continuity Camera / capturadora / webcam), Nano 2.0 o Medium en CoreML a 5-15 Hz,
+  vista previa con cajas, seguidor Suave del iPhone; el manual gana 2 s.
+- build-app.sh: pruebas, modelos (preparar_modelos.sh, fuera de git), NSCameraUsageDescription. Sin entitlements (ad hoc).
+- Pendiente en el Mac: compilar, `bash Scripts/medir_modelos.sh` (tabla Nano vs Medium), probar con el gimbal y calibrar
+  el sentido (Invertir PAN/TILT del autónomo) y latencias del seguidor (ParametrosSuave.latencia/latenciaCamara).
+
 ## 02-11-2026: GPT, tercera pasada vivo (sin commits)
 
 - 12 ONNX Small/Nano exportados (384/448/512, fp32/fp16), comprobados en CPU; clases v4 y SHA256 de modelos/checkpoints.

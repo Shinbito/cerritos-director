@@ -5,13 +5,15 @@
   <key>CFBundleName</key><string>TOKQI Controller</string>
   <key>CFBundleDisplayName</key><string>TOKQI Controller</string>
   <key>CFBundleIdentifier</key><string>com.tokqi.controller</string>
-  <key>CFBundleVersion</key><string>1</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>0.2.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleExecutable</key><string>TOKQIController</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSBluetoothAlwaysUsageDescription</key><string>TOKQI Controller usa Bluetooth para buscar, conectar y leer datos del estabilizador TOKQI.</string>
   <key>NSBluetoothPeripheralUsageDescription</key><string>TOKQI Controller usa Bluetooth para conectar con el estabilizador TOKQI.</string>
+  <key>NSCameraUsageDescription</key><string>TOKQI Controller usa la cámara elegida (el iPhone por Continuity Camera, una capturadora o una webcam) para que el modo autónomo siga la pelota con el gimbal.</string>
+  <key>NSCameraUseContinuityCameraDeviceType</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict>
 </plist>

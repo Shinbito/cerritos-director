@@ -9,8 +9,8 @@ final class AutomationBridge {
     private var connections: [NWConnection] = []
     private var watchdog: Task<Void, Never>?
     private var lastTarget: Date?
-    private var pan = 128
-    private var tilt = 128
+    private var pan = 0      // milésimas (-1000..1000); la escala 24/18 la pone MandoGimbal
+    private var tilt = 0
     private struct Target: Decodable { let pan: Double; let tilt: Double }
 
     init(ble: BLEController) {
@@ -50,7 +50,7 @@ final class AutomationBridge {
                         ble.stopAndCenter(pauseAutomatic: false)
                         ble.automationStatus = "Sin detección reciente: detenido"
                     } else {
-                        ble.applyAutomaticTarget(x: self.pan, y: self.tilt)
+                        ble.applyAutomaticTarget(pan: self.pan, tilt: self.tilt)
                     }
                 }
             }
@@ -68,8 +68,8 @@ final class AutomationBridge {
                     if let target = try? JSONDecoder().decode(Target.self, from: line),
                        target.pan.isFinite, target.tilt.isFinite,
                        let ble = self.ble, ble.automaticEnabled, ble.protocolReady {
-                        self.pan = 128 + Int(max(-1, min(1, target.pan)) * 24)
-                        self.tilt = 128 + Int(max(-1, min(1, target.tilt)) * 18)
+                        self.pan = ControlManual.milesimas(target.pan)
+                        self.tilt = ControlManual.milesimas(target.tilt)
                         self.lastTarget = Date()
                         ble.automationStatus = "Seguimiento automático activo"
                     }

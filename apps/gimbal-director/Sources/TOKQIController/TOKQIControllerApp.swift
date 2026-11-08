@@ -8,7 +8,8 @@ struct TOKQIControllerApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(ble)
-                .frame(minWidth: 920, minHeight: 560)
+                .environmentObject(ble.vision)
+                .frame(minWidth: 940, minHeight: 600)
                 .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)

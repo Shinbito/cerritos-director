@@ -51,6 +51,15 @@ Las direcciones físicas pueden invertirse en la capa de entrada; el byte de la 
 
 La orden de reposo para ambos ejes es `X=128`, `Y=128`. `stopAndCenter()` la envía; con «Movimiento suave» activo, los valores intermedios se interpolan antes de emitir varias tramas finales centradas.
 
+## Velocidad, seguro y DETENER (desde 0.2.0, igual que Cerritos Cámara)
+
+- Las entradas dan milésimas (-1000..1000). `MandoGimbal` (GimbalMando.swift, copiado del iPhone) las limita con la
+  velocidad máxima (0,1..1) y las pasa a byte: `128 + trunc(milésimas/1000 × escala)`, escala 24 PAN / 18 TILT por
+  defecto (máximo probado; PAN 153 confirmado en el gimbal), ajustable 1..100. Vectores: quieto `010906480601808087`,
+  PAN 1000 `0109064806019880b7`, PAN 500 TILT -250 `0109064806018c7c83`, PAN 1000 escala 48 `010906480601b080e7`.
+- Seguro de 300 ms: si no llega una orden nueva en 300 ms, sale quieto (un ciclo de 20 Hz lo vigila).
+- DETENER: enganchado, nada mueve hasta Reanudar. Al quedar listo el protocolo se manda una trama quieta.
+
 ## Telemetría FFE2
 
 Los paquetes llegan continuamente. Se observó una trama de estado con prefijo `02 08 0B 84 0B 01 …`. La app guarda paquetes recibidos con fecha, bytes HEX y longitud; la sección avanzada permite exportarlos a CSV/TXT.

@@ -9,3 +9,6 @@ iphone-obs/obs-windows/build*/
 iphone-obs/obs-windows/stage/
 gimbal-director/acorn-check.mjs
 iphone-obs/validation/
+gimbal-director/Modelos/
+gimbal-director/work/
+gimbal-director/.build/
