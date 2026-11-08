@@ -1,16 +1,21 @@
 #!/bin/bash
-# Compila en el Mac las dos apps del iPhone (IPA para Sideloadly) y el Director para el Mac (.dmg), todo al Escritorio:
-#   1. Cerritos Camera  (repo Shinbito/cerritos-camera-ios, rama gimbal-puente-audio = graba con audio)
-#   2. Cerritos DT      (repo Shinbito/cerritos-analisis-app, rama main = app de analisis para los DTs)
+# Compila en el Mac las dos apps del iPhone (IPA para Sideloadly), el Director para el Mac (.dmg) y la app Mac de
+# control manual del gimbal (TOKQI Controller), todo al Escritorio:
+#   1. Cerritos Camera   (repo Shinbito/cerritos-camera-ios, rama iphone-completa = gimbal TOKQI + audio + Nano 2.0
+#                         + envio al PC + BLE)
+#   2. Cerritos DT       (repo Shinbito/cerritos-analisis-app, rama main = app de analisis para los DTs)
+#   3. TOKQI Controller  (repo Shinbito/cerritos-director, apps/gimbal-director = gimbal a mano con mouse/teclado/mando)
+#   4. Cerritos Director (repo Shinbito/cerritos-director, rama director-app)
 # Uso, en Terminal del Mac:   bash compilar_apps_mac.sh
 # Primera vez: instala lo que falte (Homebrew, gh, Flutter, CocoaPods) y te pide entrar a GitHub una vez.
 # Requisito que no se instala solo: Xcode desde la App Store, abierto al menos una vez para aceptar la licencia.
 set -e
-RAMA_CAMARA="${RAMA_CAMARA:-gimbal-puente-audio}"
+RAMA_CAMARA="${RAMA_CAMARA:-iphone-completa}"
 RAMA_DT="${RAMA_DT:-main}"
 RAMA_DIRECTOR="${RAMA_DIRECTOR:-director-app}"
 BASE="$HOME/cerritos-build"
 SALIDA="$HOME/Desktop"
+AVISOS=""
 mkdir -p "$BASE"
 
 echo "== Revisando herramientas"
@@ -37,21 +42,22 @@ traer() {  # traer <repo> <carpeta> <rama>
   fi
 }
 
-echo "== 1/2 Cerritos Camera ($RAMA_CAMARA)"
+echo "== 1/4 Cerritos Camera ($RAMA_CAMARA)"
 traer Shinbito/cerritos-camera-ios camara "$RAMA_CAMARA"
 cd "$BASE/camara"
 # Modelos de deteccion ya compilados (release modelos-v1). Sin ellos la app igual compila y los busca en Documentos.
+# El Nano 2.0 (2 clases) viene en el repo (Modelos/nano_2_0) y crear_ipa.sh lo pone por encima del Nano del release.
 if ! ls Modelos/*.mlmodelc >/dev/null 2>&1; then
   if gh release download modelos-v1 -R Shinbito/cerritos-camera-ios -p modelos-coreml.tar.gz -D /tmp --clobber; then
     tar -xzf /tmp/modelos-coreml.tar.gz -C Modelos
   else
-    echo "AVISO: no se bajaron los modelos; el IPA sale sin deteccion incluida"
+    echo "AVISO: no se bajaron los modelos del release; el IPA sale solo con el Nano 2.0 del repo"
   fi
 fi
 bash Scripts/crear_ipa.sh
 cp CerritosCamera.ipa "$SALIDA/CerritosCamera.ipa"
 
-echo "== 2/2 Cerritos DT ($RAMA_DT)"
+echo "== 2/4 Cerritos DT ($RAMA_DT)"
 traer Shinbito/cerritos-analisis-app dt "$RAMA_DT"
 cd "$BASE/dt"
 flutter --disable-analytics >/dev/null 2>&1 || true
@@ -60,10 +66,20 @@ flutter build ios --release --no-codesign
 rm -rf Payload && mkdir Payload && cp -R build/ios/iphoneos/Runner.app Payload/
 zip -qry "$SALIDA/CerritosDT.ipa" Payload && rm -rf Payload
 
-echo "== 3/3 Cerritos Director para este Mac ($RAMA_DIRECTOR)"
+echo "== 3/4 TOKQI Controller (control manual del gimbal, $RAMA_DIRECTOR)"
+traer Shinbito/cerritos-director director "$RAMA_DIRECTOR"
+# Si falla no corta el resto: se avisa al final.
+if (cd "$BASE/director/apps/gimbal-director" && bash Scripts/build-app.sh \
+      && rm -rf "$SALIDA/TOKQI Controller.app" && cp -R "outputs/TOKQI Controller.app" "$SALIDA/"); then
+  TOKQI_OK=1
+else
+  TOKQI_OK=0
+  AVISOS="$AVISOS\n  - TOKQI Controller NO se compilo (ver el error arriba; cd ~/cerritos-build/director/apps/gimbal-director && bash Scripts/build-app.sh)"
+fi
+
+echo "== 4/4 Cerritos Director para este Mac ($RAMA_DIRECTOR)"
 command -v node >/dev/null   || { brew install node@22 && brew link --overwrite node@22 2>/dev/null || true; }
 command -v ffmpeg >/dev/null || brew install ffmpeg      # el Director lo usa para compilar partidos, VAR y repeticiones
-traer Shinbito/cerritos-director director "$RAMA_DIRECTOR"
 cd "$BASE/director/apps/gimbal-director/live" && npm ci
 cd "$BASE/director/apps/escritorio" && npm ci
 ARCH=$([ "$(uname -m)" = "arm64" ] && echo arm64 || echo x64)
@@ -73,9 +89,17 @@ cp "$BASE/director/dist/"*.dmg "$SALIDA/"
 
 echo
 echo "LISTO. En el Escritorio quedaron:"
-echo "  CerritosCamera.ipa  (camara con audio)       -> Sideloadly"
-echo "  CerritosDT.ipa      (app de los DTs)         -> Sideloadly"
-echo "  Cerritos-*.dmg      (Director para este Mac) -> abrelo y arrastra Cerritos a Aplicaciones"
+echo "  CerritosCamera.ipa    (camara: gimbal TOKQI + audio + Nano 2.0 + envio al PC + BLE) -> Sideloadly"
+echo "  CerritosDT.ipa        (app de los DTs)                                              -> Sideloadly"
+if [ "$TOKQI_OK" = 1 ]; then
+  echo "  TOKQI Controller.app  (gimbal a mano con mouse/teclado/mando, macOS 13+)            -> 1a vez: clic derecho > Abrir"
+fi
+echo "  Cerritos-*.dmg        (Director para este Mac) -> abrelo y arrastra Cerritos a Aplicaciones"
 echo "IPAs: en Sideloadly arrastra el IPA, pon tu Apple ID y Start (duran 7 dias)."
-echo "Director: la primera vez, clic derecho en Cerritos > Abrir (no esta firmado por Apple)."
+echo "Director y TOKQI Controller: la primera vez, clic derecho > Abrir (no estan firmados por Apple)."
 echo "Para el marcador del Director hace falta Google Chrome instalado en el Mac."
+if [ -n "$AVISOS" ]; then
+  echo
+  echo "OJO, hubo problemas:"
+  printf '%b\n' "$AVISOS"
+fi

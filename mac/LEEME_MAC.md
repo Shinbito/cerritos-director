@@ -8,9 +8,12 @@ haz esto. El usuario escribe en español de Chile.
 
 | Archivo | Qué es | Repo / rama | Cómo se instala |
 |---|---|---|---|
-| `CerritosCamera.ipa` | app de cámara del iPhone **con audio** | `Shinbito/cerritos-camera-ios`, rama `gimbal-puente-audio` | Sideloadly + Apple ID (dura 7 días) |
+| `CerritosCamera.ipa` | app de cámara del iPhone: **gimbal TOKQI + audio + Nano 2.0 + envío al PC + BLE** | `Shinbito/cerritos-camera-ios`, rama `iphone-completa` | Sideloadly + Apple ID (dura 7 días) |
 | `CerritosDT.ipa` | app de los DTs (Flutter) | `Shinbito/cerritos-analisis-app`, rama `main` | Sideloadly + Apple ID (dura 7 días) |
+| `TOKQI Controller.app` | control manual del gimbal con mouse/teclado/mando, macOS 13+ (SwiftUI, sin dependencias) | `Shinbito/cerritos-director`, rama `director-app`, carpeta `apps/gimbal-director` (`Scripts/build-app.sh`) | copiarla a Aplicaciones; 1ª vez: clic derecho → Abrir |
 | `Cerritos-1.0.0-<arch>.dmg` | Director para este Mac (Electron) | `Shinbito/cerritos-director`, rama `director-app` | abrir el .dmg y arrastrar a Aplicaciones; 1ª vez: clic derecho → Abrir |
+
+Si TOKQI Controller no compila, el script sigue con el Director y lo avisa al final ("OJO, hubo problemas").
 
 Las ramas se cambian con variables: `RAMA_CAMARA=... RAMA_DT=... RAMA_DIRECTOR=... bash mac/compilar_apps_mac.sh`.
 
@@ -26,7 +29,12 @@ Las ramas se cambian con variables: `RAMA_CAMARA=... RAMA_DT=... RAMA_DIRECTOR=.
    - Flutter/CocoaPods: `flutter doctor`, `cd ~/cerritos-build/dt/ios && pod repo update && pod install`.
    - Xcode de otra versión: `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
    - Director, `npm ci` con binarios nativos (sharp, onnxruntime-node): node 22 (`brew install node@22`).
-   - Si arreglas código de algún repo, haz commit en una rama nueva y avísale al usuario; no empujes a `main`.
+   - **Si falla la compilación de Swift de Cerritos Camera** (xcodebuild o las pruebas de `Scripts/crear_ipa.sh`):
+     la rama `iphone-completa` une gimbal, audio, Nano 2.0, envío al PC y BLE y se armó en Windows sin poder
+     compilar. Arréglalo tú en `~/cerritos-build/camara`, en esa misma rama `iphone-completa`: commit en español,
+     `git push origin iphone-completa` y vuelve a correr el script. Revisa primero `CerritosCamera/LocalRecorder.swift`,
+     `CameraService.swift` (grabación con audio + destino para el PC) y `CerritosCameraApp.swift` (Ajustes).
+   - Si arreglas código de otro repo, haz commit en una rama nueva y avísale al usuario; no empujes a `main`.
 4. Al final, dile al usuario qué archivos quedaron en el Escritorio y cómo instalarlos (tabla de arriba).
 
 ## Notas del Director en el Mac
