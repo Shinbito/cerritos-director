@@ -455,8 +455,11 @@ def crear_servidor(ultimo, puerto):
                 self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers()
                 self.wfile.write(PAGINA)
 
-    # solo en este PC (127.0.0.1): no se publica la camara en la red
-    return ThreadingHTTPServer(("127.0.0.1", puerto), H)
+    # solo en este PC (127.0.0.1): no se publica la camara en la red. Sin SO_REUSEADDR en Windows: ahi deja que dos
+    # receptores (uno huerfano y uno nuevo) escuchen el mismo puerto y OBS/la app leerian al equivocado.
+    class Servidor(ThreadingHTTPServer):
+        allow_reuse_address = os.name != "nt"
+    return Servidor(("127.0.0.1", puerto), H)
 
 
 def espera_cliente(ruta, defecto=0.75):

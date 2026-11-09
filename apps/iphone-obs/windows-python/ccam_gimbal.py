@@ -7,7 +7,7 @@ gimbal (recibir_iphone.py --gimbal) abre los MISMOS puertos que gimbal_ble.py / 
 y manda las ordenes por el cable USB (canal de ACK de CCAM) al iPhone, que las escribe al gimbal con su Bluetooth.
 El Director no cambia: sigue escribiendo en 8766.
 """
-import json, math, socket, socketserver, struct, threading, time
+import json, math, os, socket, socketserver, struct, threading, time
 from collections import OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -23,6 +23,7 @@ VENCE_DIRECTOR_S = 0.65  # igual que gimbal_ble.py: si el Director calla, se man
 REPITE_STOP_S = 0.5      # DETENER enganchado se repite (por si el iPhone se reconecto)
 ESTADO_VIEJO_S = 1.5     # sin gimbal_estado del iPhone en este tiempo = "sin respuesta"
 ESCALA_PAN, ESCALA_TILT = 24, 18  # GimbalProtocol.swift / AutomationBridge.swift / gimbal_ble.py
+WINDOWS = os.name == "nt"
 
 
 def milli(v):
@@ -321,12 +322,18 @@ class PuenteGimbal:
                 puente.detener() if ruta == "detener" else puente.reanudar()
                 self._json({"ok": True, "detenido": puente.detenido})
 
+        # En Windows SO_REUSEADDR deja que DOS procesos escuchen el mismo puerto (p. ej. un receptor huérfano y uno
+        # nuevo, o este y gimbal_ble.py): las órdenes del gimbal irían a cualquiera. Ahí se pide el puerto exclusivo.
         class TCP(socketserver.ThreadingTCPServer):
-            daemon_threads = allow_reuse_address = True
+            daemon_threads = True
+            allow_reuse_address = not WINDOWS
+
+        class Web(ThreadingHTTPServer):
+            daemon_threads = True
+            allow_reuse_address = not WINDOWS
 
         tcp = TCP(("127.0.0.1", puerto_ordenes), Ordenes)
-        web = ThreadingHTTPServer(("127.0.0.1", puerto_estado), Estado)
-        web.daemon_threads = True
+        web = Web(("127.0.0.1", puerto_estado), Estado)
         return tcp, web
 
     def iniciar(self, puerto_ordenes=8766, puerto_estado=8767):
