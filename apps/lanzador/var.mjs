@@ -5,7 +5,7 @@
 // Mac: comprime con la tarjeta (h264_videotoolbox). Windows: libx264 veryfast.
 import {spawn,execFile} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';import {resolve,basename} from 'node:path';
 import {createRequire} from 'node:module';import {createHash} from 'node:crypto';
-import {OPCIONES} from './opciones.mjs';
+import {OPCIONES} from './opciones.mjs';import {registrar} from './procesos.mjs';
 const WIN=process.platform==='win32',MAC=process.platform==='darwin';
 export const SEG=10;
 export const MAX_MIN=Math.max(1,Number(process.env.CERRITOS_VAR_MIN)||10);
@@ -30,7 +30,7 @@ export function argsBuffer(puerto,dir,fps=60){fs.mkdirSync(dir,{recursive:true})
   '-an','-vf','scale=in_range=full:out_range=tv,format=yuv420p','-fps_mode','passthrough',...codec,'-enc_time_base','1:60000','-g',String(fps>=50?60:30),'-f','segment','-segment_time',String(SEG),
   '-segment_wrap',String(Math.ceil(MAX_MIN*60/SEG)+2),resolve(dir,'seg%03d.ts')];}
 
-export const correr=args=>new Promise((ok,fail)=>{const p=spawn(FFMPEG,['-hide_banner','-loglevel','error','-y',...args],{windowsHide:true,stdio:['ignore','ignore','pipe']});
+export const correr=args=>new Promise((ok,fail)=>{const p=registrar(spawn(FFMPEG,['-hide_banner','-loglevel','error','-y',...args],{windowsHide:true,stdio:['ignore','ignore','pipe']}));
  let err='';p.stderr.on('data',d=>{err=(err+d).slice(-800);});p.on('error',fail);p.on('exit',c=>c?fail(Error(err.trim().split('\n').pop()||'ffmpeg '+c)):ok());});
 
 // tramos que cubren los ultimos `seg` segundos, del mas viejo al mas nuevo (el ultimo se esta escribiendo: igual se lee)

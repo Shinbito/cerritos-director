@@ -10,6 +10,7 @@ import {prepararParte} from './partes-media.mjs';
 import {argsSalida,normalizarPieza,buscarAnimacion,carpetaAnimaciones} from './partido-edicion.mjs';
 import {Progreso,posiciones,duracionItem,validarLinea,TRANSICIONES} from './linea-modelo.mjs';
 import {LOGO_LIGA} from './animacion-resumen.mjs';
+import {registrar} from './procesos.mjs';
 const AQUI=dirname(fileURLToPath(import.meta.url));
 export const LOGO_CERRITOS=[resolve(AQUI,'escudo-cerritos-pro.png'),resolve(AQUI,'../escritorio/build/icon.png')].find(f=>fs.existsSync(f))||null;
 export const LOGO=LOGO_CERRITOS;
@@ -18,7 +19,7 @@ export const gpuOcupada=()=>[process.env.CERRITOS_GPU_LOCK,'D:/futbol-bot/gpu.lo
 // ffmpeg con prioridad baja que informa avance (0..1) según out_time sobre la duración esperada.
 export function ffmpegProgreso(args,{signal,duracion=0,alAvance=()=>{},cwd}={}){
  return new Promise((ok,fallo)=>{
-  const p=spawn(FFMPEG,['-hide_banner','-loglevel','error','-nostats','-progress','pipe:1','-y',...args],{cwd,signal,windowsHide:true,stdio:['ignore','pipe','pipe']});
+  const p=registrar(spawn(FFMPEG,['-hide_banner','-loglevel','error','-nostats','-progress','pipe:1','-y',...args],{cwd,signal,windowsHide:true,stdio:['ignore','pipe','pipe']}));
   try{os.setPriority(p.pid,os.constants.priority.PRIORITY_BELOW_NORMAL);}catch{}
   let e='',resto='';p.stderr.on('data',b=>e=(e+b).slice(-1800));
   p.stdout.on('data',b=>{resto+=b;const l=resto.split(/\r?\n/);resto=l.pop();for(const x of l){const m=/^out_time_us=(\d+)/.exec(x);if(m&&duracion>0)alAvance(Math.min(1,Number(m[1])/1e6/duracion));}});

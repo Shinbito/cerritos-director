@@ -22,6 +22,7 @@ import {leerCronometro} from './cronometro.mjs';import {AvisoTransmision} from '
 import {perfilesModelo,argumentosModelo} from '../gimbal-director/live/perfiles_modelo.mjs';
 import {MODOS_SEGUIMIENTO} from '../gimbal-director/live/modo_seguimiento.mjs';
 import {leerSalida,guardarSalida,usarBle,argsReceptor,indicadorGimbal} from './gimbal-salida.mjs';
+import {matarTodos} from './procesos.mjs';
 // El seguimiento IA usa onnxruntime-node, que no trae binario para Mac Intel. Si no carga, el Director funciona sin IA.
 let rutaModelo=null,iaError=null;try{({rutaModelo}=await import('../gimbal-director/live/detector.mjs'));}catch(e){iaError=String(e.message).split('\n')[0];}
 const IA_NO_DISPONIBLE='Seguimiento IA no disponible en este equipo';
@@ -77,7 +78,8 @@ function lanzar(nombre,cmd,args,cwd){parar(nombre);let p;try{p=spawn(cmd,args,{c
  p.on('exit',c=>fin(c?(err.split('\n').map(l=>l.trim()).filter(l=>/error|OBS|cerr/i.test(l)).pop()||err.trim().split('\n').pop()):''));p.on('error',e=>fin(e.message));
  hijos.set(nombre,p);log('arranca '+nombre);return p;}
 function parar(nombre){const p=hijos.get(nombre);if(p){hijos.delete(nombre);try{p.kill();}catch{}}}
-function pararTodo(){for(const n of [...hijos.keys()])parar(n);}
+// también ffmpeg (compilar, VAR, recortes) y Chrome sin ventana: en Windows no mueren solos con este proceso.
+function pararTodo(){for(const n of [...hijos.keys()])parar(n);try{COMPLETOS?.cerrar();}catch{}matarTodos();}
 const abierto=puerto=>new Promise(r=>{const s=net.createConnection({host:'127.0.0.1',port:puerto});s.on('connect',()=>{s.destroy();r(true);});s.on('error',()=>r(false));s.setTimeout(800,()=>{s.destroy();r(false);});});
 const listar=()=>new Promise(r=>{try{execFile(PY,[RECEPTOR,'--listar'],{windowsHide:true,timeout:15000},(e,out)=>r(((out||'').match(/^[0-9A-Fa-f-]{20,}/gm))||[]));}catch{r([]);}});
 // Solo se cierran los procesos hijos de esta ventana; otras ramas pueden estar trabajando.

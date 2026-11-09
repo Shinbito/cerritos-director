@@ -5,12 +5,13 @@ import {fuentesClip} from './angulos.mjs';
 import {codecMaximo,colorOriginal,medirCalidad,tasa} from './calidad.mjs';
 import {fuentesExportacion,avisoRespaldo} from './originales-clips.mjs';
 import {sondearCompleto} from './partido-media.mjs';
+import {registrar} from './procesos.mjs';
 export function sondear(archivo){const exe=FFMPEG==='ffmpeg'?'ffprobe':resolve(dirname(FFMPEG),process.platform==='win32'?'ffprobe.exe':'ffprobe');return new Promise((ok,fallo)=>{try{execFile(exe,['-v','error','-select_streams','v:0','-show_entries','stream=avg_frame_rate:format=duration','-of','json',archivo],{windowsHide:true,timeout:5000},(e,s)=>{if(e)return fallo(e);try{const d=JSON.parse(s),[n,q]=d.streams[0].avg_frame_rate.split('/').map(Number);ok({fps:q?n/q:0,duracion:Number(d.format.duration)});}catch(e){fallo(e);}});}catch(e){fallo(e);}});}
 // Vivo (VAR, repetir jugada, recortes de la biblioteca): debe estar listo en segundos. Las exportaciones usan codecMaximo.
 export const codec=(mac=process.platform==='darwin')=>mac?['-c:v','h264_videotoolbox','-b:v','20M','-allow_sw','1']:['-c:v','libx264','-preset','ultrafast','-crf','18','-threads','2'];
 // Exportaciones largas (highlight, Reel): en Mac el motor de medios de Apple (no la GPU de la deteccion) con bitrate >= original.
 const exportar=v=>codecMaximo(v,{mac:process.platform==='darwin'});
-export function ejecutar(args,{cwd,signal}={}){return new Promise((ok,fallo)=>{const p=spawn(FFMPEG,['-hide_banner','-loglevel','error','-y',...args],{cwd,signal,windowsHide:true,stdio:['ignore','ignore','pipe']});try{os.setPriority(p.pid,os.constants.priority.PRIORITY_BELOW_NORMAL);}catch{}let e='';p.stderr.on('data',b=>e=(e+b).slice(-1800));p.on('error',fallo);p.on('exit',c=>c?fallo(Error(e.trim()||'ffmpeg '+c)):ok());});}
+export function ejecutar(args,{cwd,signal}={}){return new Promise((ok,fallo)=>{const p=registrar(spawn(FFMPEG,['-hide_banner','-loglevel','error','-y',...args],{cwd,signal,windowsHide:true,stdio:['ignore','ignore','pipe']}));try{os.setPriority(p.pid,os.constants.priority.PRIORITY_BELOW_NORMAL);}catch{}let e='';p.stderr.on('data',b=>e=(e+b).slice(-1800));p.on('error',fallo);p.on('exit',c=>c?fallo(Error(e.trim()||'ffmpeg '+c)):ok());});}
 export function argsRecorte(entrada,salida,inicio,fin){if(!Number.isFinite(inicio)||!Number.isFinite(fin)||inicio<0||fin<=inicio)throw Error('Recorte inválido.');return ['-i',entrada,'-ss',String(inicio),'-t',String(fin-inicio),'-an','-fps_mode','passthrough',...codec(),'-pix_fmt','yuv420p','-video_track_timescale','60000','-movflags','+faststart',salida];}
 // En TS la busqueda rapida salta fotogramas clave. Decodificar antes de -ss evita perder la jugada.
 export function argsUltimos(entrada,salida,segundos,duracion){
