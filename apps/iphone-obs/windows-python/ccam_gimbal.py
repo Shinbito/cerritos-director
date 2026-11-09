@@ -7,7 +7,7 @@ gimbal (recibir_iphone.py --gimbal) abre los MISMOS puertos que gimbal_ble.py / 
 y manda las ordenes por el cable USB (canal de ACK de CCAM) al iPhone, que las escribe al gimbal con su Bluetooth.
 El Director no cambia: sigue escribiendo en 8766.
 """
-import json, math, os, socket, socketserver, struct, threading, time
+import json, math, os, re, socket, socketserver, struct, threading, time
 from collections import OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -24,6 +24,13 @@ REPITE_STOP_S = 0.5      # DETENER enganchado se repite (por si el iPhone se rec
 ESTADO_VIEJO_S = 1.5     # sin gimbal_estado del iPhone en este tiempo = "sin respuesta"
 ESCALA_PAN, ESCALA_TILT = 24, 18  # GimbalProtocol.swift / AutomationBridge.swift / gimbal_ble.py
 WINDOWS = os.name == "nt"
+# Una pagina web puede hacer fetch POST a 127.0.0.1:8766 (texto plano, sin preflight): su cuerpo llegaria como
+# lineas JSON y moveria el gimbal. Los clientes de verdad (Director, Cerritos Camara) solo mandan lineas "{...}".
+PEDIDO_HTTP = re.compile(rb"^[A-Z]{3,10} \S+ HTTP/\d")
+
+
+def es_pedido_http(linea):
+    return bool(PEDIDO_HTTP.match(linea.lstrip()))
 
 
 def milli(v):
@@ -287,7 +294,7 @@ class PuenteGimbal:
             def handle(self):
                 try:
                     for linea in self.rfile:
-                        if len(linea) > 4096:
+                        if len(linea) > 4096 or es_pedido_http(linea):
                             break
                         try:
                             puente.orden_director(json.loads(linea))

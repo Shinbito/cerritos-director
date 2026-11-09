@@ -18,7 +18,7 @@ Sin Bluetooth en el PC: salida "via iPhone" (iphone-obs/protocol/CCAM-GIMBAL.md)
 Uso: python gimbal_ble.py [--nombre M0X] [--puertos 8766,8767] [--vence 0.65] [--escala 24,18]
 (necesita Bluetooth en el PC: adaptador USB si no tiene)
 """
-import argparse, asyncio, json, math, time
+import argparse, asyncio, json, math, re, time
 from collections import deque
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlparse
@@ -27,6 +27,9 @@ SERVICIO, ESCRITURA, ESTADO = "0000ffe0-0000-1000-8000-00805f9b34fb", "0000ffe1-
 INICIO = [bytes([0x48, 0x04, 0x00, 0x04]), bytes([0x01, 0x09, 0x04, 0x48, 0x04, 0x00, 0x04])]
 ESCALA_PAN, ESCALA_TILT = 24, 18  # como MandoGimbal.escalaPan/escalaTilt: velocidad maxima probada (PAN 153)
 VENCE_S = 0.65
+# Una pagina web puede hacer fetch POST a 127.0.0.1:8766 (texto plano, sin preflight) y su cuerpo llegaria aqui
+# como lineas JSON: se corta cualquier conexion que empiece como pedido HTTP (el Director solo manda "{...}").
+PEDIDO_HTTP = re.compile(rb"^[A-Z]{3,10} \S+ HTTP/\d")
 BASE_UUID = "-0000-1000-8000-00805f9b34fb"
 PROPIEDADES = {"read": "Read", "write": "Write", "write-without-response": "Write Without Response",
                "notify": "Notify", "indicate": "Indicate"}
@@ -170,6 +173,8 @@ async def bluetooth(nombre):
 async def ordenes(lector, escritor):
     try:
         while linea := await lector.readline():
+            if PEDIDO_HTTP.match(linea.lstrip()):
+                break
             try:
                 o = json.loads(linea)
                 pan, tilt = float(o["pan"]), float(o["tilt"])
