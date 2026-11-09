@@ -116,7 +116,9 @@ async function apagarServidor(){const p=servidor;if(!p)return;
  await Promise.race([termino,sleep(2000)]);}
 // ¿Hay un partido compilando, en cola o subiendo? Cerrar la app lo corta (el 08-11 se perdió una unión al 100 %).
 async function trabajoActivo(){try{const r=await fetch(origen()+'/partido-completo/estado',{signal:AbortSignal.timeout(1500)});const d=await r.json();
- return (d.trabajos||[]).map(t=>String(t.estado||'')).find(e=>/compilando|uniendo|subiendo|en cola/i.test(e))||'';}catch{return '';}}
+ // trabajoActivo = lo que corre en memoria (compilación del partido o del highlight, en cola, quemando marcador,
+ // uniendo, recibiendo o subiendo). El texto «estado» guardado no sirve: tras un cierre forzado decía «Compilando…».
+ const t=(d.trabajos||[]).find(t=>t.trabajoActivo);return t?t.trabajoActivo+' · '+(t.partido?.equipo_local||'')+' vs '+(t.partido?.equipo_visitante||''):'';}catch{return '';}}
 let preguntando=false;
 async function cerrarConfirmando(motivo){if(cerrando||preguntando)return;preguntando=true;
  try{const activo=await trabajoActivo();

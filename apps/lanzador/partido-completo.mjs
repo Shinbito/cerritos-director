@@ -26,6 +26,9 @@ export class PartidosCompletos {
   if(!p?.fixture_id)throw Error('Elige un partido.');const id=String(p.fixture_id);if(this.trabajos.has(id))return this.trabajos.get(id);
   const b=this.produccion.biblioteca(p);p={...b.lista().partido,...(String(this.liga.actual?.fixture_id)===String(p.fixture_id)?this.liga.actual:{}),...p};p.fecha||=new Date().toLocaleDateString('sv-SE');b.finalizar(p);const ruta=resolve(b.dir,'.cerritos/completo.json');
   const d=fs.existsSync(ruta)?JSON.parse(fs.readFileSync(ruta,'utf8')):{partido:p,config:{automatico:false,highlight:false,analizar:false,privacidad:'unlisted',playlist:'',camara:'',fuente:'auto'},pedidos:{},estado:'Esperando videos',youtube:{},highlightYoutube:{}};
+  // Al reabrir la app nada está corriendo: un estado «en curso» guardado es de un cierre a medias (si no, quedaba
+  // «Compilando la línea de tiempo» para siempre). Los pedidos pendientes se retoman solos en tick().
+  if(/^(Compilando|Uniendo|Quemando|Recibiendo|Subiendo)/.test(d.estado||''))d.estado=/^Compilando/.test(d.estado)?'Compilación interrumpida (se cerró la app): vuelve a compilar':d.config?.automatico||Object.values(d.pedidos||{}).some(Boolean)?'En espera':'Interrumpido al cerrar la app: vuelve a pedirlo';
   const j={b,ruta,d,t:new Transferencias(b.dir,p.fixture_id,{partido:d.partido})};this.trabajos.set(id,j);
   if(registrar&&!this.registroOmitido)guardarJSON(this.registro,[...this.trabajos.values()].map(j=>j.d.partido));return j;
  }
@@ -41,7 +44,13 @@ export class PartidosCompletos {
   const parcial=salida.replace(/\.mp4$/,'.parcial.mp4'),nav=navegadorInstalado(),signal=j.control?.signal;
   try{const r=await this.marcador(j.t.ruta(a),parcial,cfg,{correr:args=>this.correr(args,{signal}),sonda:sondear,conectar:nav?()=>abrirCDP(nav):null,datos:datosBarras(j.d.partido,j.d.planilla),log:this.log});const final=r?.motor==='nativo'?salida.replace(/-kick\.mp4$/,'-nativo.mp4'):salida;fs.renameSync(parcial,final);return {archivo:final,...r,estimado:cfg.estimado};}
   catch(e){fs.rmSync(parcial,{force:true});throw Error('No se pudo quemar el marcador en '+(a.nombre||a.id)+': '+e.message);}}
- seguro(j){return {fixture_id:j.d.partido.fixture_id,partido:j.d.partido,config:j.d.config,estado:j.d.estado,error:j.d.error||null,archivos:j.t.lista().map(({info,...a})=>a),fuente:this.resumenFuente(j),unido:j.d.unido?{nombre:basename(j.d.unido.archivo),creado:j.d.unido.creado,metodo:j.d.unido.metodo,fuente:j.d.unido.fuente||null,duracion:j.d.unido.duracion,calidad:j.d.unido.calidad,recortes:j.d.unido.recortes,marcas:j.d.unido.marcas||[],avisos:j.d.unido.avisos||[]}:null,youtube:j.d.youtube.video||null,highlightYoutube:j.d.highlightYoutube.video||null,analisis:j.d.analisis||null,progreso:j.progreso||null};}
+ // Trabajo que se pierde si se cierra la app AHORA (lo usa el aviso al cerrar de la app de escritorio). Se mira lo que
+ // corre en memoria, no el texto guardado: un «Compilando…» que quedó en disco tras un cierre forzado no es trabajo vivo.
+ trabajoActivo(j){const c=j.compilacion,h=j.progresoHighlight;
+  if(c?.estado==='trabajando')return (c.tipo==='highlight'?'compilando el highlight':'compilando el partido')+(Number.isFinite(c.porcentaje)?' ('+Math.round(c.porcentaje)+' %)':'');
+  if(c?.estado==='en_cola')return 'compilación en cola';if(h?.activo)return 'subiendo el highlight a YouTube';
+  if(this.actual===j)return String(j.d.estado||'trabajando').toLowerCase();return null;}
+ seguro(j){return {fixture_id:j.d.partido.fixture_id,partido:j.d.partido,config:j.d.config,estado:j.d.estado,trabajoActivo:this.trabajoActivo(j),error:j.d.error||null,archivos:j.t.lista().map(({info,...a})=>a),fuente:this.resumenFuente(j),unido:j.d.unido?{nombre:basename(j.d.unido.archivo),creado:j.d.unido.creado,metodo:j.d.unido.metodo,fuente:j.d.unido.fuente||null,duracion:j.d.unido.duracion,calidad:j.d.unido.calidad,recortes:j.d.unido.recortes,marcas:j.d.unido.marcas||[],avisos:j.d.unido.avisos||[]}:null,youtube:j.d.youtube.video||null,highlightYoutube:j.d.highlightYoutube.video||null,analisis:j.d.analisis||null,progreso:j.progreso||null};}
  async elegir({fixture_id,fecha}){const {partido:p,planilla}=await this.liga.consultarPartido(fixture_id);if(fecha&&!/^\d{4}-\d{2}-\d{2}$/.test(fecha))throw Error('Fecha inválida.');p.fecha=p.fecha||fecha||new Date().toLocaleDateString('sv-SE');const j=this.abrir(p);if(this.ocupado&&this.actual===j)throw Error('Espera a que termine el trabajo.');j.d.partido={...j.d.partido,...p};j.d.planilla=planilla;j.t.partido=j.d.partido;j.b.finalizar(j.d.partido);this.elegido=j.d.partido;this.guardar(j);return this.seguro(j);}
  editable(j){if(this.actual===j)throw Error('Espera a que termine el trabajo actual.');if(j.d.youtube.video)throw Error('El partido ya está publicado; conserva esta versión.');}
  invalidar(j){j.d.unido=null;j.d.pedidos={};j.d.config.automatico=false;j.d.revision=(j.d.revision||0)+1;this.guardar(j);}
@@ -54,7 +63,8 @@ export class PartidosCompletos {
   for(const [i,s] of seg.entries()){items.push({tipo:'obs',nombre:s.nombre,modo:s.modo,quitados:s.modo==='programa'?s.quitar.length:0});if(s.periodo!==seg[i+1]?.periodo&&resumen>0)items.push({tipo:'resumen',nombre:s.periodo===1?'Resumen 1T oficial':'Resumen final oficial',segundos:resumen});}
   if(buscarAnimacion(animaciones,'inicio'))items.unshift({tipo:'animacion',nombre:'Animación de inicio',segundos:'según archivo'});if(buscarAnimacion(animaciones,'final'))items.push({tipo:'animacion',nombre:'Animación final',segundos:'según archivo'});
   return {fixture_id:j.d.partido.fixture_id,items,animaciones,revision:j.d.revision||0,fuente:this.resumenFuente(j)};}
- estado(){const j=this.abrir();return {actual:this.seguro(j),trabajos:[...this.trabajos.values()].map(j=>this.seguro(j)),oauth:this.oauth.estado()};}
+ // Sin partido elegido igual se listan los trabajos (el aviso al cerrar los necesita aunque no haya partido en pantalla).
+ estado(){let actual=null,error=null;try{actual=this.seguro(this.abrir());}catch(e){error=e.message;}return {actual,error,trabajos:[...this.trabajos.values()].map(j=>this.seguro(j)),oauth:this.oauth.estado()};}
  configurar(d){const j=this.abrir(),c=j.d.config;
   const montaje=['animaciones','resumenSegundos','camara','fuente'].some(k=>k in d&&String(d[k])!==String(c[k]??(k==='resumenSegundos'?5:k==='fuente'?'auto':'')));if(montaje){this.editable(j);this.invalidar(j);}
   if('privacidad'in d&&!['private','unlisted','public'].includes(d.privacidad))throw Error('Privacidad inválida.');

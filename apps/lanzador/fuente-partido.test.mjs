@@ -101,3 +101,18 @@ test('autogol: equipo = del jugador y suma al rival; el marcador quemado termina
  const l=new Liga({mock:true});await l.login('a@b.cl','x');const v=Object.values(l.equipos).find(e=>e.jugadores.length)&&l.equipos.visita.jugadores[0];
  if(v){const g=await l.gol({fixture_id:l.actual.fixture_id,jugador_id:v.id,en_contra:true,minuto:5,periodo:1});assert.equal(g.equipo,'visita');assert.deepEqual(marcadorGoles([g]),{local:1,visita:0});}
 });
+test('aviso al cerrar: trabajoActivo mira lo que corre en memoria y un «Compilando…» guardado tras un cierre forzado no queda pegado',t=>{
+ const dir=temporal(t),b=new Biblioteca({raiz:dir});b.abrir(p);
+ const nuevo=()=>new PartidosCompletos({produccion:{biblioteca:()=>b},liga:{actual:null},oauth:{estado:()=>({conectado:true})},partido:()=>p,puertos:()=>[],dir:resolve(dir,'local')});
+ const c=nuevo(),j=c.abrir(p);assert.equal(c.estado().trabajos[0].trabajoActivo,null,'sin nada corriendo no avisa');
+ j.compilacion={tipo:'partido',estado:'trabajando',porcentaje:42.4};assert.match(c.estado().trabajos[0].trabajoActivo,/compilando el partido \(42 %\)/);
+ j.compilacion={tipo:'partido',estado:'en_cola'};assert.match(c.seguro(j).trabajoActivo,/en cola/);
+ j.compilacion=null;j.progresoHighlight={activo:true};assert.match(c.seguro(j).trabajoActivo,/highlight/);
+ j.progresoHighlight=null;c.actual=j;j.d.estado='Quemando marcador · 1T parte 1';assert.match(c.seguro(j).trabajoActivo,/quemando marcador/,'la unión del partido también avisa');c.actual=null;
+ // la app se cerró a medias compilando: al reabrir no queda «Compilando…» (que antes hacía avisar en cada cierre)
+ j.d.estado='Compilando la línea de tiempo';c.guardar(j);
+ const c2=nuevo(),j2=c2.abrir(p);assert.match(j2.d.estado,/interrumpida/);assert.equal(c2.seguro(j2).trabajoActivo,null);
+ // sin partido elegido el estado igual lista los trabajos (antes respondía 400 y el aviso no veía nada)
+ const c3=new PartidosCompletos({produccion:{biblioteca:()=>b},liga:{actual:null},oauth:{estado:()=>({})},partido:()=>null,puertos:()=>[],dir:resolve(dir,'local')});
+ const e=c3.estado();assert.equal(e.actual,null);assert.match(e.error,/Elige un partido/);assert.equal(e.trabajos.length,1);
+});
