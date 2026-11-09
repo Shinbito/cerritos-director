@@ -114,6 +114,17 @@ async function apagarServidor(){const p=servidor;if(!p)return;
  if(WIN)await new Promise(r=>execFile('taskkill',['/PID',String(p.pid),'/T','/F'],{windowsHide:true},()=>r()));
  else{try{p.kill('SIGTERM');}catch{}if(!(await Promise.race([termino.then(()=>true),sleep(3000).then(()=>false)])))try{p.kill('SIGKILL');}catch{}}
  await Promise.race([termino,sleep(2000)]);}
+// ¿Hay un partido compilando, en cola o subiendo? Cerrar la app lo corta (el 08-11 se perdió una unión al 100 %).
+async function trabajoActivo(){try{const r=await fetch(origen()+'/partido-completo/estado',{signal:AbortSignal.timeout(1500)});const d=await r.json();
+ return (d.trabajos||[]).map(t=>String(t.estado||'')).find(e=>/compilando|uniendo|subiendo|en cola/i.test(e))||'';}catch{return '';}}
+let preguntando=false;
+async function cerrarConfirmando(motivo){if(cerrando||preguntando)return;preguntando=true;
+ try{const activo=await trabajoActivo();
+  if(activo){const {response}=await dialog.showMessageBox(ventana&&!ventana.isDestroyed()?ventana:undefined,{type:'warning',title:'Cerritos Director',
+   message:'Hay un trabajo en curso: '+activo+'.',detail:'Si cierras ahora se corta y hay que volver a compilar o subir. ¿Cerrar igual?',
+   buttons:['Seguir abierta','Cerrar igual'],defaultId:0,cancelId:0,noLink:true});
+   if(response!==1){registro('cierre cancelado ('+activo+')');return;}}
+  cerrar(motivo);}finally{preguntando=false;}}
 async function cerrar(motivo=''){if(cerrando)return;cerrando=true;registro('cerrar '+motivo);
  // guardia: pase lo que pase, en 20 s el proceso termina (nunca queda Cerritos vivo sin ventana)
  setTimeout(()=>{registro('cierre forzado por tiempo');process.exit(0);},20000).unref();
@@ -145,7 +156,7 @@ function crearVentana(titulo){
  if(s.maximized)ventana.maximize();
  ventana.on('page-title-updated',e=>{e.preventDefault();});ventana.setTitle(titulo);
  for(const ev of ['resize','move'])ventana.on(ev,()=>{clearTimeout(ventana._t);ventana._t=setTimeout(()=>ventana&&!ventana.isDestroyed()&&guardarEstado(ventana),400);});
- ventana.on('close',e=>{guardarEstado(ventana);if(!cerrando){e.preventDefault();cerrar('ventana');}});
+ ventana.on('close',e=>{guardarEstado(ventana);if(!cerrando){e.preventDefault();cerrarConfirmando('ventana');}});
  ventana.once('ready-to-show',()=>{registro('ventana visible');ventana.show();ventana.focus();});
  ventana.loadURL(origen()+'/');
 }
@@ -158,7 +169,7 @@ async function iniciar(){
  const PERMISOS=new Set(['media','clipboard-read','clipboard-sanitized-write','fullscreen','pointerLock']);
  session.defaultSession.setPermissionRequestHandler((wc,permiso,ok,d)=>ok(PERMISOS.has(permiso)&&esLocal(d?.requestingUrl||wc.getURL())));
  session.defaultSession.setPermissionCheckHandler((wc,permiso,origenPermiso)=>PERMISOS.has(permiso)&&esLocal(origenPermiso||wc?.getURL()||''));
- app.on('before-quit',e=>{if(!cerrando){e.preventDefault();cerrar('salir de la app');}});
+ app.on('before-quit',e=>{if(!cerrando){e.preventDefault();cerrarConfirmando('salir de la app');}});
  // macOS: sin ventanas la app no queda viva sola en el Dock (sin servidor no sirve para nada)
  app.on('window-all-closed',()=>{if(!cerrando)cerrar('sin ventanas');});
  if(!fs.existsSync(CERRITOS))throw Error('No encuentro '+CERRITOS);
