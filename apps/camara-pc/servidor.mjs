@@ -197,6 +197,9 @@ const PAGINA=fs.readFileSync(join(here,'pagina.html'),'utf8');
 const leerCuerpo=q=>new Promise(ok=>{let b='';q.on('data',d=>{b+=d;if(b.length>8192)q.destroy();});q.on('end',()=>{try{ok(JSON.parse(b||'{}'));}catch{ok({});}});});
 let saliendo=false;
 const srv=http.createServer(async(q,r)=>{
+ // DNS rebinding: una página de internet cuyo dominio apunte a 127.0.0.1 sería "del mismo origen" y podría mandar
+ // X-Cerritos y mover el gimbal. Solo se atiende con Host 127.0.0.1 / localhost.
+ if(!/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(String(q.headers.host||'')))return r.writeHead(403),r.end();
  const u=new URL(q.url,'http://x'),ruta=u.pathname;
  const json=(d,c=200)=>{r.writeHead(c,{'Content-Type':'application/json','Cache-Control':'no-store'});r.end(JSON.stringify(d));};
  try{
