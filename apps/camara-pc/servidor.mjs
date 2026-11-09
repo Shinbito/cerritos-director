@@ -71,7 +71,10 @@ class Hijo{
  resumen(){return {nombre:this.nombre,corriendo:!!this.p,activo:this.activo,reinicios:this.reinicios,ultimoError:this.ultimoError,log:this.log.slice(-12)};}
 }
 const receptor=new Hijo('receptor iPhone',()=>['-u',RECEPTOR,'--puerto',String(RP),...(ajustes.udid?['--udid',ajustes.udid]:[]),
- ...(DIRECTO?['--directo',DIRECTO]:[]),...(ajustes.salida==='iphone'?['--gimbal','--gimbal-nombre',ajustes.gimbalNombre,'--gimbal-puertos',`${PO},${PE}`]:[])]);
+ ...(DIRECTO?['--directo',DIRECTO]:[]),...(ajustes.salida==='iphone'?['--gimbal','--gimbal-nombre',ajustes.gimbalNombre,'--gimbal-puertos',`${PO},${PE}`,
+  // seguro de 300 ms también en el receptor (por defecto 0,65 s, el del Director): si esta app se cuelga sin cerrar
+  // el socket, el gimbal frena a los 0,3 s y no a los 0,65 + 0,3 del iPhone
+  '--gimbal-vence','0.3']:[])]);
 // --vence 0.3: el seguro de 300 ms del iPhone también en el Bluetooth del PC; --escala: la de los ajustes
 const ble=new Hijo('gimbal Bluetooth del PC',()=>['-u',GIMBAL_BLE,'--nombre',ajustes.gimbalNombre,'--puertos',`${PO},${PE}`,
  '--vence','0.3','--escala',`${ajustes.escalaPan},${ajustes.escalaTilt}`]);

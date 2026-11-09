@@ -85,8 +85,10 @@ class PuenteGimbal:
     """Estado del gimbal via iPhone. Hilos: el de recepcion USB (adjuntar/soltar/estado_iphone), el ticker de 25 Hz,
     y los servidores 8766/8767. Toda escritura al socket pasa por el candado del enlace (no se intercala con los ACK)."""
 
-    def __init__(self, nombre="M0X", reloj=time.monotonic):
+    def __init__(self, nombre="M0X", reloj=time.monotonic, vence_s=VENCE_DIRECTOR_S):
         self.nombre, self.reloj = nombre, reloj
+        # s sin orden en 8766 antes de mandar quieto (Cerritos Cámara del PC pide 0,3 = el seguro del iPhone)
+        self.vence_s = max(0.1, min(2.0, float(vence_s))) if math.isfinite(float(vence_s)) else VENCE_DIRECTOR_S
         self.mutex = threading.Lock()
         self.pan = self.tilt = 0.0
         self.modo, self.ultima = "", -1e9
@@ -155,7 +157,7 @@ class PuenteGimbal:
                 self.ultimo_stop = ahora
                 paquete += orden_stop(seq, True)
             else:
-                vigente = ahora - self.ultima <= VENCE_DIRECTOR_S
+                vigente = ahora - self.ultima <= self.vence_s
                 pan, tilt = (self.pan, self.tilt) if vigente else (0.0, 0.0)
                 paquete += orden_cmd(seq, ahora * 1000, pan, tilt, self.modo if vigente else "")
             self.enviados[seq] = ahora

@@ -504,11 +504,13 @@ def main():
                    help="este iPhone lleva el gimbal: ordenes de 127.0.0.1:8766 -> USB -> iPhone -> Bluetooth (CCAM-GIMBAL.md)")
     p.add_argument("--gimbal-nombre", default="M0X", help="prefijo Bluetooth del gimbal que busca el iPhone")
     p.add_argument("--gimbal-puertos", default="8766,8767", help="ordenes,estado (los de gimbal_ble.py)")
+    p.add_argument("--gimbal-vence", type=float, default=ccam_gimbal.VENCE_DIRECTOR_S,
+                   help="s sin orden en 8766 antes de mandar quieto (Director 0.65; Cerritos Camara del PC 0.3)")
     a = p.parse_args()
     ultimo = Ultimo()
     if a.gimbal:
         po, pe = (int(x) for x in a.gimbal_puertos.split(","))
-        ultimo.gimbal = ccam_gimbal.PuenteGimbal(a.gimbal_nombre)
+        ultimo.gimbal = ccam_gimbal.PuenteGimbal(a.gimbal_nombre, vence_s=a.gimbal_vence)
         try:
             ultimo.gimbal.iniciar(po, pe)
         except OSError as e:

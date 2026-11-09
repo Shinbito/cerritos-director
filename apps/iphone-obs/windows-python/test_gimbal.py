@@ -75,6 +75,25 @@ class PuenteTests(unittest.TestCase):
         finally:
             a.close(); b.close()
 
+    def test_vence_configurable_seguro_de_300_ms(self):
+        # Cerritos Cámara del PC arranca el receptor con --gimbal-vence 0.3 (el mismo seguro que el iPhone)
+        r = Reloj()
+        p = G.PuenteGimbal(reloj=r, vence_s=0.3)
+        a, b = socket.socketpair()
+        try:
+            p.adjuntar(a, threading.Lock())
+            p.anunciado({"gimbal": 1})
+            p.orden_director({"pan": 0.5, "tilt": 0})
+            self.assertEqual(struct.unpack(">hh", p.tick()[-20:][12:16]), (500, 0))
+            r.t += 0.29
+            self.assertEqual(struct.unpack(">hh", p.tick()[12:16]), (500, 0))
+            r.t += 0.02  # 310 ms sin orden: quieto
+            self.assertEqual(struct.unpack(">hh", p.tick()[12:16]), (0, 0))
+            self.assertEqual(G.PuenteGimbal(vence_s=float("nan")).vence_s, G.VENCE_DIRECTOR_S)
+            self.assertEqual(G.PuenteGimbal(vence_s=50).vence_s, 2.0)
+        finally:
+            a.close(); b.close()
+
     def test_detener_tiene_prioridad_y_se_engancha(self):
         r = Reloj()
         p = G.PuenteGimbal(reloj=r)
