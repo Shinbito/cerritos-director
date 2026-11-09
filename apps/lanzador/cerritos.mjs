@@ -22,7 +22,7 @@ import {leerCronometro} from './cronometro.mjs';import {AvisoTransmision} from '
 import {perfilesModelo,argumentosModelo} from '../gimbal-director/live/perfiles_modelo.mjs';
 import {MODOS_SEGUIMIENTO} from '../gimbal-director/live/modo_seguimiento.mjs';
 import {leerSalida,guardarSalida,usarBle,argsReceptor,indicadorGimbal} from './gimbal-salida.mjs';
-import {matarTodos} from './procesos.mjs';
+import {matarTodos} from './procesos.mjs';import {limpiarPerfilesViejos} from './diseno.mjs';
 // El seguimiento IA usa onnxruntime-node, que no trae binario para Mac Intel. Si no carga, el Director funciona sin IA.
 let rutaModelo=null,iaError=null;try{({rutaModelo}=await import('../gimbal-director/live/detector.mjs'));}catch(e){iaError=String(e.message).split('\n')[0];}
 const IA_NO_DISPONIBLE='Seguimiento IA no disponible en este equipo';
@@ -268,6 +268,7 @@ http.createServer(async (q,r)=>{
 
 
 log('Cerritos listo: http://127.0.0.1:'+PUERTO+'/');
+{const n=limpiarPerfilesViejos();if(n)log('Temporales de Chrome viejos borrados: '+n);}
 if(!OPCIONES.sinDispositivos)VAR.limpiarBuffer();ffmpegOk=await VAR.hayFfmpeg();
 if(iaError)log(IA_NO_DISPONIBLE+': '+iaError);
 log(ffmpegOk?`VAR: guarda los últimos ${VAR.MAX_MIN} min de cada cámara; clips en ${VAR.CLIPS}`:'VAR apagado: ffmpeg no disponible (Mac: brew install ffmpeg)');

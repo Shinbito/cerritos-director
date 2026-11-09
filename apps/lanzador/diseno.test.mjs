@@ -12,3 +12,15 @@ test('CDP oficial: viewport 1280×720, escala 1.5, alpha, placas y barra animada
   assert.ok(calls.some(c=>c.p?.expression?.includes('document.fonts.ready')));assert.ok(calls.some(c=>c.p?.expression?.includes('window.cuadro(2,59)')));assert.equal(calls.filter(c=>c.m==='Page.captureScreenshot').length,5);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+test('Chrome sin ventana: el perfil temporal se borra al terminar Chrome (también si falló CDP) y los viejos al arrancar',async()=>{
+ const {borrarPerfil,limpiarPerfilesViejos}=await import('./diseno.mjs');const {EventEmitter}=await import('node:events');
+ const fs=(await import('node:fs')).default,os=(await import('node:os')).default,{resolve}=await import('node:path');
+ const borrados=[];const proc=Object.assign(new EventEmitter(),{exitCode:null,signalCode:null,kill(){setTimeout(()=>{this.exitCode=1;this.emit('exit',1);},5);return true;}});
+ borrarPerfil('perfil-a',proc,{rm:p=>borrados.push(p)});assert.deepEqual(borrados,[],'no se borra con Chrome vivo (en Windows falla y quedaba)');
+ await new Promise(r=>setTimeout(r,20));assert.deepEqual(borrados,['perfil-a'],'se borra cuando Chrome sale');
+ borrarPerfil('perfil-b',{exitCode:-4058},{rm:p=>borrados.push(p)});assert.equal(borrados.at(-1),'perfil-b','Chrome que no arrancó: enseguida');
+ const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-tmp-'));try{for(const n of ['cerritos-chrome-viejo','cerritos-chrome-nuevo','otra-cosa'])fs.mkdirSync(resolve(dir,n));
+  const viejo=new Date(Date.now()-7*3600e3);fs.utimesSync(resolve(dir,'cerritos-chrome-viejo'),viejo,viejo);fs.utimesSync(resolve(dir,'otra-cosa'),viejo,viejo);
+  assert.equal(limpiarPerfilesViejos({dir}),1);assert.deepEqual(fs.readdirSync(dir).sort(),['cerritos-chrome-nuevo','otra-cosa'],'solo perfiles de Cerritos de más de 6 h');}
+ finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

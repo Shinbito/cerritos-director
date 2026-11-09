@@ -2,6 +2,11 @@
 import fs from 'node:fs';import os from 'node:os';import {spawn} from 'node:child_process';import {resolve} from 'node:path';import {claveAnon} from './oauth.mjs';import {registrar} from './procesos.mjs';
 export function navegadorInstalado(){return [process.env.CERRITOS_CHROME,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge','/usr/bin/chromium','/usr/bin/google-chrome'].filter(Boolean).find(p=>fs.existsSync(p));}
 export function datosLocales(p,clips){return {ok:true,fixture_id:p.fixture_id,local:p.equipo_local,visitante:p.equipo_visitante,goles_local:p.goles_local||0,goles_visitante:p.goles_visitante||0,etapa:p.etapa||'',fase:p.fase||'',goles:clips.filter(c=>c.tipo==='gol').map(c=>{const j=c.jugador||{},lado=j.lado||(c.lado==='visita'?'visita':'local'),beneficiado=c.en_contra?(lado==='local'?'visita':'local'):lado;return {id:c.gol_id,equipo:beneficiado==='local'?p.equipo_local:p.equipo_visitante,equipo_jugador:lado==='local'?p.equipo_local:p.equipo_visitante,jugador:j.nombre||null,asistencia:c.asistencia_nombre||null,autogol:!!c.en_contra,minuto:c.minuto||0,segundo:0,periodo:c.periodo||1};}),tarjetas:[],tarjetas_eventos:[],jugadas:[]};}
+// En Windows el perfil queda bloqueado hasta que Chrome termina: se borra cuando sale el proceso (con reintentos).
+export function borrarPerfil(perfil,proceso,{rm=fs.rmSync}={}){const borrar=(n=0)=>{try{rm(perfil,{recursive:true,force:true});}catch{if(n<10)setTimeout(()=>borrar(n+1),500).unref?.();}};
+ if(!proceso||proceso.exitCode!=null||proceso.signalCode!=null)borrar();else{proceso.once('exit',()=>borrar());try{proceso.kill();}catch{}}}
+// Perfiles cerritos-chrome-* de renders cortados (app cerrada a la fuerza, corte de luz): ~85 MB cada uno en C:.
+export function limpiarPerfilesViejos({dir=os.tmpdir(),horas=6,ahora=Date.now()}={}){let n=0;try{for(const f of fs.readdirSync(dir)){if(!f.startsWith('cerritos-chrome-'))continue;const ruta=resolve(dir,f);try{if(ahora-fs.statSync(ruta).mtimeMs>horas*3600e3){fs.rmSync(ruta,{recursive:true,force:true});n++;}}catch{}}}catch{}return n;}
 export async function abrirCDP(exe){const perfil=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-chrome-'));let proceso;try{
  const wsUrl=await new Promise((ok,fallo)=>{proceso=registrar(spawn(exe,['--headless=new','--disable-gpu','--hide-scrollbars','--no-first-run','--remote-debugging-port=0','--user-data-dir='+perfil,'about:blank'],{windowsHide:true,stdio:['ignore','ignore','pipe']}));try{os.setPriority(proceso.pid,os.constants.priority.PRIORITY_BELOW_NORMAL);}catch{}let s='';const timer=setTimeout(()=>fallo(Error('Chrome no publicó CDP.')),10000);proceso.on('error',e=>{clearTimeout(timer);fallo(e);});proceso.stderr.on('data',b=>{s+=b;const m=/DevTools listening on (ws:\/\/[^\s]+)/.exec(s);if(m){clearTimeout(timer);ok(m[1]);}});});
  const ws=new WebSocket(wsUrl);await new Promise((ok,fallo)=>{ws.addEventListener('open',ok,{once:true});ws.addEventListener('error',()=>fallo(Error('No se conectó CDP.')),{once:true});});let id=0;const pendientes=new Map();
@@ -11,9 +16,10 @@ export async function abrirCDP(exe){const perfil=fs.mkdtempSync(resolve(os.tmpdi
  return {pedir:(m,p)=>pedir(m,p,sessionId),cerrar:()=>{for(const p of pendientes.values()){clearTimeout(p.timer);p.fallo(Error('Render cerrado.'));}pendientes.clear();ws.close();
   // En Windows el perfil queda bloqueado hasta que Chrome termina: se borra al salir el proceso (antes quedaban ~85 MB
   // por render en %TEMP%\cerritos-chrome-* y llenaban el disco C:).
-  const borrar=(n=0)=>{try{fs.rmSync(perfil,{recursive:true,force:true});}catch{if(n<10)setTimeout(()=>borrar(n+1),500);}};
-  if(proceso.exitCode!=null)borrar();else{proceso.once('exit',()=>borrar());proceso.kill();}}};
- }catch(e){proceso?.kill();try{fs.rmSync(perfil,{recursive:true,force:true});}catch{}throw e;}}
+  borrarPerfil(perfil,proceso);}};
+ // Si Chrome no publicó CDP a tiempo (o falló la conexión) el perfil se borra al terminar Chrome, no antes: borrarlo
+ // enseguida fallaba (bloqueado) y quedaba en %TEMP%.
+ }catch(e){borrarPerfil(perfil,proceso);throw e;}}
 export async function renderOficial(b,plan,{exe=navegadorInstalado(),soloGol=false,resumenes=false,signal,conectar=abrirCDP,fetchFn=fetch,anon=claveAnon()}={}){
  if(!exe)return {ok:false,mensaje:'No hay Chrome/Edge; se usa placa simple con colores de la liga.'};let c;
  try{signal?.throwIfAborted();c=await conectar(exe);const pedir=c.pedir;c.pedir=(m,p)=>{signal?.throwIfAborted();return pedir(m,p);};const p=b.lista().partido,dir=resolve(b.dir,'.cerritos/graficas');fs.mkdirSync(dir,{recursive:true});let datos=datosLocales(p,b.lista().clips);
