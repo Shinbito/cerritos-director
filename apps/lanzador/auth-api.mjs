@@ -1,4 +1,7 @@
 // Callback sin tokens en HTML, URL de salida ni registros. PKCE se canjea solo en Node.
+// DNS rebinding: una página de internet puede hacer que su dominio apunte a 127.0.0.1 y entonces SÍ manda X-Cerritos
+// (es «el mismo origen» para el navegador). La cabecera Host delata el dominio: solo se atiende 127.0.0.1 / localhost.
+export function hostLocal(host,puerto){if(host==null||host==='')return true;const h=String(host).toLowerCase();return h===`127.0.0.1:${puerto}`||h===`localhost:${puerto}`||(Number(puerto)===80&&(h==='127.0.0.1'||h==='localhost'));}
 export async function atenderAuth(q,r,{google,liga,abrir,flujo}){
  const u=new URL(q.url,'http://127.0.0.1:8099');if(!u.pathname.startsWith('/auth/'))return false;
  const json=(d,c=200)=>{r.writeHead(c,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});r.end(JSON.stringify(d));};

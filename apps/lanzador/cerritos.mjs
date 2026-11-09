@@ -12,7 +12,7 @@ import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,ESCENA_PART
 // (cambia el modelo reiniciando solo el gimbal y el director).
 // Uso: node cerritos.mjs [--abrir]   (--abrir: abre la ventana y apaga todo cuando se cierra)
 import {liga} from './liga.mjs';import {Grabacion,FlujoVar} from './flujo.mjs';import {Iphones} from './iphones.mjs';import {atenderDirector} from './director-api.mjs';
-import {GooglePKCE} from './oauth.mjs';import {atenderAuth} from './auth-api.mjs';
+import {GooglePKCE} from './oauth.mjs';import {atenderAuth,hostLocal} from './auth-api.mjs';
 import {crearVivo} from './vivo.mjs';import {createRequire} from 'node:module';
 import {crearProduccion} from './produccion.mjs';import {atenderClips,servirVideo} from './clips-api.mjs';
 import {OPCIONES} from './opciones.mjs';
@@ -222,6 +222,7 @@ function abrirVentana(apagarAlCerrar){const url='http://127.0.0.1:'+PUERTO+'/';
 // Cerritos ya estaba abierto (doble clic otra vez): solo se muestra su ventana
 if(await abierto(PUERTO)){if(process.argv.includes('--abrir'))abrirVentana(false);console.log('Cerritos ya estaba abierto');process.exit(0);}
 http.createServer(async (q,r)=>{
+ if(!hostLocal(q.headers.host,PUERTO)){r.writeHead(403);return r.end();}
  if(q.method==='POST'&&q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
  if(OPCIONES.sinDispositivos&&/^\/(control|grabacion\/orden)/.test(q.url)){r.writeHead(409,{'Content-Type':'application/json'});return r.end(JSON.stringify({error:'Modo sin dispositivos: el hardware está desconectado de esta instancia.'}));}
  if(q.method==='GET'&&q.url==='/clips/archivo/demo.mp4'){const f=new URL('./demo.mp4',import.meta.url);if(!fs.existsSync(f)){r.writeHead(404);return r.end('Video de demo no generado: ejecuta capturas.mjs.');}return servirVideo(q,r,fileURLToPath(f));}
