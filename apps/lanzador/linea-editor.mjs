@@ -138,12 +138,16 @@ export class EditorLinea{
   const lineaViva=highlight?d.lineaHighlight:d.linea,linea=JSON.parse(JSON.stringify(lineaViva)),firma=firmaLinea(lineaViva),medios=highlight?this.mediosHighlight(j):this.medios(j);let items=validarLinea(linea.items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
   // Líneas guardadas antes del bloque «Resumen del partido» (o armadas solas): se agrega antes de la animación final.
   if(!highlight&&linea.opciones?.resumen!==false&&!items.some(it=>it.animacion==='resumenPartido')){const k=items.findIndex(it=>it.animacion==='final');items.splice(k<0?items.length:k,0,{...crearAnimacion('resumenPartido',RESUMEN_S),nombre:'Resumen del partido (estadísticas)'});}
+  // Se reserva el trabajo ANTES de esperar la planilla: si no, un doble clic (o dos partidos a la vez) pasaba los
+  // chequeos de arriba durante ese await y partían dos compilaciones sobre el mismo archivo de salida.
+  c.ocupado=true;c.actual=j;j.control=new AbortController();j.compilacion={tipo,estado:'trabajando',porcentaje:0,etapa:'preparando',detalle:'Revisando los videos',restante:null,inicio:new Date().toISOString()};
   // Marcador por defecto: si el partido no tiene planilla (goles) se compila sin él y queda el aviso.
   let avisoMarcador=null,quemar=null;this.avisoMarcador=null;
-  if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items,{...(linea.ajustesReloj||{})});}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}
+  try{if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items,{...(linea.ajustesReloj||{})});}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}
+   j.control.signal.throwIfAborted();}
+  catch(e){const cancelado=j.control?.signal.aborted;j.cola=null;c.ocupado=false;c.actual=null;j.control=null;j.compilacion=cancelado?{tipo,estado:'cancelado',mensaje:'Compilación cancelada.'}:null;if(cancelado)return j.compilacion;throw e;}
   const alcance1T=highlight&&linea.alcance==='1T';
   const salida=highlight?resolve(j.b.dir,alcance1T?'Highlight 1T.mp4':'Highlight.mp4'):resolve(j.b.dir,nombreSeguro(basename(j.b.dir)+' - Partido completo')+'.mp4');
-  c.ocupado=true;c.actual=j;j.control=new AbortController();j.compilacion={tipo,estado:'trabajando',porcentaje:0,etapa:'preparando',detalle:'Revisando los videos',restante:null,inicio:new Date().toISOString()};
   if(!highlight){d.unido=null;d.pedidos={};}d.estado=highlight?d.estado:'Compilando la línea de tiempo';c.guardar(j);
   const trabajo=(async()=>{try{
     if(!highlight)j.compilacion={...j.compilacion,detalle:'Preparando las placas oficiales (resumen del 1T y del partido)'};

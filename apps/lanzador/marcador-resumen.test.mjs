@@ -134,3 +134,19 @@ test('formato del partido: el respaldo por CPU conserva HEVC/H.264 y el audio/fp
  const mudo=argsMarcadorHtml('in.mov','o.mp4',{lista:'l.txt',duracion:10,codec:'hevc_amf',audio:{ar:44100,ac:2,silencio:true}}).args('f');
  assert.ok(mudo.some(x=>/^anullsrc=r=44100:cl=stereo$/.test(x)),'entrada de silencio');assert.equal(mudo[mudo.lastIndexOf('-map')+1],'2:a');assert.ok(!mudo.includes('0:a?'));
 });
+test('compilar: doble clic mientras se lee la planilla no arranca dos compilaciones (la segunda queda encolada)',async()=>{
+ const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-doble-'));
+ try{const video=resolve(dir,'v.mp4');fs.writeFileSync(video,'x');
+  const d={partido:{fixture_id:830,equipo_local:'L',equipo_visitante:'V'},config:{},youtube:{},highlightYoutube:{},pedidos:{},linea:{medios:[{id:'m',ruta:video,nombre:'v.mp4',duracion:10}],items:[{id:'a',tipo:'clip',medio:'m',nombre:'v',inicio:0,fin:10,max:10}],opciones:{marcador:true,resumen:false}}};
+  const j={b:{dir,archivo:n=>resolve(dir,n),highlight(){},lista:()=>({clips:[],highlight:null})},d,t:{lista:()=>[],ruta:()=>null}};
+  // la planilla tarda: antes los dos clics pasaban los chequeos durante esta espera
+  let soltar;const espera=new Promise(r=>soltar=r);
+  const completos={trabajos:new Map([['830',j]]),abrir:()=>j,guardar(){},editable(){},ocupado:false,actual:null,planillaDe:async()=>{await espera;return {goles:[]};},oauth:{estado:()=>({})}};
+  let compilados=0;const ed=new EditorLinea({completos,compilarFn:async({salida})=>{compilados++;fs.writeFileSync(salida,'x');return {duracion:10,duraciones:[10],marcas:[]};},renderizar:async()=>({ok:false}),generarResumenFn:async(c,f)=>{fs.mkdirSync(resolve(f,'..'),{recursive:true});fs.writeFileSync(f,'x');return f;},obsFn:async()=>null});
+  const p1=ed.compilar(830,'partido');const p2=ed.compilar(830,'partido');
+  assert.equal(completos.ocupado,true,'el trabajo queda reservado enseguida');
+  soltar();await p1;const r2=await p2;assert.equal(r2.encolado,true,'el segundo clic se encola');
+  await ed.ultimo;for(let i=0;i<40&&compilados<2;i++)await new Promise(r=>setTimeout(r,50));await ed.ultimo;
+  assert.equal(compilados,2,'una compilación y luego la encolada, nunca dos a la vez');assert.equal(completos.ocupado,false);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
