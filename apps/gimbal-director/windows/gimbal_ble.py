@@ -65,16 +65,30 @@ async def bluetooth(nombre):
             await asyncio.sleep(3)
 
 
+def es_http(linea):
+    """Una pagina web no abre TCP crudo, pero si puede hacer POST a 127.0.0.1:8766 con lineas JSON en el cuerpo.
+    El director y el panel mandan JSON desde la primera linea: si llega un pedido HTTP, se corta la conexion."""
+    return linea.split(b" ", 1)[0].upper() in (b"GET", b"POST", b"PUT", b"HEAD", b"OPTIONS", b"DELETE", b"PATCH", b"CONNECT", b"TRACE")
+
+
+assert es_http(b"POST / HTTP/1.1\r\n") and not es_http(b'{"pan": 0.5, "tilt": 0}\n')
+
+
 async def ordenes(lector, escritor):
     try:
+        primera = True
         while linea := await lector.readline():
+            if primera and es_http(linea):
+                return  # sin tocar pan/tilt de la conexion buena (finally solo cierra esta)
+            primera = False
             try:
                 o = json.loads(linea)
                 estado.update(pan=max(-1.0, min(1.0, float(o["pan"]))), tilt=max(-1.0, min(1.0, float(o["tilt"]))), ultima=time.monotonic())
             except (ValueError, KeyError, TypeError):
                 pass
     finally:
-        estado.update(pan=0.0, tilt=0.0)
+        if not primera:  # solo la conexion que mandaba ordenes deja el gimbal quieto al cerrarse
+            estado.update(pan=0.0, tilt=0.0)
         escritor.close()
 
 
