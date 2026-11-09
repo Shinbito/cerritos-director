@@ -43,3 +43,15 @@ test('editor: rutas del PC, errores claros, cancelar y videos que no existen',{s
   assert.equal(completos.ocupado,false);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+test('editor: importar por bloques valida el total y no pisa otro video con el mismo nombre',async()=>{
+ const fs=(await import('node:fs')).default,os=(await import('node:os')).default,{resolve}=await import('node:path'),{EditorLinea}=await import('./linea-editor.mjs');
+ const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-bloque-'));
+ try{const j={b:{dir},d:{partido:{fixture_id:1},config:{},linea:{medios:[],items:[],opciones:{}}},t:{lista:()=>[]}};
+  const ed=new EditorLinea({completos:{trabajos:new Map([['1',j]]),guardar(){}},sonda:async()=>({format:{duration:'5'},streams:[{codec_type:'video',duration:'5'}]})});
+  await assert.rejects(ed.bloque(1,'a.mp4',0,NaN,Buffer.from('xx')),/Bloque inválido/,'sin total no se cierra el archivo con el primer bloque');
+  const r1=await ed.bloque(1,'a.mp4',0,4,Buffer.from('AAAA'));assert.equal(r1.listo,true);
+  const r2=await ed.bloque(1,'a.mp4',0,6,Buffer.from('BBBBBB'));assert.equal(r2.listo,true);assert.notEqual(r2.id,r1.id,'otro video con el mismo nombre');
+  const imp=resolve(dir,'.cerritos/linea/importados');assert.deepEqual(fs.readdirSync(imp).sort(),['a (2).mp4','a.mp4']);assert.equal(fs.readFileSync(resolve(imp,'a.mp4'),'utf8'),'AAAA','no se pisó');
+  const r3=await ed.bloque(1,'a.mp4',0,4,Buffer.from('AAAA'));assert.equal(r3.id,r1.id,'volver a importar el mismo reusa el que estaba');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

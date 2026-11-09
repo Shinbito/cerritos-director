@@ -98,10 +98,15 @@ export class EditorLinea{
  // Navegador sin acceso a rutas: el video se copia por bloques a la carpeta del partido (.cerritos/linea/importados).
  async bloque(fixture,nombre,offset,total,cuerpo){const j=this.trabajo(fixture);nombre=nombreSeguro(basename(String(nombre||'')).replace(/\.[^.]+$/,''))+(extname(String(nombre||'')).toLowerCase()||'.mp4');if(!VIDEO.test(nombre))throw Error('Sólo videos MOV/MP4.');
   const dir=resolve(j.b.dir,'.cerritos/linea/importados'),ruta=resolve(dir,nombre),parcial=ruta+'.parcial';fs.mkdirSync(dir,{recursive:true});
+  // Sin total válido el primer bloque «terminaba» el archivo (ahora<NaN es false) y se registraba un video cortado.
+  if(!Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(offset)||offset<0||!cuerpo?.length||offset+cuerpo.length>total)throw Error('Bloque inválido.');
   const actual=fs.existsSync(parcial)?fs.statSync(parcial).size:0;if(offset!==actual)return {offset:actual};
   const fd=fs.openSync(parcial,'a');try{fs.writeSync(fd,cuerpo);if((actual+cuerpo.length)%(64*1024**2)<cuerpo.length)fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
   const ahora=actual+cuerpo.length;if(ahora<total)return {offset:ahora};
-  fs.renameSync(parcial,ruta);const m=await this.registrar(j,ruta,'copiado');this.completos.guardar(j);return {offset:ahora,listo:true,id:m.id};}
+  // Otro video con el mismo nombre ya importado (puede estar en la línea): no se pisa, se usa «nombre (2).mp4».
+  // Si es el mismo (mismo tamaño: se volvió a importar) se reusa el que ya estaba.
+  let destino=ruta;for(let n=2;fs.existsSync(destino)&&fs.statSync(destino).size!==ahora;n++)destino=ruta.replace(/(\.[^.\/]+)$/,` (${n})$1`);
+  if(fs.existsSync(destino))fs.rmSync(parcial,{force:true});else fs.renameSync(parcial,destino);const m=await this.registrar(j,destino,'copiado');this.completos.guardar(j);return {offset:ahora,listo:true,id:m.id};}
  medio(j,id,highlight=false){const m=(highlight?this.mediosHighlight(j):this.medios(j)).find(m=>m.id===id)||this.medios(j).find(m=>m.id===id)||this.mediosHighlight(j).find(m=>m.id===id);if(!m)throw Error('Video desconocido.');return m;}
  rutaProxy(j,m){return resolve(j.b.dir,'.cerritos/linea/proxy',m.id+'-'+Math.round(fs.statSync(m.ruta).mtimeMs)+'.mp4');}
  archivoVideo(fixture,id,proxy){const j=this.trabajo(fixture),m=this.medio(j,id);if(proxy){const p=this.rutaProxy(j,m);if(fs.existsSync(p))return p;}return m.ruta;}
