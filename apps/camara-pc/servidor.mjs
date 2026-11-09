@@ -60,7 +60,9 @@ class Hijo{
  lanzar(){if(!this.activo||this.p)return;const a=this.args();this.anotar('arranca: '+[PYTHON,...a].join(' '));
   const p=spawn(PYTHON,a,{cwd:PY_DIR,stdio:['ignore','pipe','pipe'],windowsHide:true,env:{...process.env,PYTHONIOENCODING:'utf-8'}});
   this.p=p;this.desde=Date.now();p.stdout.on('data',d=>this.anotar(d));p.stderr.on('data',d=>{this.anotar(d);this.ultimoError=String(d).trim().split(/\r?\n/).pop().slice(0,200);});
-  p.on('error',e=>{this.anotar('no arranca: '+e.message);this.ultimoError=e.message;});
+  // si Python no existe, 'exit' puede no llegar nunca: se suelta el proceso y se reintenta igual que al terminar
+  p.on('error',e=>{this.anotar('no arranca: '+e.message);this.ultimoError=e.message;
+   if(this.p===p){this.p=null;if(this.activo){this.reinicios++;setTimeout(()=>this.lanzar(),3000);}}});
   p.on('exit',(c)=>{if(this.p===p)this.p=null;this.anotar(`terminó (código ${c})`);
    // se reinicia solo (p. ej. "no encuentro el iPhone": se vuelve a buscar en 3 s)
    if(this.activo){this.reinicios++;setTimeout(()=>this.lanzar(),3000);}});}
@@ -138,7 +140,13 @@ let rampa={pan:0,tilt:0},prueba=null;   // movimiento suave del manual y botones
 let gimbal=resumenGimbal(null,ajustes.salida),gimbalCrudo=null;
 function conectarPuente(){if(puente||now()-intentoPuente<1)return;intentoPuente=now();const s=net.createConnection({host:'127.0.0.1',port:PO});puente=s;
  s.setNoDelay(true);s.on('connect',()=>{puenteListo=true;});s.on('error',()=>{});s.on('close',()=>{puenteListo=false;if(puente===s)puente=null;});}
-setInterval(()=>{conectarPuente();const t=now();const g=seguidor.step(t);
+// Un error en el seguidor o en una orden no puede botar el proceso ni dejar la última orden andando: se manda quieto.
+let ultimoErrorCiclo=-9;
+setInterval(()=>{try{cicloGimbal();}catch(e){
+ try{if(puenteListo)puente.write(JSON.stringify({pan:0,tilt:0})+'\n');}catch{}
+ ultimaOrden={pan:0,tilt:0,control:'error (quieto)',enviada:puenteListo,fisica:{pan:0,tilt:0}};
+ if(now()-ultimoErrorCiclo>5){ultimoErrorCiclo=now();console.error('ciclo del gimbal: '+(e?.stack||e));}}},50);
+function cicloGimbal(){conectarPuente();const t=now();const g=seguidor.step(t);
  const edad=fuente.ultimo?t-fuente.ultimo.t:null;
  // Probar PAN/TILT: 10 bytes sobre el centro durante 1,26 s (como TOKQI Controller), luego quieto y se compara la lectura
  if(prueba&&!prueba.fin){if(t<prueba.hasta)manual={pan:prueba.eje==='pan'?prueba.valor:0,tilt:prueba.eje==='tilt'?prueba.valor:0,t,tMueve:t};
@@ -154,7 +162,7 @@ setInterval(()=>{conectarPuente();const t=now();const g=seguidor.step(t);
  // el seguidor descuenta el giro que de verdad se mandó (en sus propios ejes; nada si el puente está apagado)
  seguidor.registrar?.(puenteListo?o.pan:0,puenteListo?o.tilt:0,t);
  ultimaOrden={...o,enviada:puenteListo,fisica:fis};
- Object.assign(vista,{kind:g.kind||'quieto',objetivo:seguidor.target?{x:seguidor.target.x,y:seguidor.target.y}:null});},50);
+ Object.assign(vista,{kind:g.kind||'quieto',objetivo:seguidor.target?{x:seguidor.target.x,y:seguidor.target.y}:null});}
 // estado del gimbal (conectado / latencia) cada 0,5 s
 setInterval(async()=>{gimbalCrudo=await responde(`http://127.0.0.1:${PE}/estado`,700);gimbal=resumenGimbal(gimbalCrudo,ajustes.salida);
  // si el puente se reinició (otro proceso o un corte) y la app sigue en PARAR, se vuelve a enganchar el DETENER
@@ -231,11 +239,15 @@ const srv=http.createServer(async(q,r)=>{
  return json({ok:false},404);}
  catch(e){console.error(e);if(!r.headersSent)json({ok:false,error:e.message},500);}});
 
-async function salir(){if(saliendo)return;saliendo=true;console.log('Saliendo: gimbal quieto y procesos cerrados.');
+async function salir(codigo=0){if(saliendo)return;saliendo=true;console.log('Saliendo: gimbal quieto y procesos cerrados.');
  parado=true;try{if(puenteListo)puente.write(JSON.stringify({pan:0,tilt:0})+'\n');}catch{}
- await sleep(120);try{puente?.end();}catch{}fuente.cerrar();
- await Promise.all([receptor.detener(),ble.detener()]);process.exit(0);}
-process.on('SIGINT',salir);process.on('SIGTERM',salir);
+ await sleep(120);try{puente?.end();}catch{}try{fuente.cerrar();}catch{}
+ await Promise.all([receptor.detener(),ble.detener()]);process.exit(codigo);}
+process.on('SIGINT',()=>salir());process.on('SIGTERM',()=>salir());
+// Una excepción sin atrapar mataba el proceso al tiro y dejaba huérfanos el receptor y gimbal_ble.py (con los puertos
+// 8090/8766/8767 tomados para la próxima apertura). Ahora se sale ordenado: quieto, hijos cerrados, código 1.
+process.on('uncaughtException',e=>{console.error('error sin atrapar: '+(e?.stack||e));salir(1);});
+process.on('unhandledRejection',e=>{console.error('promesa rechazada sin atrapar: '+(e?.stack||e));});
 
 srv.on('error',e=>{console.error(`No puedo abrir el puerto ${PUERTO}: ${e.message}`);process.exit(3);});
 srv.listen(PUERTO,'127.0.0.1',async()=>{
