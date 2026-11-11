@@ -24,7 +24,7 @@ export async function sintetico(ruta,{dur=20,w=1280,h=720,fps=30,audio=true,hevc
  // rotación del iPhone: se marca con la matriz de pantalla (display matrix) sin recomprimir
  if(rotar){const t2=tmp+'.rot.mp4';await correr(FFMPEG,['-hide_banner','-loglevel','error','-y','-display_rotation',String(rotar),'-i',tmp,'-c','copy',t2]);fs.rmSync(tmp);fs.renameSync(t2,ruta);}else fs.renameSync(tmp,ruta);
  return ruta;}
-export async function probe(ruta){const j=JSON.parse(await correr(FFPROBE,['-v','error','-show_entries','format=duration:stream=index,codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate,duration,start_time,color_space:stream_side_data=rotation','-of','json',ruta]));
+export async function probe(ruta){const j=JSON.parse(await correr(FFPROBE,['-v','error','-show_entries','format=duration:stream=index,codec_type,codec_name,width,height,sample_rate,r_frame_rate,avg_frame_rate,duration,start_time,color_space:stream_side_data=rotation','-of','json',ruta]));
  const v=j.streams.find(s=>s.codec_type==='video'),a=j.streams.find(s=>s.codec_type==='audio');return {duracion:+j.format.duration,v,a,dv:v?+v.duration:null,da:a?+a.duration:null};}
 // Busca cuadros congelados largos (freezedetect) y silencio inesperado. Devuelve los tramos congelados > minimo s.
 export async function congelados(ruta,minimo=2.5){let err='';try{await new Promise((ok,fallo)=>{const p=spawn(FFMPEG,['-hide_banner','-nostats','-threads','4','-i',ruta,'-vf',`scale=320:-2,freezedetect=n=0.002:d=${minimo}`,'-an','-f','null','-'],{windowsHide:true,stdio:['ignore','ignore','pipe']});

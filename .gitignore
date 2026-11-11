@@ -77,3 +77,4 @@ apps/escritorio/node_modules/
 # ffmpeg/ffprobe para empaquetar en la app de escritorio (binarios, no van a git; ver apps/escritorio/LEEME.md)
 apps/escritorio/build/ffmpeg/
 apps/lanzador/.prueba-gol-*/
+apps/lanzador/.prueba-comp-*/
