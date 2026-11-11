@@ -56,3 +56,13 @@ Módulos nuevos: transferencias.mjs, partido-media.mjs, youtube.mjs, partido-com
 - Sigue la arquitectura previa de dos auxiliares (gimbal/director). Para medir una unica sesion ONNX en M1,
   iniciar solo `main.mjs --gimbal` como indica `../gimbal-director/PROBAR_EN_MAC.md`.
 - Sin commits. Detalle de modelos y mediciones: `../gimbal-director/live/bench-resultados/TERCERA_PASADA.md`.
+
+## Director final (10-11-2026, rama director-final)
+- Partido por fecha: `selector-fecha.mjs` (YouTube y planilla). Goles en la línea: `goles-linea.mjs` (minuto de planilla
+  <-> instante de la línea con la config del marcador quemado) + `EditorLinea.corregirGol` + `Liga.tiempoGol`
+  (PATCH gol/{id} minuto/segundo/periodo: confirmar en el VPS).
+- Compilado: `compilarLinea` adapta los tramos de otro formato (`firmaUnion`/`adaptarClip`), `paramsColor` en las
+  piezas, tope al largo real del video, chequeo de espacio, candado por salida, animaciones normalizadas en cache.
+- Highlight automático: `highlight-auto.mjs`; vertical 9:16: `crearVertical`. Forma de onda: `formaOnda` (/linea/onda).
+- Pruebas: `probar-compilar-real.mjs` (batería ffmpeg real), `capturas-final.mjs` y `probar-marcador-http.mjs` (8199).
+  Detalle y tabla: `tareas/ENTREGA_DIRECTOR_FINAL.md`.
