@@ -4,7 +4,7 @@ import {resolve,sep} from 'node:path';
 import {createHash} from 'node:crypto';
 import {pipeline} from 'node:stream/promises';
 import {Writable} from 'node:stream';
-import {nombreParte} from './partes-modelo.mjs';
+import {nombreParte,nombreLibre} from './partes-modelo.mjs';
 export const BLOQUE=4*1024*1024;
 // Importar archivos locales: sincronizar cada 4 MiB en un disco mecánico deja la copia en ~7 MB/s. Se sincroniza cada 64 MiB y al terminar
 // (la recepción del iPhone mantiene su contrato: cada bloque);
@@ -24,7 +24,11 @@ export class Transferencias {
  }
  exclusiva(fn){const p=this.cola.then(fn);this.cola=p.catch(()=>{});return p;}
  ruta(a,parcial=false){const base=resolve(this.dir,'partido'),ruta=resolve(base,!parcial&&a.archivo?a.archivo:a.id+(parcial?'.parcial':'.mp4'));if(!ruta.startsWith(base+sep))throw Error('Archivo fuera de la carpeta del partido.');return ruta;}
- nombrar(a){if(!this.partido?.fecha)return;const camara=a.camara.replace(/[^\w .()-]/g,'').slice(0,80)||'Camara';const archivo=camara+'/'+nombreParte(this.partido,a);const destino=resolve(this.dir,'partido',archivo),origen=this.ruta(a);fs.mkdirSync(resolve(destino,'..'),{recursive:true});if(destino!==origen){if(fs.existsSync(destino))throw Error('Ya existe esa parte de la cámara; cambia su orden.');fs.renameSync(origen,destino);}a.archivo=archivo;a.nombre=archivo.split('/').at(-1);}
+ // "<camara>/<fecha> <local> vs <visita> - 1T parte n - <camara>.mp4". Otra parte registrada en esa ruta = error de orden;
+ // un archivo suelto (copia a mano, otro intento) nunca se pisa: se agrega " (2)".
+ nombrar(a){if(!this.partido?.fecha)return;const camara=a.camara.replace(/[^\w .()-]/g,'').slice(0,80)||'Camara';const base=resolve(this.dir,'partido'),origen=this.ruta(a);
+  const ocupado=n=>{const r=camara+'/'+n;if(this.datos.archivos.some(b=>b!==a&&b.archivo===r))throw Error('Ya existe esa parte de la cámara; cambia su orden.');const d=resolve(base,r);return d!==origen&&fs.existsSync(d);};
+  const archivo=camara+'/'+nombreLibre(nombreParte(this.partido,a),ocupado);const destino=resolve(base,archivo);fs.mkdirSync(resolve(destino,'..'),{recursive:true});if(destino!==origen)fs.renameSync(origen,destino);a.archivo=archivo;a.nombre=archivo.split('/').at(-1);}
  guardar(){guardarJSON(this.indice,{...this.datos,archivos:this.datos.archivos.map(a=>!a.completo&&Number.isFinite(a.persistido)&&a.persistido<a.recibidos?{...a,recibidos:a.persistido}:a)});}
  buscar(id){const a=this.datos.archivos.find(a=>a.id===id);if(!a)throw Error('Transferencia desconocida.');return a;}
  anunciar(d){return this.exclusiva(async()=>{

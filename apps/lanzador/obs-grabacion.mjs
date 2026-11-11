@@ -9,6 +9,7 @@
 // Indice por partido: <carpeta del partido>/.cerritos/obs-grabacion.json
 import fs from 'node:fs';import {resolve,dirname,basename,extname} from 'node:path';
 import {ESCENA_PARTIDO} from './obs-escenas.mjs';
+import {nombreGrabacion,nombreLibre} from './partes-modelo.mjs';
 export const FILTRO=process.env.CERRITOS_FILTRO_LIMPIO||'Cerritos Grabación limpia';
 export const ESCENAS_FUERA=['Repeticion','VAR'];
 export const MODO_SR={ninguno:0,siempre:1};
@@ -35,8 +36,10 @@ export function calidadLimpia(encoder){
 const limpio=s=>String(s??'').normalize('NFC').replace(/[\\/:*?"<>|%#\x00-\x1f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'Equipo';
 const z=n=>String(n).padStart(2,'0');
 export const fechaCorta=(d=new Date())=>`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+// Misma convención que los iPhones (partes-modelo.mjs): "<fecha> <local> vs <visita> - 1T parte n - OBS limpio|programa".
+// La fecha es la del día que se graba (no la del fixture), como siempre en OBS.
 export function nombreSegmento(p,{periodo=1,n=1,modo='limpia',fecha=new Date()}={}){
- return `${fechaCorta(fecha)} ${limpio(p?.equipo_local||'Local')} vs ${limpio(p?.equipo_visitante||'Visita')} - ${periodo===2?'2T':'1T'} ${modo==='limpia'?'limpio':'programa'}${n>1?' '+n:''}`;
+ return nombreGrabacion({fixture_id:p?.fixture_id??0,equipo_local:limpio(p?.equipo_local||'Local'),equipo_visitante:limpio(p?.equipo_visitante||'Visita')},{periodo:periodo===2?2:1,parte:n,camara:'OBS '+(modo==='limpia'?'limpio':'programa'),fecha,ext:''});
 }
 const barras=p=>String(p).replace(/\\/g,'/');
 export const horaArchivo=d=>`${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSeconds())}`;
@@ -202,7 +205,7 @@ export class GrabacionOBS {
  }
  // Respaldo del nombre: si OBS usó otro formato, el archivo se renombra al del segmento (sin pisar otro).
  #renombrar(seg,ruta){if(!ruta)return null;const nombre=basename(ruta);if(nombre.startsWith(seg.nombre))return barras(ruta);
-  const destino=resolve(dirname(ruta),seg.nombre+extname(ruta));if(fs.existsSync(destino))return barras(ruta);
+  const destino=resolve(dirname(ruta),nombreLibre(seg.nombre+extname(ruta),n=>fs.existsSync(resolve(dirname(ruta),n))));
   try{fs.renameSync(ruta,destino);this.log('Grabación renombrada: '+nombre+' → '+basename(destino));return barras(destino);}catch(e){this.log('No se pudo renombrar '+nombre+': '+e.message);return barras(ruta);}}
  async #pausar(){
   if(this.seg.modo==='limpia'){

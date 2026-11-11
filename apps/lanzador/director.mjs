@@ -1,7 +1,7 @@
 ﻿import {unirCamaras} from '/camaras-modelo.mjs';
 import {iniciarAsignaciones} from '/camaras-vista.mjs';
 import {crearDemoApi} from '/demo-api.mjs';
-import {estadoCabina} from '/cabina.mjs';
+import {estadoCabina,textoContexto} from '/cabina.mjs';
 import {pintarVideo, conectarVivo} from '/vista.mjs';
 import {iniciarBiblioteca} from '/clips-vista.mjs';
 import {iniciarRevisionVar} from '/var-vista.mjs';
@@ -170,8 +170,9 @@ function pintarCamaras() {
     }
     }
     box.querySelector('.datos').textContent = (demo ? 'Vista simulada' : c.conectado
-      ? c.grabando ? 'Grabando en Fotos' : c.puerto ? 'Lista · sin grabar' : 'Respaldo OBS · 640 px · máx. 2 fps' : 'Sin imagen')
+      ? c.grabando ? (c.contexto?.ok ? 'Grabando para el PC' : 'Grabando en Fotos') : c.puerto ? 'Lista · sin grabar' : 'Respaldo OBS · 640 px · máx. 2 fps' : 'Sin imagen')
       + (c.fps ? ' · flujo ' + c.fps + ' fps' : '')
+      + (demo ? '' : textoContexto(c))
       + (k && !demo ? ' · puntaje ' + k.puntaje + ' · pelota ' + (k.pelota ? 'sí' : 'no') + ' · jugadores ' + k.jugadores + ' · datos de hace ' + k.edad + ' ms' : '');
     pintarVideo(box, {puerto: c.puerto, id: k?.id, conectado: c.conectado, camara: k, gimbal, activa, seguimiento, demo});
   }

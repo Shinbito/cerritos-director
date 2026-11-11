@@ -57,20 +57,25 @@ export class EnVivo{
   // sólo se copian cámaras con tramos recientes (los cerrados hace más de 1 min ya están completos)
   for(const [nombre,l] of abiertos){if(!l.some(x=>x.hasta_ms==null||this.ahora()-x.hasta_ms<90000))continue;const c=this.copia(nombre);if(!c)continue;try{await c.barrer(l);}catch(e){this.aviso('Copia de '+nombre+': '+e.message);}}}finally{this.copiando=false;}}
  // Piezas de video de un tramo (desde la copia del PC), con cache en el registro.
- async videosTramo(tr,dir){const c=this.copia(tr.camara);if(!c)return [];const ps=await this.videoDe(c,tr,dir);this.d.videos||={};this.d.videos[tr.n]=ps;return ps;}
+ // parte = orden del tramo de esa cámara dentro del tiempo (1T parte 1, 2…); el nombre lleva el partido en vivo.
+ async videosTramo(tr,dir){const c=this.copia(tr.camara);if(!c)return [];const parte=this.d.tramos.filter(t=>t.camara===tr.camara&&t.periodo===tr.periodo&&t.n<=tr.n).length||1;
+  const ps=await this.videoDe(c,tr,dir,{partido:this.d.partido?{fixture_id:this.d.fixture_id,...this.d.partido}:null,parte});this.d.videos||={};this.d.videos[tr.n]=ps;return ps;}
  copiaCompleta(tr){const c=this.copia(tr.camara);if(!c)return true;const ultimo=c.datos.segmentos.at(-1);return (ultimo&&ultimo.fin_ms>=tr.fin_ms)||this.ahora()-tr.fin_ms>this.esperaCopiaMs;}
  // Cápsula de la cámara fija terminada: video + .json en camara_fija/capsulas y, si hay link, subida al VPS.
  async capsulaFija(n){const d=this.d,s=d.subidas[n],tr=d.tramos.find(t=>t.n===n),j=this.trabajo();if(!tr||!j)return;
   if(s.estado==='esperando copia'&&!this.copiaCompleta(tr))return;
   try{const dir=resolve(j.b.dir,'camara_fija/capsulas');const ps=await this.videosTramo(tr,dir);if(!ps.length)throw Error('sin video copiado de la cámara fija');
-   const base=`capsula-${String(tr.capsula).padStart(3,'0')}-${tr.periodo}T`;
+   // .json local con el nombre del partido ("<fecha> <local> vs <visita> - 1T parte n - camara fija iPhone 2.json"); en el VPS
+   // los nombres van sin tildes ni Ñ y con el fixture delante (antes: capsula-003-1T); cada archivo del .json dice su nombre en el VPS.
+   const legado=`capsula-${String(tr.capsula).padStart(3,'0')}-${tr.periodo}T`,primero=basename(ps[0].ruta).replace(/\.mp4$/i,'');
+   const base=/^tramo-\d+-\d+$/.test(primero)?legado:primero.replace(/ pieza \d+$/,''),vps=n=>`${d.fixture_id}-`+n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w .()-]/g,'_');
    const meta={fixture_id:d.fixture_id,partido:d.partido,capsula:tr.capsula,tramo:tr.n,camara:tr.camara,periodo:tr.periodo,inicio:new Date(tr.inicio_ms).toISOString(),fin:new Date(tr.fin_ms).toISOString(),inicio_ms:tr.inicio_ms,fin_ms:tr.fin_ms,motivo_fin:tr.motivo,
-    desconexiones:tr.desconexiones,pausas_var:d.pausas.filter(p=>p.tipo==='var'&&p.desde>=tr.inicio_ms-1000&&p.desde<=tr.fin_ms+1000),archivos:ps.map(p=>({archivo:basename(p.ruta),desde_ms:p.desde_ms,duracion:p.duracion}))};
+    desconexiones:tr.desconexiones,pausas_var:d.pausas.filter(p=>p.tipo==='var'&&p.desde>=tr.inicio_ms-1000&&p.desde<=tr.fin_ms+1000),archivos:ps.map(p=>({archivo:basename(p.ruta),vps:vps(basename(p.ruta)),desde_ms:p.desde_ms,duracion:p.duracion})),capsula_archivo:legado};
    const json=resolve(dir,base+'.json');guardarJSON(json,meta);
    if(!this.config.link){s.estado='guardada';s.archivo=ps.map(p=>p.ruta);s.aviso='Sin link de subida del VPS: queda en camara_fija/capsulas.';this.guardar();return;}
    s.estado='subiendo';this.guardar();const res=[];
-   for(const p of ps){const r=await this.subir(linkPara(this.config.link,`${d.fixture_id}-${base}-${basename(p.ruta)}`),p.ruta);res.push(r);}
-   await this.subir(linkPara(this.config.link,`${d.fixture_id}-${base}.json`),json);
+   for(const p of ps){const r=await this.subir(linkPara(this.config.link,vps(basename(p.ruta))),p.ruta);res.push(r);}
+   await this.subir(linkPara(this.config.link,vps(base+'.json')),json);
    Object.assign(s,{estado:'subida',archivo:ps.map(p=>p.ruta),vps:res.map(r=>r.nombre||null),fin:this.ahora(),error:null});this.log(`En vivo: cápsula ${tr.capsula} de la cámara fija subida al VPS.`);
   }catch(e){s.estado='error';s.error=e.message;s.intentos=(s.intentos||0)+1;s.proximo=this.ahora()+Math.min(300000,15000*2**s.intentos);this.aviso(`Cápsula ${tr.capsula} (cámara fija): ${e.message}`);}
   finally{this.guardar();}}
