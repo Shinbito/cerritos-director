@@ -143,3 +143,10 @@ dialog.el-reloj menu { display: flex; gap: 8px; justify-content: flex-end; paddi
 dialog.el-dialogo-gol .dg-tabla { border-collapse: collapse; margin: 8px 0; font-size: 18px; }
 dialog.el-dialogo-gol .dg-tabla th { text-align: left; padding: 4px 14px 4px 0; color: #9da7b3; font-weight: 600; font-size: 13px; }
 dialog.el-dialogo-gol .dg-nuevo { color: #FFD400; font-weight: 700; }
+/* Highlight automático (highlight-auto.mjs) e imán */
+.el-auto { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0 0 8px; font-size: 13px; }
+.el-auto input[type=number] { width: 4.2em; }
+.el-herramientas button[data-a="iman"].activo { background: #2b2614; border-color: #FFD400; color: #FFD400; }
+.el-ayuda kbd { font-size: 11px; padding: 0 4px; border: 1px solid #555; border-radius: 3px; }
+/* Forma de onda del audio en la parte baja del clip */
+.el-onda { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background-repeat: no-repeat; pointer-events: none; opacity: .9; z-index: 1; }

@@ -11,7 +11,7 @@ import {sondear} from './media.mjs';
 import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
 import {validarLinea,periodos,periodosPorMedio,velocidadSubida,TRANSICIONES,crearAnimacion} from './linea-modelo.mjs';
-import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso} from './linea-media.mjs';
+import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso,crearVertical,formaOnda} from './linea-media.mjs';
 import {contenidoResumen,generarResumen,buscarEstadisticas,golesObs,firmaResumen,RESUMEN_S} from './animacion-resumen.mjs';
 import {claveAnon} from './oauth.mjs';
 import {URL_MARCADOR,familiaCodec} from './marcador-html.mjs';
@@ -116,6 +116,10 @@ export class EditorLinea{
   const ruta=resolve(j.b.dir,'.cerritos/linea/miniaturas',`${m.id}-${t}.jpg`);if(fs.existsSync(ruta))return ruta;
   if(this.enCola>40)throw Error('Demasiadas miniaturas pendientes.');this.enCola++;
   const tarea=this.fotos.then(()=>fs.existsSync(ruta)?ruta:this.foto(m.ruta,ruta,t));this.fotos=tarea.catch(()=>{}).finally(()=>this.enCola--);return tarea;}
+ // Forma de onda de un video (una a la vez, en la misma fila que las miniaturas). null si no tiene audio.
+ async onda(fixture,id){const j=this.trabajo(fixture),m=this.medio(j,id),st=fs.statSync(m.ruta);const ruta=resolve(j.b.dir,'.cerritos/linea/ondas',`${m.id}-${Math.round(st.mtimeMs)}.png`);if(fs.existsSync(ruta))return ruta;
+  const info=await this.sonda(m.ruta).catch(()=>null);if(!info?.streams?.some(s=>s.codec_type==='audio'))return null;
+  const tarea=this.fotos.then(()=>fs.existsSync(ruta)?ruta:formaOnda(m.ruta,ruta,{duracion:m.duracion}));this.fotos=tarea.catch(()=>{});return tarea;}
  pieza(fixture,clave){const j=this.trabajo(fixture);if(/^resumen(1T|Final)$/.test(clave)){const f=this.resumenes(j)[clave];return f&&fs.existsSync(f)?f:null;}if(clave==='entretiempo'||clave==='resumenPartido'){const g=this.resumenGenerado(j,clave==='entretiempo'?'entretiempo':'final');if(g)return g;}const p=piezasDisponibles(j.d.config.animaciones||carpetaAnimaciones());const m=/^transicion_([1-5])$/.exec(clave);const f=m?p.transiciones[m[1]-1]:p[clave];if(!f)return null;return f;}
  proxyEstado(j){return j.proxys||(j.proxys={});}
  pedirProxy(fixture,id){const j=this.trabajo(fixture),m=this.medio(j,id),destino=this.rutaProxy(j,m),estado=this.proxyEstado(j);if(fs.existsSync(destino))return {estado:'listo'};if(estado[id]?.estado==='trabajando')return estado[id];
@@ -127,7 +131,9 @@ export class EditorLinea{
  // Se puede guardar mientras compila: la compilación usa la foto de la línea que tomó al empezar.
  guardar(fixture,{tipo='partido',items,opciones={}}){const j=this.trabajo(fixture),d=this.datos(j),compilando=j.compilacion?.estado==='trabajando';
   const highlight=tipo==='highlight',medios=highlight?this.mediosHighlight(j):this.medios(j),limpia=validarLinea(items,medios),dest=highlight?d.lineaHighlight:d.linea;
-  const ops={};for(const k of ['inicio','final','resumen','entretiempo','exacto','marcador'])if(k in opciones)ops[k]=!!opciones[k];
+  const ops={};for(const k of ['inicio','final','resumen','entretiempo','exacto','marcador','jugadas','vertical'])if(k in opciones)ops[k]=!!opciones[k];
+  // highlight automático: segundos antes/después del gol y duración objetivo (0 = libre)
+  for(const [k,min,max] of [['antes',1,60],['despues',0,30],['objetivo',0,1800]])if(k in opciones){const n=Number(opciones[k]);if(Number.isFinite(n))ops[k]=Math.min(max,Math.max(min,Math.round(n*10)/10));}
   const antes=JSON.stringify([dest.items,dest.opciones]);dest.items=limpia;dest.opciones={...dest.opciones,...ops};
   if(!highlight&&!compilando&&antes!==JSON.stringify([dest.items,dest.opciones])&&d.unido?.fuente?.tipo==='linea'){if(d.youtube.video)throw Error('Este partido ya se subió a YouTube: no se cambia la versión publicada.');d.unido=null;d.pedidos={};}
   this.completos.guardar(j);return {ok:true,items:limpia.length};}
@@ -161,8 +167,11 @@ export class EditorLinea{
     const r=await this.compilarFn({items,medios,salida,modo:highlight?'highlight':'partido',exacto:!!linea.opciones.exacto,quemar,animaciones:d.config.animaciones||carpetaAnimaciones(),signal:j.control.signal,periodos:periodos(items),resumenes:this.resumenes(j),placas,alProgreso:p=>{j.compilacion={...j.compilacion,...p};}});
     if(alcance1T){d.highlight1T={archivo:salida,creado:new Date().toISOString(),duracion:r.duracion,clips:items.filter(it=>it.tipo==='clip').length};}
     else if(highlight){j.b.highlight({estado:'listo',archivo:basename(salida),ruta:salida,creado:new Date().toISOString(),clips:items.filter(it=>it.tipo==='clip').length,fps:60,diseno:'linea de tiempo',obsoleto:false,aviso:null,fuentes:['linea']});}
+    // Versión vertical 9:16 para redes (Instagram/TikTok): la misma edición, fondo desenfocado y la cancha entera al centro.
+    if(highlight&&linea.opciones?.vertical){const sv=salida.replace(/\.mp4$/i,' vertical 9x16.mp4');j.compilacion={...j.compilacion,porcentaje:99,etapa:'codificando',detalle:'Versión vertical 9:16 para redes',restante:null};
+     await crearVertical(salida,sv,{signal:j.control.signal,duracion:r.duracion,alAvance:f=>{j.compilacion={...j.compilacion,detalle:`Versión vertical 9:16 para redes · ${Math.round(f*100)} %`};}});r.vertical=sv;}
     else{d.unido={archivo:salida,metodo:'linea de tiempo',duracion:r.duracion,duraciones:r.duraciones,calidad:r.calidad,marcas:r.marcas,creado:new Date().toISOString(),fuente:{tipo:'linea',texto:'Línea de tiempo del editor'+(linea.opciones.marcador?' con marcador':'')},recortes:[],avisos:[],firma};d.estado='Partido unido, listo para subir';d.error=null;}
-    j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),duracion:r.duracion,fin:new Date().toISOString(),avisos:[avisoMarcador,highlight?null:this.avisoMarcador,highlight||placas.final?null:'Sin placas oficiales (resumen 1T y del partido): revisa Chrome/Edge y la conexión'].filter(Boolean)};
+    j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),...(r.vertical?{vertical:basename(r.vertical)}:{}),duracion:r.duracion,fin:new Date().toISOString(),avisos:[avisoMarcador,highlight?null:this.avisoMarcador,highlight||placas.final?null:'Sin placas oficiales (resumen 1T y del partido): revisa Chrome/Edge y la conexión'].filter(Boolean)};
    }catch(e){const cancelado=j.control?.signal.aborted;j.compilacion={...j.compilacion,estado:cancelado?'cancelado':'error',mensaje:cancelado?'Compilación cancelada.':e.message};if(!highlight)d.estado=cancelado?'Compilación cancelada':'Requiere atención';if(!cancelado)this.log('Compilar línea: '+e.message);}
    finally{d.ultimaCompilacion=j.compilacion;c.ocupado=false;c.actual=null;j.control=null;c.guardar(j);
     if(j.cola){const t=j.cola;j.cola=null;try{await this.compilar(fixture,t);await this.ultimo;}catch(e){this.log('Compilación encolada: '+e.message);}}}})();
@@ -281,6 +290,7 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
    if(ruta==='video')return servirVideo(q,r,editor.archivoVideo(f,u.searchParams.get('medio'),u.searchParams.get('proxy')==='1')),true;
    if(ruta==='pieza'){const p=editor.pieza(f,u.searchParams.get('clave'));if(!p){r.writeHead(404);r.end();return true;}servirVideo(q,r,p);return true;}
    if(ruta==='logo'){const f=u.searchParams.get('cual')==='liga'&&fs.existsSync(LOGO_LIGA)?LOGO_LIGA:LOGO;if(!f){r.writeHead(404);r.end();return true;}r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=3600'});r.end(fs.readFileSync(f));return true;}
+   if(ruta==='onda'){const p=await editor.onda(f,u.searchParams.get('medio'));if(!p){r.writeHead(204);r.end();return true;}r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=86400'});r.end(fs.readFileSync(p));return true;}
    if(ruta==='miniatura'){const p=await editor.miniatura(f,u.searchParams.get('medio'),Number(u.searchParams.get('t')));r.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'max-age=86400'});r.end(fs.readFileSync(p));return true;}
    json({error:'Ruta desconocida.'},404);return true;}
   if(q.method!=='POST'||q.headers['x-cerritos']!=='1')return json({error:'Orden local no autorizada.'},403),true;

@@ -39,6 +39,18 @@ try{await c.pedir('Page.enable');await c.pedir('Page.navigate',{url:base+'/#yout
  await c.pedir('Runtime.evaluate',{expression:`document.querySelector('.linea-partido .el-gol-fila button:nth-of-type(2)')?.click()`});await espera(1500);
  await foto('final-goles-confirmar.png',null,{alto:900});
  await c.pedir('Runtime.evaluate',{expression:`document.querySelector('dialog.el-dialogo-gol')?.close('cancelar')`});
+ // Atajos del editor en el navegador real: C corta, Ctrl+Z deshace, I/O recortan, ↑/↓ saltan entre cortes, N imán, J/K/L
+ const prueba=await c.pedir('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{const r=document.querySelector('.linea-partido .editor-linea'),esp=ms=>new Promise(x=>setTimeout(x,ms));
+  const tecla=(key,o={})=>{document.body.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,...o}));};const clips=()=>r.querySelectorAll('.el-pista .el-clip').length,tiempo=()=>r.querySelector('.el-tiempo').textContent,total=()=>r.querySelector('.el-resumen').textContent;
+  const o={};tecla('k');tecla('Home');await esp(200);for(let i=0;i<4;i++)tecla('ArrowRight',{shiftKey:true});await esp(300);o.cabezal=tiempo();
+  o.clips0=clips();tecla('c');await esp(300);o.clipsTrasC=clips();tecla('z',{ctrlKey:true});await esp(300);o.clipsTrasDeshacer=clips();
+  o.total0=total();tecla('i');await esp(300);o.totalTrasI=total();tecla('z',{ctrlKey:true});await esp(300);o.totalTrasDeshacerI=total();
+  tecla('ArrowDown');await esp(300);o.trasFlechaAbajo=tiempo();tecla('ArrowUp');await esp(300);o.trasFlechaArriba=tiempo();
+  tecla('n');await esp(100);o.imanTrasN=r.querySelector('[data-a="iman"]').classList.contains('activo');tecla('n');
+  tecla('l');await esp(400);tecla('l');await esp(200);o.velocidad=r.querySelector('video').playbackRate;tecla('k');await esp(200);o.pausado=r.querySelector('video').paused;r.querySelector('video').playbackRate=1;
+  const a=r.querySelector('.el-tiempo').textContent;tecla('j');tecla('j');await esp(200);o.trasJJ=tiempo();
+  return o;})()`});console.log('atajos:',JSON.stringify(prueba.result.value));
+ await foto('final-editor-atajos.png',null,{clip:JSON.parse(await caja('.linea-partido .el-herramientas'))});
  // planilla (pestaña Director): el mismo selector por fecha
  await c.pedir('Page.navigate',{url:base+'/'});await espera(5000);
  await c.pedir('Runtime.evaluate',{expression:`(()=>{const e=document.getElementById('estructura');if(e?.classList.contains('sin-planilla'))document.getElementById('verPlanilla').click();document.querySelector('.planilla-admin [data-sf="actualizar"]')?.click();})()`});await espera(2500);const sp=await caja('.planilla-admin .selector-fecha');if(sp&&JSON.parse(sp).width>0)await foto('final-selector-fecha-planilla.png',null,{clip:JSON.parse(sp)});else console.log('planilla: selector no visible');

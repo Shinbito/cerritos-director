@@ -104,7 +104,7 @@ export function validarLinea(items,medios=[]){
 }
 // Deshacer / rehacer: guarda copias de la lista completa (son pocas decenas de items).
 export class Historial{
- constructor(inicial=[],max=200){this.pasado=[];this.futuro=[];this.actual=inicial;this.max=max;}
+ constructor(inicial=[],max=5000){this.pasado=[];this.futuro=[];this.actual=inicial;this.max=max;}
  hacer(nuevo){if(JSON.stringify(nuevo)===JSON.stringify(this.actual))return false;this.pasado.push(this.actual);if(this.pasado.length>this.max)this.pasado.shift();this.actual=nuevo;this.futuro=[];return true;}
  deshacer(){if(!this.pasado.length)return null;this.futuro.push(this.actual);this.actual=this.pasado.pop();return this.actual;}
  rehacer(){if(!this.futuro.length)return null;this.pasado.push(this.actual);this.actual=this.futuro.pop();return this.actual;}

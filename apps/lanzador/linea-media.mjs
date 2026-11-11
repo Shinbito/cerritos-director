@@ -120,7 +120,10 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
   const adaptar=new Set();let refId=items.find(it=>it.tipo==='clip').medio;
   if(modo==='partido'){const peso=new Map();for(const it of items.filter(x=>x.tipo==='clip')){const f=firmaUnion(info.get(it.medio));peso.set(f,(peso.get(f)||0)+duracionItem(it));}
    const fRef=[...peso].sort((a,b)=>b[1]-a[1])[0][0];refId=usados.find(id=>firmaUnion(info.get(id))===fRef);for(const id of usados)if(firmaUnion(info.get(id))!==fRef)adaptar.add(id);
-   if(!info.get(refId)?.streams?.some(s=>s.codec_type==='video'))throw Error('El video '+porId.get(refId).nombre+' no tiene imagen.');}
+   if(!info.get(refId)?.streams?.some(s=>s.codec_type==='video'))throw Error('El video '+porId.get(refId).nombre+' no tiene imagen.');
+   if(adaptar.size){const base=1+(quemados.length?1:0),hevc=info.get(refId).streams.find(s=>s.codec_type==='video')?.codec_name==='hevc';
+    items.forEach((it,k)=>{if(it.tipo==='clip'&&adaptar.has(it.medio)){const e=etapas[base+k];e.nombre='Adaptando formato de '+it.nombre+' (otra cámara/resolución: se recomprime este tramo)';e.etapa='codificando';e.peso=duracionItem(it)*PESO.codificar*(hevc?4:1);}});
+    prog.total=etapas.reduce((s,e)=>s+Math.max(1e-6,e.peso),0);}}
   const ref=info.get(refId),v0=ref.streams.find(s=>s.codec_type==='video'),a0=ref.streams.find(s=>s.codec_type==='audio');if(!v0)throw Error('El primer clip no tiene video.');
   // Highlight: formato común 1080p 60 c/s H.264 + AAC (los clips vienen de cámaras y cortes distintos).
   const vh={codec_name:'h264',width:1920,height:1080,r_frame_rate:'60/1',pix_fmt:'yuv420p',time_base:'1/60000',color_space:'bt709',color_primaries:'bt709',color_transfer:'bt709'},ah={codec_name:'aac',sample_rate:48000,channels:2,bit_rate:192000};
@@ -183,7 +186,7 @@ export function firmaUnion(d){const s=d?.streams||[],v=s.find(x=>x.codec_type===
 export async function adaptarClip(entrada,salida,{inicio=0,fin,v,a,info,signal,correr=ffmpegProgreso}={}){
  const W=v.width,H=v.height,dur=Math.max(.05,fin-inicio),tieneAudio=!!info?.streams?.some(s=>s.codec_type==='audio'),fps=v.avg_frame_rate&&v.avg_frame_rate!=='0/0'?v.avg_frame_rate:(v.r_frame_rate||'30');
  const color=[['colorspace',v.color_space],['color_primaries',v.color_primaries],['color_trc',v.color_transfer]].filter(([,x])=>x&&x!=='unknown');
- const salidaArgs=argsSalida({...v,r_frame_rate:fps},a).map(x=>x==='slow'?'medium':x);const i=salidaArgs.indexOf('-threads');if(i>=0)salidaArgs[i+1]='4';else salidaArgs.push('-threads','4');
+ const salidaArgs=argsSalida({...v,r_frame_rate:fps},a).map(x=>x==='slow'?'faster':x);const i=salidaArgs.indexOf('-threads');if(i>=0)salidaArgs[i+1]='4';else salidaArgs.push('-threads','4');
  await correr(['-ss',String(inicio),'-i',entrada,...(a&&!tieneAudio?['-f','lavfi','-i',`anullsrc=r=${a.sample_rate||48000}:cl=${+a.channels===1?'mono':'stereo'}`]:[]),'-t',String(dur),
   '-map','0:v:0',...(a?['-map',tieneAudio?'0:a:0':'1:a:0','-af',`aresample=${a.sample_rate||48000}:async=1,asetpts=PTS-STARTPTS,apad`]:[]),
   '-vf',`scale=${W}:${H}:force_original_aspect_ratio=decrease${color.some(([k])=>k==='colorspace')?':out_color_matrix='+(v.color_space==='bt470bg'?'bt601':v.color_space):''}:out_range=tv,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${fps},format=${v.pix_fmt||'yuv420p'}${','+paramsColor(v)}`,
@@ -193,6 +196,10 @@ export async function adaptarClip(entrada,salida,{inicio=0,fin,v,a,info,signal,c
 export async function crearVertical(entrada,salida,{modo='fondo',signal,duracion,alAvance,correr=ffmpegProgreso}={}){
  const tmp=salida+'.parcial.mp4';try{await correr(['-i',entrada,'-filter_complex',`[0:v]${filtroVertical(modo)},format=yuv420p[v]`,'-map','[v]','-map','0:a?','-c:v','libx264','-preset','faster','-crf','20','-threads','4','-r','30','-c:a','copy','-movflags','+faststart',tmp],{signal,duracion,alAvance});fs.renameSync(tmp,salida);}finally{fs.rmSync(tmp,{force:true});}
  return salida;}
+// Forma de onda del audio para la pista (PNG transparente). Lee sólo el audio (-vn): con un partido de 45 min tarda
+// unos segundos y se guarda en cache. Ancho ~2 px por segundo (tope 8000).
+export async function formaOnda(entrada,salida,{duracion=60,signal,correr=ffmpegProgreso}={}){fs.mkdirSync(dirname(salida),{recursive:true});const tmp=salida+'.parcial.png',ancho=Math.max(200,Math.min(8000,Math.round(duracion*2)));
+ try{await correr(['-vn','-i',entrada,'-filter_complex',`[0:a:0]aformat=channel_layouts=mono,compand=gain=4,showwavespic=s=${ancho}x64:colors=0x7FD1FF:scale=sqrt[w]`,'-map','[w]','-frames:v','1','-threads','2','-f','image2',tmp],{signal});fs.renameSync(tmp,salida);}finally{fs.rmSync(tmp,{force:true});}return salida;}
 // Proxy liviano para la vista previa (360p H.264, GOP corto: se mueve rápido el cabezal). Mismo tiempo que el original.
 export async function crearProxy(entrada,salida,{duracion,signal,alAvance,correr=ffmpegProgreso}={}){
  const tmp=salida+'.parcial.mp4';fs.mkdirSync(dirname(salida),{recursive:true});
