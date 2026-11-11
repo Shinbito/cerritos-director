@@ -3,7 +3,7 @@
 // formato del partido; después se une todo por copia (unirPartido). Nada carga un video entero en memoria.
 // Highlight: los clips son cortos y de cámaras distintas: se recomprimen a un formato común con sus transiciones.
 import fs from 'node:fs';import os from 'node:os';import {spawn} from 'node:child_process';import {resolve,dirname,basename} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath} from 'node:url';import {createHash} from 'node:crypto';
 import {FFMPEG} from './var.mjs';
 import {sondearCompleto,unirPartido} from './partido-media.mjs';
 import {prepararParte} from './partes-media.mjs';
@@ -147,8 +147,13 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
     const placa=conPlaca(it),clave=placa?'placa:'+it.id:it.tipo+':'+(it.animacion||it.numero)+':'+dur;
     if(!piezas.has(clave)){const previo=[...archivos].reverse().find(a=>a.item.tipo==='clip')?.archivo||null;
      let fuente;const png=it.animacion==='entretiempo'?placas.entretiempo:placas.final;if(placa&&esVideo(png))fuente=png;else if(placa){fuente=resolve(dir,`placa-${piezas.size}.mp4`);aux.push(fuente);await piezaPlaca(it.animacion==='entretiempo'?placas.entretiempo:placas.final,fuente,{fondo:previo,duracion:dur,correr:correrPaso(dur),signal,alAvance:f=>avisar(f*.3)});}
-     else fuente=await rutaPieza(it,{animaciones,cache,correr:correrPaso(dur),signal,alAvance:f=>avisar(f*.3),resumenes});const out=resolve(dir,`pieza-${piezas.size}.mp4`);aux.push(out);
-     await normalizarPieza(fuente,out,{v:destino.v,a:destino.a,signal,sonda,correr:correrPaso(dur)});
+     else fuente=await rutaPieza(it,{animaciones,cache,correr:correrPaso(dur),signal,alAvance:f=>avisar(f*.3),resumenes});
+     // Animaciones al formato del partido: preset «faster» (x265 «slow» en CPU tardaba minutos por animación con
+     // HEVC 1080p60) y en cache por (archivo, formato, duración): al volver a compilar se reusan al tiro.
+     const rapido=(args,o)=>correrPaso(dur)(args.map(x=>x==='slow'?'faster':x),o);
+     let out;if(placa){out=resolve(dir,`pieza-${piezas.size}.mp4`);aux.push(out);await normalizarPieza(fuente,out,{v:destino.v,a:destino.a,signal,sonda,correr:rapido});}
+     else{let st=null;try{st=fs.statSync(fuente);}catch{}const firma=createHash('sha1').update(JSON.stringify([fuente,st?.size,st?.mtimeMs,dur,firmaUnion({streams:[{codec_type:'video',...destino.v},...(destino.a?[{codec_type:'audio',...destino.a}]:[])]}),destino.v.profile,destino.v.level,destino.v.time_base,destino.a?.bit_rate])).digest('hex').slice(0,16);
+      out=resolve(cache,`norm-${firma}.mp4`);if(!fs.existsSync(out)){const tmp=out+'.parcial.mp4';try{await normalizarPieza(fuente,tmp,{v:destino.v,a:destino.a,signal,sonda,correr:rapido});fs.renameSync(tmp,out);}finally{fs.rmSync(tmp,{force:true});}}else avisar(1);}
      piezas.set(clave,out);}
     archivos.push({archivo:piezas.get(clave),item:it});}
   }

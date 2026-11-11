@@ -53,5 +53,5 @@ try{await c.pedir('Page.enable');await c.pedir('Page.navigate',{url:base+'/#yout
  await foto('final-editor-atajos.png',null,{clip:JSON.parse(await caja('.linea-partido .el-herramientas'))});
  // planilla (pestaña Director): el mismo selector por fecha
  await c.pedir('Page.navigate',{url:base+'/'});await espera(5000);
- await c.pedir('Runtime.evaluate',{expression:`(()=>{const e=document.getElementById('estructura');if(e?.classList.contains('sin-planilla'))document.getElementById('verPlanilla').click();document.querySelector('.planilla-admin [data-sf="actualizar"]')?.click();})()`});await espera(2500);const sp=await caja('.planilla-admin .selector-fecha');if(sp&&JSON.parse(sp).width>0)await foto('final-selector-fecha-planilla.png',null,{clip:JSON.parse(sp)});else console.log('planilla: selector no visible');
+ await c.pedir('Runtime.evaluate',{expression:`(()=>{const e=document.getElementById('estructura');if(e?.classList.contains('sin-planilla'))document.getElementById('verPlanilla').click();document.querySelector('.planilla-admin [data-sf="actualizar"]')?.click();})()`});await espera(2500);const sp=await caja('.planilla-admin .selector-fecha');if(sp&&JSON.parse(sp).width>100)await foto('final-selector-fecha-planilla.png',null,{clip:JSON.parse(sp)});else console.log('planilla: selector no visible');
 }finally{c.cerrar();}

@@ -3,6 +3,7 @@ import {execFile} from 'node:child_process';
 import {resolve,dirname} from 'node:path';
 import {FFMPEG} from './var.mjs';
 import {ejecutar} from './media.mjs';
+import {registrar} from './procesos.mjs';
 import {sondearCompleto,unirPartido} from './partido-media.mjs';
 import {codecMaximo,colorOriginal,tasa,medirCalidad} from './calidad.mjs';
 export function tramosConservados(duracion,{inicio=0,fin=duracion,quitar=[],exacto=false}={}){
@@ -21,7 +22,8 @@ export async function fotogramasClave(archivo,{cerca=null,duracion=Infinity,prob
   if(cubierto)return k;}
  return probar(archivo,null,15*60000);
 }
-export function sondearClaves(archivo,intervalos,timeout){const exe=FFMPEG==='ffmpeg'?'ffprobe':resolve(dirname(FFMPEG),process.platform==='win32'?'ffprobe.exe':'ffprobe');return new Promise((ok,no)=>execFile(exe,['-v','error','-select_streams','v:0',...(intervalos?['-read_intervals',intervalos]:[]),'-skip_frame','nokey','-show_frames','-show_entries','frame=best_effort_timestamp_time','-of','json',archivo],{windowsHide:true,maxBuffer:64*1024**2,timeout},(e,s)=>{if(e)return no(e);try{ok([...new Set(JSON.parse(s).frames.map(f=>Number(f.best_effort_timestamp_time)).filter(Number.isFinite))].sort((a,b)=>a-b));}catch(e){no(e);}}));}
+// Registrado en procesos.mjs: al Salir de la app se mata (antes quedaba vivo hasta su timeout de 15 min).
+export function sondearClaves(archivo,intervalos,timeout){const exe=FFMPEG==='ffmpeg'?'ffprobe':resolve(dirname(FFMPEG),process.platform==='win32'?'ffprobe.exe':'ffprobe');return new Promise((ok,no)=>registrar(execFile(exe,['-v','error','-select_streams','v:0',...(intervalos?['-read_intervals',intervalos]:[]),'-skip_frame','nokey','-show_frames','-show_entries','frame=best_effort_timestamp_time','-of','json',archivo],{windowsHide:true,maxBuffer:64*1024**2,timeout},(e,s)=>{if(e)return no(e);try{ok([...new Set(JSON.parse(s).frames.map(f=>Number(f.best_effort_timestamp_time)).filter(Number.isFinite))].sort((a,b)=>a-b));}catch(e){no(e);}})));}
 export function ajustarClaves(tramos,claves,duracion){
  const k=[...new Set([0,...claves,duracion])].sort((a,b)=>a-b),ajustados=[];
  for(const t of tramos){const inicio=k.filter(x=>x<=t.inicio+.0001).at(-1)??0,fin=k.find(x=>x>=t.fin-.0001)??duracion,prev=ajustados.at(-1);if(prev&&inicio<=prev.fin)prev.fin=Math.max(prev.fin,fin);else ajustados.push({inicio,fin});}
