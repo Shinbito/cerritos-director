@@ -82,6 +82,15 @@ export class Liga {
   if(!this.mock){if(minuto!==undefined||segundo!==undefined||periodo!==undefined||en_contra!==undefined)throw Error('TODO VPS: falta edición de tiempo/autogol en la API.');await this.#http('gol/'+encodeURIComponent(id),'PATCH',{jugador:jugador_id,asistencia:asistencia_id});}
   Object.assign(g,{jugador_id,asistencia_id,pendiente_hasta:null,equipo:j.equipo},minuto===undefined?{}:{minuto},segundo===undefined?{}:{segundo},periodo===undefined?{}:{periodo},en_contra===undefined?{}:{en_contra});return structuredClone(g);
  }
+ // Corrige SOLO el tiempo de un gol (minuto/segundo del reloj de la liga y 1T/2T), desde el editor de video: "el gol
+ // fue aquí". Real: PATCH /api/app/gol/{id} {minuto,segundo,periodo} (la misma ruta que completa el autor). Simulación:
+ // se cambia en memoria. No toca autor, asistencia ni equipo.
+ async tiempoGol({fixture_id,id,minuto,segundo,periodo}){
+  this.#escritura();if(id==null||id==='')throw Error('Falta el gol.');this.#tiempo(minuto,periodo);
+  if(!Number.isInteger(minuto)||!Number.isInteger(segundo)||segundo<0||segundo>59)throw Error('Minuto o segundo inválido.');if(![1,2].includes(periodo))throw Error('Período inválido.');
+  if(!this.mock){const d=await this.#http('gol/'+encodeURIComponent(id),'PATCH',{fixture_id:Number(fixture_id),minuto,segundo,periodo});const g=this.goles.find(g=>String(g.id)===String(id));if(g&&String(this.actual.fixture_id)===String(fixture_id))Object.assign(g,{minuto,segundo,periodo});return {ok:true,gol:d?.gol||{id,minuto,segundo,periodo}};}
+  this.#fixture(fixture_id);const g=this.goles.find(g=>String(g.id)===String(id));if(!g)throw Error('Gol no encontrado en la planilla.');Object.assign(g,{minuto,segundo,periodo});return {ok:true,gol:structuredClone(g)};
+ }
  async datosLocales({fixture_id,accion,jugador_id,numero,jugo,lado,estado,local,visita}){
   this.#escritura();this.#fixture(fixture_id);const e=this.extras[String(fixture_id)]||{jugadores:{},arqueros:{}};
   if(['numero','alineacion'].includes(accion)){this.#jugador(jugador_id);e.jugadores[jugador_id]??={};if(accion==='numero'){if(numero!==null&&(!Number.isInteger(numero)||numero<0||numero>99))throw Error('N° camiseta inválido.');e.jugadores[jugador_id].numero=numero;}else{if(!jugo&&(this.goles.some(g=>g.jugador_id===jugador_id)||this.tarjetas.some(t=>t.jugador_id===jugador_id)))throw Error('Un jugador con goles o tarjetas no se puede desmarcar.');e.jugadores[jugador_id].jugo=!!jugo;}}

@@ -125,3 +125,21 @@ dialog.el-reloj menu { display: flex; gap: 8px; justify-content: flex-end; paddi
 .planilla-admin .selector-fecha .sf-dia.sel, .planilla-admin .selector-fecha .sf-tarjeta.sel { background: var(--oro); color: #141414; }
 .planilla-admin .sf-cuerpo { grid-template-columns: 1fr; }
 .planilla-admin .sf-tarjetas { grid-template-columns: 1fr; }
+/* Goles de la planilla en la línea (goles-linea.mjs): línea amarilla vertical con etiqueta; clic = ver, arrastrar = corregir. */
+.el-goles { position: absolute; inset: 0; pointer-events: none; z-index: 7; }
+.el-gol { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #FFD400; box-shadow: 0 0 6px rgba(255,212,0,.7); pointer-events: auto; cursor: ew-resize; }
+.el-gol::before { content: ''; position: absolute; top: 0; bottom: 0; left: -6px; right: -6px; }
+.el-gol span { position: absolute; bottom: 2px; left: 5px; background: #FFD400; color: #141414; font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 3px; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.el-gol.aprox { background: repeating-linear-gradient(#FFD400 0 6px, transparent 6px 10px); box-shadow: none; }
+.el-gol.sel { width: 5px; margin-left: -2px; }
+.el-gol.sel span { outline: 2px solid #fff; }
+.el-gol.moviendo { opacity: .85; background: #fff27a; }
+.el-goles-lista { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 0; }
+.el-goles-lista > strong { color: #FFD400; font-size: 13px; }
+.el-gol-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 6px; border-left: 3px solid #FFD400; background: #1a1a12; border-radius: 3px; }
+.el-gol-fila.sel { background: #2b2614; }
+.el-gol-txt { flex: 1 1 320px; font-size: 13px; }
+.el-gol-fila button { min-height: 32px; padding: 2px 10px; font-size: 12px; }
+dialog.el-dialogo-gol .dg-tabla { border-collapse: collapse; margin: 8px 0; font-size: 18px; }
+dialog.el-dialogo-gol .dg-tabla th { text-align: left; padding: 4px 14px 4px 0; color: #9da7b3; font-weight: 600; font-size: 13px; }
+dialog.el-dialogo-gol .dg-nuevo { color: #FFD400; font-weight: 700; }

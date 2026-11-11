@@ -38,7 +38,7 @@ export async function prepararSegmentoObs(seg,dirTrabajo,{correr,sonda,signal}={
 }
 
 // ---------- Marcador para un video crudo del iPhone ----------
-const LARGO_1T=Number(process.env.CERRITOS_LARGO_1T)||23*60;
+export const LARGO_1T=Number(process.env.CERRITOS_LARGO_1T)||23*60;
 export function leerTimer(dir){try{const l=JSON.parse(fs.readFileSync(resolve(dir,'.cerritos/timer.json'),'utf8'));return Array.isArray(l)?l:[];}catch{return [];}}
 const instante=e=>{const c=Date.parse(e.ultimo_cambio);return Number.isFinite(c)?c:e.t;};
 // Reloj de la liga en un instante (ms unix) según los cambios guardados por RegistroTimer.

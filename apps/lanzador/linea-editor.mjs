@@ -5,7 +5,8 @@ import {nombreSeguro} from './biblioteca.mjs';
 import {sondearCompleto} from './partido-media.mjs';
 import {medirCalidad} from './calidad.mjs';
 import {carpetaAnimaciones} from './partido-edicion.mjs';
-import {configMarcador,leerTimer,firmaMarcador,datosBarras} from './fuente-partido.mjs';
+import {configMarcador,leerTimer,firmaMarcador,datosBarras,LARGO_1T} from './fuente-partido.mjs';
+import {golesEnLinea,relojEnLinea,cambioGol} from './goles-linea.mjs';
 import {sondear} from './media.mjs';
 import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
@@ -190,7 +191,31 @@ export class EditorLinea{
   const items=d.linea.items,eventos=leerTimer(j.b.dir),per=periodos(items),porMedio={};
   for(const it of items)if(it.tipo==='clip'&&!porMedio[it.medio]){const m=this.medios(j).find(x=>x.id===it.medio);if(m)porMedio[m.id]=this.cfgMarcador(j,items,planilla,eventos,m,per[it.id]||1).cfg;}
   const obs=this.medios(j).filter(m=>this.esObs(j,m)).map(m=>m.id);
-  return {ok:true,local:j.d.partido.equipo_local||'Local',visita:j.d.partido.equipo_visitante||'Visita',porMedio,obs,datos:datosBarras(j.d.partido,planilla),ajustes:d.linea.ajustesReloj||{}};}
+  return {ok:true,local:j.d.partido.equipo_local||'Local',visita:j.d.partido.equipo_visitante||'Visita',porMedio,obs,datos:datosBarras(j.d.partido,planilla),ajustes:d.linea.ajustesReloj||{},largo1t:LARGO_1T,goles:this.golesLinea(j,items,porMedio,planilla)};}
+ // Goles de la planilla sobre la línea del partido (líneas amarillas): instante de la línea, autor y equipo.
+ golesLinea(j,items,porMedio,planilla){const eq=planilla?.equipos||{},nombres={};for(const e of Object.values(eq))for(const x of e.jugadores||[])nombres[x.id]=x.nombre;
+  const nombreEquipo=l=>l==='visita'?j.d.partido.equipo_visitante:j.d.partido.equipo_local;
+  return golesEnLinea(items,porMedio,planilla?.goles||[],{largo1t:LARGO_1T,nombres}).map(({gol,...x})=>({...x,equipo:nombreEquipo(x.autor),suma:nombreEquipo(x.lado)}));}
+ // «El gol fue aquí»: nuevo tiempo del gol desde el instante t de la línea (o minuto/segundo/periodo directos).
+ // Sin confirmado devuelve el cambio (valor anterior y nuevo) para preguntar; con confirmado:true lo escribe en la
+ // planilla de la liga (Liga.tiempoGol) y actualiza la copia del partido (marcador quemado, resúmenes y highlight).
+ async corregirGol(fixture,{gol_id,t,minuto,segundo,periodo,confirmado=false}={}){const j=this.trabajo(fixture),d=this.datos(j),c=this.completos;
+  const planilla=await c.planillaDe(j).catch(()=>null);if(!planilla)throw Error('Sin planilla del partido: cárgalo desde el fixture para corregir goles.');
+  const g=(planilla.goles||[]).find(x=>String(x.id)===String(gol_id));if(!g)throw Error('Ese gol ya no está en la planilla: recarga el partido.');
+  let nuevo;if(t!=null){const prev=await this.marcadorPrevia(fixture);if(!prev.ok)throw Error(prev.mensaje);const v=relojEnLinea(d.linea.items,prev.porMedio,+t,{largo1t:LARGO_1T});
+   if(!v)throw Error('Pon el cabezal sobre un video del partido (no en una animación).');if(!v.corre)throw Error('En ese punto el reloj del partido está detenido (pausa, VAR o antes del saque): elige el momento del gol con el reloj corriendo.');nuevo={periodo:v.periodo,minuto:v.minuto,segundo:v.segundo};}
+  else nuevo={periodo:+periodo,minuto:+minuto,segundo:+segundo};
+  if(![1,2].includes(nuevo.periodo)||!Number.isInteger(nuevo.minuto)||nuevo.minuto<0||nuevo.minuto>180||!Number.isInteger(nuevo.segundo)||nuevo.segundo<0||nuevo.segundo>59)throw Error('Tiempo del gol inválido.');
+  const cambio=cambioGol(g,nuevo);if(!confirmado||cambio.igual)return {confirmar:!cambio.igual,cambio};
+  if(d.youtube?.video)throw Error('Este partido ya se subió a YouTube: el video publicado no cambia (corrige el gol en la planilla si hace falta).');
+  const r=await c.liga.tiempoGol({fixture_id:d.partido.fixture_id,id:g.id,...nuevo});
+  // copia del partido: se vuelve a leer de la liga; si no se puede, se corrige aquí
+  let nueva=null;try{nueva=(await c.liga.consultarPartido(d.partido.fixture_id))?.planilla||null;}catch{}
+  if(nueva?.goles?.some(x=>String(x.id)===String(g.id)))d.planilla=nueva;else{d.planilla={...planilla,goles:(planilla.goles||[]).map(x=>String(x.id)===String(g.id)?{...x,...nuevo}:x)};}
+  if(d.planilla?.goles)d.planilla.goles=d.planilla.goles.map(x=>String(x.id)===String(g.id)?{...x,...nuevo}:x);
+  if(d.unido?.fuente?.tipo==='linea'){d.unido=null;d.pedidos={};}
+  this.log(`Gol ${g.id}: ${cambio.antes.minuto}:${String(cambio.antes.segundo).padStart(2,'0')} (${cambio.antes.periodo}T) -> ${nuevo.minuto}:${String(nuevo.segundo).padStart(2,'0')} (${nuevo.periodo}T) en la planilla.`);
+  c.guardar(j);return {ok:true,cambio,gol:r?.gol||null};}
  // Genera en segundo plano las animaciones de resumen (para verlas en la vista previa antes de compilar).
  prepararAnimaciones(fixture){const j=this.trabajo(fixture);if(j.animando)return {estado:'trabajando'};
   j.animando=this.animacionesResumen(j).then(r=>{j.animando=null;return r;},e=>{j.animando=null;this.log('Animaciones de resumen: '+e.message);});return {estado:'trabajando'};}
@@ -269,6 +294,7 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   else if(ruta==='cancelar')json(editor.cancelar(fx));
   else if(ruta==='proxy')json(editor.pedirProxy(fx,d.id));
   else if(ruta==='ajuste-reloj')json(editor.ajustarReloj(fx,d));
+  else if(ruta==='gol-tiempo')json(await editor.corregirGol(fx,d));
   else if(ruta==='animaciones')json(editor.prepararAnimaciones(fx));
   else if(ruta==='subir-highlight')json(editor.subirHighlight(fx,d));
   else if(ruta==='carpeta'){abrirCarpeta(editor.trabajo(fx).b.dir);json({ok:true});}
