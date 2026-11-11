@@ -126,15 +126,13 @@
           </div>
           <details>
             <summary>Elegir partido</summary>
-            <label class="check"><input id="soloPruebas" type="checkbox" checked> Solo partidos PRUEBA APP</label>
-            <select id="elegirFixture" aria-label="Partido para planillar" class="ancho">
-              <option value="">Partido al aire</option>
-            </select>
+            <p class="suave">Elige el día en el calendario y pulsa el partido para planillarlo.</p>
+            <div id="selectorPlanilla"></div>
+            <button id="partidoAlAire" class="discreto">Usar el partido al aire</button>
             <div class="fila">
               <input id="fixtureManual" type="number" min="1" placeholder="ID del fixture" aria-label="ID manual del fixture">
               <button id="usarFixture">Cargar ID</button>
             </div>
-            <button id="recargarPartidos">Actualizar lista</button>
           </details>
           <button id="resetPrueba" hidden>Restablecer partido de prueba</button><button id="reiniciarSimulacion" class="discreto" hidden>Reiniciar simulación</button>
         </div></div>

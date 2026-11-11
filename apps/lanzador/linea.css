@@ -80,3 +80,48 @@ dialog.el-reloj label { display: flex; flex-direction: column; gap: 4px; font-we
 dialog.el-reloj select, dialog.el-reloj input { font-size: 20px; padding: 4px 8px; }
 dialog.el-reloj .er-error { color: #ff7b72; min-height: 1.2em; margin: 4px 0; }
 dialog.el-reloj menu { display: flex; gap: 8px; justify-content: flex-end; padding: 0; margin: 12px 0 0; }
+/* Selector de partido por fecha (selector-fecha.mjs): pestaña YouTube y planilla. */
+.selector-fecha { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 12px; }
+.sf-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sf-barra input[data-sf="filtro"] { flex: 1 1 220px; }
+.sf-check { display: inline-flex; gap: 6px; align-items: center; }
+.sf-cuerpo { display: grid; grid-template-columns: minmax(250px, 300px) 1fr; gap: 14px; align-items: start; }
+@media (max-width: 900px) { .sf-cuerpo { grid-template-columns: 1fr; } }
+.sf-calendario { border: 1px solid var(--borde); border-radius: 6px; padding: 8px; background: #181818; }
+.sf-mes { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.sf-mes strong { text-transform: capitalize; color: var(--oro); }
+.sf-mes button { min-height: 32px; padding: 2px 12px; }
+.sf-semana, .sf-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+.sf-semana span { font-size: 11px; color: var(--suave); text-transform: uppercase; }
+.sf-dia { position: relative; min-height: 34px; padding: 2px; font-size: 13px; border-radius: 4px; }
+.sf-dia.vacio { visibility: hidden; }
+.sf-dia:disabled { opacity: .35; cursor: default; background: transparent; }
+.sf-dia.con { border-color: var(--oro); font-weight: 700; }
+.sf-dia.con i { position: absolute; right: 2px; top: 1px; font-size: 9px; font-style: normal; color: var(--oro); }
+.sf-dia.hoy { box-shadow: inset 0 -3px 0 var(--verde); }
+.sf-dia.sel, .sf-atajos button.sel { background: var(--oro); color: #141414; }
+.sf-dia.sel i { color: #141414; }
+.sf-atajos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sf-atajos button { min-height: 32px; padding: 2px 10px; font-size: 12px; }
+.sf-titulo { margin: 0 0 8px; text-transform: none; font-size: 14px; }
+.sf-titulo::first-letter { text-transform: uppercase; }
+.sf-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.sf-tarjeta { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto auto; gap: 4px 8px; align-items: center; text-align: center; padding: 10px; min-height: 0; border-radius: 6px; background: #222; cursor: pointer; }
+.sf-tarjeta:hover { border-color: var(--oro); }
+.sf-tarjeta.sel { border: 2px solid var(--oro); background: #2b2614; }
+.sf-equipo { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.sf-equipo strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.sf-escudo { width: 40px; height: 40px; object-fit: contain; border-radius: 50%; }
+.sf-escudo.sf-sin { display: inline-flex; align-items: center; justify-content: center; background: #333; color: var(--oro); font-weight: 700; }
+.sf-vs { font-size: 18px; font-weight: 700; color: var(--oro); }
+.sf-pie { grid-column: 1 / -1; color: var(--suave); font-size: 11px; }
+.sf-estado { grid-column: 1 / -1; font-size: 11px; font-weight: 700; letter-spacing: .03em; color: var(--suave); }
+.sf-estado.sf-envivo { color: var(--rojo); }
+.sf-estado.sf-finalizado { color: #7fb894; }
+.sf-tarjeta.prueba { border-style: dashed; }
+/* en la planilla (fondo claro) */
+.planilla-admin .selector-fecha .sf-calendario, .planilla-admin .selector-fecha .sf-tarjeta { background: #fff; color: #111; border-color: #bbb; }
+.planilla-admin .selector-fecha button, .planilla-admin .selector-fecha input { color: #111; background: #f2f2f2; border-color: #bbb; }
+.planilla-admin .selector-fecha .sf-dia.sel, .planilla-admin .selector-fecha .sf-tarjeta.sel { background: var(--oro); color: #141414; }
+.planilla-admin .sf-cuerpo { grid-template-columns: 1fr; }
+.planilla-admin .sf-tarjetas { grid-template-columns: 1fr; }
