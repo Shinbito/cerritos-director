@@ -110,3 +110,13 @@ test('mesas guardadas: renombrar y borrar (nunca borra videos); duplicados al re
  // Mesa guardada dañada: no aparece en la lista ni rompe nada.
  fs.writeFileSync(resolve(dir,'mesas','rota.json'),'{x');assert.deepEqual(m.guardadas().map(g=>g.nombre),['Fecha 3 (Pulpos)']);
 }));
+test('mesa: «Nueva mesa» la deja vacía y sin nombre; pide confirmar si hay cambios; no toca archivos ni mesas guardadas',()=>conTmp(async dir=>{
+ const archivo=resolve(dir,'local','mesa-trabajo.json'),v1=resolve(dir,'A.mp4'),v2=resolve(dir,'B.mp4');fs.writeFileSync(v1,'a');fs.writeFileSync(v2,'b');
+ const m=new MesaTrabajo({archivo});m.agregar({ruta:v1});m.agregar({ruta:v2});
+ let r=m.nuevaMesa();assert.equal(r.confirmar,true,'sin nombre y con videos = cambios sin guardar');assert.equal(m.lista().length,2,'sin confirmar no cambia nada');
+ m.guardarComo('Fecha 3');r=m.nuevaMesa();assert.equal(r.ok,true,'ya guardada: no pregunta');
+ assert.deepEqual([m.lista().length,m.estado().nombre,m.estado().cambios],[0,null,false]);
+ assert.ok(fs.existsSync(v1)&&fs.existsSync(v2),'los videos siguen en el disco');assert.equal(m.guardadas().length,1,'la mesa guardada sigue');
+ const otra=new MesaTrabajo({archivo});assert.equal(otra.lista().length,0,'queda vacía al reiniciar');assert.equal(otra.nueva,false,'no se vuelve a llenar sola');
+ m.agregar({ruta:v1});r=m.nuevaMesa({descartar:true});assert.equal(r.ok,true);assert.equal(m.lista().length,0);
+}));

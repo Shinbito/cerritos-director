@@ -68,6 +68,11 @@ export class MesaTrabajo{
   const e=this.estado();if(e.cambios&&!descartar)
    return {ok:false,confirmar:true,mensaje:`La mesa actual${e.nombre?' «'+e.nombre+'»':''} tiene cambios sin guardar. ¿Guardarla antes de cargar «${g.nombre}»?`};
   this.medios=g.medios.map(m=>({...m}));this.activa={clave:g.clave,nombre:g.nombre};this.cambios=false;this.guardar();return {ok:true,modo,nombre:g.nombre,videos:this.medios.length};}
+ // 16-11: «Nueva mesa de trabajo»: deja la mesa vacía y sin nombre (como un proyecto nuevo). No borra archivos ni mesas
+ // guardadas. Si la actual tiene cambios sin guardar, pide confirmar (igual que al cargar otra).
+ nuevaMesa({descartar=false}={}){const e=this.estado();
+  if(e.cambios&&!descartar)return {ok:false,confirmar:true,mensaje:`La mesa actual${e.nombre?' «'+e.nombre+'»':''} tiene cambios sin guardar. ¿Guardarla antes de empezar una nueva?`};
+  this.medios=[];this.activa=null;this.cambios=false;this.nueva=false;this.guardar();return {ok:true};}
  renombrarMesa(clave,nuevo){const g=this.leerMesa(String(clave));if(!g)throw Error('Esa mesa guardada ya no existe.');const n=nombreMesa(nuevo),c=claveMesa(n);
   if(c!==g.clave&&this.leerMesa(c))throw Error(`Ya hay una mesa guardada «${this.leerMesa(c).nombre}».`);
   this.escribirMesa(c,n,g.medios);if(c!==g.clave){if(this.carpeta)fs.rmSync(this.rutaMesa(g.clave),{force:true});else this.memoria.delete(g.clave);}

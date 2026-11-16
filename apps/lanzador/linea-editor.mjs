@@ -355,6 +355,7 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   // Mesas guardadas: sin nombre = «Guardar» (Ctrl+S) de la mesa activa.
   else if(ruta==='mesa/guardar')json(d.nombre==null?editor.mesa.guardarActiva():editor.mesa.guardarComo(d.nombre,{sobrescribir:!!d.sobrescribir}));
   else if(ruta==='mesa/cargar')json(editor.mesa.cargarMesa(d.clave,{modo:d.modo||'reemplazar',descartar:!!d.descartar}));
+  else if(ruta==='mesa/nueva')json(editor.mesa.nuevaMesa({descartar:!!d.descartar}));
   else if(ruta==='mesa/renombrar')json(editor.mesa.renombrarMesa(d.clave,d.nombre));
   else if(ruta==='mesa/borrar-guardada')json(editor.mesa.borrarMesa(d.clave));
   else if(ruta==='guardar')json(editor.guardar(fx,d));

@@ -32,7 +32,7 @@ function error(e) {
 
 async function api(url, datos) {
   if(apiDemo)return apiDemo(url,datos);
-  const r = await fetch(url, datos === undefined ? {signal:AbortSignal.timeout(5000)} : {
+  const r = await fetch(url, datos === undefined ? {signal:AbortSignal.timeout(30000)} : {  // 16-11: 5 s era poco con el PC cargado (la mesa daba "signal timed out")
     signal: AbortSignal.timeout(120000), method: 'POST', headers: {'X-Cerritos': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(datos)
   });
   const texto = await r.text();
