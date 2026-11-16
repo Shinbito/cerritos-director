@@ -14,20 +14,21 @@ export async function estadoReceptor(puerto,{fetchFn=fetch,timeout=800}={}){
 export class ArranqueVar{
  constructor({log=()=>{},ahora=()=>Date.now()}={}){Object.assign(this,{log,ahora});this.camaras=new Map();}
  de(nombre){let c=this.camaras.get(nombre);if(!c)this.camaras.set(nombre,c={fallos:0,hasta:0,inicio:0,motivo:null});return c;}
- // Anota el motivo de no lanzar (o de una caída) sólo si es nuevo para esa cámara.
- avisar(nombre,motivo){const c=this.de(nombre);if(c.motivo===motivo)return false;c.motivo=motivo;this.log(nombre+': '+motivo);return true;}
+ // Anota el motivo sólo si su CATEGORÍA es nueva para esa cámara: el texto del receptor («reconectando: <error>») puede
+ // variar entre intentos y no debe volver a llenar el registro.
+ avisar(nombre,motivo,detalle=''){const c=this.de(nombre);if(c.motivo===motivo)return false;c.motivo=motivo;this.log(nombre+': '+motivo+(detalle?' ('+detalle+')':''));return true;}
  // ¿Se puede lanzar ahora? `estado` = respuesta del /estado del receptor (null si no responde).
  decidir(nombre,estado){const c=this.de(nombre),t=this.ahora();
   if(t<c.hasta)return {lanzar:false,motivo:'esperando',espera:c.hasta-t};
   if(!receptorConVideo(estado)){const det=estado?.estado?String(estado.estado).slice(0,140):estado?'sin video':'el receptor no responde';
-   this.avisar(nombre,'no se arranca hasta que llegue video del iPhone ('+det+')');return {lanzar:false,motivo:'sin video'};}
+   this.avisar(nombre,'no se arranca hasta que llegue video del iPhone',det);return {lanzar:false,motivo:'sin video'};}
   return {lanzar:true};}
  lanzado(nombre){const c=this.de(nombre);c.inicio=this.ahora();
   if(c.motivo?.startsWith('no se arranca')){c.motivo=null;this.log(nombre+': llega video, se arranca el buffer');}else if(!c.fallos&&!c.motivo)this.log('arranca '+nombre);}
  // ffmpeg terminó: programa la próxima espera. Devuelve los ms de espera.
  murio(nombre,error=''){const c=this.de(nombre),t=this.ahora();if(c.inicio&&t-c.inicio>=SANO_MS)c.fallos=0;
   const espera=ESPERAS_VAR[Math.min(c.fallos,ESPERAS_VAR.length-1)];c.fallos++;c.hasta=t+espera;c.inicio=0;
-  this.avisar(nombre,'se detuvo'+(error?': '+String(error).slice(0,200):'')+' · reintento con espera creciente (hasta '+ESPERAS_VAR.at(-1)/1000+' s)');return espera;}
+  this.avisar(nombre,'se detuvo; reintento con espera creciente (hasta '+ESPERAS_VAR.at(-1)/1000+' s)',error?String(error).slice(0,200):'');return espera;}
  // El iPhone se desconectó: al volver empieza de cero.
  olvidar(nombre){this.camaras.delete(nombre);}
 }

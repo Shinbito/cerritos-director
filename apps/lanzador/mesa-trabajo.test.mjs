@@ -51,4 +51,9 @@ test('mesa en el editor: lo importado en un partido aparece en la mesa del otro,
  assert.deepEqual(ed2.mesaEstado().map(m=>m.nombre).sort(),['IMG_7.MOV','viejo.mp4']);
  fs.rmSync(v);const f=await ed2.agregarDesdeMesa(2,[id]);assert.deepEqual(f.agregados,[]);assert.match(f.errores[0],/ya no existe/);assert.equal(ed2.mesaEstado().find(m=>m.id===id).falta,true);
  assert.equal(await ed2.miniaturaMesa(id),null,'sin archivo no hay miniatura');assert.deepEqual(ed2.quitarDeMesa({id}),{ok:true,borrado:false});
+ // «Borrar archivo» de un video que está en «Videos del partido» pero en ninguna línea: sale también de ahí y el
+ // editor de ese partido sigue funcionando (antes proxys() fallaba con statSync del archivo borrado).
+ const otro=resolve(dir,'IMG_9.MOV');fs.writeFileSync(otro,'z');await ed2.agregarRutas(1,[otro]);const id9=idMedio(otro);
+ assert.equal(ed2.quitarDeMesa({id:id9,borrarArchivo:true}).confirmar,true);assert.deepEqual(ed2.quitarDeMesa({id:id9,borrarArchivo:true,confirmado:true}),{ok:true,borrado:true});
+ assert.ok(!fs.existsSync(otro));assert.ok(!completos.trabajos.get('1').d.linea.medios.some(m=>m.id===id9));assert.doesNotThrow(()=>ed2.proxys(1));
 }));

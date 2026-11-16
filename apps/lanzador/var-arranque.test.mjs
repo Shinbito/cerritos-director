@@ -4,9 +4,9 @@ const RECHAZO={conectado:false,grabando:false,fps:0,estado:'reconectando: el iPh
 
 test('VAR: con el iPhone por USB pero sin video en el receptor NO se lanza, y el motivo se registra una sola vez',()=>{
  const logs=[];let t=0;const a=new ArranqueVar({log:m=>logs.push(m),ahora:()=>t});
- for(let i=0;i<20;i++){assert.equal(a.decidir('VAR iPhone 1',RECHAZO).lanzar,false);t+=5000;}
- assert.equal(logs.length,1,'un solo aviso en 100 s: '+logs.join(' | '));assert.match(logs[0],/rechazó la conexión/);
- assert.equal(a.decidir('VAR iPhone 1',null).lanzar,false,'receptor que no responde');assert.match(logs.at(-1),/no responde/);
+ for(let i=0;i<20;i++){assert.equal(a.decidir('VAR iPhone 1',{...RECHAZO,estado:i%2?RECHAZO.estado:'reconectando: [WinError 10061] conexión denegada'}).lanzar,false);t+=5000;}
+ assert.equal(logs.length,1,'un solo aviso en 100 s: '+logs.join(' | '));assert.match(logs[0],/no se arranca hasta que llegue video del iPhone \(reconectando: /);
+ assert.equal(a.decidir('VAR iPhone 1',null).lanzar,false,'receptor que no responde');assert.equal(logs.length,1,'misma categoría: no se repite aunque cambie el texto');
  // Llega video: se lanza y queda anotado que volvió.
  assert.equal(a.decidir('VAR iPhone 1',{conectado:true,fps:30}).lanzar,true);a.lanzado('VAR iPhone 1');assert.match(logs.at(-1),/llega video/);
  assert.ok(receptorConVideo({conectado:false,fps:12}),'fps > 0 también cuenta');assert.ok(!receptorConVideo({}));

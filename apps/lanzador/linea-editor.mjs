@@ -49,7 +49,10 @@ export class EditorLinea{
  async agregarDesdeMesa(fixture,ids){if(!Array.isArray(ids)||!ids.length||ids.length>200)throw Error('Elige uno o más videos de la mesa.');const rutas=[],errores=[];
   for(const id of ids){const m=this.mesa.buscar(id);if(!m)errores.push(String(id)+': ya no está en la mesa');else if(!fs.existsSync(m.ruta))errores.push(m.nombre+': el archivo ya no existe ('+m.ruta+')');else rutas.push(m.ruta);}
   const r=rutas.length?await this.agregarRutas(fixture,rutas):{agregados:[],errores:[]};return {agregados:r.agregados,errores:[...errores,...r.errores]};}
- quitarDeMesa({id,confirmado=false,borrarArchivo=false}={}){return this.mesa.quitar(id,{usadoEn:this.usadoEn(id),confirmado:!!confirmado,borrarArchivo:!!borrarArchivo});}
+ // Archivo borrado: también sale de «Videos del partido» donde estaba (no está en ninguna línea: quitar() lo exige);
+ // si no, la lista de vistas livianas hacía statSync de un archivo que ya no existe.
+ quitarDeMesa({id,confirmado=false,borrarArchivo=false}={}){const r=this.mesa.quitar(id,{usadoEn:this.usadoEn(id),confirmado:!!confirmado,borrarArchivo:!!borrarArchivo});
+  if(r.ok&&borrarArchivo)for(const j of this.completos.trabajos?.values?.()||[]){const l=j.d?.linea;if(l?.medios?.some(m=>m.id===id)){l.medios=l.medios.filter(m=>m.id!==id);try{this.completos.guardar(j);}catch{}}}return r;}
  async miniaturaMesa(id){const m=this.mesa.buscar(id);if(!m||!fs.existsSync(m.ruta))return null;const dir=this.completos?.dir?resolve(this.completos.dir,'mesa-miniaturas'):resolve(os.tmpdir(),'cerritos-mesa-miniaturas');
   const ruta=resolve(dir,`${m.id}-${Math.round(fs.statSync(m.ruta).mtimeMs)}.jpg`);if(fs.existsSync(ruta))return ruta;if(this.enCola>40)throw Error('Demasiadas miniaturas pendientes.');this.enCola++;
   const tarea=this.fotos.then(()=>fs.existsSync(ruta)?ruta:this.foto(m.ruta,ruta,Math.min(1,(m.duracion||2)/2)));this.fotos=tarea.catch(()=>{}).finally(()=>this.enCola--);return tarea;}

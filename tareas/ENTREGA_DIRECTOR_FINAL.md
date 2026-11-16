@@ -118,7 +118,9 @@ No se consultó: ningún bug quedó trabado al 2.º intento y no hubo decisiones
 
 ## Qué falta / límites
 - **Corte exacto con HEVC** (15-11): en el editor los bordes van con x265 «faster» (`bordesRapidos`; las exportaciones
-  de partes siguen «slow»). HEVC 1080p60 sintético, un corte: bordes 14,3 s → 4,6 s (total 17,7 s → 7,5 s). R1 real:
+  de partes siguen «slow»). HEVC 1080p60 sintético, un corte: bordes 14,3 s → 4,6 s (total 17,7 s → 7,5 s). Material real
+  (`prepararParte` directo, verificación `-xerror` y duración OK): `real_P1.mp4` (Pulpos, 18,4 s) 100,2 s → 33,1 s;
+  `real_I1.mov` (iPhone, 12,7 s) 72,3 s → 18,0 s. La batería completa R1
   no se pudo repetir el 15-11 (la batería esperó 8 min a tener 3 GB de RAM libres; había otros ffmpeg ajenos):
   repetir con `probar-compilar-real.mjs --solo R1` (antes 278 s). Lo que queda: la verificación final (`-xerror`, decodifica todo el tramo, ~10x tiempo real en CPU).
 - **Cola de compilación** (bug #9, 15-11): persistente en `<datos locales>/cola-compilacion.json`. Decisión tomada (la
