@@ -173,7 +173,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
  async function corregirGol(g,tLinea){if(highlight)return;if(fixture==null)throw Error('Carga primero el partido.');if(reproduciendo)parar();clearTimeout(guardarTimer);await guardar();
   const r=await api('/partido-completo/linea/gol-tiempo',{fixture_id:fixture,gol_id:g.id,t:tLinea});if(!r.confirmar){$('.el-resumen').textContent='El gol ya tenía ese tiempo en la planilla.';return;}
   if(!await dialogoGol(g,r.cambio)){pintarGoles();return;}
-  await api('/partido-completo/linea/gol-tiempo',{fixture_id:fixture,gol_id:g.id,t:tLinea,confirmado:true});golSel=g.id;await cargarMarcador();$('.el-resumen').textContent=`Gol corregido en la planilla: ${r.cambio.antes.periodo}T ${textoMinuto(r.cambio.antes)} → ${r.cambio.nuevo.periodo}T ${textoMinuto(r.cambio.nuevo)}`;}
+  const w=await api('/partido-completo/linea/gol-tiempo',{fixture_id:fixture,gol_id:g.id,t:tLinea,confirmado:true});golSel=g.id;await cargarMarcador();$('.el-resumen').textContent=`Gol corregido ${w?.solo_local?'en este proyecto (la planilla de la liga no cambió todavía)':'en la planilla'}: ${r.cambio.antes.periodo}T ${textoMinuto(r.cambio.antes)} → ${r.cambio.nuevo.periodo}T ${textoMinuto(r.cambio.nuevo)}`;}
  // ---------- marcador en la vista previa ----------
  // La MISMA página del marcador de OBS/Kick (gol-obs.html, servida por la app) en un iframe 1280x720 escalado sobre
  // el video, con el mismo estado que se quema (marcador-estado.mjs): lo que se ve aquí es lo que sale en el video.

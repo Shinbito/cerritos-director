@@ -260,14 +260,19 @@ export class EditorLinea{
   if(![1,2].includes(nuevo.periodo)||!Number.isInteger(nuevo.minuto)||nuevo.minuto<0||nuevo.minuto>180||!Number.isInteger(nuevo.segundo)||nuevo.segundo<0||nuevo.segundo>59)throw Error('Tiempo del gol inválido.');
   const cambio=cambioGol(g,nuevo);if(!confirmado||cambio.igual)return {confirmar:!cambio.igual,cambio};
   if(d.youtube?.video)throw Error('Este partido ya se subió a YouTube: el video publicado no cambia (corrige el gol en la planilla si hace falta).');
-  const r=await c.liga.tiempoGol({fixture_id:d.partido.fixture_id,id:g.id,...nuevo});
+  // 16-11: el servidor de la liga todavía no acepta cambiar el minuto de un gol que ya tiene autor (PATCH /app/gol/{id}
+  // solo completa el autor y responde 409 "Ese gol ya tiene autor"). Mientras no se actualice, la corrección queda en la
+  // copia de este partido (video, marcador quemado y resúmenes) y se avisa que la planilla de la liga no cambió.
+  let r=null,soloLocal=null;
+  try{r=await c.liga.tiempoGol({fixture_id:d.partido.fixture_id,id:g.id,...nuevo});}
+  catch(e){if(!/ya tiene autor|TODO VPS|HTTP (404|405|409)|(404|405|409)/i.test(e.message))throw e;soloLocal=e.message;}
   // copia del partido: se vuelve a leer de la liga; si no se puede, se corrige aquí
-  let nueva=null;try{nueva=(await c.liga.consultarPartido(d.partido.fixture_id))?.planilla||null;}catch{}
+  let nueva=null;if(!soloLocal)try{nueva=(await c.liga.consultarPartido(d.partido.fixture_id))?.planilla||null;}catch{}
   if(nueva?.goles?.some(x=>String(x.id)===String(g.id)))d.planilla=nueva;else{d.planilla={...planilla,goles:(planilla.goles||[]).map(x=>String(x.id)===String(g.id)?{...x,...nuevo}:x)};}
   if(d.planilla?.goles)d.planilla.goles=d.planilla.goles.map(x=>String(x.id)===String(g.id)?{...x,...nuevo}:x);
   if(d.unido?.fuente?.tipo==='linea'){d.unido=null;d.pedidos={};}
-  this.log(`Gol ${g.id}: ${cambio.antes.minuto}:${String(cambio.antes.segundo).padStart(2,'0')} (${cambio.antes.periodo}T) -> ${nuevo.minuto}:${String(nuevo.segundo).padStart(2,'0')} (${nuevo.periodo}T) en la planilla.`);
-  c.guardar(j);return {ok:true,cambio,gol:r?.gol||null};}
+  this.log(`Gol ${g.id}: ${cambio.antes.minuto}:${String(cambio.antes.segundo).padStart(2,'0')} (${cambio.antes.periodo}T) -> ${nuevo.minuto}:${String(nuevo.segundo).padStart(2,'0')} (${nuevo.periodo}T) ${soloLocal?'solo en este proyecto (la liga no lo aceptó: '+soloLocal+')':'en la planilla'}.`);
+  c.guardar(j);return {ok:true,cambio,gol:r?.gol||null,...(soloLocal?{solo_local:true,aviso:'Corregido en este proyecto (video, marcador y resúmenes). La planilla de la liga todavía no permite cambiar el minuto de un gol con autor: '+soloLocal}:{})};}
  // Genera en segundo plano las animaciones de resumen (para verlas en la vista previa antes de compilar).
  prepararAnimaciones(fixture){const j=this.trabajo(fixture);if(j.animando)return {estado:'trabajando'};
   j.animando=this.animacionesResumen(j).then(r=>{j.animando=null;return r;},e=>{j.animando=null;this.log('Animaciones de resumen: '+e.message);});return {estado:'trabajando'};}
