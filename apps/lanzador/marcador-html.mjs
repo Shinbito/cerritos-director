@@ -101,7 +101,8 @@ export function argsMarcadorHtml(entrada,salida,{lista,pulso,barras=[],duracion,
   ...(claves.length?[...(/amf|qsv/.test(codec)?['-forced_idr','1']:/nvenc/.test(codec)?['-forced-idr','1']:[]),'-force_key_frames',claves.map(t=>t.toFixed(3)).join(',')]:[]),
   // 16-11: salida SIEMPRE en BT.709 de 8 bits, rango tv, bien etiquetada (el HDR del iPhone salía azul y con matriz «gbr»,
   // lo que además rompía la conversión de las animaciones: «Unable to parse colorspace gbr»).
-  '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv','-movflags','+faststart',salida]};
+  // (sin «faststart»: es un archivo intermedio que sólo lee ffmpeg; reordenarlo era reescribir cada video quemado entero en el disco)
+  '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv',salida]};
 }
 // Barras de gol (tiempos del video) -> tiempos de la salida que empieza en `ini` y dura `duracion`: fuera las que no
 // se ven; la que empezó antes del rango parte desde el cuadro que corresponde (saltar).

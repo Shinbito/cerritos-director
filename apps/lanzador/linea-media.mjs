@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';import {createHash} from 'node:crypto';
 import {FFMPEG} from './var.mjs';
 import {sondearCompleto,unirPartido} from './partido-media.mjs';
 import {prepararParte} from './partes-media.mjs';
-import {argsSalida,paramsColor,normalizarPieza,buscarAnimacion,carpetaAnimaciones} from './partido-edicion.mjs';
+import {argsSalida,paramsColor,normalizarPieza,codificadorDe,buscarAnimacion,carpetaAnimaciones} from './partido-edicion.mjs';
 import {Progreso,posiciones,duracionItem,validarLinea,TRANSICIONES} from './linea-modelo.mjs';
 import {LOGO_LIGA} from './animacion-resumen.mjs';
 import {filtroVertical} from './highlight-auto.mjs';
@@ -157,7 +157,7 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
      // HEVC 1080p60) y en cache por (archivo, formato, duración): al volver a compilar se reusan al tiro.
      const rapido=(args,o)=>correrPaso(dur)(args.map(x=>x==='slow'?'faster':x),o);
      let out;if(placa){out=resolve(dir,`pieza-${piezas.size}.mp4`);aux.push(out);await normalizarPieza(fuente,out,{v:destino.v,a:destino.a,signal,sonda,correr:rapido});}
-     else{let st=null;try{st=fs.statSync(fuente);}catch{}const firma=createHash('sha1').update(JSON.stringify([fuente,st?.size,st?.mtimeMs,dur,firmaUnion({streams:[{codec_type:'video',...destino.v},...(destino.a?[{codec_type:'audio',...destino.a}]:[])]}),destino.v.profile,destino.v.level,destino.v.time_base,destino.a?.bit_rate])).digest('hex').slice(0,16);
+     else{let st=null;try{st=fs.statSync(fuente);}catch{}const firma=createHash('sha1').update(JSON.stringify([fuente,st?.size,st?.mtimeMs,dur,firmaUnion({streams:[{codec_type:'video',...destino.v},...(destino.a?[{codec_type:'audio',...destino.a}]:[])]}),destino.v.profile,destino.v.level,destino.v.time_base,destino.a?.bit_rate,'cab2',codificadorDe(destino.v),destino.v.extradata||''])).digest('hex').slice(0,16);
       out=resolve(cache,`norm-${firma}.mp4`);if(!fs.existsSync(out)){const tmp=out+'.parcial.mp4';try{await normalizarPieza(fuente,tmp,{v:destino.v,a:destino.a,signal,sonda,correr:rapido});fs.renameSync(tmp,out);}finally{fs.rmSync(tmp,{force:true});}}else avisar(1);}
      piezas.set(clave,out);}
     archivos.push({archivo:piezas.get(clave),item:it});}
