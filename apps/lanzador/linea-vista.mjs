@@ -204,7 +204,9 @@ export function crearLinea({cont,api,error,modo='partido'}){
  function escalarMarcador(){const fr=$('.el-marcador'),p=$('.el-pantalla');if(!fr||!p)return;const W=p.clientWidth,H=p.clientHeight,ar=(video.videoWidth&&video.videoHeight)?video.videoWidth/video.videoHeight:16/9;
   const w=Math.min(W,H*ar),h=w/ar;fr.style.left=((W-w)/2)+'px';fr.style.top=((H-h)/2)+'px';fr.style.transform=`scale(${w/1280})`;}
  function tiempoVideo(){const e=itemEn(items,t);return e&&e.item.tipo==='clip'?{e,tv:e.item.inicio+(t-e.t0)}:null;}
- function pintarMarcador(){const fr=$('.el-marcador'),nota=$('.el-marcador-nota');if(!fr)return;const x=tiempoVideo(),cfg=x&&marc?.ok?marc.porMedio?.[x.e.item.medio]:null,obs=!!(x&&marc?.obs?.includes(x.e.item.medio));
+ // Config del marcador de un clip: la de su grupo de reloj (gruposReloj) o, en proyectos sin divisiones, la de su video.
+ const cfgDe=it=>marc?.porMedio?.[marc.grupos?.[it.id]||it.medio]||null;
+ function pintarMarcador(){const fr=$('.el-marcador'),nota=$('.el-marcador-nota');if(!fr)return;const x=tiempoVideo(),cfg=x&&marc?.ok?cfgDe(x.e.item):null,obs=!!(x&&marc?.obs?.includes(x.e.item.medio));
   if(!ops.marcador||highlight||!x||obs){fr.hidden=true;nota.hidden=!(x&&obs&&ops.marcador&&!highlight);nota.textContent='Grabación de OBS: ya trae el marcador (no se agrega otro)';return;}
   if(!cfg){fr.hidden=true;nota.hidden=false;nota.textContent=marc?.mensaje||'Cargando marcador…';return;}
   nota.hidden=!(cfg.manual||cfg.estimado);nota.textContent=cfg.manual?'Reloj ajustado a mano':'Reloj estimado (sin cronómetro de la liga): ajústalo con «Ajustar reloj aquí»';
@@ -283,7 +285,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
    <p>En este punto del video el reloj del partido marca:</p>
    <div class="er-campos"><label>Tiempo <select name="periodo"><option value="1">1T</option><option value="2">2T</option></select></label>
    <label>Reloj (min:seg) <input name="reloj" inputmode="numeric" placeholder="12:30" autocomplete="off" size="6"></label></div>
-   <p class="suave">El tiempo (1T/2T) se aplica a todo este video. Reloj vacío = se calcula solo.</p><p class="er-error" role="alert"></p>
+   <p class="suave">El reloj y el tiempo (1T/2T) se aplican sólo a este clip: las otras partes del mismo video (por ejemplo tras «Dividir») no cambian. Reloj vacío = se calcula solo.</p><p class="er-error" role="alert"></p>
    <menu><button value="auto" type="submit" class="discreto">Volver a automático</button><button value="cancelar" type="submit" formnovalidate>Cancelar</button><button value="guardar" type="submit" class="el-grande">Guardar</button></menu></form>`;raiz.append(d);}
   const f=d.querySelector('form');f.periodo.value=String(periodo===2?2:1);f.reloj.value=valor;d.querySelector('.er-donde').textContent=donde;d.querySelector('.er-error').textContent='';
   return new Promise(ok=>{
@@ -294,12 +296,13 @@ export function crearLinea({cont,api,error,modo='partido'}){
  // ---------- acciones ----------
  const acciones={
   // Electron no tiene window.prompt(): diálogo propio con el tiempo (1T/2T) y el reloj (min:seg) de ESTE video.
-  reloj:async()=>{const x=tiempoVideo();if(!x)throw Error('Pon el cabezal sobre un clip del partido.');const medio=x.e.item.medio,cfg=marc?.porMedio?.[medio];
+  // Sólo el clip bajo el cabezal (reloj y 1T/2T): las otras partes del mismo video, p. ej. tras «Dividir», no cambian.
+  reloj:async()=>{const x=tiempoVideo();if(!x)throw Error('Pon el cabezal sobre un clip del partido.');const clip=x.e.item,cfg=cfgDe(clip);
    const actual=cfg?relojDe(x.tv,cfg).replace(/^[12]T /,'').replace(/ .*$/,''):'',per=cfg?.periodo||x.e.item.periodoManual||1;
    const r=await dialogoReloj({periodo:per,reloj:/^\d+:\d+$/.test(actual)?actual:'',donde:reloj(t)+' de la línea · '+(x.e.item.nombre||'video')+' '+reloj(x.tv)});if(!r)return;
-   const nuevos=items.map(it=>it.tipo==='clip'&&it.medio===medio?(r.auto?(({periodoManual,...resto})=>resto)(it):{...it,periodoManual:r.periodo}):it);
-   aplicar(nuevos);clearTimeout(guardarTimer);await guardar();
-   await api('/partido-completo/linea/ajuste-reloj',{fixture_id:fixture,medio,video_s:x.tv,reloj_s:r.auto||r.reloj==null?null:r.reloj});await cargarMarcador();pintarMarcador();},
+   clearTimeout(guardarTimer);await guardar();
+   const res=await api('/partido-completo/linea/ajuste-reloj',{fixture_id:fixture,item:clip.id,video_s:x.tv,reloj_s:r.auto||r.reloj==null?null:r.reloj,periodo:r.auto?null:r.periodo});
+   aplicar(res.items);clearTimeout(guardarTimer);await guardar();await cargarMarcador();pintarMarcador();},
   play:()=>reproduciendo?parar():play(),inicio:()=>{vista(0,{tocar:true});seguirCabezal();},atras:()=>{vista(t-5,{tocar:true});seguirCabezal();},adelante:()=>{vista(t+5,{tocar:true});seguirCabezal();},
   dividir:()=>{const n=dividir(items,t);if(n===items)return;aplicar(n);},
   marcarEntrada:()=>{const e=itemEn(items,t);if(e?.item.tipo!=='clip')throw Error('Pon el cabezal sobre un clip para marcar la entrada (I).');const nuevo=recortar(items,e.item.id,{inicio:e.item.inicio+(t-e.t0)});aplicar(nuevo);const p=posiciones(items).find(x=>x.id===e.item.id);if(p)vista(p.t0,{tocar:true});},

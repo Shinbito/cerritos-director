@@ -90,6 +90,23 @@ export function insertarEntretiempo(items,t,duracion,{detectar=true,extra={}}={}
 // Un entretiempo sin ningún clip antes (p. ej. pegado con el cabezal al inicio) no convierte todo en 2T.
 export function periodos(items){let k=items.findIndex(it=>it.tipo==='animacion'&&it.animacion==='entretiempo');if(k>=0&&!items.slice(0,k).some(it=>it.tipo==='clip'))k=-1;const m={};items.forEach((it,i)=>{if(it.tipo==='clip')m[it.id]=[1,2].includes(+it.periodoManual)?+it.periodoManual:k>=0?(i<k?1:2):(it.periodo||1);});return m;}
 // Tiempo de cada video (el de su primer clip en la línea): un video se quema con un solo marcador.
+// Ajuste manual del reloj de UN clip («Ajustar reloj aquí»): en el segundo video_s del video el reloj marca reloj_s.
+export const ajusteValido=a=>!!a&&Number.isFinite(+a.video_s)&&+a.video_s>=0&&Number.isFinite(+a.reloj_s)&&+a.reloj_s>=0&&+a.reloj_s<=3600;
+// Reloj y tiempo (1T/2T) por CLIP: los clips de un mismo archivo con distinto tiempo o distinto ajuste manual son
+// «grupos» distintos (un video que trae el final del 1T y el comienzo del 2T, dividido). Cada grupo es un medio
+// virtual (misma ruta, id «<medio>~n», base = medio original) con su propia configuración de marcador; si todos los
+// clips de un archivo van juntos, el id no cambia (proyectos viejos y cachés del quemado siguen igual).
+// Devuelve {items (con medio = grupo), medios (con los virtuales), grupoDe: {idClip: idGrupo}}.
+export function gruposReloj(items,medios=[]){const per=periodos(items),clave=it=>(per[it.id]||1)+(ajusteValido(it.reloj)?'|'+(+it.reloj.video_s)+'|'+(+it.reloj.reloj_s):''),porMedio=new Map();
+ for(const it of items)if(it.tipo==='clip'){const l=porMedio.get(it.medio)||[];if(!l.includes(clave(it)))l.push(clave(it));porMedio.set(it.medio,l);}
+ const grupoDe={},extra=[],vistos=new Set();
+ const nuevos=items.map(it=>{if(it.tipo!=='clip')return it;const l=porMedio.get(it.medio);if(l.length<2){grupoDe[it.id]=it.medio;return it;}
+  const k=l.indexOf(clave(it)),id=it.medio+'~'+(k+1);grupoDe[it.id]=id;
+  if(!vistos.has(id)){vistos.add(id);const m=medios.find(x=>x.id===it.medio);if(m)extra.push({...m,id,base:m.id,nombre:m.nombre+' ('+(k+1)+')',...(ajusteValido(it.reloj)?{reloj:it.reloj}:{})});}
+  return {...it,medio:id};});
+ // medios sin división: el ajuste del clip (si lo tiene) viaja en el medio
+ const base=medios.map(m=>{const l=porMedio.get(m.id);if(!l||l.length>1)return m;const it=items.find(x=>x.tipo==='clip'&&x.medio===m.id&&ajusteValido(x.reloj));return it?{...m,reloj:it.reloj}:m;});
+ return {items:nuevos,medios:[...base,...extra],grupoDe};}
 export function periodosPorMedio(items){const per=periodos(items),m={};for(const it of items)if(it.tipo==='clip'&&!(it.medio in m))m[it.medio]=per[it.id]||1;return m;}
 // Highlight: una transición entre cada par de clips, alternando 1,2,3,4,5,1,... (se recalculan tras cada cambio).
 // duracion: segundos, o función numero=>segundos (cada transición puede durar distinto).
@@ -110,7 +127,7 @@ export function validarLinea(items,medios=[]){
   if(it.tipo==='transicion'&&!(it.numero>=1&&it.numero<=TRANSICIONES))throw Error('Transición inválida.');
  }
  if(items.filter(it=>it.animacion==='entretiempo').length>1)throw Error('Hay más de una animación de entretiempo.');
- return items.map(it=>({id:it.id,tipo:it.tipo,nombre:String(it.nombre||'').slice(0,200),inicio:r3(+it.inicio),fin:r3(+it.fin),max:r3(+it.max||+it.fin),...(it.tipo==='clip'?{medio:it.medio,...(it.periodo?{periodo:+it.periodo}:{}),...([1,2].includes(+it.periodoManual)?{periodoManual:+it.periodoManual}:{})}:{}),...(it.animacion?{animacion:it.animacion}:{}),...(it.numero?{numero:+it.numero}:{}),...(it.clip?{clip:String(it.clip)}:{})}));
+ return items.map(it=>({id:it.id,tipo:it.tipo,nombre:String(it.nombre||'').slice(0,200),inicio:r3(+it.inicio),fin:r3(+it.fin),max:r3(+it.max||+it.fin),...(it.tipo==='clip'?{medio:it.medio,...(it.periodo?{periodo:+it.periodo}:{}),...([1,2].includes(+it.periodoManual)?{periodoManual:+it.periodoManual}:{}),...(ajusteValido(it.reloj)?{reloj:{video_s:Math.round(+it.reloj.video_s*10)/10,reloj_s:Math.round(+it.reloj.reloj_s)}}:{})}:{}),...(it.animacion?{animacion:it.animacion}:{}),...(it.numero?{numero:+it.numero}:{}),...(it.clip?{clip:String(it.clip)}:{})}));
 }
 // Deshacer / rehacer: guarda copias de la lista completa (son pocas decenas de items).
 export class Historial{

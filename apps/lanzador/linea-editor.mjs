@@ -12,7 +12,7 @@ import {golesEnLinea,relojEnLinea,cambioGol} from './goles-linea.mjs';
 import {sondear} from './media.mjs';
 import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
-import {validarLinea,periodos,periodosPorMedio,velocidadSubida,TRANSICIONES,crearAnimacion} from './linea-modelo.mjs';
+import {validarLinea,periodos,periodosPorMedio,gruposReloj,ajusteValido,velocidadSubida,TRANSICIONES,crearAnimacion} from './linea-modelo.mjs';
 import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso,crearVertical,formaOnda} from './linea-media.mjs';
 import {contenidoResumen,generarResumen,buscarEstadisticas,golesObs,firmaResumen,RESUMEN_S} from './animacion-resumen.mjs';
 import {claveAnon} from './oauth.mjs';
@@ -190,7 +190,9 @@ export class EditorLinea{
   {const fx=String(d.partido.fixture_id??fixture);if(this.colaGlobal?.some(x=>x.fixture===fx))this.colaGlobal=this.colaGlobal.filter(x=>x.fixture!==fx);}
   if(!highlight)c.editable(j);
   // FOTO de la línea en este momento: se puede seguir editando y guardando mientras compila.
-  const lineaViva=highlight?d.lineaHighlight:d.linea,linea=JSON.parse(JSON.stringify(lineaViva)),firma=firmaLinea(lineaViva),medios=highlight?this.mediosHighlight(j):this.medios(j);let items=validarLinea(linea.items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
+  const lineaViva=highlight?d.lineaHighlight:d.linea,linea=JSON.parse(JSON.stringify(lineaViva)),firma=firmaLinea(lineaViva);let medios=highlight?this.mediosHighlight(j):this.medios(j);let items=validarLinea(linea.items,medios);
+  // Partido: reloj y tiempo por CLIP (gruposReloj): cada grupo de clips de un archivo lleva su propio marcador quemado.
+  if(!highlight){const g=gruposReloj(items,medios);items=g.items;medios=g.medios;}if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
   // Líneas guardadas antes del bloque «Resumen del partido» (o armadas solas): se agrega antes de la animación final.
   if(!highlight&&linea.opciones?.resumen!==false&&!items.some(it=>it.animacion==='resumenPartido')){const k=items.findIndex(it=>it.animacion==='final');items.splice(k<0?items.length:k,0,{...crearAnimacion('resumenPartido',RESUMEN_S),nombre:'Resumen del partido (estadísticas)'});}
   // Se reserva el trabajo ANTES de esperar la planilla: si no, un doble clic (o dos partidos a la vez) pasaba los
@@ -198,7 +200,7 @@ export class EditorLinea{
   c.ocupado=true;c.actual=j;j.control=new AbortController();j.compilacion={tipo,estado:'trabajando',porcentaje:0,etapa:'preparando',detalle:'Revisando los videos',restante:null,inicio:new Date().toISOString()};this.guardarCola();
   // Marcador por defecto: si el partido no tiene planilla (goles) se compila sin él y queda el aviso.
   let avisoMarcador=null,quemar=null;this.avisoMarcador=null;
-  try{if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items,{...(linea.ajustesReloj||{})});}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}
+  try{if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items,{...(linea.ajustesReloj||{})},medios);}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}
    j.control.signal.throwIfAborted();}
   catch(e){const cancelado=j.control?.signal.aborted;j.cola=null;c.ocupado=false;c.actual=null;j.control=null;j.compilacion=cancelado?{tipo,estado:'cancelado',mensaje:'Compilación cancelada.'}:null;this.guardarCola();if(cancelado)return j.compilacion;throw e;}
   const alcance1T=highlight&&linea.alcance==='1T';
@@ -226,24 +228,26 @@ export class EditorLinea{
  // Marcador quemado por video (se guarda en .cerritos/marcador y se reusa si no cambió nada), igual que la fuente «iPhone + marcador».
  // Configuración del marcador de un video de la línea (reloj + goles en segundos del video). La usan el quemado y la
  // vista previa, así lo que se ve al editar es lo que sale. El ajuste manual del reloj (por video) manda.
- cfgMarcador(j,items,planilla,eventos,m,periodo,ajustes=null){const orden=[];for(const it of items)if(it.tipo==='clip'&&!orden.includes(it.medio))orden.push(it.medio);
+ // lista = medios a usar (con los grupos virtuales de gruposReloj); m.reloj = ajuste del clip/grupo, que manda sobre el
+ // ajuste viejo por archivo (ajustesReloj[medio], que queda como valor por defecto de los proyectos anteriores).
+ cfgMarcador(j,items,planilla,eventos,m,periodo,ajustes=null,lista=null){const medios=lista||this.medios(j),orden=[];for(const it of items)if(it.tipo==='clip'&&!orden.includes(it.medio))orden.push(it.medio);
   // videos anteriores del MISMO tiempo según la línea (periodo manual o entretiempo), no según el nombre del archivo
-  const pm=periodosPorMedio(items),ids=orden.slice(0,orden.indexOf(m.id)).filter(id=>(pm[id]||1)===periodo),previas=ids.map(id=>this.medios(j).find(x=>x.id===id)).filter(Boolean).map((x,i)=>({id:x.id,periodo,segmento:i+1,duracion:x.duracion}));
+  const pm=periodosPorMedio(items),ids=orden.slice(0,orden.indexOf(m.id)).filter(id=>(pm[id]||1)===periodo),previas=ids.map(id=>medios.find(x=>x.id===id)).filter(Boolean).map((x,i)=>({id:x.id,periodo,segmento:i+1,duracion:x.duracion}));
   const a={id:m.id,periodo,segmento:previas.length+1,duracion:m.duracion,...(m.creado_ms?{inicio_unix_ms:m.creado_ms}:{})};
   // Lo que la línea usa de este video: el reloj parte al inicio de lo usado y no corre en lo cortado entre clips.
   const usado=tramosUsados(items,m.id),huecos=usado.slice(1).map((u,i)=>({desde:usado[i].fin,hasta:u.inicio}));
   // Sin cronómetro: sigue donde terminó el video anterior del mismo tiempo (su reloj al final de lo usado; respeta su
   // ajuste manual). Así el 2.º, 3.º... video del 2T no vuelve a 0:00.
-  let continuar=null;const prev=ids.at(-1)&&this.medios(j).find(x=>x.id===ids.at(-1));
-  if(prev){const pc=this.cfgMarcador(j,items,planilla,eventos,prev,periodo,ajustes).cfg,fin=tramosUsados(items,prev.id).at(-1)?.fin??prev.duracion;continuar={saque:usado[0]?.inicio||0,base:relojEn(fin,pc)};}
+  let continuar=null;const prev=ids.at(-1)&&medios.find(x=>x.id===ids.at(-1));
+  if(prev){const pc=this.cfgMarcador(j,items,planilla,eventos,prev,periodo,ajustes,medios).cfg,fin=tramosUsados(items,prev.id).at(-1)?.fin??prev.duracion;continuar={saque:usado[0]?.inicio||0,base:relojEn(fin,pc)};}
   else if(usado[0]?.inicio)continuar={saque:usado[0].inicio,base:0};
-  return {a,cfg:configMarcador(a,{partido:j.d.partido,planilla,eventos,previas,ajuste:(ajustes||this.datos(j).linea.ajustesReloj||{})[m.id]||null,continuar,huecos})};}
+  return {a,cfg:configMarcador(a,{partido:j.d.partido,planilla,eventos,previas,ajuste:ajusteValido(m.reloj)?m.reloj:(ajustes||this.datos(j).linea.ajustesReloj||{})[m.base||m.id]||null,continuar,huecos})};}
  async marcadorPrevia(fixture){const j=this.trabajo(fixture),d=this.datos(j),planilla=await this.completos.planillaDe(j).catch(()=>null);
   if(!planilla)return {ok:false,mensaje:'Sin planilla del partido: el marcador necesita los goles (carga el partido desde el fixture).'};
-  const items=d.linea.items,eventos=leerTimer(j.b.dir),per=periodos(items),porMedio={};
-  for(const it of items)if(it.tipo==='clip'&&!porMedio[it.medio]){const m=this.medios(j).find(x=>x.id===it.medio);if(m)porMedio[m.id]=this.cfgMarcador(j,items,planilla,eventos,m,per[it.id]||1).cfg;}
+  const g=gruposReloj(d.linea.items,this.medios(j)),items=g.items,eventos=leerTimer(j.b.dir),per=periodos(items),porMedio={};
+  for(const it of items)if(it.tipo==='clip'&&!porMedio[it.medio]){const m=g.medios.find(x=>x.id===it.medio);if(m)porMedio[m.id]=this.cfgMarcador(j,items,planilla,eventos,m,per[it.id]||1,null,g.medios).cfg;}
   const obs=this.medios(j).filter(m=>this.esObs(j,m)).map(m=>m.id);
-  return {ok:true,local:j.d.partido.equipo_local||'Local',visita:j.d.partido.equipo_visitante||'Visita',porMedio,obs,datos:datosBarras(j.d.partido,planilla),ajustes:d.linea.ajustesReloj||{},largo1t:LARGO_1T,goles:this.golesLinea(j,items,porMedio,planilla)};}
+  return {ok:true,local:j.d.partido.equipo_local||'Local',visita:j.d.partido.equipo_visitante||'Visita',porMedio,obs,datos:datosBarras(j.d.partido,planilla),ajustes:d.linea.ajustesReloj||{},grupos:g.grupoDe,largo1t:LARGO_1T,goles:this.golesLinea(j,items,porMedio,planilla)};}
  // Goles de la planilla sobre la línea del partido (líneas amarillas): instante de la línea, autor y equipo.
  golesLinea(j,items,porMedio,planilla){const eq=planilla?.equipos||{},nombres={};for(const e of Object.values(eq))for(const x of e.jugadores||[])nombres[x.id]=x.nombre;
   const nombreEquipo=l=>l==='visita'?j.d.partido.equipo_visitante:j.d.partido.equipo_local;
@@ -254,7 +258,7 @@ export class EditorLinea{
  async corregirGol(fixture,{gol_id,t,minuto,segundo,periodo,confirmado=false}={}){const j=this.trabajo(fixture),d=this.datos(j),c=this.completos;
   const planilla=await c.planillaDe(j).catch(()=>null);if(!planilla)throw Error('Sin planilla del partido: cárgalo desde el fixture para corregir goles.');
   const g=(planilla.goles||[]).find(x=>String(x.id)===String(gol_id));if(!g)throw Error('Ese gol ya no está en la planilla: recarga el partido.');
-  let nuevo;if(t!=null){const prev=await this.marcadorPrevia(fixture);if(!prev.ok)throw Error(prev.mensaje);const v=relojEnLinea(d.linea.items,prev.porMedio,+t,{largo1t:LARGO_1T});
+  let nuevo;if(t!=null){const prev=await this.marcadorPrevia(fixture);if(!prev.ok)throw Error(prev.mensaje);const v=relojEnLinea(gruposReloj(d.linea.items,this.medios(j)).items,prev.porMedio,+t,{largo1t:LARGO_1T});
    if(!v)throw Error('Pon el cabezal sobre un video del partido (no en una animación).');if(!v.corre)throw Error('En ese punto el reloj del partido está detenido (pausa, VAR o antes del saque): elige el momento del gol con el reloj corriendo.');nuevo={periodo:v.periodo,minuto:v.minuto,segundo:v.segundo};}
   else nuevo={periodo:+periodo,minuto:+minuto,segundo:+segundo};
   if(![1,2].includes(nuevo.periodo)||!Number.isInteger(nuevo.minuto)||nuevo.minuto<0||nuevo.minuto>180||!Number.isInteger(nuevo.segundo)||nuevo.segundo<0||nuevo.segundo>59)throw Error('Tiempo del gol inválido.');
@@ -277,7 +281,17 @@ export class EditorLinea{
  prepararAnimaciones(fixture){const j=this.trabajo(fixture);if(j.animando)return {estado:'trabajando'};
   j.animando=this.animacionesResumen(j).then(r=>{j.animando=null;return r;},e=>{j.animando=null;this.log('Animaciones de resumen: '+e.message);});return {estado:'trabajando'};}
  // "En el segundo video_s de este video el reloj marca reloj_s" (null = volver al cálculo automático).
- ajustarReloj(fixture,{medio,video_s,reloj_s}){const j=this.trabajo(fixture),d=this.datos(j);if(!this.medios(j).some(m=>m.id===medio))throw Error('Video desconocido.');
+ // Con `item`: el ajuste (y el tiempo 1T/2T, `periodo`) es SÓLO de ese clip; los otros clips del mismo archivo no cambian
+ // (al dividir, la parte nueva hereda el ajuste porque es una copia del clip). Si el archivo tenía el ajuste viejo por
+ // archivo, se copia a sus otros clips (se siguen viendo igual) y se borra. Sin `item`: el ajuste viejo por archivo.
+ ajustarReloj(fixture,{medio,item,video_s,reloj_s,periodo}){const j=this.trabajo(fixture),d=this.datos(j);
+  if(item!=null){const it=d.linea.items.find(x=>x.id===item&&x.tipo==='clip');if(!it)throw Error('Ese clip ya no está en la línea: vuelve a intentarlo.');
+   if(reloj_s!=null&&(!(+video_s>=0)||!(+reloj_s>=0)||+reloj_s>60*60))throw Error('Tiempo inválido.');if(periodo!=null&&![1,2].includes(+periodo))throw Error('Tiempo (1T/2T) inválido.');
+   const viejo=d.linea.ajustesReloj?.[it.medio];if(viejo){for(const x of d.linea.items)if(x.tipo==='clip'&&x.medio===it.medio&&x!==it&&!ajusteValido(x.reloj))x.reloj={...viejo};delete d.linea.ajustesReloj[it.medio];}
+   if(reloj_s==null)delete it.reloj;else it.reloj={video_s:Math.round(+video_s*10)/10,reloj_s:Math.round(+reloj_s)};
+   if(periodo==null)delete it.periodoManual;else it.periodoManual=+periodo;
+   if(d.unido?.fuente?.tipo==='linea'&&!d.youtube?.video){d.unido=null;d.pedidos={};}this.completos.guardar(j);return {ok:true,items:d.linea.items,ajustes:d.linea.ajustesReloj||{}};}
+  if(!this.medios(j).some(m=>m.id===medio))throw Error('Video desconocido.');
   d.linea.ajustesReloj||={};if(reloj_s==null)delete d.linea.ajustesReloj[medio];else{if(!(+video_s>=0)||!(+reloj_s>=0)||+reloj_s>60*60)throw Error('Tiempo inválido.');d.linea.ajustesReloj[medio]={video_s:Math.round(+video_s*10)/10,reloj_s:Math.round(+reloj_s)};}
   if(d.unido?.fuente?.tipo==='linea'&&!d.youtube.video){d.unido=null;d.pedidos={};}
   this.completos.guardar(j);return {ok:true,ajustes:d.linea.ajustesReloj};}
@@ -285,16 +299,16 @@ export class EditorLinea{
  // por el nombre por defecto de OBS (2026-11-08 10-15-30.mp4) o porque el usuario la marcó (m.obs).
  esObs(j,m){if(m.obs!=null)return !!m.obs;const n=basename(m.ruta||'');if(/^\d{4}-\d{2}-\d{2}[ _]\d{2}-\d{2}-\d{2}/.test(n))return true;
   try{const idx=JSON.parse(fs.readFileSync(resolve(j.b.dir,'.cerritos/obs-grabacion.json'),'utf8'));return (idx.segmentos||[]).some(s=>s.archivo&&resolve(String(s.archivo)).toLowerCase()===resolve(m.ruta).toLowerCase());}catch{return false;}}
- async quemador(j,items,ajustes=null){let codecFijo=null,formatoFijo=null;const c=this.completos,planilla=await c.planillaDe(j);if(!planilla)throw Error('El marcador necesita la planilla del partido (goles): carga el partido desde el fixture o desmarca «Marcador en la imagen».');
+ async quemador(j,items,ajustes=null,lista=null){const medios=lista||this.medios(j);let codecFijo=null,formatoFijo=null;const c=this.completos,planilla=await c.planillaDe(j);if(!planilla)throw Error('El marcador necesita la planilla del partido (goles): carga el partido desde el fixture o desmarca «Marcador en la imagen».');
   const eventos=leerTimer(j.b.dir);
   return async(m,{periodo,correr,signal})=>{if(this.esObs(j,m)){this.log('Marcador: '+m.nombre+' es una grabación de OBS (ya trae el marcador): no se le agrega otro.');return m.ruta;}
-   const {a,cfg}=this.cfgMarcador(j,items,planilla,eventos,m,periodo,ajustes);
+   const {a,cfg}=this.cfgMarcador(j,items,planilla,eventos,m,periodo,ajustes,medios);
    // Un solo codificador para todos los videos del partido (se unen por copia: mismo codec obligatorio).
    codecFijo??=await elegirCodificador({correr:args=>correr(args,{signal})});const fam=familiaCodec(codecFijo);
    // Formato de referencia = el del primer video del partido (fps y audio): los demás se ajustan al quemarlos.
    // El audio de referencia es el del primer video QUE TENGA audio: los videos sin audio (la cámara del iPhone antes
    // de la versión con micrófono) reciben una pista de silencio para que el partido se pueda unir por copia.
-   if(!formatoFijo){const ids=[...new Set(items.filter(it=>it.tipo==='clip').map(it=>it.medio))],ms=ids.map(id=>this.medios(j).find(x=>x.id===id)).filter(Boolean);
+   if(!formatoFijo){const ids=[...new Set(items.filter(it=>it.tipo==='clip').map(it=>it.medio))],ms=ids.map(id=>medios.find(x=>x.id===id)).filter(Boolean);
     try{const d0=await this.sonda(ms[0].ruta),v=d0.streams.find(x=>x.codec_type==='video'),[n,q=1]=String(v?.r_frame_rate||'60').split('/').map(Number);formatoFijo={fps:Math.round(n/q)||60};
      for(const mm of ms){const au=(await this.sonda(mm.ruta).catch(()=>null))?.streams?.find(x=>x.codec_type==='audio');if(au){formatoFijo.ar=Number(au.sample_rate)||48000;formatoFijo.ac=Number(au.channels)||2;break;}}}
     catch{formatoFijo={fps:60};}}
