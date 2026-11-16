@@ -100,4 +100,6 @@ export function configMarcador(a,{partido,planilla,eventos,previas,largo1t=LARGO
  const g=golesParte(planilla?.goles,reloj,{duracion:Number(a.duracion)||0,largo1t});
  return {local:partido.equipo_local||'Local',visita:partido.equipo_visitante||'Visita',...reloj,goles:g.goles,previos:g.previos,...(g.planilla.length?{golesPlanilla:g.planilla}:{})};
 }
-export const firmaMarcador=(a,cfg)=>createHash('sha1').update(JSON.stringify([a.id,a.sha256,cfg])).digest('hex').slice(0,10);
+// 'color709-1' (16-11): versión del quemado. Antes un origen HDR del iPhone (10 bits HLG/BT.2020) salía con los colores
+// cambiados (cancha azul, etiqueta de matriz «gbr»); al cambiar la versión no se reutilizan esos videos guardados.
+export const firmaMarcador=(a,cfg)=>createHash('sha1').update(JSON.stringify([a.id,a.sha256,cfg,'color709-1'])).digest('hex').slice(0,10);

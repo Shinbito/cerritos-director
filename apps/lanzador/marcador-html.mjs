@@ -83,12 +83,15 @@ export const FPS_SALIDA=Number(process.env.CERRITOS_MARCADOR_FPS)||0;
 // audio: null = copia; {ar, ac} = AAC a esa frecuencia/canales (para que todos los videos del partido calcen).
 export function argsMarcadorHtml(entrada,salida,{lista,pulso,barras=[],duracion,codec='libx264',bitrate,ancho:W=1920,alto:H=1080,decodificar=null,fps=FPS_SALIDA,audio=null}){
  // decodificar: 'd3d11va' = el HEVC del iPhone se decodifica en el bloque de video de la tarjeta (VCN), no en la CPU.
- const ins=[...(decodificar?['-hwaccel',decodificar]:[]),'-i',entrada,'-f','concat','-safe','0','-i',lista];let n=2,cad=`[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1${fps>0?',fps='+fps:''}[v0];[1:v]format=rgba[mk];[v0][mk]overlay=0:0:eof_action=repeat:format=yuv420[v1]`,ult='v1';
+ const ins=[...(decodificar?['-hwaccel',decodificar]:[]),'-i',entrada,'-f','concat','-safe','0','-i',lista];let n=2,cad=`[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease:out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1${fps>0?',fps='+fps:''}[v0];[1:v]format=rgba[mk];[v0][mk]overlay=0:0:eof_action=repeat:format=yuv420[v1]`,ult='v1';
  if(pulso){ins.push('-stream_loop','-1','-framerate',String(FPS),'-t',String(Math.ceil(duracion+1)),'-i',pulso.patron);const en=pulso.intervalos.map(i=>`between(t,${i.desde.toFixed(3)},${(i.hasta-.001).toFixed(3)})`).join('+');cad+=`;[${n}:v]format=rgba[pl];[${ult}][pl]overlay=${Math.round(pulso.x)}:${Math.round(pulso.y)}:eof_action=pass:enable='${en}'[v2]`;ult='v2';n++;}
  for(const b of barras){ins.push('-framerate',String(b.fps||FPS),'-i',b.patron);cad+=`;[${n}:v]setpts=PTS-STARTPTS+${b.desde.toFixed(3)}/TB,scale=${W}:${H},format=rgba[b${n}];[${ult}][b${n}]overlay=0:0:eof_action=pass:enable='between(t,${b.desde.toFixed(3)},${b.hasta.toFixed(3)})'[m${n}]`;ult='m'+n;n++;}
  // audio.silencio: el video no trae audio -> pista de silencio del largo del video (para unir con los que sí traen).
  let mapaAudio='0:a?';if(audio?.silencio){ins.push('-f','lavfi','-t',String(duracion),'-i',`anullsrc=r=${audio.ar}:cl=${Number(audio.ac)===1?'mono':'stereo'}`);mapaAudio=n+':a';n++;}
- return {ins,filtro:cad,salida:ult,args:(script)=>[...ins,'-/filter_complex',script,'-map','['+ult+']','-map',mapaAudio,...(audio?['-c:a','aac','-b:a','192k','-ar',String(audio.ar),'-ac',String(audio.ac)]:['-c:a','copy']),...argsCodec(codec,{bitrate}),'-movflags','+faststart',salida]};
+ return {ins,filtro:cad,salida:ult,args:(script)=>[...ins,'-/filter_complex',script,'-map','['+ult+']','-map',mapaAudio,...(audio?['-c:a','aac','-b:a','192k','-ar',String(audio.ar),'-ac',String(audio.ac)]:['-c:a','copy']),...argsCodec(codec,{bitrate}),
+  // 16-11: salida SIEMPRE en BT.709 de 8 bits, rango tv, bien etiquetada (el HDR del iPhone salía azul y con matriz «gbr»,
+  // lo que además rompía la conversión de las animaciones: «Unable to parse colorspace gbr»).
+  '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv','-movflags','+faststart',salida]};
 }
 // Igual firma que quemarMarcador (marcador-nativo.mjs): reemplazo directo.
 // opciones extra: fixture, local, visita (para pedir goles_obs a la página), url.
