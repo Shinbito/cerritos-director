@@ -29,13 +29,15 @@ if [ ! -d "$M/RFDETRNano.mlpackage" ] && [ ! -d "$M/RFDETRNano.mlmodelc" ]; then
     fi
   fi
   if [ -f "$M/RFDETRNano.mlpackage.zip" ]; then
-    unzip -q -o "$M/RFDETRNano.mlpackage.zip" -d "$M" && echo "Nano 2.0 descomprimido en Modelos/RFDETRNano.mlpackage"
+    # Zip armado en Windows: unzip avisa por los separadores "\\" (sale con 1, pero extrae bien) y deja carpetas sin u+wx.
+    unzip -q -o "$M/RFDETRNano.mlpackage.zip" -d "$M"; [ $? -le 1 ] && chmod -R u+rwX "$M/RFDETRNano.mlpackage" \
+      && echo "Nano 2.0 descomprimido en Modelos/RFDETRNano.mlpackage"
   fi
 fi
 
 # ---- Medium (y Nano viejo de respaldo) del release modelos-v1 ----
 if [ ! -d "$M/RFDETRMedium.mlmodelc" ] && [ ! -d "$M/RFDETRMedium.mlpackage" ] && command -v gh >/dev/null 2>&1; then
-  echo "Bajando el release modelos-v1 (Medium) de $REPO_CAMARA…"
+  echo "Bajando el release modelos-v1 (Medium) de ${REPO_CAMARA}…"
   TMP="$M/release-tmp"; rm -rf "$TMP"; mkdir -p "$TMP"
   if gh release download modelos-v1 -R "$REPO_CAMARA" -p modelos-coreml.tar.gz -D "$TMP" --clobber \
       && tar -xzf "$TMP/modelos-coreml.tar.gz" -C "$TMP"; then
