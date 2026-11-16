@@ -112,3 +112,42 @@ El panel **Partido completo** agrega Recibir videos → Unir partido → Subir a
 YouTube necesita un cliente OAuth de escritorio en `lanzador/.local/youtube-client.json` y autorizar el canal desde el botón Conectar. El token de renovación se guarda en `.local/youtube-token.json`, con permisos de archivo privados en sistemas POSIX; `.local*/` está ignorado por git y nunca se sirve por HTTP. Callback normal: `http://127.0.0.1:8099/youtube/callback`, con PKCE y estado de un solo uso. No se usaron credenciales reales ni se subieron videos durante estas pruebas.
 
 Guía completa y restricciones de auditoría/cuota: [USO.md](lanzador/USO.md). Tests: `node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs`. Prueba real de unión CPU: `powershell -NoProfile -File apps/lanzador/probar-partido.ps1`. Capturas: `node apps/lanzador/capturas6.mjs` con servidor aislado en 8199 y Puppeteer instalado. El entorno actual impide iniciar Chromium; la igualdad visual final sigue pendiente, registrada en la entrega.
+
+## Conectar YouTube: crear tu client_id en Google Cloud (paso a paso, 06-11-2026)
+
+Sin client_id la app funciona igual que siempre (OBS transmite con la clave que pongas a mano y no se sube nada a
+YouTube). Con client_id se activan **Subir a YouTube** y **Preparar transmisión en YouTube**. El client_id y su
+secreto se guardan **sólo en este PC** (`.local/youtube-client.json`, ignorado por git); nunca van al repo.
+
+1. Entra a <https://console.cloud.google.com/> con la cuenta de Google **dueña del canal** de la liga (o una que la
+   administre) y crea un proyecto nuevo: menú de proyectos → **Proyecto nuevo** → nombre `Cerritos Director` → Crear.
+2. **Habilitar la API:** *APIs y servicios → Biblioteca* → busca **YouTube Data API v3** → **Habilitar**.
+3. **Pantalla de consentimiento** (*Google Auth Platform → Branding / Público*, antes «Pantalla de consentimiento de
+   OAuth»): tipo de usuario **Externo**; nombre de la app `Cerritos Director`; correo de asistencia y de contacto tuyos.
+   En **Público** deja la app en modo **Prueba** y agrega como **usuario de prueba** el correo con que vas a autorizar
+   el canal. (En modo Prueba la autorización dura 7 días: si deja de subir, vuelve a pulsar Conectar; para que no
+   venza hay que publicar la app y, para videos públicos, pasar la auditoría de YouTube — ver USO.md.)
+4. **Permisos (Acceso a los datos):** agrega `.../auth/youtube.upload` y `.../auth/youtube.force-ssl` (este último sólo
+   si vas a transmitir en vivo desde la app).
+5. **Crear el cliente:** *Google Auth Platform → Clientes → Crear cliente* (o *Credenciales → Crear credenciales →
+   ID de cliente de OAuth*) → Tipo de aplicación **App de escritorio** → nombre `Cerritos PC` → Crear.
+   **No** elijas «Aplicación web»: la app usa la vuelta *loopback* `http://127.0.0.1:<puerto>/youtube/callback` con PKCE,
+   que sólo aceptan los clientes de escritorio (cualquier puerto local sirve, no hay que registrar URIs).
+6. Copia el **ID de cliente** (termina en `.apps.googleusercontent.com`) y el **Secreto del cliente** (`GOCSPX-…`).
+   Google lo pide en los clientes de escritorio aunque no es un secreto real; igual no lo compartas ni lo subas a git.
+7. En la app: **YouTube → Partido completo → Cliente de Google** → pega client_id y secreto → **Guardar cliente**.
+   Alternativas: descargar el JSON del cliente y guardarlo como `apps/lanzador/.local/youtube-client.json` (en la
+   app de escritorio: carpeta `local/` del usuario), o definir `CERRITOS_YOUTUBE_CLIENT_ID` y
+   `CERRITOS_YOUTUBE_CLIENT_SECRET` antes de abrir Cerritos.
+8. Pulsa **Conectar canal de YouTube** (sólo subir) o **Conectar para transmitir** (subir + en vivo). Se abre el
+   navegador del sistema: elige la cuenta/canal correcto y acepta. Si Google avisa «app no verificada», pulsa
+   *Configuración avanzada → Ir a Cerritos Director* (es tu propio proyecto). Al volver verás «Canal conectado».
+9. **Transmitir en vivo (opcional):** el canal debe tener habilitado *Emitir en vivo* en YouTube Studio (la primera vez
+   tarda hasta 24 h). Antes del partido pulsa **Preparar transmisión en YouTube**: la app crea la emisión (con la
+   privacidad elegida), el stream RTMP y los enlaza, y deja la dirección y la clave **directo en OBS** (la clave no se
+   muestra ni se guarda). Al iniciar la transmisión en OBS, YouTube sale al aire solo; al pararla, termina sola
+   (o pulsa **Terminar transmisión**). El enlace `youtu.be/…` se envía a la liga en el aviso de «EN VIVO».
+10. Para quitar el acceso: **Desconectar canal** borra el token local; **Olvidar cliente** borra el client_id. Para
+   revocarlo también en Google: <https://myaccount.google.com/permissions>.
+
+Pruebas (sin internet ni credenciales, con un Google falso local): `node --test apps/lanzador/youtube-oauth.test.mjs`.
