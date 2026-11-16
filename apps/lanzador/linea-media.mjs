@@ -94,7 +94,7 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
  fs.mkdirSync(dir,{recursive:true});fs.mkdirSync(cache,{recursive:true});const aux=[];
  const usados=[...new Set(items.filter(it=>it.tipo==='clip').map(it=>it.medio))];
  const quemados=modo==='partido'&&quemar?usados:[];
- const etapas=[{etapa:'preparando',nombre:'Revisando los videos',peso:1},...(quemados.length?[{etapa:'codificando',nombre:'Marcador en '+(quemados.length===1?porId.get(quemados[0]).nombre:quemados.length+' videos (de a '+Math.min(QUEMAR_PARALELO,quemados.length)+' a la vez)'),peso:quemados.reduce((s,id)=>s+porId.get(id).duracion*PESO.marcador,0)/Math.min(QUEMAR_PARALELO,quemados.length)}]:[]),
+ const etapas=[{etapa:'preparando',nombre:'Revisando los videos',peso:1},...(quemados.length?[{etapa:'codificando',nombre:'Marcador en '+(quemados.length===1?porId.get(quemados[0]).nombre:quemados.length+' videos (de a '+Math.min(QUEMAR_PARALELO,quemados.length)+' a la vez)'),peso:quemados.reduce((s,id)=>s+items.filter(it=>it.tipo==='clip'&&it.medio===id).reduce((a,it)=>a+duracionItem(it),0)*PESO.marcador,0)/Math.min(QUEMAR_PARALELO,quemados.length)}]:[]),
   ...items.map(it=>it.tipo==='clip'?{etapa:modo==='partido'?'uniendo':'codificando',nombre:(modo==='partido'?'Cortando ':'Codificando ')+it.nombre,peso:modo==='partido'?(exacto?3:0)+1+duracionItem(it)*(PESO.copia):duracionItem(it)*PESO.codificar}:{etapa:'animaciones',nombre:it.nombre,peso:1+duracionItem(it)*PESO.pieza}),
   {etapa:'uniendo',nombre:'Uniendo el video final',peso:2+items.reduce((s,it)=>s+duracionItem(it),0)*PESO.unir}];
  const prog=new Progreso(etapas);let paso=0;const avisar=f=>alProgreso(prog.avance(paso,f));
@@ -104,9 +104,13 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
   const info=new Map();for(const id of usados){signal?.throwIfAborted();const m=porId.get(id);if(!fs.existsSync(m.ruta))throw Error('No encuentro el video '+m.nombre+' ('+m.ruta+'). ¿Se movió o se desconectó el disco?');info.set(id,await sonda(m.ruta));}
   const rutas=new Map(usados.map(id=>[id,porId.get(id).ruta]));const durQuemado=new Map();
   // Marcador: varios videos A LA VEZ (el codificador de la tarjeta rinde más con 2 sesiones); avance combinado.
-  if(quemados.length){paso++;avisar(0);const total=quemados.reduce((s,id)=>s+porId.get(id).duracion,0)||1,frac=new Map(),cola=[...quemados];
+  // Sólo se quema lo que la línea usa de cada video (o grupo de reloj): el rango [primer inicio, último fin] de sus clips.
+  // El quemado devuelve {ruta, desde}: el video con marcador empieza en `desde` del original (desfase al cortar).
+  const rangoDe=id=>{const cs=items.filter(it=>it.tipo==='clip'&&it.medio===id);return {inicio:Math.max(0,Math.min(...cs.map(c=>c.inicio))),fin:Math.max(...cs.map(c=>c.fin)),cortes:[...new Set(cs.flatMap(c=>[c.inicio,c.fin]))].sort((a,b)=>a-b)};},desfase=new Map();
+  if(quemados.length){paso++;avisar(0);const largo=id=>{const r=rangoDe(id);return Math.max(.1,r.fin-r.inicio);},total=quemados.reduce((s,id)=>s+largo(id),0)||1,frac=new Map(),cola=[...quemados];
    const uno=async id=>{signal?.throwIfAborted();const periodo=Object.entries(periodos).find(([k])=>items.find(it=>it.id===k)?.medio===id)?.[1]||1,m=porId.get(id);
-    const q=await quemar(m,{periodo,signal,correr:(args,o={})=>correr(args,{...o,signal,duracion:o.duracion??m.duracion,alAvance:f=>{frac.set(id,f);avisar([...frac].reduce((s,[k,v])=>s+v*porId.get(k).duracion,0)/total);}})});rutas.set(id,q);frac.set(id,1);
+    const rq=await quemar(m,{periodo,signal,rango:rangoDe(id),correr:(args,o={})=>correr(args,{...o,signal,duracion:o.duracion??largo(id),alAvance:f=>{frac.set(id,f);avisar([...frac].reduce((s,[k,v])=>s+v*largo(k),0)/total);}})});
+    const q=typeof rq==='string'?rq:rq.ruta;rutas.set(id,q);desfase.set(id,typeof rq==='string'?0:Math.max(0,Number(rq.desde)||0));frac.set(id,1);
     // recomprimir puede acortar el video unos cuadros (iPhone VFR): el recorte no debe quedar fuera de la parte
     if(q!==m.ruta){const iq=await sonda(q);info.set(id,iq);const d=Number(iq.format?.duration);if(d>0)durQuemado.set(id,d);}};
    await Promise.all(Array.from({length:Math.min(QUEMAR_PARALELO,cola.length)},async()=>{while(cola.length)await uno(cola.shift());}));}
@@ -133,11 +137,12 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
    if(it.tipo==='clip'){if(!fs.existsSync(rutas.get(it.medio)))throw Error('No encuentro el video '+porId.get(it.medio).nombre+' ('+rutas.get(it.medio)+'): se borró, se movió o se desconectó el disco a mitad de la compilación. Vuelve a ponerlo en su lugar (o quítalo de la línea) y compila de nuevo.');
     if(modo==='partido'){const out=resolve(dir,`${archivos.length}-clip.mp4`);// tope = largo real de la pista de video (el audio suele durar unos ms más que el video y la duración del archivo es
      // la del más largo): un recorte hasta «el final» no debe fallar con «Recorte fuera de la parte».
-     const vInfo=info.get(it.medio)?.streams?.find(s=>s.codec_type==='video'),durV=Number(vInfo?.duration)-Math.max(0,Number(vInfo?.start_time)||0),tope=Math.min(durQuemado.get(it.medio)??Infinity,Number.isFinite(durV)&&durV>0?durV:Infinity),fin=Math.min(it.fin,tope),inicio=Math.min(it.inicio,Math.max(0,fin-.05));
+     const vInfo=info.get(it.medio)?.streams?.find(s=>s.codec_type==='video'),durV=Number(vInfo?.duration)-Math.max(0,Number(vInfo?.start_time)||0),tope=Math.min(durQuemado.get(it.medio)??Infinity,Number.isFinite(durV)&&durV>0?durV:Infinity),off=desfase.get(it.medio)||0,fin=Math.min(it.fin-off,tope),inicio=Math.min(Math.max(0,it.inicio-off),Math.max(0,fin-.05));
      // Clip = el video quemado entero (lo normal con el iPhone): se une tal cual, sin copiarlo antes (evita leer y escribir GB de más).
      if(adaptar.has(it.medio)){aux.push(out);await adaptarClip(rutas.get(it.medio),out,{inicio,fin,v:destino.v,a:destino.a,info:info.get(it.medio),signal,correr:correrPaso(fin-inicio)});archivos.push({archivo:out,item:it});continue;}
      const durArchivo=durQuemado.get(it.medio)??Number(info.get(it.medio)?.format?.duration);
-     if(!exacto&&durQuemado.has(it.medio)&&inicio<=.05&&Number.isFinite(durArchivo)&&fin>=durArchivo-.05){archivos.push({archivo:rutas.get(it.medio),item:it});continue;}
+     // (.12: el contenedor del quemado suele declarar 2 cuadros más que el video, p. ej. 120,067 s para 3600 cuadros a 30 c/s)
+     if(!exacto&&durQuemado.has(it.medio)&&inicio<=.05&&Number.isFinite(durArchivo)&&fin>=durArchivo-.12){archivos.push({archivo:rutas.get(it.medio),item:it});continue;}
      const r=await preparar(rutas.get(it.medio),out,{inicio,fin,exacto,quitar:[]},{signal,correr:correrPaso(dur),sonda,bordesRapidos:true});
      if(r.archivo!==rutas.get(it.medio))aux.push(r.archivo);archivos.push({archivo:r.archivo,item:it});}
     else{const out=resolve(dir,`${archivos.length}-clip.mp4`);aux.push(out);const tieneAudio=info.get(it.medio).streams.some(s=>s.codec_type==='audio');

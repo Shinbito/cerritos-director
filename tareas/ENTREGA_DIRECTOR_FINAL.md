@@ -145,3 +145,75 @@ No se consultó: ningún bug quedó trabado al 2.º intento y no hubo decisiones
 - La escritura real del tiempo del gol usa `PATCH /api/app/gol/{id}` con `minuto/segundo/periodo`: probado contra un
   servidor falso; **confirmar en el VPS** que esa ruta acepta esos campos (antes el código decía «TODO VPS: falta
   edición de tiempo»).
+
+## Compilado más rápido: marcador quemado sólo en los tramos usados (16-11-2026)
+
+Análisis previo: `D:\futbol-bot\tareas\ANALISIS_COMPILADO_LENTO_1611.md` (se quemaron 5.851 s de video para usar 2.663 s).
+
+### Qué cambió
+1. **Se quema sólo lo que la línea usa.** Por cada video (o grupo de reloj `<medio>~n`) se quema el rango
+   [primer inicio, último fin] de sus clips, con `-ss/-t` de entrada (búsqueda exacta). Los estados del marcador, el
+   latido y las barras de gol se generan sólo para ese rango, en tiempos de la salida (`tramosMarcador(...,{desde})`,
+   `barrasEnRango`). El archivo dividido 1T/2T ya no se quema dos veces entero: cada parte quema su tramo.
+   - `quemarMarcadorHtml(..., {rango:{inicio,fin,cortes}})` devuelve `desde`/`hasta`; `quemador` del editor devuelve
+     `{ruta, desde}` y `compilarLinea` descuenta ese desfase al cortar los clips.
+   - **Caché**: el nombre lleva el rango (`<medio>-<firma>-r<ini ms>_<fin ms>-kick.mp4`). Se reusa cualquier quemado con
+     la misma configuración que CUBRA el clip (el video entero de antes también sirve); si el clip se alarga fuera de lo
+     quemado, se quema de nuevo. Acortar un clip no vuelve a quemar (si la configuración del reloj no cambió).
+   - **Audio**: al quemar un rango el audio se recodifica a AAC (misma frecuencia/canales). Por copia con `-ss` quedaba
+     ~0,85 s de audio previo escondido por la edit list, que al unir corría el video respecto del audio (medido).
+   - **Fotogramas clave en los cortes** (`-force_key_frames` + `-forced_idr 1` en AMF/QSV/NVENC): los clips se sacan
+     del quemado por copia justo en el corte. Antes, sin «Corte exacto», cada corte se corría al fotograma clave vecino
+     (GOP de 8 s de la tarjeta): en la prueba el partido salía de 248 s para una línea de 220 s.
+   - Un clip que es todo su quemado se une tal cual, sin copiarlo.
+2. **Capa recortada / sin scale-pad: medido, no da ganancia** (no se cambió). La capa del marcador YA se dibuja recortada
+   a su caja (1101x198 px, no 1920x1080). Quitar `scale/pad` cuando el video ya es 1080p: 9,9 s vs 10,1 s (SDR) y
+   15,1 s vs 15,2 s (HDR) para 120 s: ffmpeg ya no hace nada en esos filtros si no hay que cambiar tamaño. Se conserva
+   la conversión a BT.709 de 8 bits de ff50052.
+3. **Grafo real: no es el cuello** en este PC (120 s de HDR 1080p30, hevc_amf + d3d11va, sin otra carga):
+   | qué | tiempo | velocidad |
+   |---|---|---|
+   | sólo recodificar | 9,9–10,5 s | ~12x |
+   | + conversión 10 bits HLG → BT.709 8 bits | 12,7–13,0 s | 9,3x |
+   | + marcador (concat de PNG) | 15,3 s | 7,8x |
+   | + latido | 14,1 s | 8,5x |
+   | + barra de gol (grafo completo de hoy) | 15,2 s | 7,9x |
+   | grafo completo sin d3d11va | 17,8 s | 6,7x |
+   Las capas cuestan ~2–3 s de 15. El piso es decodificar + convertir 10 → 8 bits + codificar. El 1,8–2x de la noche del
+   16-11 no se reprodujo: hipótesis (no medida), quemar de a 2 a la vez con Chrome dibujando capas y poca RAM libre.
+
+### Tiempos medidos (ffmpeg real, video HDR del iPhone IMG_0039, trozo de 5 min copiado a D:\pruebas-director-final\hdr)
+Línea: un solo archivo dividido y recortado: 1T [20–110 s], 2T [150–250 s] y [260–290 s] (220 s de línea), reloj por
+clip (1T 10:00 en el s 20; 2T 00:00 en el s 160), dos goles, marcador en la imagen, sin «Corte exacto».
+| | antes (ff50052) | ahora |
+|---|---|---|
+| compilar (total) | **184,1 s** | **101,6 s** |
+| video quemado | 600 s (dos veces el archivo) | 230 s |
+| quemado (video) | 104,6 s + 97,5 s | 25,9 s + 35,4 s |
+| duración del resultado (línea = 220 s) | 248,1 s | **220,13 s** |
+Quemado directo de 300 s enteros: 85,4 s (capas 15,9 + barras 15,6 + video 53,9); rango de 120 s: 39,0 s; de 32 s: 26,5 s.
+Comprobado en el resultado (cuadros extraídos): 1T 10:10 en t=10; destello GOL y 1-0 en t=41; 1T 11:29 al final de la
+parte 1; 2T 00:00 detenido al empezar la parte 2; GOL y 1-1 en 2T 00:30; 2T 01:29 → 01:30 al pasar del clip 2 al 3 (lo
+cortado entre clips no corre); color correcto (hevc yuv420p bt709 tv). Cuadro a cuadro, el quemado por rango coincide
+con el del video entero (PSNR 35–45 dB contra el mismo cuadro; 17–30 dB contra el vecino), incluida una barra de gol
+empezada antes del rango. Con «Corte exacto» también: 220,04 s.
+Para el partido del análisis (Paltas vs Unión la Villa): se quemarían 2.663 s en vez de 5.851 s (−55 %).
+
+### Qué queda (propuestas, no hechas)
+- Costos fijos por quemado: Chrome para las capas (13–16 s) y las barras (4–12 s por gol: 300 capturas de página
+  completa). Propuesta: un solo Chrome para todos los quemados del partido y barras recortadas a su caja.
+- ~45 s antes del primer quemado en las pruebas (antes y ahora); no se midió en qué se van (hipótesis: animaciones de
+  resumen y prueba de codificadores).
+- Si los clips de un grupo dejan un hueco grande entre medio, el hueco también se quema (se quema el rango completo).
+- Los cortes hechos DESPUÉS de quemar dentro de un rango en caché no tienen fotograma clave propio: sin «Corte exacto»
+  se corren al vecino (como antes) hasta que algo obligue a quemar de nuevo.
+- El respaldo nativo (sin Chrome/Edge) sigue quemando el video entero.
+- Mezcla probada con ffmpeg real: IMG_0037 original entero (audio por copia) + otro video recortado (audio AAC
+  recodificado) se unen por copia (315,62 s para 315,45 s), sin «Adaptando formato».
+- Ya pasaba antes y sigue igual: un video de origen que fue cortado por copia con `-ss` (trae audio/video escondido por
+  la edit list) y se usa ENTERO puede fallar al unir con «La duración del partido unido no coincide» (visto con un trozo
+  de prueba). Los originales del iPhone no lo traen.
+- Las barras de gol salen de los datos de la página (goles del VPS para ese fixture): en la prueba del compilado los
+  goles inventados no tienen barra (igual que con el código anterior); la barra por rango se comprobó en el quemado
+  directo con el gol real 3051.
+- Los quemados por rango se acumulan en `.cerritos/marcador` (cada alargue de un clip deja otro archivo).

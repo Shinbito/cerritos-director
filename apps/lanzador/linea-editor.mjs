@@ -300,11 +300,14 @@ export class EditorLinea{
   this.completos.guardar(j);return {ok:true,ajustes:d.linea.ajustesReloj};}
  // Grabación de OBS (limpia o programa): ya trae el marcador de Kick. Se reconoce por el índice de OBS del partido,
  // por el nombre por defecto de OBS (2026-11-08 10-15-30.mp4) o porque el usuario la marcó (m.obs).
+ navegador(){return navegadorInstalado();}
  esObs(j,m){if(m.obs!=null)return !!m.obs;const n=basename(m.ruta||'');if(/^\d{4}-\d{2}-\d{2}[ _]\d{2}-\d{2}-\d{2}/.test(n))return true;
   try{const idx=JSON.parse(fs.readFileSync(resolve(j.b.dir,'.cerritos/obs-grabacion.json'),'utf8'));return (idx.segmentos||[]).some(s=>s.archivo&&resolve(String(s.archivo)).toLowerCase()===resolve(m.ruta).toLowerCase());}catch{return false;}}
  async quemador(j,items,ajustes=null,lista=null){const medios=lista||this.medios(j);let codecFijo=null,formatoFijo=null;const c=this.completos,planilla=await c.planillaDe(j);if(!planilla)throw Error('El marcador necesita la planilla del partido (goles): carga el partido desde el fixture o desmarca «Marcador en la imagen».');
   const eventos=leerTimer(j.b.dir);
-  return async(m,{periodo,correr,signal})=>{if(this.esObs(j,m)){this.log('Marcador: '+m.nombre+' es una grabación de OBS (ya trae el marcador): no se le agrega otro.');return m.ruta;}
+  // rango {inicio, fin}: lo que la línea usa de ese video (o grupo de reloj). Se quema SÓLO ese tramo y se devuelve
+  // {ruta, desde}: el video quemado empieza en `desde` del original (linea-media descuenta ese desfase al cortar).
+  return async(m,{periodo,correr,signal,rango=null})=>{if(this.esObs(j,m)){this.log('Marcador: '+m.nombre+' es una grabación de OBS (ya trae el marcador): no se le agrega otro.');return m.ruta;}
    const {a,cfg}=this.cfgMarcador(j,items,planilla,eventos,m,periodo,ajustes,medios);
    // Un solo codificador para todos los videos del partido (se unen por copia: mismo codec obligatorio).
    codecFijo??=await elegirCodificador({correr:args=>correr(args,{signal})});const fam=familiaCodec(codecFijo);
@@ -316,15 +319,24 @@ export class EditorLinea{
      for(const mm of ms){const au=(await this.sonda(mm.ruta).catch(()=>null))?.streams?.find(x=>x.codec_type==='audio');if(au){formatoFijo.ar=Number(au.sample_rate)||48000;formatoFijo.ac=Number(au.channels)||2;break;}}}
     catch{formatoFijo={fps:60};}}
    // Marcador = la misma página de OBS/Kick (marcador-html.mjs). «-kick» en el nombre: no reusa quemados del marcador viejo.
-   const dir=resolve(j.b.dir,'.cerritos/marcador'),salida=resolve(dir,m.id+'-'+firmaMarcador(a,cfg)+'-kick.mp4');fs.mkdirSync(dir,{recursive:true});
+   const dir=resolve(j.b.dir,'.cerritos/marcador'),firma=firmaMarcador(a,cfg);fs.mkdirSync(dir,{recursive:true});
+   const entero=!rango||!(rango.fin>rango.inicio)||(rango.inicio<=.001&&rango.fin>=m.duracion-.05),ini=entero?0:Math.max(0,Math.floor(rango.inicio*1000)/1000),fin=entero?m.duracion:Math.min(m.duracion,Math.ceil(rango.fin*1000)/1000);
+   const salida=resolve(dir,m.id+'-'+firma+(entero?'':`-r${Math.round(ini*1000)}_${Math.round(fin*1000)}`)+'-kick.mp4');
+   // Caché: cualquier quemado de este video con la misma configuración que CUBRA el rango pedido (el video entero o un
+   // rango igual o más amplio). Si el clip se alargó fuera de lo quemado, no sirve y se quema de nuevo.
+   const candidatos=[],pre=m.id+'-'+firma;for(const f of fs.readdirSync(dir)){if(!f.startsWith(pre))continue;const x=/^(?:-r(\d+)_(\d+))?-(kick|nativo)\.mp4$/.exec(f.slice(pre.length));if(!x)continue;
+    const d=x[1]==null?0:+x[1]/1000,h=x[2]==null?Infinity:+x[2]/1000;if(d<=ini+.0011&&h>=fin-.0011)candidatos.push({ruta:resolve(dir,f),desde:d,largo:h-d,nativo:x[3]==='nativo'});}
+   candidatos.sort((p,q)=>(p.nativo-q.nativo)||(p.largo-q.largo));
    // Caché: se reusa sólo si es de la misma familia de codec que el resto (si no, se vuelve a quemar ESTE video).
    // Y sólo si su audio calza con el del partido (un quemado sin audio o con otra frecuencia no se une por copia).
-   if(fs.existsSync(salida)&&fs.statSync(salida).size>0){const ss=(await this.sonda(salida).catch(()=>null))?.streams||[],v=ss.find(s=>s.codec_type==='video'),au=ss.find(s=>s.codec_type==='audio');
+   for(const cand of candidatos){if(cand.nativo&&this.navegador())continue;if(!(fs.statSync(cand.ruta).size>0))continue;const ss=(await this.sonda(cand.ruta).catch(()=>null))?.streams||[],v=ss.find(s=>s.codec_type==='video'),au=ss.find(s=>s.codec_type==='audio');
     const audioOk=!formatoFijo.ar||(au&&au.codec_name==='aac'&&Number(au.sample_rate)===Number(formatoFijo.ar)&&Number(au.channels)===Number(formatoFijo.ac));
-    if(v&&familiaCodec(v.codec_name)===fam&&audioOk)return salida;this.log('Marcador: '+m.nombre+(audioOk?' estaba quemado en '+(v?.codec_name||'?')+' y el partido va en '+fam:' estaba quemado '+(au?'con otro audio':'sin audio'))+': se vuelve a quemar.');fs.rmSync(salida,{force:true});}
-   const parcial=salida.replace(/\.mp4$/,'.parcial.mp4'),nav=navegadorInstalado();
-   try{const r=await c.marcador(m.ruta,parcial,cfg,{correr:args=>correr(args,{signal}),sonda:sondear,conectar:nav?()=>abrirCDP(nav):null,datos:datosBarras(j.d.partido,planilla),log:this.log,codec:codecFijo,formato:formatoFijo,sondaCompleta:this.sonda});
-    const final=r?.motor==='nativo'?salida.replace(/-kick\.mp4$/,'-nativo.mp4'):salida;if(final!==salida)this.avisoMarcador='El marcador de '+m.nombre+' salió con el respaldo nativo (no idéntico al de Kick): '+(r.aviso||'sin Chrome/Edge');fs.renameSync(parcial,final);return final;}
+    if(v&&familiaCodec(v.codec_name)===fam&&audioOk)return {ruta:cand.ruta,desde:cand.desde};this.log('Marcador: '+m.nombre+(audioOk?' estaba quemado en '+(v?.codec_name||'?')+' y el partido va en '+fam:' estaba quemado '+(au?'con otro audio':'sin audio'))+': se vuelve a quemar.');fs.rmSync(cand.ruta,{force:true});}
+   const parcial=salida.replace(/\.mp4$/,'.parcial.mp4'),nav=this.navegador();
+   try{const r=await c.marcador(m.ruta,parcial,cfg,{correr:args=>correr(args,{signal}),sonda:sondear,conectar:nav?()=>abrirCDP(nav):null,datos:datosBarras(j.d.partido,planilla),log:this.log,codec:codecFijo,formato:formatoFijo,sondaCompleta:this.sonda,rango:entero?(rango?.cortes?.length?{inicio:0,fin:m.duracion,cortes:rango.cortes}:null):{inicio:ini,fin,cortes:rango.cortes||[]}});
+    // El respaldo nativo (sin Chrome/Edge) quema el video entero: se guarda como tal (sin rango en el nombre).
+    const nativo=r?.motor==='nativo',desde=nativo?0:Number(r?.desde)||0,hasta=Number(r?.hasta),porRango=!nativo&&Number.isFinite(hasta)&&(desde>0||hasta<m.duracion-.05);
+    const final=resolve(dir,m.id+'-'+firma+(porRango?`-r${Math.round(desde*1000)}_${Math.round(hasta*1000)}`:'')+(nativo?'-nativo.mp4':'-kick.mp4'));if(nativo)this.avisoMarcador='El marcador de '+m.nombre+' salió con el respaldo nativo (no idéntico al de Kick): '+(r.aviso||'sin Chrome/Edge');fs.renameSync(parcial,final);return {ruta:final,desde};}
    catch(e){fs.rmSync(parcial,{force:true});throw Error('No se pudo quemar el marcador en '+m.nombre+': '+e.message);}};}
  // Highlight a YouTube (el partido usa la acción «subir» de siempre). Progreso con MB, velocidad y enlace final.
  subirHighlight(fixture,{privacidad}={}){const c=this.completos,j=this.trabajo(fixture),d=this.datos(j),h=j.b.lista().highlight;
