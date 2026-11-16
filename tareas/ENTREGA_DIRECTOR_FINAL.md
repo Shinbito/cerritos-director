@@ -107,11 +107,21 @@ apps/lanzador/cerritos.mjs --puerto 8199 --sin-dispositivos`): `capturas-final.m
 No se consultó: ningún bug quedó trabado al 2.º intento y no hubo decisiones de diseño dudosas.
 
 ## Qué falta / límites
-- **Corte exacto con HEVC** sigue lento en CPU (los bordes de cada corte se recomprimen con x265 «slow» en
-  `partes-media.mjs`, código compartido con la unión normal; R1: 278 s para 84 s). Sin «Corte exacto» va por copia.
-- Proxies: la «Vista liviana» existe (360p); no hay proxies automáticos para todo partido de 45+ min ni miniaturas
-  pre-generadas: las miniaturas y la onda se crean al verlas (una a la vez, en cache).
-- Selección múltiple: borra en grupo; mover varios clips a la vez no.
+- **Corte exacto con HEVC** (15-11): en el editor los bordes van con x265 «faster» (`bordesRapidos`; las exportaciones
+  de partes siguen «slow»). HEVC 1080p60 sintético, un corte: bordes 14,3 s → 4,6 s (total 17,7 s → 7,5 s). R1 real:
+  no se pudo repetir el 15-11 (la batería esperó 8 min a tener 3 GB de RAM libres; había otros ffmpeg ajenos):
+  repetir con `probar-compilar-real.mjs --solo R1` (antes 278 s). Lo que queda: la verificación final (`-xerror`, decodifica todo el tramo, ~10x tiempo real en CPU).
+- **Cola de compilación** (bug #9, 15-11): persistente en `<datos locales>/cola-compilacion.json`. Decisión tomada (la
+  revisión la dejaba al usuario): lo que esperaba en cola **parte solo al reabrir**; lo que compilaba al cerrar queda
+  «interrumpida» (no se relanza solo). Si se prefiere que nada arranque solo, basta con no llamar a `programarCola()` en
+  `restaurarCola()`.
+- Proxies: la «Vista liviana» (360p, en segundo plano, sólo para la vista previa) ahora tiene **cola** (15-11): antes la
+  segunda se rechazaba y el 2T nunca la tenía. Sigue sin crearse sola para todo partido de 45+ min (decisión: hoy se pide
+  con la casilla o sale sola para formatos que el visor no reproduce). Propuesta concreta: al agregar un video de más de
+  20 min, encolar su vista liviana con prioridad baja y pausarla mientras se compila (`pedirProxy` ya es FIFO; falta
+  pausar/reanudar el ffmpeg y la casilla «Crear vistas livianas solas» en Opciones). Miniaturas y onda: al verlas.
+- Selección múltiple: borra en grupo y, desde el 15-11, **arrastrar uno mueve todos los seleccionados** como un bloque
+  (`moverVarios`, probado en `linea.test.mjs` y en Chrome sin ventana contra 8199: K0,K1,K2,K3 → K1,K3,K0,K2, Ctrl+Z/Y).
 - Vista previa del highlight: reproduce clips y transiciones reales, pero la versión vertical sólo se ve compilada.
 - Captura de la planilla con el selector por fecha: en Chrome sin ventana el panel sale plegado (sólo se capturó el de
   YouTube; es el mismo componente `selector-fecha.mjs`, con su prueba).
