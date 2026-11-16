@@ -3,6 +3,7 @@
 import fs from 'node:fs';import {resolve,basename,extname} from 'node:path';import {createHash} from 'node:crypto';
 import {nombreSeguro} from './biblioteca.mjs';
 import {guardarJSON} from './transferencias.mjs';
+import {MesaTrabajo} from './mesa-trabajo.mjs';import os from 'node:os';
 import {sondearCompleto} from './partido-media.mjs';
 import {medirCalidad} from './calidad.mjs';
 import {carpetaAnimaciones} from './partido-edicion.mjs';
@@ -38,7 +39,20 @@ const ENTRETIEMPO_S=8,TRANSICION_S=1;
 // El video del partido va con el marcador en la imagen por defecto (se puede desmarcar).
 const opcionesBase={inicio:true,final:true,resumen:true,entretiempo:true,exacto:false,marcador:true};
 export class EditorLinea{
- constructor({completos,log=()=>{},sonda=sondearCompleto,compilarFn=compilarLinea,proxy=crearProxy,foto=miniatura,renderizar=renderOficial,generarResumenFn=generarResumen,obsFn=golesObs,archivoCola=completos?.dir?resolve(completos.dir,'cola-compilacion.json'):null}){Object.assign(this,{completos,log,sonda,compilarFn,proxy,foto,renderizar,generarResumenFn,obsFn,archivoCola});this.duraciones=new Map();this.fotos=Promise.resolve();this.enCola=0;this.restaurarCola();}
+ constructor({completos,log=()=>{},sonda=sondearCompleto,compilarFn=compilarLinea,proxy=crearProxy,foto=miniatura,renderizar=renderOficial,generarResumenFn=generarResumen,obsFn=golesObs,archivoCola=completos?.dir?resolve(completos.dir,'cola-compilacion.json'):null}){Object.assign(this,{completos,log,sonda,compilarFn,proxy,foto,renderizar,generarResumenFn,obsFn,archivoCola});this.duraciones=new Map();this.fotos=Promise.resolve();this.enCola=0;this.restaurarCola();
+  this.mesa=new MesaTrabajo({archivo:completos?.dir?resolve(completos.dir,'mesa-trabajo.json'):null,log});
+  if(this.mesa.nueva)this.mesa.sembrar([...(completos?.trabajos?.values?.()||[])].flatMap(j=>j.d?.linea?.medios||[]));}
+ // ---------- Mesa de trabajo (mesa-trabajo.mjs): videos importados, comunes a todos los partidos ----------
+ // Partidos cuya línea de tiempo (partido o highlight) usa el video.
+ usadoEn(id){const out=[];for(const j of this.completos.trabajos?.values?.()||[]){const d=j.d||{};if([...(d.linea?.items||[]),...(d.lineaHighlight?.items||[])].some(it=>it.medio===id)){const p=d.partido||{};out.push((p.equipo_local||'?')+' vs '+(p.equipo_visitante||'?'));}}return out;}
+ mesaEstado(j=null){const propios=new Set(j?this.datos(j).linea.medios.map(m=>m.id):[]);return this.mesa.lista().map(m=>({...m,usadoEn:this.usadoEn(m.id),enPartido:propios.has(m.id)}));}
+ async agregarDesdeMesa(fixture,ids){if(!Array.isArray(ids)||!ids.length||ids.length>200)throw Error('Elige uno o más videos de la mesa.');const rutas=[],errores=[];
+  for(const id of ids){const m=this.mesa.buscar(id);if(!m)errores.push(String(id)+': ya no está en la mesa');else if(!fs.existsSync(m.ruta))errores.push(m.nombre+': el archivo ya no existe ('+m.ruta+')');else rutas.push(m.ruta);}
+  const r=rutas.length?await this.agregarRutas(fixture,rutas):{agregados:[],errores:[]};return {agregados:r.agregados,errores:[...errores,...r.errores]};}
+ quitarDeMesa({id,confirmado=false,borrarArchivo=false}={}){return this.mesa.quitar(id,{usadoEn:this.usadoEn(id),confirmado:!!confirmado,borrarArchivo:!!borrarArchivo});}
+ async miniaturaMesa(id){const m=this.mesa.buscar(id);if(!m||!fs.existsSync(m.ruta))return null;const dir=this.completos?.dir?resolve(this.completos.dir,'mesa-miniaturas'):resolve(os.tmpdir(),'cerritos-mesa-miniaturas');
+  const ruta=resolve(dir,`${m.id}-${Math.round(fs.statSync(m.ruta).mtimeMs)}.jpg`);if(fs.existsSync(ruta))return ruta;if(this.enCola>40)throw Error('Demasiadas miniaturas pendientes.');this.enCola++;
+  const tarea=this.fotos.then(()=>fs.existsSync(ruta)?ruta:this.foto(m.ruta,ruta,Math.min(1,(m.duracion||2)/2)));this.fotos=tarea.catch(()=>{}).finally(()=>this.enCola--);return tarea;}
  // Cola persistente (bug #9 de REVISION_BUGS_DIRECTOR_0911): la cola entre partidos, la «una más» del mismo partido y
  // la compilación en curso se escriben en <datos locales>/cola-compilacion.json en cada cambio. Al abrir la app: lo que
  // esperaba en cola vuelve a la cola y parte solo; lo que estaba compilando queda «interrumpida» (no se relanza solo:
@@ -105,7 +119,7 @@ export class EditorLinea{
   return {fixture_id:d.partido.fixture_id,partido:d.partido,medios:this.medios(j).map(({ruta,...m})=>({...m,carpeta:ruta.replace(/[\\/][^\\/]*$/,'')})),mediosHighlight:this.mediosHighlight(j).map(({ruta,...m})=>m),piezas:await this.piezas(j),
    linea:{items:d.linea.items,opciones:d.linea.opciones,huecos:d.linea.huecos||[],faltan:d.linea.faltan||[],automatica:d.linea.automatica||null},lineaHighlight:{items:d.lineaHighlight.items,opciones:d.lineaHighlight.opciones,alcance:d.lineaHighlight.alcance||'final'},highlight1T:d.highlight1T?{archivo:basename(d.highlight1T.archivo),creado:d.highlight1T.creado,duracion:d.highlight1T.duracion}:null,
    compilacion:j.compilacion||d.ultimaCompilacion||null,subida:j.progreso||null,subidaHighlight:j.progresoHighlight||null,estado:d.estado,error:d.error||null,
-   unido:d.unido?{nombre:basename(d.unido.archivo),duracion:d.unido.duracion,creado:d.unido.creado,linea:d.unido.fuente?.tipo==='linea',marcas:d.unido.marcas||[],cambiado:!!d.unido.firma&&d.unido.firma!==firmaLinea(d.linea)}:null,cola:j.cola||null,otraCompilacion:(()=>{const o=this.completos.actual;if(!o||o===j||o.compilacion?.estado!=='trabajando')return null;const p=o.d?.partido||{};return {partido:(p.equipo_local||'')+' vs '+(p.equipo_visitante||''),porcentaje:o.compilacion.porcentaje,detalle:o.compilacion.detalle,restante:o.compilacion.restante};})(),
+   unido:d.unido?{nombre:basename(d.unido.archivo),duracion:d.unido.duracion,creado:d.unido.creado,linea:d.unido.fuente?.tipo==='linea',marcas:d.unido.marcas||[],cambiado:!!d.unido.firma&&d.unido.firma!==firmaLinea(d.linea)}:null,cola:j.cola||null,mesa:this.mesaEstado(j),otraCompilacion:(()=>{const o=this.completos.actual;if(!o||o===j||o.compilacion?.estado!=='trabajando')return null;const p=o.d?.partido||{};return {partido:(p.equipo_local||'')+' vs '+(p.equipo_visitante||''),porcentaje:o.compilacion.porcentaje,detalle:o.compilacion.detalle,restante:o.compilacion.restante};})(),
    highlight:j.b.lista().highlight||null,youtube:d.youtube.video||null,highlightYoutube:d.highlightYoutube.video||null,oauth:this.completos.oauth.estado(),gpu:gpuOcupada()};}
  // Registra videos del PC por su ruta (app de escritorio): no se copian, se usan en su lugar.
  async agregarRutas(fixture,rutas){const j=this.trabajo(fixture),d=this.datos(j);if(!Array.isArray(rutas)||!rutas.length||rutas.length>200)throw Error('Elige uno o más videos.');const nuevos=[],errores=[];
@@ -115,7 +129,7 @@ export class EditorLinea{
   const info=await this.sonda(ruta),v=info.streams.find(s=>s.codec_type==='video');if(!v)throw Error('no tiene video');const duracion=Number(v.duration||info.format?.duration);if(!(duracion>0))throw Error('sin duración');
   const creado=Date.parse(info.format?.tags?.creation_time||v.tags?.creation_time||'');
   const m={id,ruta,nombre:basename(ruta),duracion,bytes:st.size,modificado:st.mtimeMs,origen,calidad:medirCalidad(info),hevc:v.codec_name==='hevc',...(Number.isFinite(creado)?{creado_ms:creado}:{})};
-  const i=d.linea.medios.findIndex(x=>x.id===id);if(i>=0)d.linea.medios[i]={...d.linea.medios[i],...m};else d.linea.medios.push(m);return m;}
+  const i=d.linea.medios.findIndex(x=>x.id===id);if(i>=0)d.linea.medios[i]={...d.linea.medios[i],...m};else d.linea.medios.push(m);this.mesa?.agregar(m);return m;}
  quitarMedio(fixture,id){const j=this.trabajo(fixture),d=this.datos(j);if(d.linea.items.some(it=>it.medio===id))throw Error('Ese video está en la línea de tiempo: quita primero sus clips.');d.linea.medios=d.linea.medios.filter(m=>m.id!==id);this.completos.guardar(j);return {ok:true};}
  // Navegador sin acceso a rutas: el video se copia por bloques a la carpeta del partido (.cerritos/linea/importados).
  async bloque(fixture,nombre,offset,total,cuerpo){const j=this.trabajo(fixture);nombre=nombreSeguro(basename(String(nombre||'')).replace(/\.[^.]+$/,''))+(extname(String(nombre||'')).toLowerCase()||'.mp4');if(!VIDEO.test(nombre))throw Error('Sólo videos MOV/MP4.');
@@ -309,6 +323,8 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   if(q.method==='GET'){
    if(ruta==='estado')return json(await editor.estado(f)),true;
    if(ruta==='proxys')return json(editor.proxys(f)),true;
+   if(ruta==='mesa')return json({medios:editor.mesaEstado(f?editor.trabajo(f):null)}),true;
+   if(ruta==='mesa/miniatura'){const p=await editor.miniaturaMesa(u.searchParams.get('id'));if(!p){r.writeHead(404);r.end();return true;}r.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'max-age=86400'});r.end(fs.readFileSync(p));return true;}
    if(ruta==='marcador')return json(await editor.marcadorPrevia(f)),true;
    // La página del marcador de OBS/Kick, servida desde la app (mismo origen que el editor: el iframe se maneja
    // desde la vista previa). Contenido = ligacerritos.cl/gol-obs.html (copia local si no hay conexión).
@@ -325,6 +341,8 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   const d=cuerpo.length?JSON.parse(cuerpo.toString()):{},fx=d.fixture_id??f;
   if(ruta==='agregar')json(await editor.agregarRutas(fx,d.rutas));
   else if(ruta==='quitar-medio')json(editor.quitarMedio(fx,d.id));
+  else if(ruta==='mesa/agregar')json(await editor.agregarDesdeMesa(fx,d.ids));
+  else if(ruta==='mesa/quitar')json(editor.quitarDeMesa(d));
   else if(ruta==='guardar')json(editor.guardar(fx,d));
   else if(ruta==='compilar')json(await editor.compilar(fx,d.tipo));
   else if(ruta==='cancelar')json(editor.cancelar(fx));

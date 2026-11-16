@@ -18,6 +18,15 @@
 .el-medio-txt strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .el-medio-txt span { color: var(--suave); font-size: 12px; }
 .el-medio button { min-height: 34px; padding: 4px 10px; }
+/* Mesa de trabajo: los videos importados de todos los partidos */
+.el-mesa { margin-top: 10px; border-top: 1px solid var(--borde); padding-top: 6px; }
+.el-mesa summary { cursor: pointer; padding: 4px 0; }
+.el-mesa > p { margin: 4px 0 6px; font-size: 12px; }
+.el-mesa-lista { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; }
+.el-mesa-medio { grid-template-columns: 96px 1fr; }
+.el-mesa-botones { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.el-mesa-medio.falta { opacity: .65; border-style: dashed; cursor: default; }
+.el-mesa-sin { width: 96px; height: 54px; display: grid; place-items: center; background: #000; border-radius: 3px; color: var(--suave); font-size: 11px; }
 .el-visor { display: flex; flex-direction: column; gap: 8px; }
 .el-pantalla { position: relative; background: #000; aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden; max-height: 52vh; }
 .el-pantalla video { width: 100%; height: 100%; object-fit: contain; display: block; }
