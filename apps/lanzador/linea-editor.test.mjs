@@ -55,3 +55,21 @@ test('editor: importar por bloques valida el total y no pisa otro video con el m
   const r3=await ed.bloque(1,'a.mp4',0,4,Buffer.from('AAAA'));assert.equal(r3.id,r1.id,'volver a importar el mismo reusa el que estaba');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+test('vista liviana: la segunda (p. ej. el 2T) queda en cola y parte sola al terminar la primera, una a la vez',async()=>{
+ const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-proxy-'));
+ try{for(const f of ['1t.mov','2t.mov','3t.mov'])fs.writeFileSync(resolve(dir,f),'x');
+  const medios=['1t','2t','3t'].map(n=>({id:'pc-'+n,ruta:resolve(dir,n+'.mov'),nombre:n+'.mov',duracion:2700,origen:'pc'}));
+  const j={b:{dir,lista:()=>({clips:[]})},d:{partido:{fixture_id:5},config:{},linea:{medios,items:[],opciones:{}}},t:{lista:()=>[]}};
+  const fin={},activos=new Set(),maxActivos=[];const proxy=(e,s,{alAvance})=>new Promise((ok,no)=>{activos.add(e);maxActivos.push(activos.size);alAvance(.5);fin[e]={ok:()=>{fs.mkdirSync(resolve(s,'..'),{recursive:true});fs.writeFileSync(s,'p');activos.delete(e);ok();},no:m=>{activos.delete(e);no(Error(m));}};});
+  const ed=new EditorLinea({completos:{trabajos:new Map([['5',j]]),guardar(){}},proxy});
+  assert.equal(ed.pedirProxy(5,'pc-1t').estado,'trabajando');
+  assert.equal(ed.pedirProxy(5,'pc-2t').estado,'en_cola','antes se rechazaba con «espera que termine»');assert.equal(ed.pedirProxy(5,'pc-3t').estado,'en_cola');
+  assert.equal(ed.pedirProxy(5,'pc-2t').estado,'en_cola','pedirla de nuevo no la duplica');
+  assert.deepEqual(Object.fromEntries(Object.entries(ed.proxys(5)).map(([k,v])=>[k,v.estado])),{'pc-1t':'trabajando','pc-2t':'en_cola','pc-3t':'en_cola'});
+  assert.equal(ed.proxys(5)['pc-1t'].porcentaje,50);
+  fin[medios[0].ruta].ok();await pausa(20);assert.equal(ed.proxys(5)['pc-1t'].estado,'listo');assert.equal(ed.proxys(5)['pc-2t'].estado,'trabajando','la siguiente partió sola');
+  fin[medios[1].ruta].no('disco lleno');await pausa(20);assert.equal(ed.proxys(5)['pc-2t'].estado,'error');assert.equal(ed.proxys(5)['pc-3t'].estado,'trabajando','un error no frena la cola');
+  fin[medios[2].ruta].ok();await pausa(20);assert.equal(ed.proxys(5)['pc-3t'].estado,'listo');
+  assert.equal(Math.max(...maxActivos),1,'nunca dos a la vez');assert.equal(ed.archivoVideo(5,'pc-3t',true).includes('proxy'),true,'la vista previa usa la liviana');assert.equal(ed.archivoVideo(5,'pc-3t',false),medios[2].ruta,'el original sigue para compilar');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

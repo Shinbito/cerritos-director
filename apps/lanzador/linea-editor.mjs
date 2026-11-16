@@ -143,10 +143,13 @@ export class EditorLinea{
   const tarea=this.fotos.then(()=>fs.existsSync(ruta)?ruta:formaOnda(m.ruta,ruta,{duracion:m.duracion}));this.fotos=tarea.catch(()=>{});return tarea;}
  pieza(fixture,clave){const j=this.trabajo(fixture);if(/^resumen(1T|Final)$/.test(clave)){const f=this.resumenes(j)[clave];return f&&fs.existsSync(f)?f:null;}if(clave==='entretiempo'||clave==='resumenPartido'){const g=this.resumenGenerado(j,clave==='entretiempo'?'entretiempo':'final');if(g)return g;}const p=piezasDisponibles(j.d.config.animaciones||carpetaAnimaciones());const m=/^transicion_([1-5])$/.exec(clave);const f=m?p.transiciones[m[1]-1]:p[clave];if(!f)return null;return f;}
  proxyEstado(j){return j.proxys||(j.proxys={});}
- pedirProxy(fixture,id){const j=this.trabajo(fixture),m=this.medio(j,id),destino=this.rutaProxy(j,m),estado=this.proxyEstado(j);if(fs.existsSync(destino))return {estado:'listo'};if(estado[id]?.estado==='trabajando')return estado[id];
-  if(Object.values(estado).some(e=>e.estado==='trabajando'))throw Error('Ya se está preparando otra vista liviana; espera que termine.');
-  const control=new AbortController();estado[id]={estado:'trabajando',porcentaje:0,control};
-  this.proxy(m.ruta,destino,{duracion:m.duracion,signal:control.signal,alAvance:f=>estado[id].porcentaje=Math.round(f*1000)/10}).then(()=>estado[id]={estado:'listo',porcentaje:100},e=>{estado[id]={estado:'error',mensaje:e.message};this.log('Vista liviana: '+e.message);});
+ pedirProxy(fixture,id){const j=this.trabajo(fixture),m=this.medio(j,id),destino=this.rutaProxy(j,m),estado=this.proxyEstado(j);if(fs.existsSync(destino))return {estado:'listo'};if(estado[id]?.estado==='trabajando'||estado[id]?.estado==='en_cola')return {estado:estado[id].estado,porcentaje:estado[id].porcentaje||0};
+  // Una vista liviana a la vez (CPU y RAM), pero las demás quedan EN COLA y parten solas: antes la segunda (p. ej. el 2T
+  // de un partido largo) se rechazaba con «espera que termine», la vista se tragaba el error y nunca se creaba.
+  if(this.proxyActivo){(this.colaProxy||=[]).push({fixture,id});estado[id]={estado:'en_cola',porcentaje:0};return {estado:'en_cola',porcentaje:0};}
+  const control=new AbortController();estado[id]={estado:'trabajando',porcentaje:0,control};this.proxyActivo=true;
+  const siguiente=()=>{this.proxyActivo=false;while(this.colaProxy?.length){const x=this.colaProxy.shift();try{const e=this.proxyEstado(this.trabajo(x.fixture));if(e[x.id]?.estado!=='en_cola')continue;delete e[x.id];this.pedirProxy(x.fixture,x.id);return;}catch(e){this.log('Vista liviana en cola: '+e.message);}}};
+  this.proxy(m.ruta,destino,{duracion:m.duracion,signal:control.signal,alAvance:f=>estado[id].porcentaje=Math.round(f*1000)/10}).then(()=>estado[id]={estado:'listo',porcentaje:100},e=>{estado[id]={estado:'error',mensaje:e.message};this.log('Vista liviana: '+e.message);}).finally(siguiente);
   return {estado:'trabajando',porcentaje:0};}
  proxys(fixture){const j=this.trabajo(fixture),r={};for(const m of this.medios(j)){const e=this.proxyEstado(j)[m.id];r[m.id]=fs.existsSync(this.rutaProxy(j,m))?{estado:'listo'}:e?{estado:e.estado,porcentaje:e.porcentaje,mensaje:e.mensaje}:null;}return r;}
  // Se puede guardar mientras compila: la compilación usa la foto de la línea que tomó al empezar.
