@@ -31,6 +31,16 @@ export function mover(items,desde,hasta){
  if(!Number.isInteger(desde)||desde<0||desde>=items.length)return items;const l=[...items],[x]=l.splice(desde,1);
  hasta=Math.max(0,Math.min(l.length,hasta));l.splice(hasta,0,x);return l;
 }
+// Selección múltiple: mueve varios items (por id) como UN bloque al punto de inserción `hasta` (índice de la lista
+// ORIGINAL: antes del item `hasta`; items.length = al final). Conservan su orden en la línea aunque la selección no sea
+// contigua; las transiciones y lo que `fijo` marque no se mueven. La línea es una secuencia sin huecos, así que no hay
+// solapes posibles: el bloque se pega en un corte (el «imán» natural) y los demás se corren.
+export function moverVarios(items,ids,hasta,{fijo=()=>false}={}){
+ const set=new Set(ids),mov=items.filter(it=>set.has(it.id)&&it.tipo!=='transicion'&&!fijo(it));if(!mov.length)return items;
+ hasta=Math.max(0,Math.min(items.length,Number.isFinite(+hasta)?Math.round(+hasta):items.length));
+ const resto=items.filter(it=>!mov.includes(it)),k=items.slice(0,hasta).filter(it=>!mov.includes(it)).length;
+ const l=[...resto];l.splice(k,0,...mov);return l.every((it,i)=>it===items[i])?items:l;
+}
 // Nuevo inicio/fin de un clip, dentro del video y con un largo mínimo. Las animaciones no se recortan.
 export function recortar(items,id,{inicio,fin}={}){
  return items.map(it=>{if(it.id!==id||it.tipo!=='clip')return it;let a=inicio??it.inicio,b=fin??it.fin;

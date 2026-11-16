@@ -1,6 +1,6 @@
 // Editor con línea de tiempo tipo Premiere/DaVinci. El MISMO componente sirve para el partido (pestaña YouTube) y para
 // el highlight (pestaña Highlight): cambian los videos de la bandeja y las piezas automáticas (animaciones o transiciones).
-import {posiciones,duracionTotal,itemEn,crearClip,mover,recortar,dividir,borrar,conAnimaciones,insertarEntretiempo,conTransiciones,Historial,reloj,duracionItem} from '/linea-modelo.mjs';
+import {posiciones,duracionTotal,itemEn,crearClip,mover,moverVarios,recortar,dividir,borrar,conAnimaciones,insertarEntretiempo,conTransiciones,Historial,reloj,duracionItem} from '/linea-modelo.mjs';
 import {estadoMarcador,textoRelojEn,relojEn} from '/marcador-estado.mjs';
 import {golesEnHighlight,textoMinuto} from '/goles-linea.mjs';
 import {armarHighlight} from '/highlight-auto.mjs';
@@ -24,7 +24,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
  ${highlight?'':'<span class="el-sep"></span><button data-a="entretiempo" class="el-grande el-pegar">Pegar animación de entretiempo <kbd>E</kbd></button>'}</div>
  <div class="el-linea"><div class="el-lienzo"><div class="el-regla"></div><div class="el-pista"></div><div class="el-goles" aria-label="Goles de la planilla"></div><div class="el-cabezal"><span></span></div></div></div>
  <div class="el-goles-lista" aria-live="polite"></div>
- <p class="el-ayuda suave"><kbd>Espacio</kbd> reproducir · <kbd>J</kbd>/<kbd>K</kbd>/<kbd>L</kbd> atrás/pausa/adelante (L otra vez = más rápido) · <kbd>I</kbd>/<kbd>O</kbd> entrada/salida del clip en el cabezal · <kbd>C</kbd> o <kbd>S</kbd> cortar · <kbd>↑</kbd>/<kbd>↓</kbd> corte anterior/siguiente · <kbd>N</kbd> imán · Ctrl+clic selección múltiple · <kbd>Supr</kbd> borrar.<br>Arrastra un clip para cambiar su orden · arrastra sus bordes para recortar el inicio o el fin · clic en la regla para mover el cabezal · ${highlight?'las transiciones se ponen solas':'la animación inicial y la final se ponen solas; antes de la final va sola la animación con el resumen y las estadísticas del partido'}.</p>
+ <p class="el-ayuda suave"><kbd>Espacio</kbd> reproducir · <kbd>J</kbd>/<kbd>K</kbd>/<kbd>L</kbd> atrás/pausa/adelante (L otra vez = más rápido) · <kbd>I</kbd>/<kbd>O</kbd> entrada/salida del clip en el cabezal · <kbd>C</kbd> o <kbd>S</kbd> cortar · <kbd>↑</kbd>/<kbd>↓</kbd> corte anterior/siguiente · <kbd>N</kbd> imán · Ctrl+clic selección múltiple (arrastra uno y se mueven todos juntos) · <kbd>Supr</kbd> borrar.<br>Arrastra un clip para cambiar su orden · arrastra sus bordes para recortar el inicio o el fin · clic en la regla para mover el cabezal · ${highlight?'las transiciones se ponen solas':'la animación inicial y la final se ponen solas; antes de la final va sola la animación con el resumen y las estadísticas del partido'}.</p>
  <div class="el-opciones">${highlight?'':'<label><input type="checkbox" data-o="inicio"> Animación inicial</label><label title="Animación con el resumen y las estadísticas del partido, justo antes de la animación final"><input type="checkbox" data-o="resumen"> Resumen final (estadísticas)</label><label><input type="checkbox" data-o="final"> Animación final</label><label title="Recomprime sólo los bordes de cada corte (más lento). Sin marcar, los cortes se ajustan a fotogramas clave."><input type="checkbox" data-o="exacto"> Corte exacto</label><label title="Recomprime todo el video con el marcador de la planilla (lento en CPU)."><input type="checkbox" data-o="marcador"> Marcador en la imagen</label>'}<span class="el-resumen suave"></span></div>
  <div class="el-trabajo"><div class="el-fila"><button class="el-grande principal" data-a="compilar">${highlight?'Compilar highlight':'Compilar video'}</button><button data-a="cancelar" hidden>Cancelar</button><button data-a="carpeta">Abrir carpeta</button></div><div class="el-progreso" hidden><progress max="100"></progress><p role="status"></p></div></div>
  <div class="el-trabajo el-youtube"><div class="el-fila"><button class="el-grande principal" data-a="subir">${highlight?'Subir highlight a YouTube':'Subir a YouTube'}</button><span class="el-canal suave"></span></div><div class="el-progreso-subida" hidden><progress max="100"></progress><p role="status"></p></div><p class="el-enlace"></p></div>`;
@@ -87,6 +87,8 @@ export function crearLinea({cont,api,error,modo='partido'}){
  // Imán: puntos donde se pega (bordes de clips, goles, cabezal) si quedan a menos de 8 px. Alt = sin imán.
  function imantar(s,{sin=null,cabezal=true}={}){const puntos=[0,duracionTotal(items)];for(const p of posiciones(items))if(p.id!==sin)puntos.push(p.t0,p.t1);for(const g of golesVista())if(g.t!=null)puntos.push(g.t);if(cabezal)puntos.push(t);
   let mejor=s,dist=sDe(8);for(const x of puntos)if(Math.abs(x-s)<dist){dist=Math.abs(x-s);mejor=x;}return mejor;}
+ // Lo que no se arrastra: transiciones y, en el partido, las animaciones fijas (inicio, final, resúmenes).
+ const esFijo=it=>it.tipo==='transicion'||(!highlight&&it.tipo==='animacion'&&it.animacion!=='entretiempo');
  function indiceEn(clientX){const x=clientX-lienzo.getBoundingClientRect().left,s=sDe(x),p=posiciones(items);let i=p.findIndex(it=>s<(it.t0+it.t1)/2);if(i<0)i=p.length;if(!highlight){if(items[0]?.animacion==='inicio')i=Math.max(1,i);if(items.at(-1)?.animacion==='final')i=Math.min(items.length-1,i);}return i;}
  function paso(){const objetivo=90/pps;return [1,2,5,10,15,30,60,120,300,600,900,1800,3600].find(x=>x>=objetivo)||3600;}
  function pintar(){
@@ -202,15 +204,18 @@ export function crearLinea({cont,api,error,modo='partido'}){
   if(!caja){if(reproduciendo)parar();const mover_=ev=>{const s=sDe(ev.clientX-lienzo.getBoundingClientRect().left);vista(iman&&!ev.altKey?imantar(s,{cabezal:false}):s,{tocar:true});};mover_(e);try{lienzo.setPointerCapture(e.pointerId);}catch{}arrastre={tipo:'cabezal',mover:mover_};return;}
   const i=+caja.dataset.i,it=items[i];
   if((e.ctrlKey||e.metaKey||e.shiftKey)&&it.tipo!=='transicion'){if(sel&&!selMulti.size)selMulti.add(sel);selMulti.has(it.id)?selMulti.delete(it.id):selMulti.add(it.id);sel=it.id;pintar();return;}
-  selMulti.clear();sel=it.tipo==='transicion'?sel:it.id;
-  const borde=e.target.closest('.el-borde');try{lienzo.setPointerCapture(e.pointerId);}catch{}const x0=e.clientX;
+  // Clic sobre un clip que ya está en la selección múltiple: se conserva la selección para arrastrarla entera
+  // (si fue un clic sin arrastre, al soltar queda seleccionado sólo ese). Un borde (recorte) siempre es de un solo clip.
+  const borde=e.target.closest('.el-borde'),grupo=!(borde&&it.tipo==='clip')&&selMulti.size>1&&selMulti.has(it.id);
+  if(!grupo){selMulti.clear();sel=it.tipo==='transicion'?sel:it.id;}
+  try{lienzo.setPointerCapture(e.pointerId);}catch{}const x0=e.clientX;
   if(borde&&it.tipo==='clip'){const izq=borde.classList.contains('izq'),base={inicio:it.inicio,fin:it.fin},origen=items;if(reproduciendo)parar();
    const p0=posiciones(origen).find(x=>x.id===it.id);
    arrastre={tipo:'recorte',mover:ev=>{let d=sDe(ev.clientX-x0);if(iman&&!ev.altKey){const borde0=izq?p0.t0:p0.t1,pegado=imantar(borde0+d,{sin:it.id});d=pegado-borde0;}items=recortar(origen,it.id,izq?{inicio:base.inicio+d}:{fin:base.fin+d});const n=items.find(x=>x.id===it.id),p=posiciones(items).find(x=>x.id===it.id);pintar();asomar(it.medio,izq?n.inicio:n.fin-.04);$('.el-tiempo').textContent=`${izq?'Inicio':'Fin'}: ${reloj(izq?n.inicio:n.fin)} del video · clip de ${reloj(n.fin-n.inicio)}`;},
     soltar:()=>{aplicar(items);vista(t,{tocar:true});}};return;}
-  const fijo=caja.classList.contains('fijo');
-  const A={tipo:'clic',mover:ev=>{if(fijo||Math.abs(ev.clientX-x0)<6)return;A.tipo='mover';caja.classList.add('moviendo');caja.style.transform=`translateX(${ev.clientX-x0}px)`;const destino=indiceEn(ev.clientX);pista.querySelectorAll('.el-destino').forEach(x=>x.remove());const p=posiciones(items),x=destino<p.length?p[destino].t0:duracionTotal(items);pista.append(el('div',{class:'el-destino',style:`left:${xDe(x)-2}px`}));A.destino=destino;},
-   soltar:ev=>{if(A.tipo==='mover'){let d=A.destino;if(d>i)d--;aplicar(mover(items,i,d));}else{if(reproduciendo)parar();vista(sDe(ev.clientX-lienzo.getBoundingClientRect().left),{tocar:true});pintar();}}};arrastre=A;
+  const fijo=caja.classList.contains('fijo'),cajas=grupo?[...pista.querySelectorAll('.el-item')].filter(c=>selMulti.has(items[+c.dataset.i]?.id)&&!c.classList.contains('fijo')):[caja];
+  const A={tipo:'clic',mover:ev=>{if(fijo||Math.abs(ev.clientX-x0)<6)return;A.tipo='mover';for(const c of cajas){c.classList.add('moviendo');c.style.transform=`translateX(${ev.clientX-x0}px)`;}const destino=indiceEn(ev.clientX);pista.querySelectorAll('.el-destino').forEach(x=>x.remove());const p=posiciones(items),x=destino<p.length?p[destino].t0:duracionTotal(items);pista.append(el('div',{class:'el-destino',style:`left:${xDe(x)-2}px`}));A.destino=destino;},
+   soltar:ev=>{if(A.tipo==='mover'){if(grupo){const n=moverVarios(items,[...selMulti],A.destino,{fijo:esFijo});if(n!==items)aplicar(n);else pintar();$('.el-resumen').textContent=`${cajas.length} clips movidos juntos`;}else{let d=A.destino;if(d>i)d--;aplicar(mover(items,i,d));}}else{if(grupo){selMulti.clear();sel=it.id;}if(reproduciendo)parar();vista(sDe(ev.clientX-lienzo.getBoundingClientRect().left),{tocar:true});pintar();}}};arrastre=A;
  });
  lienzo.addEventListener('pointermove',e=>arrastre?.mover?.(e));
  const soltar=e=>{const a=arrastre;arrastre=null;if(a?.soltar)a.soltar(e);};lienzo.addEventListener('pointerup',soltar);lienzo.addEventListener('pointercancel',()=>{arrastre=null;pintar();});

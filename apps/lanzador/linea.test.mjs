@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import {resolve} from 'node:path';import {execFileSync} from 'node:child_process';
-import {posiciones,duracionTotal,itemEn,crearClip,mover,recortar,dividir,borrar,conAnimaciones,insertarEntretiempo,periodos,conTransiciones,validarLinea,Historial,Progreso,velocidadSubida,limite2T,reloj} from './linea-modelo.mjs';
+import {posiciones,duracionTotal,itemEn,crearClip,mover,moverVarios,recortar,dividir,borrar,conAnimaciones,insertarEntretiempo,periodos,conTransiciones,validarLinea,Historial,Progreso,velocidadSubida,limite2T,reloj} from './linea-modelo.mjs';
 import {planHighlight} from './media.mjs';
 const A={id:'a',nombre:'IMG_1720 - 1T.MOV',duracion:1500,periodo:1},B={id:'b',nombre:'IMG_1721 - 2T.MOV',duracion:1400,periodo:2},C={id:'c',nombre:'IMG_1722.MOV',duracion:60};
 const base=()=>[crearClip(A),crearClip(B)];
@@ -45,4 +45,24 @@ test('highlight: clips del iPhone con color bt470bg y transiciones se unen (erro
   const v=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=color_space,color_primaries,color_transfer','-of','json',resolve(dir,'h.mp4')])).streams[0];
   assert.equal(v.color_space,'bt709');assert.equal(v.color_primaries,'bt709');assert.equal(v.color_transfer,'bt709');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('selección múltiple: arrastrar mueve todos los seleccionados como un bloque, sin huecos ni solapes',()=>{
+ const M=n=>({id:'m'+n,nombre:'V'+n,duracion:10+n}),l=[0,1,2,3,4].map(n=>({...crearClip(M(n)),id:'c'+n})),orden=x=>x.map(it=>it.id);
+ // Selección no contigua (c1 y c3) llevada al inicio, al final y entre medio: conservan su orden.
+ assert.deepEqual(orden(moverVarios(l,['c3','c1'],0)),['c1','c3','c0','c2','c4']);
+ assert.deepEqual(orden(moverVarios(l,['c1','c3'],5)),['c0','c2','c4','c1','c3']);
+ assert.deepEqual(orden(moverVarios(l,['c0','c1'],4)),['c2','c3','c0','c1','c4'],'destino después del grupo');
+ assert.deepEqual(orden(moverVarios(l,['c1','c3'],3)),['c0','c2','c1','c3','c4'],'destino dentro del grupo');
+ assert.equal(moverVarios(l,['c1','c2'],2),l,'soltar en el mismo lugar no cambia nada (no ensucia el historial)');
+ assert.equal(moverVarios(l,[],0),l);assert.equal(moverVarios(l,['nada'],0),l);
+ // Misma duración total y posiciones contiguas: el bloque se pega en un corte.
+ const m=moverVarios(l,['c1','c3'],0),p=posiciones(m);assert.equal(duracionTotal(m),duracionTotal(l));
+ assert.ok(p.every((x,i)=>!i||x.t0===p[i-1].t1),'sin huecos ni solapes');
+ // Los fijos (animación inicial/final del partido) y las transiciones no se arrastran.
+ const conAnim=conAnimaciones(l,{inicio:{duracion:3},final:{duracion:3}}),fijo=it=>it.tipo==='animacion'&&it.animacion!=='entretiempo';
+ const ini=conAnim[0].id,r=moverVarios(conAnim,[ini,'c4'],1,{fijo});assert.equal(r[0].id,ini,'la animación inicial queda al inicio');assert.deepEqual(orden(r).slice(1,3),['c4','c0']);
+ // Highlight: las transiciones se rehacen solas entre los clips en su nuevo orden.
+ const h=conTransiciones(l.slice(0,3),1),hm=conTransiciones(moverVarios(h,['c2','tr-c0'],0),1);
+ assert.deepEqual(hm.map(it=>it.tipo==='transicion'?'T':it.id),['c2','T','c0','T','c1']);
 });
