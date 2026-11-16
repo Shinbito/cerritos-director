@@ -29,7 +29,9 @@ export function ajustarClaves(tramos,claves,duracion){
  for(const t of tramos){const inicio=k.filter(x=>x<=t.inicio+.0001).at(-1)??0,fin=k.find(x=>x>=t.fin-.0001)??duracion,prev=ajustados.at(-1);if(prev&&inicio<=prev.fin)prev.fin=Math.max(prev.fin,fin);else ajustados.push({inicio,fin});}
  return ajustados;
 }
-export async function prepararParte(entrada,salida,edicion,{correr=ejecutar,sonda=sondearCompleto,claves=fotogramasClave,signal}={}){
+// bordesRapidos (editor de línea): los bordes HEVC del corte exacto van con x265 «faster» en vez de «slow» (medido con
+// HEVC 1080p60: 14,3 s → 4,6 s por corte; son < 1 s de video por borde, CRF 16 igual). Las exportaciones siguen en «slow».
+export async function prepararParte(entrada,salida,edicion,{correr=ejecutar,sonda=sondearCompleto,claves=fotogramasClave,signal,bordesRapidos=false}={}){
  const d=await sonda(entrada),v=d.streams.find(s=>s.codec_type==='video'),a=d.streams.find(s=>s.codec_type==='audio'),duracion=Number(v?.duration||d.format?.duration),plan=tramosConservados(duracion,edicion);
  if(plan.tramos.length===1&&plan.inicio===0&&Math.abs(plan.fin-duracion)<.001&&!plan.quitar.length)return {archivo:entrada,tramos:plan.tramos,duracion,metodo:'original',original:medirCalidad(d),bordes_s:0};
  const k=[...new Set([0,...await claves(entrada,{cerca:plan.tramos.flatMap(t=>[t.inicio,t.fin]),duracion}),duracion])].sort((a,b)=>a-b),tramos=plan.exacto?plan.tramos:ajustarClaves(plan.tramos,k,duracion),archivos=[],aux=[],largos=[];let bordes=0;
@@ -37,7 +39,7 @@ export async function prepararParte(entrada,salida,edicion,{correr=ejecutar,sond
  const dir=dirname(salida);fs.mkdirSync(dir,{recursive:true});
  const escribir=async(inicio,fin,copia)=>{if(fin-inicio<.0001)return;const out=salida+`.trozo-${archivos.length}.mp4`;aux.push(out);
   if(!copia&&!['h264','hevc'].includes(v.codec_name))throw Error('El corte exacto requiere H.264 o HEVC; usa cortes por fotogramas clave.');
-  const encoder=copia?['-map','0:v:0','-map','0:a?','-c','copy']:['-map','0:v:0','-map','0:a?',...codecMaximo(v),'-pix_fmt',v.pix_fmt||'yuv420p','-r',v.r_frame_rate||v.avg_frame_rate,...colorOriginal(v),...(v.codec_name==='h264'&&v.profile?['-profile:v',v.profile.toLowerCase().replace('constrained ','')]:[]),...(v.level?['-level:v',v.codec_name==='hevc'?String(v.level/30):String(v.level/10)]:[]),...(a?['-c:a',a.codec_name,'-ar',String(a.sample_rate),'-ac',String(a.channels),'-b:a',String(a.bit_rate||192000)]:['-an'])];
+  const encoder=copia?['-map','0:v:0','-map','0:a?','-c','copy']:['-map','0:v:0','-map','0:a?',...codecMaximo(v).map(x=>bordesRapidos&&v.codec_name==='hevc'&&x==='slow'?'faster':x),'-pix_fmt',v.pix_fmt||'yuv420p','-r',v.r_frame_rate||v.avg_frame_rate,...colorOriginal(v),...(v.codec_name==='h264'&&v.profile?['-profile:v',v.profile.toLowerCase().replace('constrained ','')]:[]),...(v.level?['-level:v',v.codec_name==='hevc'?String(v.level/30):String(v.level/10)]:[]),...(a?['-c:a',a.codec_name,'-ar',String(a.sample_rate),'-ac',String(a.channels),'-b:a',String(a.bit_rate||192000)]:['-an'])];
   await correr(['-ss',String(inicio),'-i',fuente,'-t',String(fin-inicio),...encoder,...(copia?['-bsf:v',`noise=drop='lt(pts*tb,0)+gte(pts*tb,${fin-inicio})'`,...(a?['-bsf:a',`noise=drop='lt(pts*tb,0)+gte(pts*tb,${fin-inicio})'`]:[])]:[]),...(copia?[]:['-frames:v',String(Math.max(1,Math.round((fin-inicio)*(tasa(v.r_frame_rate)||60))))]),'-video_track_timescale',String(Number(v.time_base?.split('/')[1])||60000),'-avoid_negative_ts','disabled',out],{signal});archivos.push(out);largos.push(fin-inicio);if(!copia)bordes+=fin-inicio;
  };
  try{

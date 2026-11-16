@@ -66,3 +66,20 @@ test('selección múltiple: arrastrar mueve todos los seleccionados como un bloq
  const h=conTransiciones(l.slice(0,3),1),hm=conTransiciones(moverVarios(h,['c2','tr-c0'],0),1);
  assert.deepEqual(hm.map(it=>it.tipo==='transicion'?'T':it.id),['c2','T','c0','T','c1']);
 });
+
+test('corte exacto HEVC en el editor: los bordes van con x265 «faster» (las exportaciones siguen en «slow») y el corte queda exacto',{skip:!ffmpeg&&'sin ffmpeg',timeout:180000},async()=>{
+ const {prepararParte}=await import('./partes-media.mjs');const {ejecutar}=await import('./media.mjs');const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-hevc-'));
+ try{const v=resolve(dir,'h.mp4');execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','testsrc2=s=320x180:r=30:d=4','-f','lavfi','-i','sine=f=440:d=4','-c:v','libx265','-preset','ultrafast','-x265-params','keyint=30:min-keyint=30:log-level=error','-pix_fmt','yuv420p','-tag:v','hvc1','-c:a','aac','-shortest',v]);
+  const corte=async(bordesRapidos,n)=>{const presets=[];const correr=(args,o)=>{const i=args.indexOf('-preset');if(i>=0)presets.push(args[i+1]);return ejecutar(args,o);};
+   const r=await prepararParte(v,resolve(dir,`s${n}.mp4`),{inicio:.5,fin:3.3,exacto:true},{correr,bordesRapidos});return {r,presets};};
+  const rapido=await corte(true,1),normal=await corte(false,2);
+  assert.ok(rapido.presets.length>=2&&rapido.presets.every(p=>p==='faster'),'bordes rápidos: '+rapido.presets);
+  assert.ok(normal.presets.length>=2&&normal.presets.every(p=>p==='slow'),'sin la opción sigue «slow»: '+normal.presets);
+  for(const {r} of [rapido,normal]){assert.equal(r.metodo,'bordes exactos');assert.ok(Math.abs(r.duracion-2.8)<.1,'duración '+r.duracion);}
+  // compilarLinea (editor) pide los bordes rápidos.
+  const {compilarLinea}=await import('./linea-media.mjs');let opciones=null;
+  await compilarLinea({items:[crearClip({id:'h',nombre:'h',duracion:4},{inicio:.5,fin:3.3})],medios:[{id:'h',ruta:v,nombre:'h',duracion:4}],salida:resolve(dir,'p.mp4'),exacto:true,animaciones:resolve(dir,'sin-anim'),
+   preparar:async(e,s,ed,o)=>{opciones=o;fs.copyFileSync(rapido.r.archivo,s);return {archivo:s,duracion:2.8};}}).catch(()=>{});
+  assert.equal(opciones?.bordesRapidos,true);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
