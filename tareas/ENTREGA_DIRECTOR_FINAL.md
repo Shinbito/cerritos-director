@@ -106,6 +106,16 @@ apps/lanzador/cerritos.mjs --puerto 8199 --sin-dispositivos`): `capturas-final.m
 ## Consultor Fable
 No se consultó: ningún bug quedó trabado al 2.º intento y no hubo decisiones de diseño dudosas.
 
+## Agregado el 15/16-11
+- **Mesa de trabajo** (pestaña YouTube → 2. Editar el partido, bajo «Videos del partido»): todos los videos importados,
+  de cualquier partido, guardados en `<datos locales>/mesa-trabajo.json`; siguen al cambiar de partido o reiniciar.
+  «+ A la línea» o arrastrar a la línea; «Quitar» no borra el archivo; «Borrar archivo…» pide confirmación y no se
+  permite si el video está en una línea. Marca «el archivo ya no existe». `mesa-trabajo.mjs`, `mesa-trabajo.test.mjs`.
+- **VAR sin bucle**: el buffer del VAR sólo arranca si el receptor del iPhone confirma video (`/estado` con
+  `conectado: true` o `fps > 0`); si ffmpeg muere, reintenta a los 5, 10, 20, 40 y 60 s, y anota el motivo una vez.
+  `var-arranque.mjs`, `var-arranque.test.mjs`. No probado con un iPhone real (sin dispositivos en esta sesión).
+- Cola de compilación persistente (#9), mover varios clips, vistas livianas en cola y bordes HEVC rápidos: ver abajo.
+
 ## Qué falta / límites
 - **Corte exacto con HEVC** (15-11): en el editor los bordes van con x265 «faster» (`bordesRapidos`; las exportaciones
   de partes siguen «slow»). HEVC 1080p60 sintético, un corte: bordes 14,3 s → 4,6 s (total 17,7 s → 7,5 s). R1 real:
