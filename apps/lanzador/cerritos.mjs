@@ -11,7 +11,7 @@ import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,ESCENA_PART
 // y sirve la ventana principal en http://127.0.0.1:8099/ con Director de escena y el selector Dia / Noche
 // (cambia el modelo reiniciando solo el gimbal y el director).
 // Uso: node cerritos.mjs [--abrir]   (--abrir: abre la ventana y apaga todo cuando se cierra)
-import {liga} from './liga.mjs';import {Grabacion,FlujoVar} from './flujo.mjs';import {Iphones} from './iphones.mjs';import {atenderDirector} from './director-api.mjs';
+import {liga} from './liga.mjs';import {Grabacion,FlujoVar} from './flujo.mjs';import {Iphones,partidoContexto} from './iphones.mjs';import {atenderDirector} from './director-api.mjs';
 import {GooglePKCE} from './oauth.mjs';import {atenderAuth,hostLocal} from './auth-api.mjs';
 import {crearVivo} from './vivo.mjs';import {createRequire} from 'node:module';
 import {crearProduccion} from './produccion.mjs';import {atenderClips,servirVideo} from './clips-api.mjs';
@@ -145,7 +145,7 @@ const TIMER_URL=process.env.CERRITOS_TIMER_URL||'https://ligacerritos.cl/api/en-
 const auto={grabar:true,var:true};const PARTIDO=new Partido();let partido=null,partidoErr='';
 const configVar={minutos:.5,max:VAR.MAX_MIN};
 const GRABACION=new Grabacion();const CIERRE=new CierreGrabacion();
-const CAMARAS=new Iphones(()=>ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>c.puerto),{identidad:p=>ASIGNACIONES.lista().find(c=>c.puerto===p),contexto:()=>partido||liga.actual,alAviso:log});
+const CAMARAS=new Iphones(()=>ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>c.puerto),{identidad:p=>ASIGNACIONES.lista().find(c=>c.puerto===p),contexto:()=>partidoContexto({sesion:liga.estadoSesion(),partido,actual:liga.actual}),alAviso:log});
 let sharpMini=null;try{sharpMini=createRequire(resolve(LIVE,'package.json'))('sharp');}catch{}
 const VIVO=crearVivo({puertos:()=>CAMARAS.puertos(),miniatura:b=>sharpMini?sharpMini(b).resize({width:640,withoutEnlargement:true}).jpeg({quality:65}).toBuffer():b,
  tomar:async()=>{const leer=async(puerto)=>{try{const r=await fetch(`http://127.0.0.1:${puerto}/estado`,{signal:AbortSignal.timeout(500)});return r.ok?await r.json():null;}catch{return null;}};

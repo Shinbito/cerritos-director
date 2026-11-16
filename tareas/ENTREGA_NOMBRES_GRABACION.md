@@ -39,7 +39,7 @@ reconoce el formato nuevo (`1T parte 2`, también con ` - cámara` y ` (2)`) y l
 | Cápsulas en el VPS | link firmado | `901-2026-11-10 Pulmone Sucio vs Cuervos - 2T parte 1 - camara fija iPhone 2.mp4` / `.json` (sin tildes ni Ñ; antes `901-capsula-004-2T-tramo-…`) |
 | Enviar al bot | `camara_fija/` | `<carpeta del partido> - camara fija.mp4` (la carpeta ya es `<fecha> <local> vs <visita>`; sin cambio) y `camara_fija.json` |
 | OBS (Source Record limpio / programa) | `<partido>/obs/` | `… - 1T parte 1 - OBS limpio 20-15-00.mp4` / `… - 1T parte 2 - OBS programa.mkv`; si OBS ignora el formato, al cerrar se renombra con ` (2)` si ya existe (antes no se renombraba) |
-| Clips de goles / VAR / jugadas | carpeta del partido | sin cambio: `GOL 13' Diego Soto.mp4`, `VAR 13' Cuervos.mp4` (+ ` - cámara`), ya dentro de `<fecha> <local> vs <visita>/` y con sufijo ` (2)` (biblioteca.mjs). No los toqué para no cruzarme con el editor de la otra cuenta. |
+| Clips de goles / VAR / jugadas | carpeta del partido | (antes; ver Correcciones) `GOL 13' Diego Soto.mp4`, `VAR 13' Cuervos.mp4` (+ ` - cámara`), ya dentro de `<fecha> <local> vs <visita>/` y con sufijo ` (2)` (biblioteca.mjs). No los toqué para no cruzarme con el editor de la otra cuenta. |
 
 ## Contexto del Director a los iPhones (iphones.mjs, cerritos.mjs, cabina)
 - `sincronizarContexto()` cada 2 s: con partido en vivo manda el contexto a cada iPhone conectado que no esté grabando
@@ -77,3 +77,19 @@ reconoce el formato nuevo (`1T parte 2`, también con ` - cámara` y ` (2)`) y l
 5. OBS real: que el archivo quede `… - 1T parte 1 - OBS programa.mkv` (o limpio con Source Record).
 6. Subida real al VPS con tildes/Ñ en los equipos (los nombres del VPS van sin tildes, pero confirmar que el servidor
    acepta espacios y paréntesis; si no, cambiar solo `vps()` en en-vivo-director.mjs).
+
+## Correcciones tras la revisión de Codex (15-11-2026, `tareas/GPT_REVISION_NOMBRES_CAMARA.md`)
+- `\` ahora sí se limpia (`limpiarNombre`; la regex tenía `\|`, que es solo `|`). La carpeta de la cámara en la copia al
+  PC se recorta de puntos/espacios y se comprueba que quede dentro de `partido/` (`..` ya lo rechazaba el anuncio).
+- OBS (programa): el nombre se elige libre ANTES de `StartRecord` (" (2)", " (3)"… comparando sin extensión) y
+  `Output/OverwriteIfExists` se apaga mientras arranca y se restaura (no verificado con OBS real).
+- Contexto de los iPhones: un 404 ya no cuenta como enviado (queda "SIN CONTEXTO" y se reintenta con espera creciente);
+  se olvida el contexto enviado si el receptor dice `conectado:false` o el puerto desaparece; el mismo contexto se renueva
+  cada 30 min (el iPhone lo guarda 4 h); solo se manda con sesión iniciada y nunca el partido demo en modo real
+  (`partidoContexto`). Pendiente (iOS): no hay forma de borrar el contexto del iPhone sin cerrar el tiempo.
+- Importación: "… parte 1 … pieza 2" va después de la parte 1 con su propio orden (1, 2, 3…), sin cambiar nada si no hay piezas.
+- Clips de goles/VAR/jugadas: `<fecha> <local> vs <visita> - GOL 13' Diego Soto.mp4` (sin "1T parte n", para que la
+  importación no los tome por partes); sin fecha o sin equipos, como antes.
+- iOS (`D:\cerritos-camara-nombres`, sin compilar): al cerrar, el nombre anunciado y el de Fotos es el del archivo reservado
+  (con su " (2)"). El mínimo iOS 15 NO se cambió: los modelos CoreML se convierten con `minimum_deployment_target=iOS16`
+  (`Scripts/convertir_coreml.py`); bajar el mínimo exige reconvertirlos y compilar en el Mac.

@@ -26,9 +26,10 @@ export class Transferencias {
  ruta(a,parcial=false){const base=resolve(this.dir,'partido'),ruta=resolve(base,!parcial&&a.archivo?a.archivo:a.id+(parcial?'.parcial':'.mp4'));if(!ruta.startsWith(base+sep))throw Error('Archivo fuera de la carpeta del partido.');return ruta;}
  // "<camara>/<fecha> <local> vs <visita> - 1T parte n - <camara>.mp4". Otra parte registrada en esa ruta = error de orden;
  // un archivo suelto (copia a mano, otro intento) nunca se pisa: se agrega " (2)".
- nombrar(a){if(!this.partido?.fecha)return;const camara=a.camara.replace(/[^\w .()-]/g,'').slice(0,80)||'Camara';const base=resolve(this.dir,'partido'),origen=this.ruta(a);
+ // La carpeta de la cámara no puede ser "." ni ".." ni terminar en punto o espacio (Windows los quita): se recortan.
+ nombrar(a){if(!this.partido?.fecha)return;const camara=a.camara.replace(/[^\w .()-]/g,'').slice(0,80).replace(/^[. ]+|[. ]+$/g,'')||'Camara';const base=resolve(this.dir,'partido'),origen=this.ruta(a);
   const ocupado=n=>{const r=camara+'/'+n;if(this.datos.archivos.some(b=>b!==a&&b.archivo===r))throw Error('Ya existe esa parte de la cámara; cambia su orden.');const d=resolve(base,r);return d!==origen&&fs.existsSync(d);};
-  const archivo=camara+'/'+nombreLibre(nombreParte(this.partido,a),ocupado);const destino=resolve(base,archivo);fs.mkdirSync(resolve(destino,'..'),{recursive:true});if(destino!==origen)fs.renameSync(origen,destino);a.archivo=archivo;a.nombre=archivo.split('/').at(-1);}
+  const archivo=camara+'/'+nombreLibre(nombreParte(this.partido,a),ocupado);const destino=resolve(base,archivo);if(!destino.startsWith(base+sep))throw Error('Archivo fuera de la carpeta del partido.');fs.mkdirSync(resolve(destino,'..'),{recursive:true});if(destino!==origen)fs.renameSync(origen,destino);a.archivo=archivo;a.nombre=archivo.split('/').at(-1);}
  guardar(){guardarJSON(this.indice,{...this.datos,archivos:this.datos.archivos.map(a=>!a.completo&&Number.isFinite(a.persistido)&&a.persistido<a.recibidos?{...a,recibidos:a.persistido}:a)});}
  buscar(id){const a=this.datos.archivos.find(a=>a.id===id);if(!a)throw Error('Transferencia desconocida.');return a;}
  anunciar(d){return this.exclusiva(async()=>{

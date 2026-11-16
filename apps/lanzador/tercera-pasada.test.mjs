@@ -23,8 +23,8 @@ test('nombres legibles, colisiones, renombrar VAR, reemplazar recorte y metadato
   const src=join(raiz,'src.mp4');fs.writeFileSync(src,'original');const p={fixture_id:824,fecha:'2026-11-02',equipo_local:'Cuervos',equipo_visitante:'3 Leches'};
   const b=new Biblioteca({raiz:join(raiz,'clips')});b.abrir(p);assert.equal(basename(b.dir),'2026-11-02 Cuervos vs 3 Leches');
   const meta={tipo:'gol',minuto:23,jugador:{nombre:'Nombre Apellido'},duracion:30};const c=b.guardar([{ruta:src,camara:'iPhone 1'}],meta);const c2=b.guardar([{ruta:src,camara:'iPhone 1'}],meta);
-  assert.equal(c.archivo,"GOL 23' Nombre Apellido.mp4");assert.equal(c2.archivo,"GOL 23' Nombre Apellido (2).mp4");
-  const v=b.guardar([{ruta:src,camara:'iPhone 1'}],{tipo:'var',minuto:12,duracion:30});b.equipoVar(v.id,'local');assert.equal(b.clip(v.id).archivo,"VAR 12' Cuervos.mp4");
+  assert.equal(c.archivo,"2026-11-02 Cuervos vs 3 Leches - GOL 23' Nombre Apellido.mp4");assert.equal(c2.archivo,"2026-11-02 Cuervos vs 3 Leches - GOL 23' Nombre Apellido (2).mp4");
+  const v=b.guardar([{ruta:src,camara:'iPhone 1'}],{tipo:'var',minuto:12,duracion:30});b.equipoVar(v.id,'local');assert.equal(b.clip(v.id).archivo,"2026-11-02 Cuervos vs 3 Leches - VAR 12' Cuervos.mp4");
   const rec=b.auxiliar('recortes/test.mp4');fs.writeFileSync(b.archivo(rec),'recortado');b.proponer(c.id,{archivo:rec,inicio:2,fin:9});b.confirmar(c.id);
   assert.equal(b.clip(c.id).archivo,c.archivo);assert.equal(fs.readFileSync(b.archivo(c.archivo),'utf8'),'recortado');assert.equal(fs.readFileSync(b.archivo(b.clip(c.id).original),'utf8'),'original');assert.ok(b.clip(c.id).original.startsWith('.cerritos/respaldo/'));
   const otra=new Biblioteca({raiz:b.raiz});otra.abrir({...p,fecha:undefined});assert.equal(otra.dir,b.dir);assert.equal(otra.clip(c.id).duracion,7);assert.ok(fs.existsSync(join(b.dir,'.cerritos/indice.json')));assert.ok(fs.readdirSync(b.dir).every(x=>x==='.cerritos'||x.endsWith('.mp4')));

@@ -5,15 +5,20 @@ import {resolve,basename,sep,dirname} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {fuentesClip} from './angulos.mjs';
 import {vincularOriginal} from './originales-clips.mjs';
+import {limpiarNombre} from './partes-modelo.mjs';
 export const RAIZ_CLIPS=process.env.CERRITOS_CLIPS_DIR||resolve(os.homedir(),process.platform==='darwin'?'Movies':'Videos','Cerritos');
 export function nombreSeguro(s){
  return String(s??'').normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'').slice(0,110)||'Sin nombre';
 }
+// "<fecha> <local> vs <visita> - GOL 13' Diego Soto" (misma convención que las grabaciones, partes-modelo.mjs; sin "1T parte n"
+// para que la importación no lo tome por una parte del partido). Sin fecha o sin equipos: solo el evento, como antes.
 export function nombreClip(meta,partido={}){
  const tipo=meta.tipo==='gol'?'GOL':meta.tipo==='var'?'VAR':'Jugada';
  const minuto=Number.isFinite(meta.minuto)?meta.minuto:Math.floor((meta.seg||0)/60);
  const equipo=meta.equipo==='local'?partido.equipo_local:meta.equipo==='visita'?partido.equipo_visitante:meta.equipo;
- return nombreSeguro(`${tipo} ${minuto}'${tipo==='GOL'?' '+(meta.jugador?.nombre||'Autor sin anotar'):tipo==='VAR'?' '+(equipo||'Equipo por elegir'):''}`);
+ const evento=nombreSeguro(`${tipo} ${minuto}'${tipo==='GOL'?' '+(meta.jugador?.nombre||'Autor sin anotar'):tipo==='VAR'?' '+(equipo||'Equipo por elegir'):''}`);
+ const fecha=String(partido?.fecha||'').slice(0,10),local=limpiarNombre(partido?.equipo_local),visita=limpiarNombre(partido?.equipo_visitante);
+ return /^\d{4}-\d{2}-\d{2}$/.test(fecha)&&local&&visita?`${fecha} ${local} vs ${visita} - ${evento}`:evento;
 }
 export class Biblioteca {
  constructor({raiz=RAIZ_CLIPS}={}){this.raiz=resolve(raiz);this.dir=null;this.indice=null;}

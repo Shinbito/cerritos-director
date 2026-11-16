@@ -163,7 +163,11 @@ export class GrabacionOBS {
  async #iniciar(p,periodo){
   const dir=resolve(this.carpeta(p),'obs');fs.mkdirSync(dir,{recursive:true});
   const previos=this.#leer(resolve(dir,'..')).segmentos.filter(s=>String(s.fixture)===String(p?.fixture_id)&&s.periodo===periodo&&s.modo===this.modo).length;
-  const nombre=nombreSegmento(p,{periodo,n:previos+1,modo:this.modo,fecha:new Date(this.ahora())});
+  // Nombre libre ANTES de grabar (con "Sobrescribir si existe" OBS pisaría un archivo de antes): se compara sin la
+  // extensión, que todavía no se sabe; ocupado -> " (2)", " (3)"…
+  const ocupados=new Set(fs.readdirSync(dir).map(f=>f.replace(/\.[^.]+$/,'').toLowerCase()));
+  const pedido=nombreSegmento(p,{periodo,n:previos+1,modo:this.modo,fecha:new Date(this.ahora())});let nombre=pedido;
+  for(let i=2;ocupados.has(nombre.toLowerCase());i++)nombre=`${pedido} (${i})`;
   const seg={id:String(this.ahora())+'-'+periodo,modo:this.modo,fixture:p?.fixture_id??null,periodo,nombre,dir:resolve(dir,'..'),inicio:new Date(this.ahora()).toISOString(),fin:null,archivo:null,quitar:[],pausas:0};
   if(this.modo==='limpia'){let formato;
    try{formato=await this.#prepararFiltro(dir);}
@@ -179,9 +183,12 @@ export class GrabacionOBS {
   if(seg.modo==='programa'){
    let antes=null;try{await this.pedir('SetRecordDirectory',{recordDirectory:barras(dir)});}catch(e){this.log('OBS no permite elegir la carpeta ('+e.message+'): queda la de Ajustes > Salida.');}
    try{antes=(await this.pedir('GetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting'})).parameterValue;await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting',parameterValue:nombre});}catch{}
+   // "Sobrescribir si existe" apagado mientras arranca (se restaura igual que el formato): si OBS no usa el nombre, no pisa.
+   let pisar=null;try{const v=(await this.pedir('GetProfileParameter',{parameterCategory:'Output',parameterName:'OverwriteIfExists'})).parameterValue;if(v!=null&&String(v).toLowerCase()!=='false'){await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'OverwriteIfExists',parameterValue:'false'});pisar=v;}}catch{}
    // El formato se restaura cuando la salida ya arrancó: OBS lee el nombre de forma asíncrona tras StartRecord.
    try{await this.#arrancarPrograma();}catch(e){this.falloHasta=this.ahora()+this.reintentoMs;this.error='OBS NO graba: '+e.message;this.log(this.error);throw e;}
-   finally{if(antes!=null)await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting',parameterValue:antes}).catch(()=>{});}
+   finally{if(antes!=null)await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting',parameterValue:antes}).catch(()=>{});
+    if(pisar!=null)await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'OverwriteIfExists',parameterValue:pisar}).catch(()=>{});}
    this.error='';
    if(this.programa&&this.fuera.includes(this.programa))seg.quitar.push({desde:0,hasta:null,escena:this.programa});
   }
