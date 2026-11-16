@@ -79,7 +79,8 @@ function lanzar(nombre,cmd,args,cwd){parar(nombre);let p;try{p=spawn(cmd,args,{c
  hijos.set(nombre,p);log('arranca '+nombre);return p;}
 function parar(nombre){const p=hijos.get(nombre);if(p){hijos.delete(nombre);try{p.kill();}catch{}}}
 // también ffmpeg (compilar, VAR, recortes) y Chrome sin ventana: en Windows no mueren solos con este proceso.
-function pararTodo(){for(const n of [...hijos.keys()])parar(n);try{COMPLETOS?.cerrar();}catch{}matarTodos();}
+// La cola del editor deja de escribirse ANTES de cortar la compilación: así lo que esperaba en cola se retoma al reabrir.
+function pararTodo(){for(const n of [...hijos.keys()])parar(n);try{EDITOR_LINEA?.cerrar();}catch{}try{COMPLETOS?.cerrar();}catch{}matarTodos();}
 const abierto=puerto=>new Promise(r=>{const s=net.createConnection({host:'127.0.0.1',port:puerto});s.on('connect',()=>{s.destroy();r(true);});s.on('error',()=>r(false));s.setTimeout(800,()=>{s.destroy();r(false);});});
 const listar=()=>new Promise(r=>{try{execFile(PY,[RECEPTOR,'--listar'],{windowsHide:true,timeout:15000},(e,out)=>r(((out||'').match(/^[0-9A-Fa-f-]{20,}/gm))||[]));}catch{r([]);}});
 // Solo se cierran los procesos hijos de esta ventana; otras ramas pueden estar trabajando.
@@ -277,6 +278,6 @@ aplicarSalidaGimbal();
 if(!process.argv.includes('--sin-dispositivos')){vigilarIphones();vigilarObs();}vigilarPartido();
 let leyendoPelota=false;setInterval(async()=>{if(leyendoPelota||!hijos.has('director'))return;leyendoPelota=true;try{const r=await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(700)});if(r.ok){const d=await r.json();if(d.escenaPartido)camaraPartido=d.escena;PELOTA_CLIPS.observar(d.camaras,ASIGNACIONES.lista());}}catch{}finally{leyendoPelota=false;}},200);
 setInterval(()=>CAMARAS.estado().catch(()=>{}),1000);
-for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{COMPLETOS.cerrar();pararTodo();process.exit(0);});
+for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{try{EDITOR_LINEA.cerrar();}catch{}COMPLETOS.cerrar();pararTodo();process.exit(0);});
 process.on('exit',pararTodo);
 if(process.argv.includes('--abrir')){await sleep(1500);abrirVentana(true);}

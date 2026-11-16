@@ -2,6 +2,7 @@
 // compilación con progreso y subida. Se apoya en PartidosCompletos (mismo trabajo por fixture, misma subida a YouTube).
 import fs from 'node:fs';import {resolve,basename,extname} from 'node:path';import {createHash} from 'node:crypto';
 import {nombreSeguro} from './biblioteca.mjs';
+import {guardarJSON} from './transferencias.mjs';
 import {sondearCompleto} from './partido-media.mjs';
 import {medirCalidad} from './calidad.mjs';
 import {carpetaAnimaciones} from './partido-edicion.mjs';
@@ -37,7 +38,27 @@ const ENTRETIEMPO_S=8,TRANSICION_S=1;
 // El video del partido va con el marcador en la imagen por defecto (se puede desmarcar).
 const opcionesBase={inicio:true,final:true,resumen:true,entretiempo:true,exacto:false,marcador:true};
 export class EditorLinea{
- constructor({completos,log=()=>{},sonda=sondearCompleto,compilarFn=compilarLinea,proxy=crearProxy,foto=miniatura,renderizar=renderOficial,generarResumenFn=generarResumen,obsFn=golesObs}){Object.assign(this,{completos,log,sonda,compilarFn,proxy,foto,renderizar,generarResumenFn,obsFn});this.duraciones=new Map();this.fotos=Promise.resolve();this.enCola=0;}
+ constructor({completos,log=()=>{},sonda=sondearCompleto,compilarFn=compilarLinea,proxy=crearProxy,foto=miniatura,renderizar=renderOficial,generarResumenFn=generarResumen,obsFn=golesObs,archivoCola=completos?.dir?resolve(completos.dir,'cola-compilacion.json'):null}){Object.assign(this,{completos,log,sonda,compilarFn,proxy,foto,renderizar,generarResumenFn,obsFn,archivoCola});this.duraciones=new Map();this.fotos=Promise.resolve();this.enCola=0;this.restaurarCola();}
+ // Cola persistente (bug #9 de REVISION_BUGS_DIRECTOR_0911): la cola entre partidos, la «una más» del mismo partido y
+ // la compilación en curso se escriben en <datos locales>/cola-compilacion.json en cada cambio. Al abrir la app: lo que
+ // esperaba en cola vuelve a la cola y parte solo; lo que estaba compilando queda «interrumpida» (no se relanza solo:
+ // si la compilación tumbó la app, no se repite en cada arranque). Sin carpeta de datos (pruebas) no se escribe nada.
+ guardarCola(){if(this.cerrando||!this.archivoCola)return;const enCurso=[],siguientes=[];
+  for(const j of this.completos.trabajos?.values?.()||[]){const fx=String(j.d?.partido?.fixture_id);if(j.compilacion?.estado==='trabajando')enCurso.push({fixture:fx,tipo:j.compilacion.tipo});if(j.cola)siguientes.push({fixture:fx,tipo:j.cola});}
+  try{guardarJSON(this.archivoCola,{version:1,guardado:new Date().toISOString(),cola:this.colaGlobal||[],siguientes,enCurso});}catch(e){this.log('Cola de compilación: no se pudo guardar ('+e.message+').');}}
+ restaurarCola(){const ruta=this.archivoCola;if(!ruta||!fs.existsSync(ruta))return;let g;
+  try{g=JSON.parse(fs.readFileSync(ruta,'utf8'));if(!g||typeof g!=='object'||Array.isArray(g))throw Error('formato inválido');}
+  catch(e){this.log('Cola de compilación dañada: se ignora y se guarda aparte ('+e.message+').');try{fs.renameSync(ruta,ruta+'.danado');}catch{}return;}
+  const buscar=fx=>this.completos.trabajos?.get?.(String(fx)),lista=x=>Array.isArray(x)?x:[],tipoOk=t=>t==='partido'||t==='highlight';
+  for(const x of lista(g.enCurso)){const j=buscar(x?.fixture);if(!j||!tipoOk(x.tipo))continue;
+   j.compilacion={tipo:x.tipo,estado:'interrumpida',mensaje:'Compilación interrumpida: se cerró la app mientras compilaba. Vuelve a compilar.'};j.d.ultimaCompilacion=j.compilacion;try{this.completos.guardar?.(j);}catch{}}
+  const cola=[];for(const x of [...lista(g.cola),...lista(g.siguientes)]){const fx=String(x?.fixture),j=buscar(fx);
+   if(!j||!tipoOk(x.tipo)){this.log('Cola de compilación: se descarta '+fx+' ('+(j?'tipo desconocido':'partido desconocido')+').');continue;}
+   if(cola.some(y=>y.fixture===fx))continue;cola.push({fixture:fx,tipo:x.tipo});
+   j.compilacion={tipo:x.tipo,estado:'en_cola',porcentaje:0,etapa:'en cola',detalle:'En cola desde antes de cerrar la app: empieza sola cuando no haya otro trabajo',inicio:new Date().toISOString()};}
+  this.colaGlobal=cola;if(cola.length){this.log('Cola de compilación recuperada: '+cola.length+' pendiente(s).');this.programarCola();}this.guardarCola();}
+ // Al salir de la app: se deja de escribir la cola (la cancelación que provoca el cierre no debe vaciarla) y no se arranca nada más.
+ cerrar(){this.cerrando=true;if(this.timerCola){clearInterval(this.timerCola);this.timerCola=null;}}
  // Placas oficiales de gol-obs.html (resumen del 1T y del partido). Si no hay Chrome/Edge o conexión, se sigue sin ellas.
  // Ahora primero van las ANIMACIONES de resumen con estadísticas (logo Liga Cerritos, animacion-resumen.mjs); las placas
  // oficiales quedan de respaldo si no se pudieron generar.
@@ -139,12 +160,14 @@ export class EditorLinea{
   this.completos.guardar(j);return {ok:true,items:limpia.length};}
  async compilar(fixture,tipo='partido'){const c=this.completos,j=this.trabajo(fixture),d=this.datos(j),highlight=tipo==='highlight';
   // Ya compila este partido: se encola UNA compilación más, que toma la línea como esté cuando le toque.
-  if(j.compilacion?.estado==='trabajando'){j.cola=tipo;this.log('Compilación encolada ('+tipo+').');return {...j.compilacion,encolado:true};}
+  if(j.compilacion?.estado==='trabajando'){j.cola=tipo;this.guardarCola();this.log('Compilación encolada ('+tipo+').');return {...j.compilacion,encolado:true};}
   // Otro trabajo en curso (la compilación de OTRO partido, una unión o una subida): queda en cola y parte sola.
   if(c.ocupado){const otro=c.actual,nombre=otro?.d?.partido?(otro.d.partido.equipo_local+' vs '+otro.d.partido.equipo_visitante):'el trabajo actual',fx=String(d.partido.fixture_id??fixture);
    this.colaGlobal=(this.colaGlobal||[]).filter(x=>x.fixture!==fx);this.colaGlobal.push({fixture:fx,tipo});
-   j.compilacion={tipo,estado:'en_cola',porcentaje:0,etapa:'en cola',detalle:'En cola: empieza sola cuando termine '+nombre,inicio:new Date().toISOString()};this.programarCola();this.log('Compilación en cola ('+fx+'): espera a '+nombre+'.');
+   j.compilacion={tipo,estado:'en_cola',porcentaje:0,etapa:'en cola',detalle:'En cola: empieza sola cuando termine '+nombre,inicio:new Date().toISOString()};this.guardarCola();this.programarCola();this.log('Compilación en cola ('+fx+'): espera a '+nombre+'.');
    return {...j.compilacion,encolado:true};}
+  // Si este partido seguía en la cola (p. ej. recuperada al abrir la app) y se compila ya, sale de la cola: no se compila dos veces.
+  {const fx=String(d.partido.fixture_id??fixture);if(this.colaGlobal?.some(x=>x.fixture===fx))this.colaGlobal=this.colaGlobal.filter(x=>x.fixture!==fx);}
   if(!highlight)c.editable(j);
   // FOTO de la línea en este momento: se puede seguir editando y guardando mientras compila.
   const lineaViva=highlight?d.lineaHighlight:d.linea,linea=JSON.parse(JSON.stringify(lineaViva)),firma=firmaLinea(lineaViva),medios=highlight?this.mediosHighlight(j):this.medios(j);let items=validarLinea(linea.items,medios);if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
@@ -152,12 +175,12 @@ export class EditorLinea{
   if(!highlight&&linea.opciones?.resumen!==false&&!items.some(it=>it.animacion==='resumenPartido')){const k=items.findIndex(it=>it.animacion==='final');items.splice(k<0?items.length:k,0,{...crearAnimacion('resumenPartido',RESUMEN_S),nombre:'Resumen del partido (estadísticas)'});}
   // Se reserva el trabajo ANTES de esperar la planilla: si no, un doble clic (o dos partidos a la vez) pasaba los
   // chequeos de arriba durante ese await y partían dos compilaciones sobre el mismo archivo de salida.
-  c.ocupado=true;c.actual=j;j.control=new AbortController();j.compilacion={tipo,estado:'trabajando',porcentaje:0,etapa:'preparando',detalle:'Revisando los videos',restante:null,inicio:new Date().toISOString()};
+  c.ocupado=true;c.actual=j;j.control=new AbortController();j.compilacion={tipo,estado:'trabajando',porcentaje:0,etapa:'preparando',detalle:'Revisando los videos',restante:null,inicio:new Date().toISOString()};this.guardarCola();
   // Marcador por defecto: si el partido no tiene planilla (goles) se compila sin él y queda el aviso.
   let avisoMarcador=null,quemar=null;this.avisoMarcador=null;
   try{if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items,{...(linea.ajustesReloj||{})});}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}
    j.control.signal.throwIfAborted();}
-  catch(e){const cancelado=j.control?.signal.aborted;j.cola=null;c.ocupado=false;c.actual=null;j.control=null;j.compilacion=cancelado?{tipo,estado:'cancelado',mensaje:'Compilación cancelada.'}:null;if(cancelado)return j.compilacion;throw e;}
+  catch(e){const cancelado=j.control?.signal.aborted;j.cola=null;c.ocupado=false;c.actual=null;j.control=null;j.compilacion=cancelado?{tipo,estado:'cancelado',mensaje:'Compilación cancelada.'}:null;this.guardarCola();if(cancelado)return j.compilacion;throw e;}
   const alcance1T=highlight&&linea.alcance==='1T';
   const salida=highlight?resolve(j.b.dir,alcance1T?'Highlight 1T.mp4':'Highlight.mp4'):resolve(j.b.dir,nombreSeguro(basename(j.b.dir)+' - Partido completo')+'.mp4');
   if(!highlight){d.unido=null;d.pedidos={};}d.estado=highlight?d.estado:'Compilando la línea de tiempo';c.guardar(j);
@@ -173,13 +196,13 @@ export class EditorLinea{
     else{d.unido={archivo:salida,metodo:'linea de tiempo',duracion:r.duracion,duraciones:r.duraciones,calidad:r.calidad,marcas:r.marcas,creado:new Date().toISOString(),fuente:{tipo:'linea',texto:'Línea de tiempo del editor'+(linea.opciones.marcador?' con marcador':'')},recortes:[],avisos:[],firma};d.estado='Partido unido, listo para subir';d.error=null;}
     j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),...(r.vertical?{vertical:basename(r.vertical)}:{}),duracion:r.duracion,fin:new Date().toISOString(),avisos:[avisoMarcador,highlight?null:this.avisoMarcador,highlight||placas.final?null:'Sin placas oficiales (resumen 1T y del partido): revisa Chrome/Edge y la conexión'].filter(Boolean)};
    }catch(e){const cancelado=j.control?.signal.aborted;j.compilacion={...j.compilacion,estado:cancelado?'cancelado':'error',mensaje:cancelado?'Compilación cancelada.':e.message};if(!highlight)d.estado=cancelado?'Compilación cancelada':'Requiere atención';if(!cancelado)this.log('Compilar línea: '+e.message);}
-   finally{d.ultimaCompilacion=j.compilacion;c.ocupado=false;c.actual=null;j.control=null;c.guardar(j);
-    if(j.cola){const t=j.cola;j.cola=null;try{await this.compilar(fixture,t);await this.ultimo;}catch(e){this.log('Compilación encolada: '+e.message);}}}})();
+   finally{d.ultimaCompilacion=j.compilacion;c.ocupado=false;c.actual=null;j.control=null;c.guardar(j);this.guardarCola();
+    if(j.cola&&!this.cerrando){const t=j.cola;j.cola=null;try{await this.compilar(fixture,t);await this.ultimo;}catch(e){this.log('Compilación encolada: '+e.message);}}}})();
   this.ultimo=trabajo;return j.compilacion;}
  // Cola entre partidos: revisa cada 3 s y arranca la siguiente cuando no hay otro trabajo.
- programarCola(){if(this.timerCola)return;this.timerCola=setInterval(async()=>{const c=this.completos;if(!this.colaGlobal?.length){clearInterval(this.timerCola);this.timerCola=null;return;}if(c.ocupado||this.arrancando)return;
-  const x=this.colaGlobal.shift();this.arrancando=true;try{const j=this.trabajo(x.fixture);if(j.compilacion?.estado==='en_cola')j.compilacion=null;await this.compilar(x.fixture,x.tipo);}catch(e){this.log('Compilación en cola: '+e.message);try{const j=this.trabajo(x.fixture);j.compilacion={tipo:x.tipo,estado:'error',mensaje:e.message};}catch{}}finally{this.arrancando=false;}},3000);this.timerCola.unref?.();}
- cancelar(fixture){const j=this.trabajo(fixture);if(j.compilacion?.estado==='en_cola'){const fx=String(j.d.partido.fixture_id);this.colaGlobal=(this.colaGlobal||[]).filter(x=>x.fixture!==fx);j.compilacion={...j.compilacion,estado:'cancelado',mensaje:'Compilación cancelada.'};return {ok:true};}if(j.compilacion?.estado!=='trabajando'&&!j.progresoHighlight?.activo)throw Error('No hay nada que cancelar.');j.cola=null;j.control?.abort(Error('Cancelado por el usuario.'));return {ok:true};}
+ programarCola(){if(this.timerCola)return;this.timerCola=setInterval(async()=>{const c=this.completos;if(!this.colaGlobal?.length){clearInterval(this.timerCola);this.timerCola=null;return;}if(c.ocupado||this.arrancando||this.cerrando)return;
+  const x=this.colaGlobal.shift();this.guardarCola();this.arrancando=true;try{const j=this.trabajo(x.fixture);if(j.compilacion?.estado==='en_cola')j.compilacion=null;await this.compilar(x.fixture,x.tipo);}catch(e){this.log('Compilación en cola: '+e.message);try{const j=this.trabajo(x.fixture);j.compilacion={tipo:x.tipo,estado:'error',mensaje:e.message};}catch{}}finally{this.arrancando=false;}},3000);this.timerCola.unref?.();}
+ cancelar(fixture){const j=this.trabajo(fixture);if(j.compilacion?.estado==='en_cola'){const fx=String(j.d.partido.fixture_id);this.colaGlobal=(this.colaGlobal||[]).filter(x=>x.fixture!==fx);j.compilacion={...j.compilacion,estado:'cancelado',mensaje:'Compilación cancelada.'};this.guardarCola();return {ok:true};}if(j.compilacion?.estado!=='trabajando'&&!j.progresoHighlight?.activo)throw Error('No hay nada que cancelar.');j.cola=null;this.guardarCola();j.control?.abort(Error('Cancelado por el usuario.'));return {ok:true};}
  // Marcador quemado por video (se guarda en .cerritos/marcador y se reusa si no cambió nada), igual que la fuente «iPhone + marcador».
  // Configuración del marcador de un video de la línea (reloj + goles en segundos del video). La usan el quemado y la
  // vista previa, así lo que se ve al editar es lo que sale. El ajuste manual del reloj (por video) manda.
