@@ -111,6 +111,9 @@ No se consultó: ningún bug quedó trabado al 2.º intento y no hubo decisiones
   de cualquier partido, guardados en `<datos locales>/mesa-trabajo.json`; siguen al cambiar de partido o reiniciar.
   «+ A la línea» o arrastrar a la línea; «Quitar» no borra el archivo; «Borrar archivo…» pide confirmación y no se
   permite si el video está en una línea. Marca «el archivo ya no existe». `mesa-trabajo.mjs`, `mesa-trabajo.test.mjs`.
+- **Mesas guardadas** (16-11): «Guardar» (Ctrl+S con el foco en la mesa), «Guardar mesa como…» y «Cargar mesa…»
+  (Cargar = reemplazar, pregunta Cancelar/Descartar/Guardar si hay cambios; «Agregar a la actual» = unir). Renombrar y
+  borrar (sólo el JSON en `<datos locales>/mesas/`, nunca videos). El panel muestra el nombre y ● si hay cambios.
 - **VAR sin bucle**: el buffer del VAR sólo arranca si el receptor del iPhone confirma video (`/estado` con
   `conectado: true` o `fps > 0`); si ffmpeg muere, reintenta a los 5, 10, 20, 40 y 60 s, y anota el motivo una vez.
   `var-arranque.mjs`, `var-arranque.test.mjs`. No probado con un iPhone real (sin dispositivos en esta sesión).
