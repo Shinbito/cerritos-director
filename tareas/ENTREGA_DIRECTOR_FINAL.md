@@ -236,3 +236,22 @@ Para partidos editados con videos largos del iPhone (sin un clip por gol). En Yo
 - Probado con ffmpeg real (HDR del iPhone, dividido 1T/2T): highlight de 31,02 s; clip 1 de 1T 10:30 a 10:44 con el gol
   en 10:40; clip 2 de 2T 00:20 a 00:34 con el gol en 00:30. Y con el botón en Chrome sin ventana contra 8199.
 - Límites: el highlight sale a 1080p60 H.264 aunque el partido sea de 30 c/s; `exportar-highlight.test.mjs` (5).
+
+## Goles corregidos pendientes de enviar a la liga (16-11-2026)
+«El gol fue aquí» ya intentaba escribir el tiempo en la liga; el servidor desplegado responde 409 «Ese gol ya tiene
+autor» y la corrección quedaba sólo en el proyecto. Ahora el Director queda listo para cuando el servidor acepte:
+- **Registro** `d.golesPendientes[id]={minuto,segundo,periodo,antes,cuando}` (`goles-pendientes.mjs`): cada corrección
+  que la liga rechaza se anota y se guarda.
+- **Relecturas**: toda planilla que llega de la liga pasa por `PartidosCompletos.ponerPlanilla` (cargar el partido del
+  fixture, partido en vivo, subir) y por la relectura de `corregirGol`: los goles pendientes conservan el tiempo del
+  proyecto. Antes, al entrar bien una corrección, la relectura devolvía las anteriores al tiempo viejo de la liga.
+- **Proyectos anteriores** (sin registro): los pendientes se deducen UNA vez comparando proyecto y liga (mismo id,
+  distinto minuto/segundo/periodo), al cargar el partido o al abrir el editor con sesión en la liga. Después, una
+  diferencia no anotada es un cambio hecho en la liga y manda la liga.
+- **Envío**: automático cuando una corrección nueva entra bien (reintenta los pendientes del partido, sin preguntar) y
+  manual con el botón **«Enviar goles corregidos a la liga (N)»** (YouTube → 2. Editar el partido, junto a «Goles de la
+  planilla»; sólo aparece si hay pendientes): muestra «Gol de X: liga 0:00 1T → proyecto 10:58 1T», pide confirmar,
+  envía uno por uno e informa cuántos entraron y cuáles no y por qué. No cambia el proyecto ni invalida el video
+  compilado, y se permite aunque el partido ya esté en YouTube (corregir un gol sigue bloqueado ahí).
+- Pruebas: `goles-pendientes.test.mjs` (5), con servidor de liga falso (rechaza 409 / acepta parcial / error 500 /
+  acepta después). La interfaz se revisó en Chrome sin ventana contra 8199 con respuestas simuladas.

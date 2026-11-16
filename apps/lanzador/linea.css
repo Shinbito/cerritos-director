@@ -81,6 +81,10 @@ dialog.el-mesa-dialogo .em-tabla td { padding: 4px 10px 4px 0; border-top: 1px s
 .el-exportar label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
 .el-exportar label input[type=number] { display: inline-block; width: 5.5em; margin-top: 0; }
 .el-exportar-estado { margin: 6px 0 0; }
+.el-gol-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.el-gol-cab .el-pendientes { min-height: 32px; padding: 4px 10px; border-color: #e3b341; }
+dialog.el-dialogo-lista { max-width: min(680px, 95vw); }
+dialog.el-dialogo-lista .dl-lista { margin: 8px 0; padding-left: 20px; line-height: 1.6; }
 .el-exportar-estado.error { color: #ff7b72; }
 .el-progreso, .el-progreso-subida { margin-top: 8px; }
 .el-progreso progress, .el-progreso-subida progress { width: 100%; height: 22px; accent-color: var(--oro); }
@@ -160,7 +164,7 @@ dialog.el-reloj menu { display: flex; gap: 8px; justify-content: flex-end; paddi
 .el-gol.sel span { outline: 2px solid #fff; }
 .el-gol.moviendo { opacity: .85; background: #fff27a; }
 .el-goles-lista { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 0; }
-.el-goles-lista > strong { color: #FFD400; font-size: 13px; }
+.el-goles-lista > strong, .el-gol-cab > strong { color: #FFD400; font-size: 13px; }
 .el-gol-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 6px; border-left: 3px solid #FFD400; background: #1a1a12; border-radius: 3px; }
 .el-gol-fila.sel { background: #2b2614; }
 .el-gol-txt { flex: 1 1 320px; font-size: 13px; }

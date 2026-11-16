@@ -171,10 +171,23 @@ export function crearLinea({cont,api,error,modo='partido'}){
  function pintarGoles(){const capa=$('.el-goles'),lista=$('.el-goles-lista');if(!capa)return;const gs=golesVista();
   capa.replaceChildren(...gs.filter(g=>g.t!=null).map(g=>el('div',{class:'el-gol'+(String(golSel)===String(g.id)?' sel':'')+(g.aprox?' aprox':''),style:`left:${xDe(g.t)}px`,'data-gol':g.id,title:`GOL ${g.etiqueta}\nClic: ver desde ${ANTES_S} s antes${highlight?'':' · Arrastra la línea si el gol fue en otro momento'}`},el('span',{text:'⚽ '+(highlight?g.etiqueta:`${textoMinuto(g)} ${g.jugador||''}`)}))));
   if(!lista)return;if(highlight||!gs.length){lista.replaceChildren(...(!highlight&&marc&&!marc.ok&&fixture!=null?[el('p',{class:'suave',text:'Goles: '+(marc.mensaje||'sin planilla')})]:[]));return;}
-  lista.replaceChildren(el('strong',{text:`Goles de la planilla (${gs.length})`}),...gs.map(g=>el('div',{class:'el-gol-fila'+(String(golSel)===String(g.id)?' sel':'')},
-   el('span',{class:'el-gol-txt',text:`⚽ ${g.etiqueta}${g.t==null?' — '+(g.motivo||'no está en la línea'):' · en la línea '+reloj(g.t)}`}),
+  // Goles corregidos aquí que la liga todavía no tiene (la liga rechazó el cambio): botón para enviarlos cuando acepte.
+  const pend=marc?.pendientes||[],falta=new Set(pend.map(p=>String(p.id)));
+  lista.replaceChildren(el('div',{class:'el-gol-cab'},el('strong',{text:`Goles de la planilla (${gs.length})`}),...(pend.length?[el('button',{class:'el-pendientes',text:`Enviar goles corregidos a la liga (${pend.length})`,title:'Estos goles se corrigieron en este proyecto pero la planilla de la liga (y la página) todavía tiene el tiempo anterior. Muestra la lista y pide confirmar; el video no cambia.',onclick:()=>avisar(enviarPendientes)})]:[])),...gs.map(g=>el('div',{class:'el-gol-fila'+(String(golSel)===String(g.id)?' sel':'')},
+   el('span',{class:'el-gol-txt',text:`⚽ ${g.etiqueta}${g.t==null?' — '+(g.motivo||'no está en la línea'):' · en la línea '+reloj(g.t)}${falta.has(String(g.id))?' · corregido aquí, falta enviarlo a la liga':''}`}),
    el('button',{text:'Ver',disabled:g.t==null,title:`Ir ${ANTES_S} s antes del gol y reproducir`,onclick:()=>verGol(g)}),
    el('button',{text:'El gol fue aquí',title:'Usa la posición del cabezal como el momento real del gol (se guarda en la planilla, con confirmación)',onclick:()=>avisar(()=>corregirGol(g,t))}))));}
+ // Lista + confirmación (o sólo «Cerrar» para el resultado). Devuelve true si se aceptó.
+ function dialogoLista(titulo,intro,lineas,boton=null){let d=raiz.querySelector('dialog.el-dialogo-lista');if(!d){d=el('dialog',{class:'el-reloj el-dialogo-lista'});raiz.append(d);}
+  d.innerHTML='<form method="dialog"><h3></h3><p class="dl-intro"></p><ul class="dl-lista"></ul><menu></menu></form>';d.querySelector('h3').textContent=titulo;d.querySelector('.dl-intro').textContent=intro;
+  d.querySelector('.dl-lista').replaceChildren(...lineas.map(t=>el('li',{text:t})));d.querySelector('menu').replaceChildren(...(boton?[el('button',{value:'cancelar',type:'submit',text:'Cancelar'}),el('button',{value:'ok',type:'submit',class:'el-grande',text:boton})]:[el('button',{value:'cerrar',type:'submit',class:'el-grande',text:'Cerrar'})]));
+  return new Promise(ok=>{d.onclose=()=>ok(d.returnValue==='ok');d.returnValue='';d.showModal();});}
+ async function enviarPendientes(){if(fixture==null)return;let r=await api('/partido-completo/linea/goles-pendientes',{fixture_id:fixture});
+  if(r.confirmar){const n=r.lista.length;if(!await dialogoLista('Enviar goles corregidos a la liga',`Se enviará a la planilla de la liga el tiempo corregido de ${n} gol${n===1?'':'es'} (así la página muestra lo mismo que el video). El video y este proyecto no cambian.`,r.lista.map(x=>x.texto),'Enviar a la liga'))return;
+   r=await api('/partido-completo/linea/goles-pendientes',{fixture_id:fixture,confirmado:true});}
+  await cargarMarcador();if(r.nada){$('.el-resumen').textContent=r.mensaje;return;}
+  const ok=r.enviados.length,resumen=`Entraron a la liga ${ok} gol${ok===1?'':'es'}${r.pendientes?`; ${r.pendientes===1?'queda 1 pendiente':'quedan '+r.pendientes+' pendientes'} (no se pierde nada: siguen corregidos en este proyecto)`:''}.`;$('.el-resumen').textContent=resumen;
+  await dialogoLista('Goles enviados a la liga',resumen+(r.fallidos.length?' No entraron:':' La página de la liga ya muestra estos tiempos:'),r.fallidos.length?r.fallidos.map(f=>`${f.nombre}: ${f.motivo}`):r.enviados.map(x=>x.texto));}
  function verGol(g){golSel=g.id;if(reproduciendo)parar();vista(Math.max(0,g.t-ANTES_S),{tocar:true});seguirCabezal();pintarGoles();play();}
  // Diálogo de confirmación con el valor anterior y el nuevo (la escritura va a la planilla de la liga).
  function dialogoGol(g,c){let d=raiz.querySelector('dialog.el-dialogo-gol');if(!d){d=el('dialog',{class:'el-reloj el-dialogo-gol'});raiz.append(d);}
@@ -184,7 +197,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
  async function corregirGol(g,tLinea){if(highlight)return;if(fixture==null)throw Error('Carga primero el partido.');if(reproduciendo)parar();clearTimeout(guardarTimer);await guardar();
   const r=await api('/partido-completo/linea/gol-tiempo',{fixture_id:fixture,gol_id:g.id,t:tLinea});if(!r.confirmar){$('.el-resumen').textContent='El gol ya tenía ese tiempo en la planilla.';return;}
   if(!await dialogoGol(g,r.cambio)){pintarGoles();return;}
-  const w=await api('/partido-completo/linea/gol-tiempo',{fixture_id:fixture,gol_id:g.id,t:tLinea,confirmado:true});golSel=g.id;await cargarMarcador();$('.el-resumen').textContent=`Gol corregido ${w?.solo_local?'en este proyecto (la planilla de la liga no cambió todavía)':'en la planilla'}: ${r.cambio.antes.periodo}T ${textoMinuto(r.cambio.antes)} → ${r.cambio.nuevo.periodo}T ${textoMinuto(r.cambio.nuevo)}`;}
+  const w=await api('/partido-completo/linea/gol-tiempo',{fixture_id:fixture,gol_id:g.id,t:tLinea,confirmado:true});golSel=g.id;await cargarMarcador();$('.el-resumen').textContent=`Gol corregido ${w?.solo_local?'en este proyecto (la planilla de la liga no cambió todavía; queda pendiente de enviar)':'en la planilla'}: ${r.cambio.antes.periodo}T ${textoMinuto(r.cambio.antes)} → ${r.cambio.nuevo.periodo}T ${textoMinuto(r.cambio.nuevo)}${w?.reenviados?.length?` · además entraron a la liga ${w.reenviados.length} gol(es) que estaban pendientes`:''}`;}
  // ---------- marcador en la vista previa ----------
  // La MISMA página del marcador de OBS/Kick (gol-obs.html, servida por la app) en un iframe 1280x720 escalado sobre
  // el video, con el mismo estado que se quema (marcador-estado.mjs): lo que se ve aquí es lo que sale en el video.

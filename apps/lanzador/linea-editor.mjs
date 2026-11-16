@@ -13,6 +13,7 @@ import {sondear} from './media.mjs';
 import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
 import {highlightDeGoles} from './highlight-auto.mjs';
+import {deducirPendientes,aplicarPendientes,listaPendientes,noPermite,motivoRechazo} from './goles-pendientes.mjs';
 import {validarLinea,periodos,periodosPorMedio,gruposReloj,ajusteValido,velocidadSubida,TRANSICIONES,crearAnimacion} from './linea-modelo.mjs';
 import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso,crearVertical,formaOnda} from './linea-media.mjs';
 import {contenidoResumen,generarResumen,buscarEstadisticas,golesObs,firmaResumen,RESUMEN_S} from './animacion-resumen.mjs';
@@ -256,10 +257,12 @@ export class EditorLinea{
   return {a,cfg:configMarcador(a,{partido:j.d.partido,planilla,eventos,previas,ajuste:ajusteValido(m.reloj)?m.reloj:(ajustes||this.datos(j).linea.ajustesReloj||{})[m.base||m.id]||null,continuar,huecos})};}
  async marcadorPrevia(fixture){const j=this.trabajo(fixture),d=this.datos(j),planilla=await this.completos.planillaDe(j).catch(()=>null);
   if(!planilla)return {ok:false,mensaje:'Sin planilla del partido: el marcador necesita los goles (carga el partido desde el fixture).'};
+  // proyecto anterior al registro de pendientes: se deducen una vez contra la liga (si hay sesión y responde)
+  if(!d.golesDeducidos)await this.deducirGolesPendientes(j);
   const g=gruposReloj(d.linea.items,this.medios(j)),items=g.items,eventos=leerTimer(j.b.dir),per=periodos(items),porMedio={};
   for(const it of items)if(it.tipo==='clip'&&!porMedio[it.medio]){const m=g.medios.find(x=>x.id===it.medio);if(m)porMedio[m.id]=this.cfgMarcador(j,items,planilla,eventos,m,per[it.id]||1,null,g.medios).cfg;}
   const obs=this.medios(j).filter(m=>this.esObs(j,m)).map(m=>m.id);
-  return {ok:true,local:j.d.partido.equipo_local||'Local',visita:j.d.partido.equipo_visitante||'Visita',porMedio,obs,datos:datosBarras(j.d.partido,planilla),ajustes:d.linea.ajustesReloj||{},grupos:g.grupoDe,largo1t:LARGO_1T,goles:this.golesLinea(j,items,porMedio,planilla)};}
+  return {ok:true,local:j.d.partido.equipo_local||'Local',visita:j.d.partido.equipo_visitante||'Visita',porMedio,obs,datos:datosBarras(j.d.partido,planilla),ajustes:d.linea.ajustesReloj||{},grupos:g.grupoDe,largo1t:LARGO_1T,goles:this.golesLinea(j,items,porMedio,planilla),pendientes:this.pendientesGoles(j)};}
  // Goles de la planilla sobre la línea del partido (líneas amarillas): instante de la línea, autor y equipo.
  golesLinea(j,items,porMedio,planilla){const eq=planilla?.equipos||{},nombres={};for(const e of Object.values(eq))for(const x of e.jugadores||[])nombres[x.id]=x.nombre;
   const nombreEquipo=l=>l==='visita'?j.d.partido.equipo_visitante:j.d.partido.equipo_local;
@@ -278,17 +281,53 @@ export class EditorLinea{
   if(d.youtube?.video)throw Error('Este partido ya se subió a YouTube: el video publicado no cambia (corrige el gol en la planilla si hace falta).');
   // 16-11: el servidor de la liga todavía no acepta cambiar el minuto de un gol que ya tiene autor (PATCH /app/gol/{id}
   // solo completa el autor y responde 409 "Ese gol ya tiene autor"). Mientras no se actualice, la corrección queda en la
-  // copia de este partido (video, marcador quemado y resúmenes) y se avisa que la planilla de la liga no cambió.
-  let r=null,soloLocal=null;
+  // copia de este partido (video, marcador quemado y resúmenes), se ANOTA como pendiente (d.golesPendientes,
+  // goles-pendientes.mjs) y se avisa que la planilla de la liga no cambió.
+  const reg=(d.golesPendientes||={});let r=null,soloLocal=null;
   try{r=await c.liga.tiempoGol({fixture_id:d.partido.fixture_id,id:g.id,...nuevo});}
-  catch(e){if(!/ya tiene autor|TODO VPS|HTTP (404|405|409)|(404|405|409)/i.test(e.message))throw e;soloLocal=e.message;}
-  // copia del partido: se vuelve a leer de la liga; si no se puede, se corrige aquí
-  let nueva=null;if(!soloLocal)try{nueva=(await c.liga.consultarPartido(d.partido.fixture_id))?.planilla||null;}catch{}
-  if(nueva?.goles?.some(x=>String(x.id)===String(g.id)))d.planilla=nueva;else{d.planilla={...planilla,goles:(planilla.goles||[]).map(x=>String(x.id)===String(g.id)?{...x,...nuevo}:x)};}
-  if(d.planilla?.goles)d.planilla.goles=d.planilla.goles.map(x=>String(x.id)===String(g.id)?{...x,...nuevo}:x);
+  catch(e){if(!noPermite(e))throw e;soloLocal=e.message;}
+  const corregida={...planilla,goles:(planilla.goles||[]).map(x=>String(x.id)===String(g.id)?{...x,...nuevo}:x)};let reenviados=[];
+  if(soloLocal){reg[g.id]={...nuevo,antes:reg[g.id]?.antes||cambio.antes,cuando:new Date().toISOString()};d.planilla=corregida;}
+  else{delete reg[g.id];
+   // copia del partido: se vuelve a leer de la liga. Los OTROS goles corregidos que la liga todavía no tiene conservan su
+   // tiempo (antes esta relectura los devolvía al tiempo viejo de la liga, y con ellos marcador quemado y resúmenes).
+   let nueva=null;try{nueva=(await c.liga.consultarPartido(d.partido.fixture_id))?.planilla||null;}catch{}
+   if(nueva?.goles?.some(x=>String(x.id)===String(g.id))){d.golesPendientes=deducirPendientes(corregida.goles,nueva.goles,reg,{deducir:!d.golesDeducidos});d.golesDeducidos=true;d.planilla=aplicarPendientes(nueva,d.golesPendientes);}else d.planilla=corregida;
+   d.planilla.goles=d.planilla.goles.map(x=>String(x.id)===String(g.id)?{...x,...nuevo}:x);
+   // la liga ya acepta: de paso se envían los que habían quedado pendientes en este partido (sin preguntar)
+   if(Object.keys(d.golesPendientes).length)try{reenviados=(await this.enviarPendientes(j)).enviados;}catch(e){this.log('Goles pendientes: '+e.message);}}
   if(d.unido?.fuente?.tipo==='linea'){d.unido=null;d.pedidos={};}
-  this.log(`Gol ${g.id}: ${cambio.antes.minuto}:${String(cambio.antes.segundo).padStart(2,'0')} (${cambio.antes.periodo}T) -> ${nuevo.minuto}:${String(nuevo.segundo).padStart(2,'0')} (${nuevo.periodo}T) ${soloLocal?'solo en este proyecto (la liga no lo aceptó: '+soloLocal+')':'en la planilla'}.`);
-  c.guardar(j);return {ok:true,cambio,gol:r?.gol||null,...(soloLocal?{solo_local:true,aviso:'Corregido en este proyecto (video, marcador y resúmenes). La planilla de la liga todavía no permite cambiar el minuto de un gol con autor: '+soloLocal}:{})};}
+  const quedan=Object.keys(d.golesPendientes||{}).length;
+  this.log(`Gol ${g.id}: ${cambio.antes.minuto}:${String(cambio.antes.segundo).padStart(2,'0')} (${cambio.antes.periodo}T) -> ${nuevo.minuto}:${String(nuevo.segundo).padStart(2,'0')} (${nuevo.periodo}T) ${soloLocal?'solo en este proyecto (la liga no lo aceptó: '+soloLocal+')':'en la planilla'}${reenviados.length?' · además entraron a la liga '+reenviados.length+' pendiente(s)':''}.`);
+  c.guardar(j);return {ok:true,cambio,gol:r?.gol||null,pendientes:quedan,...(reenviados.length?{reenviados:reenviados.map(x=>x.texto)}:{}),...(soloLocal?{solo_local:true,aviso:'Corregido en este proyecto (video, marcador y resúmenes). La planilla de la liga todavía no permite cambiar el minuto de un gol con autor: '+soloLocal}:{})};}
+ // ---------- goles corregidos que la liga todavía no tiene ----------
+ pendientesGoles(j){const p=j.d.partido||{};return listaPendientes(j.d.golesPendientes,j.d.planilla,{local:p.equipo_local||'Local',visita:p.equipo_visitante||'Visita'});}
+ // Pone el registro al día contra la liga (sin tocar la planilla del proyecto). En un proyecto anterior al registro deduce,
+ // una sola vez, los pendientes comparando sus goles con los de la liga. Sin sesión/conexión no hace nada (se reintenta).
+ async deducirGolesPendientes(j,{forzar=false,espera=4000}={}){const d=j.d,liga=this.completos.liga;if(!liga?.consultarPartido||!d.planilla?.goles)return false;
+  if(liga.mock){d.golesDeducidos=true;return false;}if(!forzar&&(d.golesDeducidos||Date.now()-(j.deducirIntento||0)<60000))return false;j.deducirIntento=Date.now();
+  if(liga.estadoSesion&&!liga.estadoSesion().conectado)return false;
+  let nueva=null;try{nueva=(await Promise.race([liga.consultarPartido(d.partido.fixture_id),new Promise((_,no)=>setTimeout(()=>no(Error('la liga no respondió')),espera).unref?.())]))?.planilla||null;}catch(e){this.log('Goles pendientes: no se pudo consultar la liga ('+e.message+').');return false;}
+  if(!nueva?.goles)return false;const antes=JSON.stringify(d.golesPendientes||{});
+  d.golesPendientes=deducirPendientes(d.planilla.goles,nueva.goles,d.golesPendientes||{},{deducir:!d.golesDeducidos});d.golesDeducidos=true;
+  if(antes!==JSON.stringify(d.golesPendientes))this.log('Goles corregidos en este proyecto que la liga no tiene: '+(Object.keys(d.golesPendientes).join(', ')||'ninguno')+'.');
+  this.completos.guardar(j);return true;}
+ // Envía uno por uno los pendientes a la liga. Los que entran salen del registro. No cambia la planilla del proyecto ni el
+ // video compilado (los tiempos del proyecto ya son esos). Un error que no es «la liga no lo permite» corta el envío.
+ async enviarPendientes(j){const d=j.d,c=this.completos,reg=(d.golesPendientes||={}),enviados=[],fallidos=[];
+  for(const p of this.pendientesGoles(j)){const x=reg[p.id];
+   try{await c.liga.tiempoGol({fixture_id:d.partido.fixture_id,id:p.id,minuto:x.minuto,segundo:x.segundo,periodo:x.periodo});delete reg[p.id];enviados.push(p);}
+   catch(e){fallidos.push({...p,motivo:motivoRechazo(e),la_liga_no_permite:noPermite(e)});if(!noPermite(e))break;}}
+  c.guardar(j);return {enviados,fallidos,pendientes:Object.keys(reg).length};}
+ // Botón «Enviar goles corregidos a la liga (N)»: sin `confirmado` devuelve la lista para preguntar. Se permite aunque el
+ // partido ya esté en YouTube: sólo corrige la planilla/página de la liga; el video no cambia.
+ async enviarGolesPendientes(fixture,{confirmado=false}={}){const j=this.trabajo(fixture);
+  await this.deducirGolesPendientes(j,{forzar:true,espera:8000});const lista=this.pendientesGoles(j);
+  if(!lista.length)return {ok:true,nada:true,enviados:[],fallidos:[],pendientes:0,mensaje:'No hay goles corregidos pendientes: la liga ya tiene los mismos tiempos.'};
+  if(!confirmado)return {ok:false,confirmar:true,lista};
+  const r=await this.enviarPendientes(j);
+  this.log(`Goles corregidos a la liga: entraron ${r.enviados.length} de ${lista.length}`+(r.fallidos.length?' · no entró: '+r.fallidos.map(f=>f.nombre+' ('+f.motivo+')').join('; '):'')+'.');
+  return {ok:true,...r};}
  // Genera en segundo plano las animaciones de resumen (para verlas en la vista previa antes de compilar).
  prepararAnimaciones(fixture){const j=this.trabajo(fixture);if(j.animando)return {estado:'trabajando'};
   j.animando=this.animacionesResumen(j).then(r=>{j.animando=null;return r;},e=>{j.animando=null;this.log('Animaciones de resumen: '+e.message);});return {estado:'trabajando'};}
@@ -423,6 +462,7 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   else if(ruta==='proxy')json(editor.pedirProxy(fx,d.id));
   else if(ruta==='ajuste-reloj')json(editor.ajustarReloj(fx,d));
   else if(ruta==='gol-tiempo')json(await editor.corregirGol(fx,d));
+  else if(ruta==='goles-pendientes')json(await editor.enviarGolesPendientes(fx,d));
   else if(ruta==='animaciones')json(editor.prepararAnimaciones(fx));
   else if(ruta==='exportar-highlight')json(await editor.exportarHighlight(fx,d));
   else if(ruta==='subir-highlight')json(editor.subirHighlight(fx,d));

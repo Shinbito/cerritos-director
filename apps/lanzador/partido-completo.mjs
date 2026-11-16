@@ -14,6 +14,7 @@ import {quemarMarcadorHtml} from './marcador-html.mjs';
 import {ejecutar,sondear} from './media.mjs';
 import {velocidadSubida} from './linea-modelo.mjs';
 import {abrirCDP,navegadorInstalado} from './diseno.mjs';
+import {deducirPendientes,aplicarPendientes} from './goles-pendientes.mjs';
 // Recomprimir con el marcador puede acortar el video en un cuadro: el recorte guardado no debe quedar fuera.
 const ajustarEdicion=(e,dur)=>!Number.isFinite(dur)||!(e.fin>dur)?e:{...e,fin:dur,quitar:(e.quitar||[]).map(q=>({...q,fin:Math.min(q.fin,dur)})).filter(q=>q.fin>q.inicio)};
 export class PartidosCompletos {
@@ -36,7 +37,15 @@ export class PartidosCompletos {
  // De dónde sale el video del partido: OBS limpio / OBS programa / iPhone + marcador (fuente-partido.mjs).
  fuenteDe(j){return this.elegirFuente(j.b.dir,j.d.partido.fixture_id,{preferir:j.d.config.fuente||'auto'});}
  resumenFuente(j){try{const f=this.fuenteDe(j);return {tipo:f.tipo,modo:f.modo||null,texto:f.esperando||f.faltan||f.texto,aviso:f.aviso||null,esperando:!!f.esperando,falta:!!f.faltan,partes:f.segmentos?.map(s=>s.nombre)||null};}catch(e){return {tipo:null,texto:'No se pudo revisar la grabación de OBS: '+e.message};}}
- async planillaDe(j){const d=j.d;if(!d.planilla&&String(this.liga.actual?.fixture_id)===String(d.partido.fixture_id))d.planilla=await this.liga.plantel(d.partido.fixture_id);return d.planilla||null;}
+ // Toda planilla que llega de la liga entra por aquí: los goles corregidos en el proyecto que la liga todavía no tiene
+ // (goles-pendientes.mjs) conservan su tiempo; releer la planilla no deshace las correcciones. deducir: en un proyecto
+ // anterior al registro, los pendientes se deducen una vez comparando proyecto y liga (no en vivo: ahí manda la liga).
+ ponerPlanilla(j,planilla,{deducir=true}={}){const d=j.d;
+  if(planilla?.goles){const viejo=deducir&&!d.golesDeducidos&&!!d.planilla;d.golesPendientes=deducirPendientes(d.planilla?.goles,planilla.goles,d.golesPendientes||{},{deducir:viejo});if(deducir||!d.planilla)d.golesDeducidos=true;
+   if(viejo&&Object.keys(d.golesPendientes).length)this.log('Goles corregidos en este proyecto que la liga no tiene: '+Object.keys(d.golesPendientes).join(', ')+' (se conservan; quedan pendientes de enviar).');
+   planilla=aplicarPendientes(planilla,d.golesPendientes);}
+  d.planilla=planilla;return planilla;}
+ async planillaDe(j){const d=j.d;if(!d.planilla&&String(this.liga.actual?.fixture_id)===String(d.partido.fixture_id))this.ponerPlanilla(j,await this.liga.plantel(d.partido.fixture_id));return d.planilla||null;}
  // Marcador quemado en una parte cruda del iPhone (se guarda en .cerritos/marcador y se reusa si no cambió nada).
  async conMarcador(j,a,cfg){const dir=resolve(j.b.dir,'.cerritos/marcador'),clave=a.id.slice(0,16);fs.mkdirSync(dir,{recursive:true});const salida=resolve(dir,clave+'-'+firmaMarcador(a,cfg)+'-kick.mp4');
   if(fs.existsSync(salida)&&fs.statSync(salida).size>0)return {archivo:salida,reusado:true,estimado:cfg.estimado};
@@ -51,7 +60,7 @@ export class PartidosCompletos {
   if(c?.estado==='en_cola')return 'compilación en cola (se retoma sola al volver a abrir)';if(h?.activo)return 'subiendo el highlight a YouTube';
   if(this.actual===j)return String(j.d.estado||'trabajando').toLowerCase();return null;}
  seguro(j){return {fixture_id:j.d.partido.fixture_id,partido:j.d.partido,config:j.d.config,estado:j.d.estado,trabajoActivo:this.trabajoActivo(j),error:j.d.error||null,archivos:j.t.lista().map(({info,...a})=>a),fuente:this.resumenFuente(j),unido:j.d.unido?{nombre:basename(j.d.unido.archivo),creado:j.d.unido.creado,metodo:j.d.unido.metodo,fuente:j.d.unido.fuente||null,duracion:j.d.unido.duracion,calidad:j.d.unido.calidad,recortes:j.d.unido.recortes,marcas:j.d.unido.marcas||[],avisos:j.d.unido.avisos||[]}:null,youtube:j.d.youtube.video||null,highlightYoutube:j.d.highlightYoutube.video||null,analisis:j.d.analisis||null,progreso:j.progreso||null};}
- async elegir({fixture_id,fecha}){const {partido:p,planilla}=await this.liga.consultarPartido(fixture_id);if(fecha&&!/^\d{4}-\d{2}-\d{2}$/.test(fecha))throw Error('Fecha inválida.');p.fecha=p.fecha||fecha||new Date().toLocaleDateString('sv-SE');const j=this.abrir(p);if(this.ocupado&&this.actual===j)throw Error('Espera a que termine el trabajo.');j.d.partido={...j.d.partido,...p};j.d.planilla=planilla;j.t.partido=j.d.partido;j.b.finalizar(j.d.partido);this.elegido=j.d.partido;this.guardar(j);return this.seguro(j);}
+ async elegir({fixture_id,fecha}){const {partido:p,planilla}=await this.liga.consultarPartido(fixture_id);if(fecha&&!/^\d{4}-\d{2}-\d{2}$/.test(fecha))throw Error('Fecha inválida.');p.fecha=p.fecha||fecha||new Date().toLocaleDateString('sv-SE');const j=this.abrir(p);if(this.ocupado&&this.actual===j)throw Error('Espera a que termine el trabajo.');j.d.partido={...j.d.partido,...p};this.ponerPlanilla(j,planilla);j.t.partido=j.d.partido;j.b.finalizar(j.d.partido);this.elegido=j.d.partido;this.guardar(j);return this.seguro(j);}
  editable(j){if(this.actual===j)throw Error('Espera a que termine el trabajo actual.');if(j.d.youtube.video)throw Error('El partido ya está publicado; conserva esta versión.');}
  invalidar(j){j.d.unido=null;j.d.pedidos={};j.d.config.automatico=false;j.d.revision=(j.d.revision||0)+1;this.guardar(j);}
  async importar(d){const j=this.abrir();this.editable(j);nombreParte(j.d.partido,d);if(j.t.lista().some(a=>a.camara===d.camara&&a.periodo===d.periodo&&a.segmento===d.segmento&&a.nombre_original!==d.nombre))throw Error('Ya hay otra parte en ese tiempo y orden.');this.invalidar(j);return j.t.importar(d);}
@@ -82,7 +91,7 @@ export class PartidosCompletos {
  carpeta(){abrirCarpeta(this.abrir().b.dir);return {ok:true};}
  cierreSegundos(id){return this.trabajos.get(String(id))?.d.config.cierreSegundos??Number(process.env.CERRITOS_CIERRE_SEG??5);}
  paso(t){
-  if(t?.fixture_id){const existente=this.trabajos.get(String(t.fixture_id));if(existente||t.estado==='finalizado'){const j=existente||this.abrir(t);j.d.partido={...j.d.partido,...t};j.t.partido=j.d.partido;if(String(this.liga.actual?.fixture_id)===String(t.fixture_id))j.d.planilla={fixture_id:t.fixture_id,equipos:structuredClone(this.liga.equipos),goles:structuredClone(this.liga.goles),tarjetas:structuredClone(this.liga.tarjetas),marcador_manual:this.liga.extras?.[String(t.fixture_id)]?.marcador_manual||null};this.guardar(j);}}
+  if(t?.fixture_id){const existente=this.trabajos.get(String(t.fixture_id));if(existente||t.estado==='finalizado'){const j=existente||this.abrir(t);j.d.partido={...j.d.partido,...t};j.t.partido=j.d.partido;if(String(this.liga.actual?.fixture_id)===String(t.fixture_id))this.ponerPlanilla(j,{fixture_id:t.fixture_id,equipos:structuredClone(this.liga.equipos),goles:structuredClone(this.liga.goles),tarjetas:structuredClone(this.liga.tarjetas),marcador_manual:this.liga.extras?.[String(t.fixture_id)]?.marcador_manual||null},{deducir:false});this.guardar(j);}}
   if(this.actual&&this.alAire(this.actual))this.actual.control?.abort(Error('Esperando: hay otro partido al aire.'));
  }
  alAire(j){const p=this.partido();return p&&String(p.fixture_id)!==String(j.d.partido.fixture_id)&&['corriendo','pausado','var','entretiempo'].includes(p.estado);}
@@ -130,8 +139,8 @@ export class PartidosCompletos {
     if(d.unido&&(c.automatico||pedidos.subir)){
      await this.antes(j);d.estado='Subiendo a YouTube';this.guardar(j);
      const sesion=this.oauth.estado();if(sesion.conectado===false||sesion.configurado===false)throw Error('Configura el cliente OAuth y conecta el canal de YouTube.');
-     const planilla=d.planilla||(String(this.liga.actual?.fixture_id)===String(d.partido.fixture_id)?await this.liga.plantel(d.partido.fixture_id):null);
-     if(!planilla)throw Error('Carga la planilla de este partido antes de subir.');d.planilla=planilla;
+     let planilla=d.planilla||(String(this.liga.actual?.fixture_id)===String(d.partido.fixture_id)?await this.liga.plantel(d.partido.fixture_id):null);
+     if(!planilla)throw Error('Carga la planilla de este partido antes de subir.');if(planilla!==d.planilla)planilla=this.ponerPlanilla(j,planilla);
      const subir=async(archivo,estado,highlight)=>{const anterior=this.subidor.progreso,muestras=[];this.subidor.progreso=p=>{muestras.push({bytes:p.bytes,t:Date.now()});if(muestras.length>400)muestras.shift();j.progreso={...p,...velocidadSubida(muestras,p.total),estado:'subiendo'};};try{return await this.subidor.subir(archivo,metadatosYoutube(d.partido,planilla,{privacidad:c.privacidad,highlight}),estado,{guardar:()=>this.guardar(j),signal:j.control.signal,antesBloque:()=>this.antes(j),playlist:c.playlist||null});}finally{this.subidor.progreso=anterior;}};
      await subir(d.unido.archivo,d.youtube,false);
      if(!d.youtubeRegistrado){await this.liga.registrarYoutube(d.partido,d.youtube.video,metadatosYoutube(d.partido,planilla).snippet.title);d.youtubeRegistrado=true;this.guardar(j);}
