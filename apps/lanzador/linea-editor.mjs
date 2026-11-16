@@ -86,7 +86,10 @@ export class EditorLinea{
  // asistencias, tarjetas) o, sin conexión / en Simulación, la planilla del Director.
  async datosResumen(j){const p=j.d.partido,planilla=await this.completos.planillaDe(j).catch(()=>null);
   const obs=await this.obsFn(p.fixture_id,{anon:claveAnon(),local:p.equipo_local,visita:p.equipo_visitante}).catch(()=>null);
-  const datos=obs||(planilla?{...datosBarras(p,planilla),tarjetas:this.tarjetasPlanilla(p,planilla)}:null);
+  let datos=obs||(planilla?{...datosBarras(p,planilla),tarjetas:this.tarjetasPlanilla(p,planilla)}:null);
+  // 16-11: los GOLES del resumen salen de la planilla del proyecto (con las correcciones hechas en el editor, aunque la
+  // liga aún no las acepte); del sitio se usa lo demás (cortos, tarjetas, estadísticas).
+  if(obs&&planilla){const b=datosBarras(p,planilla);datos={...obs,goles:b.goles,goles_local:b.goles_local??obs.goles_local,goles_visitante:b.goles_visitante??obs.goles_visitante};}
   let mvp=null;if(planilla?.mvp!=null)for(const eq of Object.values(planilla.equipos||{})){const x=(eq.jugadores||[]).find(x=>String(x.id)===String(planilla.mvp));if(x)mvp=x.nombre;}
   return {datos,mvp};}
  tarjetasPlanilla(p,planilla){const m=new Map();for(const t of planilla?.tarjetas||[]){const lado=t.lado||t.equipo;const eq=planilla.equipos?.[lado];const jug=(eq?.jugadores||[]).find(x=>String(x.id)===String(t.jugador_id));const k=lado+'|'+t.jugador_id;
