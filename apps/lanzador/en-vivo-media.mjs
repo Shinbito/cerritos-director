@@ -8,6 +8,7 @@
 //  - prepararBot: cámara fija completa (sin marcador ni animaciones) + .json para pipeline/analizar.py.
 import fs from 'node:fs';import {resolve,basename} from 'node:path';import {createHash} from 'node:crypto';
 import {guardarJSON} from './transferencias.mjs';
+import {nombreGrabacion,nombreLibre} from './partes-modelo.mjs';
 import {ejecutar} from './media.mjs';
 import {sondearCompleto} from './partido-media.mjs';
 const SEG_RE=/^seg\d{3}\.ts$/;
@@ -42,10 +43,19 @@ export class CopiaBuffer{
 }
 // Video(s) de un tramo desde la copia del PC: una pieza por racha, recortada por copia a los bordes del tramo.
 // Devuelve [{ruta, desde_ms, duracion}] (vacío si no hay nada copiado).
-export async function videoTramo(copia,tramo,dir,{correr=ejecutar,sonda=sondearCompleto,signal}={}){
+// Con partido en vivo: "<fecha> <local> vs <visita> - 1T parte <n> - gimbal iPhone 1.mp4" (n = orden del tramo de esa cámara
+// en el tiempo; si el tramo tiene varias rachas por cortes de señal: "… pieza 2"). Sin partido: "tramo-001-1.mp4" como antes.
+export function nombreTramo(partido,tramo,{parte=1,pieza=1}={}){
+ const cam=[tramo.rol==='fija'?'camara fija':tramo.rol==='gimbal'?'gimbal':'',tramo.camara||''].filter(Boolean).join(' ');
+ const n=nombreGrabacion(partido,{periodo:tramo.periodo===2?2:1,parte,camara:cam+(pieza>1?' pieza '+pieza:''),fecha:tramo.inicio_ms?new Date(tramo.inicio_ms):null});
+ return n||`tramo-${String(tramo.n).padStart(3,'0')}-${pieza}.mp4`;
+}
+export async function videoTramo(copia,tramo,dir,{correr=ejecutar,sonda=sondearCompleto,signal,partido=null,parte=1}={}){
  const piezas=[],fin=tramo.fin_ms??Date.now();fs.mkdirSync(dir,{recursive:true});
  for(const [i,r] of copia.rachas(tramo.inicio_ms,fin).entries()){
-  const salida=resolve(dir,`tramo-${String(tramo.n).padStart(3,'0')}-${i+1}.mp4`),firma=r.segmentos.map(s=>s.clave).join('|')+'|'+tramo.inicio_ms+'-'+fin;
+  // otro archivo con ese nombre que no es de este tramo (copia a mano, otro partido el mismo día) no se pisa
+  const propio=f=>{try{const m=JSON.parse(fs.readFileSync(resolve(dir,f)+'.json','utf8'));return m.tramo===tramo.n&&m.camara===(tramo.camara??null)&&m.pieza_n===i+1;}catch{return false;}};
+  const salida=resolve(dir,nombreLibre(nombreTramo(partido,tramo,{parte,pieza:i+1}),f=>fs.existsSync(resolve(dir,f))&&!propio(f))),firma=r.segmentos.map(s=>s.clave).join('|')+'|'+tramo.inicio_ms+'-'+fin;
   const marca=salida+'.json';let previa=null;try{previa=JSON.parse(fs.readFileSync(marca,'utf8'));}catch{}
   if(previa?.firma===firma&&fs.existsSync(salida)){piezas.push(previa.pieza);continue;}
   const lista=salida+'.txt';fs.writeFileSync(lista,r.segmentos.map(s=>"file '"+resolve(copia.destino,s.archivo).replaceAll('\\','/').replaceAll("'","'\\''")+"'").join('\n'));
@@ -56,7 +66,7 @@ export async function videoTramo(copia,tramo,dir,{correr=ejecutar,sonda=sondearC
    await correr(['-ss',ss.toFixed(3),'-i',unido,'-t',Math.max(.1,hasta-ss).toFixed(3),'-map','0:v:0','-map','0:a?','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart','-f','mp4',tmp],{signal});fs.renameSync(tmp,salida);}
   finally{fs.rmSync(tmp,{force:true});fs.rmSync(lista,{force:true});fs.rmSync(unido,{force:true});}
   const duracion=duracionDe(await sonda(salida));if(!(duracion>0)){fs.rmSync(salida,{force:true});continue;}
-  const pieza={ruta:salida,desde_ms:Math.round(Math.max(tramo.inicio_ms,r.inicio_ms)),duracion};guardarJSON(marca,{firma,pieza});piezas.push(pieza);
+  const pieza={ruta:salida,desde_ms:Math.round(Math.max(tramo.inicio_ms,r.inicio_ms)),duracion};guardarJSON(marca,{firma,pieza,tramo:tramo.n,camara:tramo.camara??null,pieza_n:i+1});piezas.push(pieza);
  }
  return piezas;
 }

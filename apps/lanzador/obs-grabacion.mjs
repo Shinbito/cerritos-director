@@ -9,6 +9,7 @@
 // Indice por partido: <carpeta del partido>/.cerritos/obs-grabacion.json
 import fs from 'node:fs';import {resolve,dirname,basename,extname} from 'node:path';
 import {ESCENA_PARTIDO} from './obs-escenas.mjs';
+import {nombreGrabacion,nombreLibre} from './partes-modelo.mjs';
 export const FILTRO=process.env.CERRITOS_FILTRO_LIMPIO||'Cerritos Grabación limpia';
 export const ESCENAS_FUERA=['Repeticion','VAR'];
 export const MODO_SR={ninguno:0,siempre:1};
@@ -35,8 +36,10 @@ export function calidadLimpia(encoder){
 const limpio=s=>String(s??'').normalize('NFC').replace(/[\\/:*?"<>|%#\x00-\x1f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'Equipo';
 const z=n=>String(n).padStart(2,'0');
 export const fechaCorta=(d=new Date())=>`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+// Misma convención que los iPhones (partes-modelo.mjs): "<fecha> <local> vs <visita> - 1T parte n - OBS limpio|programa".
+// La fecha es la del día que se graba (no la del fixture), como siempre en OBS.
 export function nombreSegmento(p,{periodo=1,n=1,modo='limpia',fecha=new Date()}={}){
- return `${fechaCorta(fecha)} ${limpio(p?.equipo_local||'Local')} vs ${limpio(p?.equipo_visitante||'Visita')} - ${periodo===2?'2T':'1T'} ${modo==='limpia'?'limpio':'programa'}${n>1?' '+n:''}`;
+ return nombreGrabacion({fixture_id:p?.fixture_id??0,equipo_local:limpio(p?.equipo_local||'Local'),equipo_visitante:limpio(p?.equipo_visitante||'Visita')},{periodo:periodo===2?2:1,parte:n,camara:'OBS '+(modo==='limpia'?'limpio':'programa'),fecha,ext:''});
 }
 const barras=p=>String(p).replace(/\\/g,'/');
 export const horaArchivo=d=>`${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSeconds())}`;
@@ -160,7 +163,11 @@ export class GrabacionOBS {
  async #iniciar(p,periodo){
   const dir=resolve(this.carpeta(p),'obs');fs.mkdirSync(dir,{recursive:true});
   const previos=this.#leer(resolve(dir,'..')).segmentos.filter(s=>String(s.fixture)===String(p?.fixture_id)&&s.periodo===periodo&&s.modo===this.modo).length;
-  const nombre=nombreSegmento(p,{periodo,n:previos+1,modo:this.modo,fecha:new Date(this.ahora())});
+  // Nombre libre ANTES de grabar (con "Sobrescribir si existe" OBS pisaría un archivo de antes): se compara sin la
+  // extensión, que todavía no se sabe; ocupado -> " (2)", " (3)"…
+  const ocupados=new Set(fs.readdirSync(dir).map(f=>f.replace(/\.[^.]+$/,'').toLowerCase()));
+  const pedido=nombreSegmento(p,{periodo,n:previos+1,modo:this.modo,fecha:new Date(this.ahora())});let nombre=pedido;
+  for(let i=2;ocupados.has(nombre.toLowerCase());i++)nombre=`${pedido} (${i})`;
   const seg={id:String(this.ahora())+'-'+periodo,modo:this.modo,fixture:p?.fixture_id??null,periodo,nombre,dir:resolve(dir,'..'),inicio:new Date(this.ahora()).toISOString(),fin:null,archivo:null,quitar:[],pausas:0};
   if(this.modo==='limpia'){let formato;
    try{formato=await this.#prepararFiltro(dir);}
@@ -176,9 +183,12 @@ export class GrabacionOBS {
   if(seg.modo==='programa'){
    let antes=null;try{await this.pedir('SetRecordDirectory',{recordDirectory:barras(dir)});}catch(e){this.log('OBS no permite elegir la carpeta ('+e.message+'): queda la de Ajustes > Salida.');}
    try{antes=(await this.pedir('GetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting'})).parameterValue;await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting',parameterValue:nombre});}catch{}
+   // "Sobrescribir si existe" apagado mientras arranca (se restaura igual que el formato): si OBS no usa el nombre, no pisa.
+   let pisar=null;try{const v=(await this.pedir('GetProfileParameter',{parameterCategory:'Output',parameterName:'OverwriteIfExists'})).parameterValue;if(v!=null&&String(v).toLowerCase()!=='false'){await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'OverwriteIfExists',parameterValue:'false'});pisar=v;}}catch{}
    // El formato se restaura cuando la salida ya arrancó: OBS lee el nombre de forma asíncrona tras StartRecord.
    try{await this.#arrancarPrograma();}catch(e){this.falloHasta=this.ahora()+this.reintentoMs;this.error='OBS NO graba: '+e.message;this.log(this.error);throw e;}
-   finally{if(antes!=null)await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting',parameterValue:antes}).catch(()=>{});}
+   finally{if(antes!=null)await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'FilenameFormatting',parameterValue:antes}).catch(()=>{});
+    if(pisar!=null)await this.pedir('SetProfileParameter',{parameterCategory:'Output',parameterName:'OverwriteIfExists',parameterValue:pisar}).catch(()=>{});}
    this.error='';
    if(this.programa&&this.fuera.includes(this.programa))seg.quitar.push({desde:0,hasta:null,escena:this.programa});
   }
@@ -202,7 +212,7 @@ export class GrabacionOBS {
  }
  // Respaldo del nombre: si OBS usó otro formato, el archivo se renombra al del segmento (sin pisar otro).
  #renombrar(seg,ruta){if(!ruta)return null;const nombre=basename(ruta);if(nombre.startsWith(seg.nombre))return barras(ruta);
-  const destino=resolve(dirname(ruta),seg.nombre+extname(ruta));if(fs.existsSync(destino))return barras(ruta);
+  const destino=resolve(dirname(ruta),nombreLibre(seg.nombre+extname(ruta),n=>fs.existsSync(resolve(dirname(ruta),n))));
   try{fs.renameSync(ruta,destino);this.log('Grabación renombrada: '+nombre+' → '+basename(destino));return barras(destino);}catch(e){this.log('No se pudo renombrar '+nombre+': '+e.message);return barras(ruta);}}
  async #pausar(){
   if(this.seg.modo==='limpia'){

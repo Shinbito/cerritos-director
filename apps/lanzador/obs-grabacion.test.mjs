@@ -49,7 +49,7 @@ test('grabación LIMPIA con Source Record: grabar, pausar, VAR, entretiempo, 2T 
   const f=obs.estado.filtros.get('Partido').find(f=>f.filterName===FILTRO);
   assert.equal(f.filterKind,'source_record_filter');assert.equal(f.filterSettings.record_mode,1);assert.equal(f.filterSettings.split_file,false,'sin cortes cada 15 min');const mac=process.platform==='darwin';assert.equal(f.filterSettings.encoder,mac?(process.arch==='arm64'?'apple_hevc':'com.apple.videotoolbox.videoencoder.h264.gva'):'amd_hevc');assert.equal(f.filterSettings.rate_control,mac?'ABR':'CQP');
   assert.equal(f.filterSettings.rec_format,'hybrid_mp4');assert.equal(f.filterSettings.path,join(dir,'obs').replace(/\\/g,'/'));
-  assert.match(f.filterSettings.filename_formatting,/^\d{4}-\d\d-\d\d Cuervos vs 3 Leches - 1T limpio %hh-%mm-%ss$/);
+  assert.match(f.filterSettings.filename_formatting,/^\d{4}-\d\d-\d\d Cuervos vs 3 Leches - 1T parte 1 - OBS limpio %hh-%mm-%ss$/);
   await g.aplicar(true,partido());assert.equal(obs.estado.sourceRecord.length,1,'repetir la orden no reinicia');
   // repetición al aire: la grabación limpia sigue
   await obs.pedir('CreateScene',{sceneName:'Repeticion'});await obs.pedir('SetCurrentProgramScene',{sceneName:'Repeticion'});await g.alCambiarPrograma('Repeticion');
@@ -58,11 +58,11 @@ test('grabación LIMPIA con Source Record: grabar, pausar, VAR, entretiempo, 2T 
   await g.aplicar(true,partido());assert.equal(g.estado,'grabando');
   await g.aplicar(false,partido({estado:'entretiempo'}));assert.equal(g.estado,'detenido');
   assert.deepEqual(vendor(obs),['record_start','record_pause','record_unpause','record_stop']);
-  await g.aplicar(true,partido({periodo:2}));assert.match(f.filterSettings.filename_formatting,/- 2T limpio %hh/);
+  await g.aplicar(true,partido({periodo:2}));assert.match(f.filterSettings.filename_formatting,/- 2T parte 1 - OBS limpio %hh/);
   await g.aplicar(true,partido({periodo:2,estado:'finalizado'}));assert.equal(g.estado,'grabando','los 5 s de cierre siguen grabando');
   await g.aplicar(false,partido({periodo:2,estado:'finalizado'}));assert.equal(g.estado,'detenido');
   // OBS se reinicia en el 2T: se cierra el segmento y la siguiente orden abre otro
-  await g.aplicar(true,partido({periodo:2}));await g.reconectado();assert.equal(g.estado,'detenido');await g.aplicar(true,partido({periodo:2}));assert.match(f.filterSettings.filename_formatting,/2T limpio 3 %hh/);
+  await g.aplicar(true,partido({periodo:2}));await g.reconectado();assert.equal(g.estado,'detenido');await g.aplicar(true,partido({periodo:2}));assert.match(f.filterSettings.filename_formatting,/2T parte 3 - OBS limpio %hh/);
   await g.aplicar(false,partido({periodo:2,estado:'finalizado'}));
   const seg=segmentosPartido(dir,901);assert.equal(seg[1].length,1);assert.equal(seg[2].length,3);assert.equal(seg[1][0].modo,'limpia');assert.equal(seg[1][0].pausas,1);assert.ok(seg[2][0].fin);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
@@ -72,7 +72,7 @@ test('Source Record sin pausa (versión vieja): cada pausa cierra el archivo y e
  const obs=crearObsFalso({pausaSourceRecord:false});await conCamaras(obs);await prepararPartido(obs.pedir,CAMS);
  const dir=tmp();try{const g=new GrabacionOBS({pedir:obs.pedir,carpeta:()=>dir});await g.detectar();
   await g.aplicar(true,partido());await g.aplicar(false,partido({estado:'pausado'}));assert.equal(g.estado,'detenido');
-  await g.aplicar(true,partido());const f=obs.estado.filtros.get('Partido')[0];assert.match(f.filterSettings.filename_formatting,/1T limpio 2 %hh/);
+  await g.aplicar(true,partido());const f=obs.estado.filtros.get('Partido')[0];assert.match(f.filterSettings.filename_formatting,/1T parte 2 - OBS limpio %hh/);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 
@@ -84,13 +84,13 @@ test('SIN plugin: avisa, graba el PROGRAMA y anota los tramos de Repetición/VAR
   assert.equal(await g.detectar(),'programa');assert.match(g.aviso,/FALTA el plugin Source Record/);assert.ok(logs.some(l=>/FALTA/.test(l)));
   await g.aplicar(true,partido());assert.equal(obs.estado.grabacion.activa,true);assert.equal(obs.estado.grabacion.dir,join(dir,'obs').replace(/\\/g,'/'));
   assert.equal(obs.estado.perfil.Output.FilenameFormatting,'%CCYY-%MM-%DD %hh-%mm-%ss','el formato del usuario se restaura');
-  assert.match(obs.estado.grabacion.archivo,/Cuervos vs 3 Leches - 1T programa/);
+  assert.match(obs.estado.grabacion.archivo,/Cuervos vs 3 Leches - 1T parte 1 - OBS programa/);
   const programa=async(n,s)=>{reloj+=s*1000;await obs.pedir('SetCurrentProgramScene',{sceneName:n});await new Promise(r=>setTimeout(r,5));await g.aplicar(true,partido());};
   await programa('Repeticion',10);await programa('Partido',15);   // repetición 10 s -> 25 s
   reloj+=5000;await g.aplicar(false,partido({estado:'pausado'}));assert.equal(obs.estado.grabacion.pausada,true);
   reloj+=60000;await g.aplicar(true,partido());                     // 60 s de pausa: no cuentan en el archivo
   await programa('VAR',5);reloj+=8000;await g.aplicar(false,partido({estado:'entretiempo'}));  // VAR al aire en 35 s hasta el cierre en 43 s
-  const [s]=segmentosPartido(dir,901)[1];assert.equal(s.modo,'programa');assert.match(s.archivo,/1T programa/);
+  const [s]=segmentosPartido(dir,901)[1];assert.equal(s.modo,'programa');assert.match(s.archivo,/1T parte 1 - OBS programa/);
   assert.deepEqual(s.quitar.map(q=>[q.desde,q.hasta,q.escena]),[[10,25,'Repeticion'],[35,43,'VAR']]);
   assert.deepEqual(tramosConservados(43,s.quitar),[{desde:0,hasta:10},{desde:25,hasta:35}]);
   cliente.cerrar();
@@ -156,7 +156,7 @@ test('programa: si ningún codificador graba no cree que graba, muestra el error
 test('programa con OBS asíncrono: el archivo lleva el nombre del segmento y el formato del usuario se restaura después',async()=>{
  const obs=crearObsFalso({plugin:false,inicioDiferido:true});const dir=tmp();
  try{const g=new GrabacionOBS({pedir:obs.pedir,carpeta:()=>dir,esperar:sinEspera});await g.detectar();await g.aplicar(true,partido());
-  assert.match(obs.estado.grabacion.archivo,/Cuervos vs 3 Leches - 1T programa/);assert.equal(obs.estado.perfil.Output.FilenameFormatting,'%CCYY-%MM-%DD %hh-%mm-%ss');
+  assert.match(obs.estado.grabacion.archivo,/Cuervos vs 3 Leches - 1T parte 1 - OBS programa/);assert.equal(obs.estado.perfil.Output.FilenameFormatting,'%CCYY-%MM-%DD %hh-%mm-%ss');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('programa: si OBS ignoró el nombre, al detener renombra el archivo al del segmento sin pisar otro',async()=>{
@@ -164,7 +164,16 @@ test('programa: si OBS ignoró el nombre, al detener renombra el archivo al del 
  try{const g=new GrabacionOBS({pedir:obs.pedir,carpeta:()=>dir,esperar:sinEspera});await g.detectar();
   const original=obs.pedir;let ruta;g.pedir=async(t,d)=>{if(t==='SetProfileParameter'&&d.parameterName==='FilenameFormatting')return {};const r=await original(t,d);if(t==='StopRecord'){ruta=r.outputPath;fs.mkdirSync(join(dir,'obs'),{recursive:true});fs.writeFileSync(ruta,'video');}return r;};
   await g.aplicar(true,partido());await g.aplicar(false,partido({estado:'finalizado'}));
-  const [s]=segmentosPartido(dir,901)[1];assert.match(s.archivo,/Cuervos vs 3 Leches - 1T programa\.mkv$/);assert.ok(fs.existsSync(s.archivo));assert.ok(!fs.existsSync(ruta));
+  const [s]=segmentosPartido(dir,901)[1];assert.match(s.archivo,/Cuervos vs 3 Leches - 1T parte 1 - OBS programa\.mkv$/);assert.ok(fs.existsSync(s.archivo));assert.ok(!fs.existsSync(ruta));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('programa: si ya existe un archivo con el nombre del segmento, el renombrado agrega " (2)" y no lo pisa',async()=>{
+ const obs=crearObsFalso({plugin:false});const dir=tmp();
+ try{const g=new GrabacionOBS({pedir:obs.pedir,carpeta:()=>dir,esperar:sinEspera});await g.detectar();
+  const original=obs.pedir;g.pedir=async(t,d)=>{if(t==='SetProfileParameter'&&d.parameterName==='FilenameFormatting')return {};const r=await original(t,d);if(t==='StopRecord'){fs.mkdirSync(join(dir,'obs'),{recursive:true});fs.writeFileSync(r.outputPath,'video');}return r;};
+  await g.aplicar(true,partido());const ocupado=join(dir,'obs',g.seg.nombre+'.mkv');fs.mkdirSync(join(dir,'obs'),{recursive:true});fs.writeFileSync(ocupado,'otro');
+  await g.aplicar(false,partido({estado:'finalizado'}));
+  const [s]=segmentosPartido(dir,901)[1];assert.match(s.archivo,/ - 1T parte 1 - OBS programa \(2\)\.mkv$/);assert.equal(fs.readFileSync(ocupado,'utf8'),'otro');assert.equal(fs.readFileSync(s.archivo,'utf8'),'video');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('cliente persistente: pedidos, eventos, errores y nombre de archivo seguro',async()=>{
@@ -172,5 +181,5 @@ test('cliente persistente: pedidos, eventos, errores y nombre de archivo seguro'
  await obs.pedir('CreateScene',{sceneName:'Partido'});await c.pedir('SetCurrentProgramScene',{sceneName:'Partido'});await new Promise(r=>setTimeout(r,5));
  assert.deepEqual(ev,['Partido']);assert.equal((await c.pedir('GetCurrentProgramScene')).currentProgramSceneName,'Partido');
  await assert.rejects(c.pedir('SetCurrentProgramScene',{sceneName:'Nada'}),/No existe/);assert.equal(c.conectado,true);c.cerrar();assert.equal(c.conectado,false);
- assert.equal(nombreSegmento({equipo_local:'A/B: "x"%',equipo_visitante:'C'},{periodo:2,n:3,fecha:new Date(2026,10,2)}),'2026-11-02 A B x vs C - 2T limpio 3');
+ assert.equal(nombreSegmento({equipo_local:'A/B: "x"%',equipo_visitante:'C'},{periodo:2,n:3,fecha:new Date(2026,10,2)}),'2026-11-02 A B x vs C - 2T parte 3 - OBS limpio');
 });

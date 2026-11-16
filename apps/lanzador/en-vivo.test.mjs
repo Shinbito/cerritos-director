@@ -99,8 +99,14 @@ test('en vivo: simulación de partido completo (cronómetro simulado y medios si
   // cápsulas de la cámara fija subidas con su .json; la del 2T tiene la desconexión
   const nombres=[...s.subidas.keys()];assert.equal(nombres.filter(n=>n.endsWith('.json')).length,4,nombres.join(' '));
   assert.ok([...s.subidas.values()].every(a=>a.cerrado));
-  const j4=JSON.parse(fs.readFileSync(resolve(dir,'partido/camara_fija/capsulas/capsula-004-2T.json'),'utf8'));assert.equal(j4.desconexiones.length,1);assert.equal(j4.archivos.length,2);
-  const j2=JSON.parse(fs.readFileSync(resolve(dir,'partido/camara_fija/capsulas/capsula-002-1T.json'),'utf8'));assert.equal(j2.motivo_fin,'var');
+  // nombres con el partido: "<fecha> Cuervos vs 3 Leches - 2T parte 1 - camara fija iPhone 2.json" (cápsula 4 = 1ª del 2T)
+  const capsulas=resolve(dir,'partido/camara_fija/capsulas'),leer=f=>JSON.parse(fs.readFileSync(resolve(capsulas,f),'utf8'));
+  const jsons=fs.readdirSync(capsulas).filter(f=>f.endsWith('.json')&&!f.endsWith('.mp4.json'));assert.equal(jsons.length,4,jsons.join(' | '));
+  assert.ok(jsons.every(f=>/^\d{4}-\d\d-\d\d Cuervos vs 3 Leches - [12]T parte \d - camara fija iPhone 2\.json$/.test(f)),jsons.join(' | '));
+  const j4=leer(jsons.find(f=>/ - 2T parte 1 /.test(f)));assert.equal(j4.capsula_archivo,'capsula-004-2T');assert.equal(j4.desconexiones.length,1);assert.equal(j4.archivos.length,2);
+  assert.ok(j4.archivos.every(a=>fs.existsSync(resolve(capsulas,a.archivo))&&nombres.includes(a.vps)),'el .json apunta a los videos locales y a sus nombres en el VPS');
+  assert.ok(fs.readdirSync(capsulas).filter(f=>f.endsWith('.mp4')).every(f=>/Cuervos vs 3 Leches - [12]T parte \d - camara fija iPhone 2( pieza \d)?\.mp4$/.test(f)),'videos de cápsulas con el nombre del partido');
+  const j2=leer(jsons.find(f=>/ - 1T parte 2 /.test(f)));assert.equal(j2.capsula_archivo,'capsula-002-1T');assert.equal(j2.motivo_fin,'var');
   assert.ok(fs.existsSync(s.bot.video));const cf=JSON.parse(fs.readFileSync(resolve(dir,'partido/camara_fija/camara_fija.json'),'utf8'));
   assert.equal(cf.fixture_id,901);assert.equal(cf.tramos.length,4);assert.equal(cf.pausas_var,1);assert.match(cf.bot.comando,/analizar\.py/);
   assert.equal(s.recuperado.fixture_id,901);assert.equal(s.recuperado.estado,'finalizado');

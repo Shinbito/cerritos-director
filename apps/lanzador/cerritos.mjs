@@ -11,7 +11,7 @@ import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,ESCENA_PART
 // y sirve la ventana principal en http://127.0.0.1:8099/ con Director de escena y el selector Dia / Noche
 // (cambia el modelo reiniciando solo el gimbal y el director).
 // Uso: node cerritos.mjs [--abrir]   (--abrir: abre la ventana y apaga todo cuando se cierra)
-import {liga} from './liga.mjs';import {Grabacion,FlujoVar} from './flujo.mjs';import {Iphones} from './iphones.mjs';import {atenderDirector} from './director-api.mjs';
+import {liga} from './liga.mjs';import {Grabacion,FlujoVar} from './flujo.mjs';import {Iphones,partidoContexto} from './iphones.mjs';import {atenderDirector} from './director-api.mjs';
 import {GooglePKCE} from './oauth.mjs';import {atenderAuth,hostLocal} from './auth-api.mjs';
 import {crearVivo} from './vivo.mjs';import {createRequire} from 'node:module';
 import {crearProduccion} from './produccion.mjs';import {atenderClips,servirVideo} from './clips-api.mjs';
@@ -148,7 +148,7 @@ const TIMER_URL=process.env.CERRITOS_TIMER_URL||'https://ligacerritos.cl/api/en-
 const auto={grabar:true,var:true};const PARTIDO=new Partido();let partido=null,partidoErr='';
 const configVar={minutos:.5,max:VAR.MAX_MIN};
 const GRABACION=new Grabacion();const CIERRE=new CierreGrabacion();
-const CAMARAS=new Iphones(()=>ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>c.puerto),{identidad:p=>ASIGNACIONES.lista().find(c=>c.puerto===p),contexto:()=>partido||liga.actual,alAviso:log});
+const CAMARAS=new Iphones(()=>ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>c.puerto),{identidad:p=>ASIGNACIONES.lista().find(c=>c.puerto===p),contexto:()=>partidoContexto({sesion:liga.estadoSesion(),partido,actual:liga.actual}),alAviso:log});
 let sharpMini=null;try{sharpMini=createRequire(resolve(LIVE,'package.json'))('sharp');}catch{}
 const VIVO=crearVivo({puertos:()=>CAMARAS.puertos(),miniatura:b=>sharpMini?sharpMini(b).resize({width:640,withoutEnlargement:true}).jpeg({quality:65}).toBuffer():b,
  tomar:async()=>{const leer=async(puerto)=>{try{const r=await fetch(`http://127.0.0.1:${puerto}/estado`,{signal:AbortSignal.timeout(500)});return r.ok?await r.json():null;}catch{return null;}};
@@ -279,7 +279,9 @@ log(ffmpegOk?`VAR: guarda los últimos ${VAR.MAX_MIN} min de cada cámara; clips
 aplicarSalidaGimbal();
 if(!process.argv.includes('--sin-dispositivos')){vigilarIphones();vigilarObs();}vigilarPartido();
 let leyendoPelota=false;setInterval(async()=>{if(leyendoPelota||!hijos.has('director'))return;leyendoPelota=true;try{const r=await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(700)});if(r.ok){const d=await r.json();if(d.escenaPartido)camaraPartido=d.escena;PELOTA_CLIPS.observar(d.camaras,ASIGNACIONES.lista());}}catch{}finally{leyendoPelota=false;}},200);
-setInterval(()=>CAMARAS.estado().catch(()=>{}),1000);
+// Estado de los iPhones cada 1 s; cada 2 s el contexto del partido en vivo (al elegirlo, al reconectar un iPhone o al cambiar
+// de tiempo) para que cada video quede con el nombre del partido. La cabina muestra camaras[].contexto.
+let vueltaCamaras=0;setInterval(()=>CAMARAS.estado().then(()=>{if(vueltaCamaras++%2===0)return CAMARAS.sincronizarContexto();}).catch(e=>log('Contexto de los iPhones: '+e.message)),1000);
 for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{try{EDITOR_LINEA.cerrar();}catch{}COMPLETOS.cerrar();pararTodo();process.exit(0);});
 process.on('exit',pararTodo);
 if(process.argv.includes('--abrir')){await sleep(1500);abrirVentana(true);}

@@ -1,5 +1,9 @@
 # Director de escena Cerritos
 
+## Nombres de grabación — 10-11-2026
+
+`partes-modelo.mjs` (`nombreGrabacion`, `limpiarNombre`, `nombreLibre`) es el único formato: "<fecha> <local> vs <visita> - 1T parte n - <cámara>.mp4", nunca pisa (" (2)"), sin partido deja el nombre de antes; `sugerirPartes` lee el nuevo y los antiguos. Lo usan transferencias.mjs, videoTramo/nombreTramo, cápsulas (en-vivo-director, `.json` con `capsula_archivo` y `vps`), OBS (`nombreSegmento`). `Iphones.sincronizarContexto` (cada 2 s) y `camaras[].contexto` en la cabina. El receptor reenvía /contexto y /grabaciones* (`puente_archivos.py`). Detalle: tareas/ENTREGA_NOMBRES_GRABACION.md.
+
 ## Director 7 — 02-11-2026
 
 D/E primero: OBS usa la fuente física al aire, navegador activo y capas/límites restablecidos; Asignaciones conserva UDID→ID/puerto/escena/fuente, soporta N cámaras y genera config local. Tarjetas y atajos por ID, sin prestar imágenes de otro receptor. Planilla con CSS compatible sin @scope, cabecera negra, sesión compacta en ajustes, pestañas a 380/440 y dos columnas a 600. Vista alternativa real de HTML/CSS en `tareas/capturas/director7-comparacion.html` porque no hay navegador disponible para capturas.

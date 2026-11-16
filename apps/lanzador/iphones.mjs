@@ -1,17 +1,56 @@
 // Serializa las ordenes y espera confirmacion del receptor (el POST solo encola la orden USB).
+// El iPhone guarda el contexto 4 h (TRANSFERENCIA-IPHONE.md): el mismo contexto se vuelve a mandar cada 30 min.
+export const RENOVAR_CONTEXTO_MS=30*60*1000;
+// Partido para el contexto de los iPhones: solo con sesión iniciada (real o simulada). Sin sesión, null: el iPhone graba
+// con el nombre de siempre. En modo real nunca el partido de demostración que trae Liga al arrancar.
+export function partidoContexto({sesion,partido,actual}){
+ if(!sesion?.conectado)return null;const p=partido||actual||null;
+ if(!p?.fixture_id||(!sesion.simulado&&p.fixture_id==='demo-cerritos'))return null;return p;
+}
 export class Iphones {
- constructor(puertos,{fetchFn=fetch,esperar=ms=>new Promise(r=>setTimeout(r,ms)),intentos=20,contexto=null,alAviso=()=>{},identidad=()=>null}={}){this.puertos=puertos;this.identidad=identidad;this.fetch=fetchFn;this.esperar=esperar;this.intentos=intentos;this.contexto=contexto;this.contextos=new Map();this.contextosEnviados=new Map();this.alAviso=alAviso;this.cola=Promise.resolve();this.estados=[];this.individuales=new Map();this.ultimoDeseado=null;}
- async estado(){return this.estados=await Promise.all(this.puertos().map(async(p,i)=>{
-  try{const {conectado:usb,...identidad}=this.identidad(p)||{};const r=await this.fetch(`http://127.0.0.1:${p}/estado`,{signal:AbortSignal.timeout(1500)});if(!r.ok)throw Error('HTTP '+r.status);return {...await r.json(),puerto:p,nombre:'iPhone '+(i+1),...identidad};}
-  catch(e){this.contextosEnviados.delete(p);return {puerto:p,nombre:'iPhone '+(i+1),conectado:false,grabando:false,error:e.message};}
+ constructor(puertos,{fetchFn=fetch,esperar=ms=>new Promise(r=>setTimeout(r,ms)),intentos=20,contexto=null,alAviso=()=>{},identidad=()=>null}={}){this.puertos=puertos;this.identidad=identidad;this.fetch=fetchFn;this.esperar=esperar;this.intentos=intentos;this.contexto=contexto;this.contextos=new Map();this.contextosEnviados=new Map();this.contextoEstado=new Map();this.ahora=Date.now;this.alAviso=alAviso;this.cola=Promise.resolve();this.estados=[];this.individuales=new Map();this.ultimoDeseado=null;}
+ // iPhone desconectado (sin respuesta, conectado:false o su puerto ya no está en la lista): se olvida el contexto enviado
+ // para mandárselo de nuevo cuando vuelva (puede ser otro iPhone o la app reiniciada). this.contextos (tramo en curso) no se toca.
+ olvidarContexto(p){this.contextosEnviados.delete(p);this.contextoEstado.delete(p);}
+ async estado(){const puertos=this.puertos();for(const p of new Set([...this.contextosEnviados.keys(),...this.contextoEstado.keys()]))if(!puertos.includes(p))this.olvidarContexto(p);
+  return this.estados=await Promise.all(puertos.map(async(p,i)=>{
+  try{const {conectado:usb,...identidad}=this.identidad(p)||{};const r=await this.fetch(`http://127.0.0.1:${p}/estado`,{signal:AbortSignal.timeout(1500)});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(!d?.conectado)this.olvidarContexto(p);return {...d,puerto:p,nombre:'iPhone '+(i+1),...identidad,contexto:this.resumenContexto(p)};}
+  catch(e){this.olvidarContexto(p);return {puerto:p,nombre:'iPhone '+(i+1),conectado:false,grabando:false,error:e.message,contexto:null};}
  }));}
- async enviarContexto(e,grabar){
-  if(!this.contexto)return;const actual=this.contexto(),p=grabar?actual:(this.contextos.get(e.puerto)||actual);if(!p?.fixture_id)return;
+ // Lo que ve la cabina por iPhone: {ok, partido, periodo, error, intentos} (null = sin partido en vivo o sin enviar todavía).
+ resumenContexto(puerto){const c=this.contextoEstado.get(puerto);if(!c)return null;const {proximo,...r}=c;return r;}
+ // Contexto del partido (TRANSFERENCIA-IPHONE.md): con él el iPhone nombra el archivo con el partido y la cámara y lo
+ // guarda para el PC. grabar: true = antes de /grabar (fija el tramo), false = antes de /detener, null = solo sincronizar
+ // (al elegir el partido, al reconectar, al cambiar de tiempo): nunca cierra el tiempo.
+ async enviarContexto(e,grabar,{reintentos=2}={}){
+  if(!this.contexto)return;const actual=this.contexto(),p=grabar!==false?actual:(this.contextos.get(e.puerto)||actual);if(!p?.fixture_id)return;
   if(grabar)this.contextos.set(e.puerto,{...p});
-  const body=JSON.stringify({fixture:p.fixture_id,periodo:p.periodo||1,camara:e.nombre,equipo_local:p.equipo_local,equipo_visitante:p.equipo_visitante,edicion:p.edicion,etapa:p.etapa,fecha:p.fecha||new Date().toLocaleDateString('sv-SE'),cerrar_periodo:!grabar&&(['entretiempo','finalizado'].includes(actual?.estado)||actual?.fixture_id!==p.fixture_id)});
-  if(this.contextosEnviados.get(e.puerto)===body)return;
-  try{const c=await this.fetch(`http://127.0.0.1:${e.puerto}/contexto`,{method:'POST',headers:{'X-Cerritos':'1','Content-Type':'application/json'},body,signal:AbortSignal.timeout(1500)});if(c.status===404)this.contextosEnviados.set(e.puerto,body);if(!c.ok)throw Error('HTTP '+c.status);this.contextosEnviados.set(e.puerto,body);}
-  catch(err){this.alAviso(e.nombre+': falta contexto de transferencia en el receptor ('+err.message+'). La grabacion continua.');}
+  if(!p.equipo_local||!p.equipo_visitante)this.alAviso(e.nombre+': el partido '+p.fixture_id+' llegó sin los nombres de los equipos: el video quedará como "Cerritos '+p.fixture_id+'". Carga el partido de la liga.');
+  const body=JSON.stringify({fixture:p.fixture_id,periodo:p.periodo||1,camara:e.nombre,equipo_local:p.equipo_local,equipo_visitante:p.equipo_visitante,edicion:p.edicion,etapa:p.etapa,fecha:p.fecha||new Date().toLocaleDateString('sv-SE'),cerrar_periodo:grabar===false&&(['entretiempo','finalizado'].includes(actual?.estado)||actual?.fixture_id!==p.fixture_id)});
+  const enviado=this.contextosEnviados.get(e.puerto);if(enviado?.body===body&&this.ahora()-enviado.hora<RENOVAR_CONTEXTO_MS)return true;
+  const partido=(p.equipo_local&&p.equipo_visitante?p.equipo_local+' vs '+p.equipo_visitante:'fixture '+p.fixture_id),periodo=p.periodo||1,previo=this.contextoEstado.get(e.puerto);
+  let error=null;
+  for(let i=0;i<=reintentos;i++){
+   try{const c=await this.fetch(`http://127.0.0.1:${e.puerto}/contexto`,{method:'POST',headers:{'X-Cerritos':'1','Content-Type':'application/json'},body,signal:AbortSignal.timeout(2500)});
+    // 404 = receptor o app del iPhone sin el contrato de transferencia (versión vieja): no se reintenta ahora; NO cuenta como
+    // enviado: queda "sin contexto" en la cabina y sincronizarContexto lo vuelve a probar con la espera creciente.
+    if(c.status===404){error='el receptor o la app del iPhone no aceptan contexto (versión vieja: actualiza la app Cerritos Cámara)';break;}
+    if(!c.ok)throw Error('HTTP '+c.status);
+    this.contextosEnviados.set(e.puerto,{body,hora:this.ahora()});this.contextoEstado.set(e.puerto,{ok:true,partido,periodo,fixture:p.fixture_id,camara:e.nombre,error:null,intentos:0,hora:new Date(this.ahora()).toISOString()});return true;}
+   catch(err){error=err.message;if(i<reintentos)await this.esperar(300*(i+1));}
+  }
+  const intentos=(previo&&!previo.ok?previo.intentos:0)+1;
+  this.contextoEstado.set(e.puerto,{ok:false,partido,periodo,fixture:p.fixture_id,camara:e.nombre,error,intentos,hora:new Date(this.ahora()).toISOString(),proximo:this.ahora()+Math.min(60000,2000*2**Math.min(intentos,5))});
+  if(intentos===1||intentos%10===0)this.alAviso(e.nombre+': falta contexto de transferencia en el receptor ('+error+'). La grabacion continua, pero el video no llevará el nombre del partido.');
+  return false;
+ }
+ // Cada pocos segundos (cerritos.mjs): partido en vivo -> todos los iPhones conectados con el contexto al día. No toca a los
+ // que están grabando (su tramo ya lo fijó aplicar) ni manda nada en entretiempo/final (eso cerraría o reabriría el tiempo).
+ sincronizarContexto(){
+  const tarea=async()=>{const actual=this.contexto?.();if(!actual?.fixture_id||['entretiempo','finalizado'].includes(actual.estado))return;
+   for(const e of this.estados.filter(e=>e.conectado&&!e.grabando)){const c=this.contextoEstado.get(e.puerto);if(c&&!c.ok&&c.proximo>this.ahora())continue;await this.enviarContexto(e,null,{reintentos:0});}
+  };
+  const p=this.cola.then(tarea);this.cola=p.catch(()=>{});return p;
  }
  aplicar(deseado,puerto=null){
   const tarea=async()=>{const q=deseado();if(q===null)return;

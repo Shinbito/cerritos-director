@@ -18,6 +18,7 @@ escucha las ordenes del Director en 127.0.0.1:8766 y las manda al iPhone por el 
 reenvia al gimbal por su Bluetooth. Estado en http://127.0.0.1:8767/estado (y /gimbal/estado en --puerto).
 """
 import argparse, json, math, os, plistlib, socket, struct, sys, threading, time
+import puente_archivos  # /contexto y /grabaciones* -> puerto 2346 de Cerritos Camara (TRANSFERENCIA.md)
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ccam_video import anuncio, extension, VideoDecoder, codecs_disponibles
@@ -71,10 +72,10 @@ def listar():
     return salida
 
 
-def conectar(device_id):
-    """Tunel TCP al puerto 2345 del iPhone. El puerto va en orden de red dentro del plist (htons)."""
+def conectar(device_id, puerto=PUERTO_APP):
+    """Tunel TCP al puerto 2345 del iPhone (2346: transferencias). El puerto va en orden de red dentro del plist (htons)."""
     s = _abrir_usbmux()
-    r = _usbmux(s, {"MessageType": "Connect", "DeviceID": device_id, "PortNumber": socket.htons(PUERTO_APP)})
+    r = _usbmux(s, {"MessageType": "Connect", "DeviceID": device_id, "PortNumber": socket.htons(puerto)})
     if r.get("Number", r.get("Result", 1)) != 0:
         s.close()
         raise ConnectionError(f"el iPhone rechazo la conexion (codigo {r.get('Number')}): abre Cerritos Cámara y pulsa Iniciar")
@@ -342,7 +343,9 @@ PAGINA = b"""<!doctype html><html><body style="margin:0;background:#000;overflow
 <script>const v=document.getElementById('v');v.onerror=()=>setTimeout(()=>v.src='/stream.mjpg?t='+Date.now(),300);</script></body></html>"""
 
 
-def crear_servidor(ultimo, puerto):
+def crear_servidor(ultimo, puerto, abrir_archivos=None):
+    """abrir_archivos(): socket al puerto 2346 de la app (contexto del partido y copia de videos al PC). Sin el, el
+    Director recibia 403 en /contexto: el iPhone grababa sin el partido (Cerritos-<fecha>.mp4 -> IMG_xxxx en Fotos)."""
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -352,7 +355,18 @@ def crear_servidor(ultimo, puerto):
             self.send_response(codigo); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(cuerpo))); self.end_headers(); self.wfile.write(cuerpo)
 
+        def _archivos(self):
+            if not puente_archivos.es_ruta_de_archivos(self.path):
+                return False
+            if abrir_archivos is None:
+                self._json({"ok": False, "error": "receptor sin puente de transferencias"}, 502)
+            else:
+                puente_archivos.reenviar(self, abrir_archivos)
+            return True
+
         def do_POST(self):
+            if self._archivos():
+                return
             orden = self.path.strip("/").split("?")[0]
             if orden in ("gimbal/detener", "gimbal/reanudar") and self.headers.get("X-Cerritos") == "1":
                 if not ultimo.gimbal:
@@ -407,6 +421,8 @@ def crear_servidor(ultimo, puerto):
             self._json({"ok": True, "orden": orden})
 
         def do_GET(self):
+            if self._archivos():
+                return
             if self.path.startswith("/estado"):
                 self._json(ultimo.resumen())
                 return
@@ -469,8 +485,18 @@ def espera_cliente(ruta, defecto=0.75):
     return min(10.0, max(defecto, valor)) if math.isfinite(valor) else defecto
 
 
-def servidor(ultimo, puerto):
-    crear_servidor(ultimo, puerto).serve_forever()
+def servidor(ultimo, puerto, abrir_archivos=None):
+    crear_servidor(ultimo, puerto, abrir_archivos).serve_forever()
+
+
+def abrir_archivos_usb(udid):
+    """Cada pedido abre su propio tunel al 2346 (el DeviceID cambia al reconectar: se busca por UDID)."""
+    def abrir():
+        device_id = device_id_de(udid)
+        if device_id is None:
+            raise ConnectionError("el iPhone no esta conectado por USB")
+        return conectar(device_id, puente_archivos.PUERTO_IPHONE)
+    return abrir
 
 
 def elegir_codec(pedido):
@@ -516,7 +542,8 @@ def main():
         ultimo.preferido, ultimo.jpeg_local = elegir_codec(a.codec), a.jpeg_local
         threading.Thread(target=recibir, args=(None, ultimo, (host or "127.0.0.1", int(puerto))), daemon=True).start()
         print(f"iPhone simulado {a.directo} -> http://127.0.0.1:{a.puerto}/", flush=True)
-        servidor(ultimo, a.puerto)
+        # iphone_transferencia_falso.py escucha las transferencias en 23461
+        servidor(ultimo, a.puerto, lambda: socket.create_connection((host or "127.0.0.1", 23461), timeout=5))
         return
     try:
         equipos = listar()
@@ -532,7 +559,7 @@ def main():
     ultimo.preferido, ultimo.jpeg_local = elegir_codec(a.codec), a.jpeg_local
     threading.Thread(target=recibir, args=(udid, ultimo), daemon=True).start()
     print(f"iPhone {udid} ({ultimo.preferido}). En OBS: fuente Navegador -> http://127.0.0.1:{a.puerto}/   (Ctrl+C para salir)", flush=True)
-    servidor(ultimo, a.puerto)
+    servidor(ultimo, a.puerto, abrir_archivos_usb(udid))
 
 
 if __name__ == "__main__":
