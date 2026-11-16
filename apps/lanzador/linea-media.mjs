@@ -139,15 +139,17 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
      // la del más largo): un recorte hasta «el final» no debe fallar con «Recorte fuera de la parte».
      const vInfo=info.get(it.medio)?.streams?.find(s=>s.codec_type==='video'),durV=Number(vInfo?.duration)-Math.max(0,Number(vInfo?.start_time)||0),tope=Math.min(durQuemado.get(it.medio)??Infinity,Number.isFinite(durV)&&durV>0?durV:Infinity),off=desfase.get(it.medio)||0,fin=Math.min(it.fin-off,tope),inicio=Math.min(Math.max(0,it.inicio-off),Math.max(0,fin-.05));
      // Clip = el video quemado entero (lo normal con el iPhone): se une tal cual, sin copiarlo antes (evita leer y escribir GB de más).
-     if(adaptar.has(it.medio)){aux.push(out);await adaptarClip(rutas.get(it.medio),out,{inicio,fin,v:destino.v,a:destino.a,info:info.get(it.medio),signal,correr:correrPaso(fin-inicio)});archivos.push({archivo:out,item:it});continue;}
+     if(adaptar.has(it.medio)){aux.push(out);await adaptarClip(rutas.get(it.medio),out,{inicio,fin,v:destino.v,a:destino.a,info:info.get(it.medio),signal,correr:correrPaso(fin-inicio)});archivos.push({archivo:out,item:it,desde:inicio+off});continue;}
      const durArchivo=durQuemado.get(it.medio)??Number(info.get(it.medio)?.format?.duration);
      // (.12: el contenedor del quemado suele declarar 2 cuadros más que el video, p. ej. 120,067 s para 3600 cuadros a 30 c/s)
-     if(!exacto&&durQuemado.has(it.medio)&&inicio<=.05&&Number.isFinite(durArchivo)&&fin>=durArchivo-.12){archivos.push({archivo:rutas.get(it.medio),item:it});continue;}
+     if(!exacto&&durQuemado.has(it.medio)&&inicio<=.05&&Number.isFinite(durArchivo)&&fin>=durArchivo-.12){archivos.push({archivo:rutas.get(it.medio),item:it,desde:off});continue;}
      const r=await preparar(rutas.get(it.medio),out,{inicio,fin,exacto,quitar:[]},{signal,correr:correrPaso(dur),sonda,bordesRapidos:true});
-     if(r.archivo!==rutas.get(it.medio))aux.push(r.archivo);archivos.push({archivo:r.archivo,item:it});}
+     // desde = segundo del video ORIGINAL donde empieza de verdad la pieza (sin «Corte exacto» puede ser el fotograma
+     // clave anterior al corte): con eso «Exportar highlight» ubica cada gol dentro del video compilado.
+     if(r.archivo!==rutas.get(it.medio))aux.push(r.archivo);archivos.push({archivo:r.archivo,item:it,desde:(Number.isFinite(+r.tramos?.[0]?.inicio)?+r.tramos[0].inicio:inicio)+off});}
     else{const out=resolve(dir,`${archivos.length}-clip.mp4`);aux.push(out);const tieneAudio=info.get(it.medio).streams.some(s=>s.codec_type==='audio');
      await correrPaso(dur)(['-ss',String(it.inicio),'-i',rutas.get(it.medio),...(tieneAudio?[]:['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']),'-t',String(dur),'-map','0:v:0','-map',tieneAudio?'0:a:0':'1:a:0','-vf','scale=1920:1080:force_original_aspect_ratio=decrease:out_color_matrix=bt709:out_range=tv,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=60,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv','-af','aresample=48000,asetpts=PTS-STARTPTS,apad','-c:v','libx264','-preset','faster','-crf','18','-threads','4','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-video_track_timescale','60000','-movflags','+faststart',out]);
-     archivos.push({archivo:out,item:it});}
+     archivos.push({archivo:out,item:it,desde:it.inicio});}
    }else{
     const placa=conPlaca(it),clave=placa?'placa:'+it.id:it.tipo+':'+(it.animacion||it.numero)+':'+dur;
     if(!piezas.has(clave)){const previo=[...archivos].reverse().find(a=>a.item.tipo==='clip')?.archivo||null;
@@ -166,7 +168,7 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
   const total=items.reduce((s,it)=>s+duracionItem(it),0);let resultado;
   if(archivos.length===1){fs.copyFileSync(archivos[0].archivo,salida);const d=await sonda(salida);resultado={archivo:salida,duracion:Number(d.format.duration),duraciones:[Number(d.format.duration)]};}
   else resultado=await unir(archivos.map(a=>a.archivo),salida,{signal,sonda,compatibles:true,correr:correrPaso(total)});
-  let t=0;const marcas=archivos.map((a,i)=>{const d=resultado.duraciones?.[i]??duracionItem(a.item);const m={nombre:a.item.nombre,tipo:a.item.tipo,inicio:t,duracion:d};t+=d;return m;});
+  let t=0;const marcas=archivos.map((a,i)=>{const d=resultado.duraciones?.[i]??duracionItem(a.item);const m={nombre:a.item.nombre,tipo:a.item.tipo,inicio:t,duracion:d,id:a.item.id,...(a.item.tipo==='clip'&&Number.isFinite(a.desde)?{desde:Math.round(a.desde*1000)/1000}:{})};t+=d;return m;});
   alProgreso({...prog.avance(etapas.length-1,1),porcentaje:100});
   return {...resultado,marcas,modo,exacto,items:items.length};
  }catch(e){

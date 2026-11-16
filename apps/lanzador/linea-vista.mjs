@@ -27,6 +27,7 @@ export function crearLinea({cont,api,error,modo='partido'}){
  <p class="el-ayuda suave"><kbd>Espacio</kbd> reproducir · <kbd>J</kbd>/<kbd>K</kbd>/<kbd>L</kbd> atrás/pausa/adelante (L otra vez = más rápido) · <kbd>I</kbd>/<kbd>O</kbd> entrada/salida del clip en el cabezal · <kbd>C</kbd> o <kbd>S</kbd> cortar · <kbd>↑</kbd>/<kbd>↓</kbd> corte anterior/siguiente · <kbd>N</kbd> imán · Ctrl+clic selección múltiple (arrastra uno y se mueven todos juntos) · <kbd>Supr</kbd> borrar.<br>Arrastra un clip para cambiar su orden · arrastra sus bordes para recortar el inicio o el fin · clic en la regla para mover el cabezal · ${highlight?'las transiciones se ponen solas':'la animación inicial y la final se ponen solas; antes de la final va sola la animación con el resumen y las estadísticas del partido'}.</p>
  <div class="el-opciones">${highlight?'':'<label><input type="checkbox" data-o="inicio"> Animación inicial</label><label title="Animación con el resumen y las estadísticas del partido, justo antes de la animación final"><input type="checkbox" data-o="resumen"> Resumen final (estadísticas)</label><label><input type="checkbox" data-o="final"> Animación final</label><label title="Recomprime sólo los bordes de cada corte (más lento). Sin marcar, los cortes se ajustan a fotogramas clave."><input type="checkbox" data-o="exacto"> Corte exacto</label><label title="Recomprime todo el video con el marcador de la planilla (lento en CPU)."><input type="checkbox" data-o="marcador"> Marcador en la imagen</label>'}<span class="el-resumen suave"></span></div>
  <div class="el-trabajo"><div class="el-fila"><button class="el-grande principal" data-a="compilar">${highlight?'Compilar highlight':'Compilar video'}</button><button data-a="cancelar" hidden>Cancelar</button><button data-a="carpeta">Abrir carpeta</button></div><div class="el-progreso" hidden><progress max="100"></progress><p role="status"></p></div></div>
+ ${highlight?'':'<div class="el-trabajo el-exportar"><div class="el-fila"><button class="el-grande" data-a="exportarHighlight" title="Arma y compila el highlight con un clip por gol, cortado del video ya compilado del partido (con su marcador)">Exportar highlight</button><label title="Segundos antes de cada gol">Antes del gol <input type="number" data-x="antes" min="1" max="60" step="1" value="10"> s</label><label title="Segundos después de cada gol">Después <input type="number" data-x="despues" min="0" max="30" step="1" value="5"> s</label><span class="suave">Un clip por gol, cortado del video compilado.</span></div><p class="el-exportar-estado suave" role="status"></p></div>'}
  <div class="el-trabajo el-youtube"><div class="el-fila"><button class="el-grande principal" data-a="subir">${highlight?'Subir highlight a YouTube':'Subir a YouTube'}</button><span class="el-canal suave"></span></div><div class="el-progreso-subida" hidden><progress max="100"></progress><p role="status"></p></div><p class="el-enlace"></p></div>`;
  cont.append(raiz);
  const $=s=>raiz.querySelector(s),video=$('video'),pista=$('.el-pista'),regla=$('.el-regla'),lienzo=$('.el-lienzo'),cabezal=$('.el-cabezal'),zonaLinea=$('.el-linea');
@@ -325,6 +326,12 @@ export function crearLinea({cont,api,error,modo='partido'}){
   compilar:async()=>{await guardar();if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip.');if(ops.marcador&&!confirm('El marcador recomprime todo el video: en este PC puede tardar bastante (más que el largo del partido). ¿Seguir?'))return;await api('/partido-completo/linea/compilar',{fixture_id:fixture,tipo:modo});await cargar();},
   cancelar:async()=>{if(!confirm('¿Cancelar el trabajo en curso?'))return;await api('/partido-completo/linea/cancelar',{fixture_id:fixture});await cargar();},
   carpeta:()=>api('/partido-completo/linea/carpeta',{fixture_id:fixture}),
+  // Un clip por gol, cortado del video YA compilado del partido (antes/después configurables); se arma en la línea del
+  // highlight y se compila por el camino de siempre (pestaña Highlight: revisar, vertical 9:16, subir a YouTube).
+  exportarHighlight:async()=>{if(highlight)return;const n=k=>{const v=Number($(`input[data-x="${k}"]`)?.value);return Number.isFinite(v)?v:undefined;},cuerpo={fixture_id:fixture,antes:n('antes'),despues:n('despues')};
+   let r=await api('/partido-completo/linea/exportar-highlight',cuerpo);
+   if(r.confirmar){if(!confirm(r.mensaje+(r.avisos?.length?' Sin: '+r.avisos.join('; '):'')))return;r=await api('/partido-completo/linea/exportar-highlight',{...cuerpo,confirmado:true});}
+   exportado={...r,cuando:Date.now()};await cargar();},
   subir:async()=>{if(!datos.oauth?.configurado||!datos.oauth?.conectado){const d=await api('/youtube/conectar',{});if(d.url&&!d.abierto)window.open(d.url,'_blank');throw Error('Autoriza el canal de YouTube en el navegador que se abrió (con la cuenta del canal de la liga) y vuelve aquí.');}
    if(highlight)await api('/partido-completo/linea/subir-highlight',{fixture_id:fixture});else{if(!datos.unido)throw Error('Primero compila el video.');if(!confirm('¿Subir este video a YouTube ahora?'))return;await api('/partido-completo/accion',{accion:'subir',fixture_id:fixture});}await cargar();},
  };
@@ -348,7 +355,18 @@ export function crearLinea({cont,api,error,modo='partido'}){
   else if(k==='home')acciones.inicio();else if(k==='end'){vista(duracionTotal(items));seguirCabezal();}else hecho=false;
   if(hecho){e.preventDefault();e.stopImmediatePropagation();}},true);
  // ---------- estado del servidor ----------
+ let exportado=null,exFixture=null;
+ function pintarExportar(){const p=$('.el-exportar-estado');if(!p)return;const c=datos.compilacion,ex=datos.lineaHighlight?.exportado,b=$('[data-a="exportarHighlight"]');
+  const enCurso=c?.tipo==='highlight'&&(c.estado==='trabajando'||c.estado==='en_cola');b.disabled=enCurso;b.title=!datos.unido?'Primero compila el video del partido':datos.unido.cambiado?'La línea cambió: vuelve a compilar el video antes de exportar':'Arma y compila el highlight con un clip por gol, cortado del video ya compilado del partido';
+  // los campos parten con lo último exportado en este partido (sin pisar lo que se esté escribiendo)
+  if(ex&&exFixture!==fixture){exFixture=fixture;for(const k of ['antes','despues']){const i=$(`input[data-x="${k}"]`);if(i&&document.activeElement!==i&&Number.isFinite(+ex[k]))i.value=ex[k];}}
+  const base=ex?`${ex.clips} clip${ex.clips===1?'':'s'} (${ex.goles} gol${ex.goles===1?'':'es'}, ${ex.antes} s antes y ${ex.despues} s después, ${reloj(ex.total)})${ex.avisos?.length?' · No entraron: '+ex.avisos.join('; '):''}`:'';
+  p.classList.toggle('error',c?.tipo==='highlight'&&c.estado==='error');
+  p.textContent=c?.tipo==='highlight'&&c.estado==='trabajando'?`Compilando el highlight · ${(c.porcentaje||0).toFixed(1)} % · ${c.detalle||''}${c.restante!=null?' · faltan ~'+reloj(c.restante):''}${base?' · '+base:''}`
+   :c?.tipo==='highlight'&&c.estado==='en_cola'?'Highlight en cola: '+(c.detalle||''):c?.tipo==='highlight'&&c.estado==='error'?'Error al compilar el highlight: '+(c.mensaje||''):c?.tipo==='highlight'&&c.estado==='cancelado'?'Highlight cancelado.'
+   :c?.tipo==='highlight'&&c.estado==='listo'&&ex?`Highlight listo: ${c.archivo} (${reloj(c.duracion)}) · ${base}. Revísalo o súbelo a YouTube en la pestaña Highlight; «Abrir carpeta» muestra el archivo.`:ex&&exportado?`Highlight armado: ${base}.`:'';}
  function pintarTrabajo(){
+  pintarExportar();
   const c=datos.compilacion,prog=$('.el-progreso'),activo=(c?.estado==='trabajando'||c?.estado==='en_cola')&&c.tipo===modo;const propio=c&&c.tipo===modo,otra=!highlight&&datos.otraCompilacion;
   prog.hidden=!propio&&!otra;
   // Compilación de OTRO partido en curso: se muestra su avance (y «Compilar» deja este en cola).
@@ -366,12 +384,15 @@ export function crearLinea({cont,api,error,modo='partido'}){
   $('.el-canal').textContent=!datos.oauth?.configurado?'Falta el cliente de Google (youtube-client.json): ver USO.md':!datos.oauth?.conectado?'Canal sin conectar: pulsa Conectar y autoriza en el navegador':!listo?(highlight?'Compila el highlight para subirlo':'Compila el video para subirlo'):yt?'Ya está en YouTube':(!highlight&&datos.error&&datos.estado==='Requiere atención'?'Atención: '+datos.error:'Canal conectado');
   $('.el-enlace').replaceChildren(...(yt?[el('a',{href:yt.url,target:'_blank',rel:'noreferrer',text:(highlight?'Highlight':'Partido')+' en YouTube: '+yt.url+' ('+yt.privacidad+')'})]:[]));
  }
+ let revHighlight=0;
  async function cargar(){
-  const d=await api('/partido-completo/linea/estado');const cambio=String(d.fixture_id)!==String(fixture);datos=d;fixture=d.fixture_id;
+  // revision del highlight: «Exportar highlight» (desde el editor del partido) lo arma en el servidor; la pestaña
+  // Highlight vuelve a cargar su línea en vez de quedarse con la que tenía (y pisarla al guardar).
+  const d=await api('/partido-completo/linea/estado'),rev=highlight?d.lineaHighlight?.revision||0:0;const cambio=String(d.fixture_id)!==String(fixture)||rev!==revHighlight;revHighlight=rev;datos=d;fixture=d.fixture_id;
   // las animaciones de resumen (entretiempo y final) se generan solas para verlas en la vista previa
   if(!highlight&&fixture!=null&&d.linea?.opciones?.marcador!==undefined&&(!d.piezas?.entretiempo?.generado||!d.piezas?.resumenPartido?.archivo)&&pedidasAnim!==String(fixture)){pedidasAnim=String(fixture);api('/partido-completo/linea/animaciones',{fixture_id:fixture}).catch(()=>{});}
   if(!highlight)try{proxys=await api('/partido-completo/linea/proxys?'+q());}catch{}
-  if(cambio){ops={...(highlight?d.lineaHighlight.opciones:d.linea.opciones)};sincronizarOpciones();const guardados=(highlight?d.lineaHighlight:d.linea).items;items=normalizar(guardados);hist.reiniciar(items);ultimoGuardado=JSON.stringify({fixture_id:fixture,tipo:modo,items,opciones:ops});sel=null;t=0;verTodo();vista(0);if(JSON.stringify(items)!==JSON.stringify(guardados))programarGuardado();if(highlight&&!items.length&&medios().length)acciones.armar();}
+  if(cambio){ops={...(highlight?d.lineaHighlight.opciones:d.linea.opciones)};sincronizarOpciones();const guardados=(highlight?d.lineaHighlight:d.linea).items;items=normalizar(guardados);hist.reiniciar(items);ultimoGuardado=JSON.stringify({fixture_id:fixture,tipo:modo,items,opciones:ops});sel=null;t=0;verTodo();vista(0);if(JSON.stringify(items)!==JSON.stringify(guardados))programarGuardado();if(highlight&&!items.length&&medios().some(m=>m.origen!=='compilado'))acciones.armar();}
   else pintarMedios();
   pintarTrabajo();
   if(cambio||!marc)cargarMarcador();

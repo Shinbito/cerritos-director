@@ -43,6 +43,8 @@ export function cambioGol(g,nuevo){const antes={periodo:periodoGol(g),minuto:+g.
 // planilla, unos segundos después del gol). marca_gol (segundos dentro del clip) manda si el clip la trae.
 export const ANTES_DEL_FIN=4;
 export function golesEnHighlight(items,medios=[]){const porId=new Map(medios.map(m=>[m.id,m]));
- return posiciones(items).filter(it=>it.tipo==='clip'&&porId.get(it.medio)?.tipo==='gol').map(it=>{const m=porId.get(it.medio),dur=it.fin-it.inicio;
+ // Clips sacados del partido compilado («Exportar highlight»): el medio trae sus goles en segundos de ese video.
+ const delPartido=posiciones(items).filter(it=>it.tipo==='clip'&&porId.get(it.medio)?.origen==='compilado').flatMap(it=>(porId.get(it.medio).goles||[]).filter(g=>g.t>=it.inicio-1e-3&&g.t<=it.fin+1e-3).map(g=>({id:it.id+':'+g.id,t:r3(it.t0+(g.t-it.inicio)),nombre:g.nombre||it.nombre,medio:it.medio,aprox:false})));
+ return [...delPartido,...posiciones(items).filter(it=>it.tipo==='clip'&&porId.get(it.medio)?.tipo==='gol').map(it=>{const m=porId.get(it.medio),dur=it.fin-it.inicio;
   const local=Number.isFinite(+m.marca_gol)?Math.min(it.fin,Math.max(it.inicio,+m.marca_gol)):Math.max(it.inicio,it.fin-Math.min(ANTES_DEL_FIN,dur/3));
-  return {id:it.id,t:r3(it.t0+(local-it.inicio)),nombre:m.nombre||it.nombre,medio:it.medio,aprox:!Number.isFinite(+m.marca_gol)};});}
+  return {id:it.id,t:r3(it.t0+(local-it.inicio)),nombre:m.nombre||it.nombre,medio:it.medio,aprox:!Number.isFinite(+m.marca_gol)};})].sort((a,b)=>a.t-b.t);}

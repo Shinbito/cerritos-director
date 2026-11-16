@@ -78,6 +78,10 @@ dialog.el-mesa-dialogo .em-tabla td { padding: 4px 10px 4px 0; border-top: 1px s
 .el-ayuda { margin: 6px 0; }
 .el-opciones { margin: 6px 0 10px; }
 .el-trabajo { border-top: 1px solid var(--borde); padding-top: 10px; margin-top: 10px; }
+.el-exportar label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.el-exportar label input[type=number] { display: inline-block; width: 5.5em; margin-top: 0; }
+.el-exportar-estado { margin: 6px 0 0; }
+.el-exportar-estado.error { color: #ff7b72; }
 .el-progreso, .el-progreso-subida { margin-top: 8px; }
 .el-progreso progress, .el-progreso-subida progress { width: 100%; height: 22px; accent-color: var(--oro); }
 .el-progreso p, .el-progreso-subida p { margin: 6px 0 0; font-size: 14px; font-weight: 600; }

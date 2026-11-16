@@ -217,3 +217,22 @@ Para el partido del análisis (Paltas vs Unión la Villa): se quemarían 2.663 s
   goles inventados no tienen barra (igual que con el código anterior); la barra por rango se comprobó en el quemado
   directo con el gol real 3051.
 - Los quemados por rango se acumulan en `.cerritos/marcador` (cada alargue de un clip deja otro archivo).
+
+## «Exportar highlight» desde el partido compilado (16-11-2026)
+Para partidos editados con videos largos del iPhone (sin un clip por gol). En YouTube → 2. Editar el partido, bajo
+«Compilar video»: **Exportar highlight**, con «Antes del gol» (10 s) y «Después» (5 s).
+- Corta del video YA COMPILADO del partido (trae el marcador y el color corregido): un clip por gol, en orden, con
+  transiciones; lo arma en la línea del highlight y lo compila por el camino de siempre (`Highlight.mp4`; en la pestaña
+  Highlight se puede retocar, sacar la versión vertical y subir a YouTube). Si ya había un highlight armado, pregunta.
+- Cada gol se ubica con el reloj de la línea (los mismos tiempos de las líneas amarillas, con «El gol fue aquí») y las
+  marcas del compilado (`d.unido.marcas`, ahora con `id` del clip y `desde` = segundo del video original donde empieza
+  la pieza). Goles a menos de antes+después entre sí en el mismo clip = un solo clip; cerca de un corte se recorta al
+  borde de su clip (no entran animaciones ni el entretiempo). Goles sin tiempo ubicable se omiten y se dice cuáles.
+- Sin compilado, con la línea cambiada después de compilar o con el archivo borrado: mensaje claro («Primero compila…»).
+- Un video compilado ANTES de este cambio no trae `desde`: sirve si cada corte quedó exacto (la pieza dura lo que el
+  clip, o el clip parte en 0); si no, esos goles se omiten y se pide volver a compilar.
+- Bug arreglado de paso: compilar un highlight sin «vertical» reemplazaba el video del partido (`d.unido`) por
+  `Highlight.mp4` y lo dejaba «listo para subir».
+- Probado con ffmpeg real (HDR del iPhone, dividido 1T/2T): highlight de 31,02 s; clip 1 de 1T 10:30 a 10:44 con el gol
+  en 10:40; clip 2 de 2T 00:20 a 00:34 con el gol en 00:30. Y con el botón en Chrome sin ventana contra 8199.
+- Límites: el highlight sale a 1080p60 H.264 aunque el partido sea de 30 c/s; `exportar-highlight.test.mjs` (5).
