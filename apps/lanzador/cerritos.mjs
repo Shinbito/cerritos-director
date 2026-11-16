@@ -16,7 +16,7 @@ import {GooglePKCE} from './oauth.mjs';import {atenderAuth,hostLocal} from './au
 import {crearVivo} from './vivo.mjs';import {createRequire} from 'node:module';
 import {crearProduccion} from './produccion.mjs';import {atenderClips,servirVideo} from './clips-api.mjs';
 import {OPCIONES} from './opciones.mjs';
-import {YoutubeOAuth} from './youtube.mjs';import {TransmisionYoutube} from './youtube-vivo.mjs';import {PartidosCompletos} from './partido-completo.mjs';import {atenderCompleto} from './completo-api.mjs';import {EditorLinea} from './linea-editor.mjs';
+import {YoutubeOAuth} from './youtube.mjs';import {TransmisionYoutube} from './youtube-vivo.mjs';import {PartidosCompletos} from './partido-completo.mjs';import {atenderCompleto} from './completo-api.mjs';import {EditorLinea} from './linea-editor.mjs';import {ArranqueVar,estadoReceptor} from './var-arranque.mjs';
 import {EnVivo,atenderEnVivo} from './en-vivo-director.mjs';import {rolesCamaras} from './en-vivo.mjs';import {FUENTE_HIGHLIGHT} from './en-vivo-media.mjs';
 import {leerCronometro} from './cronometro.mjs';import {AvisoTransmision} from './transmision.mjs';import {marcadorGoles} from './goles.mjs';
 import {perfilesModelo,argumentosModelo} from '../gimbal-director/live/perfiles_modelo.mjs';
@@ -69,14 +69,15 @@ async function cambiarSalidaGimbal(s){guardarSalida((fs.mkdirSync(LOCAL_DIR,{rec
 setInterval(async()=>{try{const r=await fetch('http://127.0.0.1:8767/estado',{signal:AbortSignal.timeout(700)});estadoSalida=r.ok?await r.json():null;}catch{estadoSalida=null;}},1000);
 const YOUTUBE=new YoutubeOAuth({dir:LOCAL_DIR,callback:`http://127.0.0.1:${PUERTO}/youtube/callback`});const YT_VIVO=new TransmisionYoutube({oauth:YOUTUBE});
 const abrirNavegador=url=>new Promise((ok,fallo)=>{const cmd=WIN?'rundll32':process.platform==='darwin'?'open':'xdg-open';const args=WIN?['url.dll,FileProtocolHandler',url]:[url];try{execFile(cmd,args,{windowsHide:true,timeout:5000},e=>e?fallo(e):ok());}catch(e){fallo(e);}});
-const hijos=new Map(),argsHijo=new Map();let modelo='v3',iphones=[],obsListo=false;const registro=[];
+const hijos=new Map(),argsHijo=new Map(),ARRANQUE_VAR=new ArranqueVar({log:t=>log(t)});let modelo='v3',iphones=[],obsListo=false;const registro=[];
 function log(t){const l=new Date().toLocaleTimeString('es-CL')+' '+t;registro.unshift(l);registro.length=Math.min(registro.length,60);console.log(l);}
-function lanzar(nombre,cmd,args,cwd){parar(nombre);let p;try{p=spawn(cmd,args,{cwd,windowsHide:true,stdio:['ignore','pipe','pipe']});}catch(e){log(nombre+': '+e.message);return null;}
- const fin=t=>{if(hijos.get(nombre)===p){hijos.delete(nombre);log(`${nombre} se detuvo${t?': '+t:''}`);}};
+// silencioso + alSalir: el que lanza decide qué registrar (el VAR anota el motivo una vez, no en cada reintento).
+function lanzar(nombre,cmd,args,cwd,{silencioso=false,alSalir=null}={}){parar(nombre);let p;try{p=spawn(cmd,args,{cwd,windowsHide:true,stdio:['ignore','pipe','pipe']});}catch(e){log(nombre+': '+e.message);alSalir?.(e.message);return null;}
+ const fin=t=>{if(hijos.get(nombre)===p){hijos.delete(nombre);if(!silencioso)log(`${nombre} se detuvo${t?': '+t:''}`);alSalir?.(t);}};
  // del error se muestra la linea util (no "Node.js v22...")
  let err='';p.stderr.on('data',d=>{err=(err+d).slice(-1500);});p.stdout.on('data',()=>{});
  p.on('exit',c=>fin(c?(err.split('\n').map(l=>l.trim()).filter(l=>/error|OBS|cerr/i.test(l)).pop()||err.trim().split('\n').pop()):''));p.on('error',e=>fin(e.message));
- hijos.set(nombre,p);log('arranca '+nombre);return p;}
+ hijos.set(nombre,p);if(!silencioso)log('arranca '+nombre);return p;}
 function parar(nombre){const p=hijos.get(nombre);if(p){hijos.delete(nombre);try{p.kill();}catch{}}}
 // también ffmpeg (compilar, VAR, recortes) y Chrome sin ventana: en Windows no mueren solos con este proceso.
 // La cola del editor deja de escribirse ANTES de cortar la compilación: así lo que esperaba en cola se retoma al reabrir.
@@ -87,10 +88,11 @@ const listar=()=>new Promise(r=>{try{execFile(PY,[RECEPTOR,'--listar'],{windowsH
 async function vigilarIphones(){while(true){const ahora=await listar(),antes=JSON.stringify(ASIGNACIONES.lista());
  ASIGNACIONES.detectar(ahora);iphones=ahora;
  for(const c of ASIGNACIONES.lista()){const n='iPhone '+(c.puerto-8089);
-  if(!c.conectado){parar('VAR '+n);parar(n);continue;}
+  if(!c.conectado){parar('VAR '+n);parar(n);ARRANQUE_VAR.olvidar('VAR '+n);continue;}
   const args=argsReceptor(RECEPTOR,c,salidaGimbal);if(hijos.has(n)&&argsHijo.get(n)!==JSON.stringify(args))parar(n);
   if(!hijos.has(n)&&lanzar(n,PY,args,dirname(RECEPTOR)))argsHijo.set(n,JSON.stringify(args));
-  if(ffmpegOk&&!hijos.has('VAR '+n)&&await abierto(c.puerto))lanzar('VAR '+n,VAR.FFMPEG,VAR.argsBuffer(c.puerto,VAR.carpetaCam(n)),APPS);
+  // VAR sólo con video confirmado por el receptor y, si ffmpeg muere, con espera creciente (var-arranque.mjs).
+  const nv='VAR '+n;if(ffmpegOk&&!hijos.has(nv)&&await abierto(c.puerto)&&ARRANQUE_VAR.decidir(nv,await estadoReceptor(c.puerto)).lanzar&&lanzar(nv,VAR.FFMPEG,VAR.argsBuffer(c.puerto,VAR.carpetaCam(n)),APPS,{silencioso:true,alSalir:t=>ARRANQUE_VAR.murio(nv,t)}))ARRANQUE_VAR.lanzado(nv);
  }
  if(antes!==JSON.stringify(ASIGNACIONES.lista())){if(iphones.length)lanzarGimbal();if(obsListo)await lanzarDirector();}
  await sleep(5000);}}
