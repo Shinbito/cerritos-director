@@ -122,7 +122,7 @@ export class EditorLinea{
   return {fixture_id:d.partido.fixture_id,partido:d.partido,medios:this.medios(j).map(({ruta,...m})=>({...m,carpeta:ruta.replace(/[\\/][^\\/]*$/,'')})),mediosHighlight:this.mediosHighlight(j).map(({ruta,...m})=>m),piezas:await this.piezas(j),
    linea:{items:d.linea.items,opciones:d.linea.opciones,huecos:d.linea.huecos||[],faltan:d.linea.faltan||[],automatica:d.linea.automatica||null},lineaHighlight:{items:d.lineaHighlight.items,opciones:d.lineaHighlight.opciones,alcance:d.lineaHighlight.alcance||'final'},highlight1T:d.highlight1T?{archivo:basename(d.highlight1T.archivo),creado:d.highlight1T.creado,duracion:d.highlight1T.duracion}:null,
    compilacion:j.compilacion||d.ultimaCompilacion||null,subida:j.progreso||null,subidaHighlight:j.progresoHighlight||null,estado:d.estado,error:d.error||null,
-   unido:d.unido?{nombre:basename(d.unido.archivo),duracion:d.unido.duracion,creado:d.unido.creado,linea:d.unido.fuente?.tipo==='linea',marcas:d.unido.marcas||[],cambiado:!!d.unido.firma&&d.unido.firma!==firmaLinea(d.linea)}:null,cola:j.cola||null,mesa:this.mesaEstado(j),otraCompilacion:(()=>{const o=this.completos.actual;if(!o||o===j||o.compilacion?.estado!=='trabajando')return null;const p=o.d?.partido||{};return {partido:(p.equipo_local||'')+' vs '+(p.equipo_visitante||''),porcentaje:o.compilacion.porcentaje,detalle:o.compilacion.detalle,restante:o.compilacion.restante};})(),
+   unido:d.unido?{nombre:basename(d.unido.archivo),duracion:d.unido.duracion,creado:d.unido.creado,linea:d.unido.fuente?.tipo==='linea',marcas:d.unido.marcas||[],cambiado:!!d.unido.firma&&d.unido.firma!==firmaLinea(d.linea)}:null,cola:j.cola||null,mesa:this.mesaEstado(j),mesaActiva:this.mesa.estado(),otraCompilacion:(()=>{const o=this.completos.actual;if(!o||o===j||o.compilacion?.estado!=='trabajando')return null;const p=o.d?.partido||{};return {partido:(p.equipo_local||'')+' vs '+(p.equipo_visitante||''),porcentaje:o.compilacion.porcentaje,detalle:o.compilacion.detalle,restante:o.compilacion.restante};})(),
    highlight:j.b.lista().highlight||null,youtube:d.youtube.video||null,highlightYoutube:d.highlightYoutube.video||null,oauth:this.completos.oauth.estado(),gpu:gpuOcupada()};}
  // Registra videos del PC por su ruta (app de escritorio): no se copian, se usan en su lugar.
  async agregarRutas(fixture,rutas){const j=this.trabajo(fixture),d=this.datos(j);if(!Array.isArray(rutas)||!rutas.length||rutas.length>200)throw Error('Elige uno o más videos.');const nuevos=[],errores=[];
@@ -326,7 +326,8 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   if(q.method==='GET'){
    if(ruta==='estado')return json(await editor.estado(f)),true;
    if(ruta==='proxys')return json(editor.proxys(f)),true;
-   if(ruta==='mesa')return json({medios:editor.mesaEstado(f?editor.trabajo(f):null)}),true;
+   if(ruta==='mesa')return json({medios:editor.mesaEstado(f?editor.trabajo(f):null),activa:editor.mesa.estado(),guardadas:editor.mesa.guardadas()}),true;
+   if(ruta==='mesa/guardadas')return json({guardadas:editor.mesa.guardadas(),activa:editor.mesa.estado()}),true;
    if(ruta==='mesa/miniatura'){const p=await editor.miniaturaMesa(u.searchParams.get('id'));if(!p){r.writeHead(404);r.end();return true;}r.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'max-age=86400'});r.end(fs.readFileSync(p));return true;}
    if(ruta==='marcador')return json(await editor.marcadorPrevia(f)),true;
    // La página del marcador de OBS/Kick, servida desde la app (mismo origen que el editor: el iframe se maneja
@@ -346,6 +347,11 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   else if(ruta==='quitar-medio')json(editor.quitarMedio(fx,d.id));
   else if(ruta==='mesa/agregar')json(await editor.agregarDesdeMesa(fx,d.ids));
   else if(ruta==='mesa/quitar')json(editor.quitarDeMesa(d));
+  // Mesas guardadas: sin nombre = «Guardar» (Ctrl+S) de la mesa activa.
+  else if(ruta==='mesa/guardar')json(d.nombre==null?editor.mesa.guardarActiva():editor.mesa.guardarComo(d.nombre,{sobrescribir:!!d.sobrescribir}));
+  else if(ruta==='mesa/cargar')json(editor.mesa.cargarMesa(d.clave,{modo:d.modo||'reemplazar',descartar:!!d.descartar}));
+  else if(ruta==='mesa/renombrar')json(editor.mesa.renombrarMesa(d.clave,d.nombre));
+  else if(ruta==='mesa/borrar-guardada')json(editor.mesa.borrarMesa(d.clave));
   else if(ruta==='guardar')json(editor.guardar(fx,d));
   else if(ruta==='compilar')json(await editor.compilar(fx,d.tipo));
   else if(ruta==='cancelar')json(editor.cancelar(fx));

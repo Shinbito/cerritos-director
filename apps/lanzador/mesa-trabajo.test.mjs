@@ -57,3 +57,56 @@ test('mesa en el editor: lo importado en un partido aparece en la mesa del otro,
  assert.equal(ed2.quitarDeMesa({id:id9,borrarArchivo:true}).confirmar,true);assert.deepEqual(ed2.quitarDeMesa({id:id9,borrarArchivo:true,confirmado:true}),{ok:true,borrado:true});
  assert.ok(!fs.existsSync(otro));assert.ok(!completos.trabajos.get('1').d.linea.medios.some(m=>m.id===id9));assert.doesNotThrow(()=>ed2.proxys(1));
 }));
+
+test('mesas guardadas: guardar como, nombre activo y cambios sin guardar; nombre inválido y duplicado',()=>conTmp(async dir=>{
+ const archivo=resolve(dir,'local','mesa-trabajo.json'),v=n=>{const f=resolve(dir,n);fs.writeFileSync(f,'x');return f;};
+ const m=new MesaTrabajo({archivo});m.agregar({ruta:v('a.mov'),duracion:10});m.agregar({ruta:v('b.mov'),duracion:20});
+ assert.deepEqual(m.estado(),{nombre:null,clave:null,cambios:true,videos:2},'sin nombre y con videos = sin guardar');
+ assert.equal(m.guardarActiva().pedirNombre,true,'«Guardar» sin nombre pide «Guardar mesa como…»');
+ for(const malo of ['','   ','a/b','dos:puntos','x'.repeat(81),'..'])assert.throws(()=>m.guardarComo(malo),/nombre|caracteres|largo|inválido/i,JSON.stringify(malo));
+ const r=m.guardarComo('  Fecha 3   Pulpos vs Cuervos ');assert.deepEqual([r.ok,r.nombre,r.clave,r.videos],[true,'Fecha 3 Pulpos vs Cuervos','fecha-3-pulpos-vs-cuervos',2]);
+ assert.ok(fs.existsSync(resolve(dir,'local','mesas','fecha-3-pulpos-vs-cuervos.json')),'un JSON por mesa en mesas/');
+ assert.deepEqual(m.estado(),{nombre:'Fecha 3 Pulpos vs Cuervos',clave:'fecha-3-pulpos-vs-cuervos',cambios:false,videos:2});
+ m.agregar({ruta:v('c.mov')});assert.equal(m.estado().cambios,true,'agregar marca cambios');assert.equal(m.guardarActiva().ok,true);assert.equal(m.estado().cambios,false,'Ctrl+S guarda la activa');
+ m.agregar({ruta:resolve(dir,'a.mov'),duracion:11});assert.equal(m.estado().cambios,false,'actualizar un video que ya estaba no es un cambio');
+ // Duplicado: «goles DEL més» = «Goles del mes» (sin tildes ni mayúsculas): pide confirmar antes de sobrescribir.
+ m.guardarComo('Goles del mes');const d=m.guardarComo('goles DEL més');assert.equal(d.ok,true,'re-guardar la activa con otro formato del nombre no pregunta');
+ m.guardarComo('Otra');const dup=m.guardarComo('Goles del mes');assert.equal(dup.confirmar,true);assert.match(dup.mensaje,/Ya hay una mesa guardada/);
+ assert.equal(m.guardarComo('Goles del mes',{sobrescribir:true}).ok,true);
+ // El nombre activo y los cambios sobreviven al reinicio.
+ m.agregar({ruta:v('d.mov')});const m2=new MesaTrabajo({archivo});assert.deepEqual([m2.estado().nombre,m2.estado().cambios,m2.estado().videos],['Goles del mes',true,4]);
+}));
+
+test('mesas guardadas: cargar reemplazando (pregunta si hay cambios) y uniendo; archivos faltantes se cargan marcados',()=>conTmp(async dir=>{
+ const archivo=resolve(dir,'mesa-trabajo.json'),v=n=>{const f=resolve(dir,n);fs.writeFileSync(f,'x');return f;};
+ const m=new MesaTrabajo({archivo});const a=v('a.mov'),b=v('b.mov'),c=v('c.mov');
+ m.agregar({ruta:a});m.agregar({ruta:b});m.guardarComo('Uno');
+ m.quitar(idMedio(a));m.quitar(idMedio(b));m.agregar({ruta:c});m.guardarComo('Dos');
+ const lista=m.guardadas();assert.deepEqual(lista.map(g=>[g.nombre,g.videos,g.activa]).sort(),[['Dos',1,true],['Uno',2,false]]);assert.ok(lista.every(g=>g.modificado));
+ // Sin cambios: reemplaza directo.
+ let r=m.cargarMesa('uno');assert.deepEqual([r.ok,r.videos],[true,2]);assert.deepEqual(m.lista().map(x=>x.nombre).sort(),['a.mov','b.mov']);assert.equal(m.estado().nombre,'Uno');
+ // Con cambios sin guardar: pregunta; «descartar» reemplaza; la mesa guardada «Uno» no cambió.
+ m.agregar({ruta:c});r=m.cargarMesa('dos');assert.equal(r.confirmar,true);assert.match(r.mensaje,/cambios sin guardar/);assert.equal(m.lista().length,3,'sin confirmar no se toca');
+ r=m.cargarMesa('dos',{descartar:true});assert.equal(r.ok,true);assert.deepEqual(m.lista().map(x=>x.nombre),['c.mov']);assert.equal(m.guardadas().find(g=>g.clave==='uno').videos,2);
+ // Unir: agrega los de «Uno» a la actual sin duplicar, sin preguntar, y la deja con cambios.
+ r=m.cargarMesa('uno',{modo:'unir'});assert.deepEqual([r.ok,r.agregados],[true,2]);assert.equal(m.lista().length,3);assert.equal(m.estado().nombre,'Dos');assert.equal(m.estado().cambios,true);
+ assert.equal(m.cargarMesa('uno',{modo:'unir'}).agregados,0,'unir dos veces no duplica');
+ // Archivo que ya no existe: se carga igual, marcado.
+ fs.rmSync(b);m.cargarMesa('uno',{descartar:true});assert.deepEqual(m.lista().map(x=>[x.nombre,x.falta]),[['a.mov',false],['b.mov',true]]);
+ assert.throws(()=>m.cargarMesa('no-existe'),/ya no existe/);assert.throws(()=>m.cargarMesa('uno',{modo:'raro'}),/desconocido/);
+}));
+
+test('mesas guardadas: renombrar y borrar (nunca borra videos); duplicados al renombrar',()=>conTmp(async dir=>{
+ const archivo=resolve(dir,'mesa-trabajo.json'),a=resolve(dir,'a.mov');fs.writeFileSync(a,'x');
+ const m=new MesaTrabajo({archivo});m.agregar({ruta:a});m.guardarComo('Fecha 3');m.guardarComo('Goles');
+ assert.throws(()=>m.renombrarMesa('fecha-3','GOLES'),/Ya hay una mesa guardada «Goles»/);assert.throws(()=>m.renombrarMesa('fecha-3','a|b'),/caracteres/);
+ const r=m.renombrarMesa('goles','Goles del mes');assert.deepEqual([r.nombre,r.clave],['Goles del mes','goles-del-mes']);
+ assert.ok(!fs.existsSync(resolve(dir,'mesas','goles.json')));assert.ok(fs.existsSync(resolve(dir,'mesas','goles-del-mes.json')));
+ assert.equal(m.estado().nombre,'Goles del mes','renombrar la activa cambia el nombre del panel');
+ assert.equal(m.renombrarMesa('fecha-3','Fecha 3 (Pulpos)').ok,true);assert.equal(m.renombrarMesa('goles-del-mes','goles del MES').clave,'goles-del-mes','sólo cambiar mayúsculas se permite');
+ assert.deepEqual(m.borrarMesa('goles-del-mes'),{ok:true,nombre:'goles del MES'});assert.ok(fs.existsSync(a),'el video NO se borra');
+ assert.deepEqual(m.estado(),{nombre:null,clave:null,cambios:true,videos:1},'la mesa actual queda sin nombre y con sus videos');
+ assert.deepEqual(m.guardadas().map(g=>g.nombre),['Fecha 3 (Pulpos)']);assert.throws(()=>m.borrarMesa('goles-del-mes'),/ya no existe/);
+ // Mesa guardada dañada: no aparece en la lista ni rompe nada.
+ fs.writeFileSync(resolve(dir,'mesas','rota.json'),'{x');assert.deepEqual(m.guardadas().map(g=>g.nombre),['Fecha 3 (Pulpos)']);
+}));

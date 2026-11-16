@@ -22,6 +22,18 @@
 .el-mesa { margin-top: 10px; border-top: 1px solid var(--borde); padding-top: 6px; }
 .el-mesa summary { cursor: pointer; padding: 4px 0; }
 .el-mesa > p { margin: 4px 0 6px; font-size: 12px; }
+.el-mesa:focus { outline: 1px dashed var(--borde); }
+.el-mesa-nombre { font-weight: 600; }
+.el-mesa-nombre.sin-guardar { color: #e3b341; }
+.el-mesa-acciones { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.el-mesa-acciones button { min-height: 32px; padding: 4px 10px; }
+dialog.el-reloj.el-mesa-dialogo { max-width: min(820px, 95vw); }
+dialog.el-mesa-dialogo .em-tabla td:last-child { white-space: nowrap; }
+dialog.el-mesa-dialogo .em-tabla td button { min-height: 30px; padding: 3px 8px; font-size: 13px; }
+dialog.el-mesa-dialogo label input { font-size: 16px; }
+dialog.el-mesa-dialogo .em-tabla { border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+dialog.el-mesa-dialogo .em-tabla th { text-align: left; color: #9da7b3; font-weight: 600; font-size: 12px; padding: 4px 10px 4px 0; }
+dialog.el-mesa-dialogo .em-tabla td { padding: 4px 10px 4px 0; border-top: 1px solid #30363d; }
 .el-mesa-lista { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; }
 .el-mesa-medio { grid-template-columns: 96px 1fr; }
 .el-mesa-botones { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
