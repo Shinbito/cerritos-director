@@ -195,6 +195,9 @@ export function crearLinea({cont,api,error,modo='partido'}){
     // los mismos datos que OBS (goles_obs pedido desde la página); si es otro partido o no hay conexión, los del Director
     let d=null;try{d=await w.eval(`(async()=>{try{const q=new URLSearchParams({apikey:KEY,p_fixture:${JSON.stringify(String(marc.datos?.fixture_id??''))}});const r=await fetch(URL_API+'?'+q,{cache:'no-store'});return r.ok?await r.json():null;}catch{return null;}})()`);}catch{}
     const n=s=>String(s??'').trim().toLowerCase();if(!(d?.ok&&n(d.local)===n(marc.datos?.local)&&n(d.visitante)===n(marc.datos?.visitante)))d=marc.datos;
+    // 16-11: los GOLES salen siempre de la planilla del proyecto (lo mismo que se quema al compilar): si se corrigió el
+    // minuto de un gol solo en el proyecto (la liga aún no lo acepta), la barra «GOL de…» debe moverse igual.
+    else if(Array.isArray(marc.datos?.goles))d={...d,goles:marc.datos.goles,goles_local:marc.datos.goles_local??d.goles_local,goles_visitante:marc.datos.goles_visitante??d.goles_visitante};
     w.cargarDatos(d);}catch{}pintarMarcador();};
   fr.src='/partido-completo/linea/gol-obs.html?render=1&duracion=10';}
  // Calza con el área donde se ve el video (object-fit: contain deja bandas si el visor no es 16:9).
