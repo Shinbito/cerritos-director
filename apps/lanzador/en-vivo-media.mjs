@@ -30,7 +30,9 @@ export class CopiaBuffer{
     let info;try{info=await this.sonda(resolve(this.origen,s.f));}catch{continue;}const dur=duracionDe(info);if(!(dur>0))continue;
     const inicio=previo&&s.fin-previo.fin<=dur*1000+1500?Math.max(previo.fin,s.fin-dur*1000-1500):s.fin-dur*1000;
     if(!intervalos.some(x=>s.fin+margen>=x.desde_ms&&inicio-margen<=(x.hasta_ms??Infinity)))continue;
-    fs.mkdirSync(this.destino,{recursive:true});const archivo=s.fin+'.ts';fs.copyFileSync(resolve(this.origen,s.f),resolve(this.destino,archivo));
+    // Copia sin ocupar el hilo: con el disco libre copiar un trozo de 20 MB tarda 11 ms, pero grabando llegó a 144 ms
+    // (perfil de CPU del 22-11). Si ffmpeg pisa el trozo mientras tanto, la comprobación de abajo lo descarta igual.
+    fs.mkdirSync(this.destino,{recursive:true});const archivo=s.fin+'.ts';await fs.promises.copyFile(resolve(this.origen,s.f),resolve(this.destino,archivo));
     // si se pisó mientras se copiaba, el tamaño cambia: se descarta
     if(fs.statSync(resolve(this.origen,s.f)).mtimeMs>s.fin+1){fs.rmSync(resolve(this.destino,archivo),{force:true});continue;}
     this.datos.segmentos.push({clave,archivo,inicio_ms:Math.round(inicio),fin_ms:s.fin,duracion:dur});n++;
@@ -68,7 +70,7 @@ export async function videoTramo(copia,tramo,dir,{correr=ejecutar,sonda=sondearC
    await correr(['-ss',ss.toFixed(3),'-i',unido,'-t',Math.max(.1,hasta-ss).toFixed(3),'-map','0:v:0','-map','0:a?','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart','-f','mp4',tmp],{signal});fs.renameSync(tmp,salida);}
   finally{fs.rmSync(tmp,{force:true});fs.rmSync(lista,{force:true});fs.rmSync(unido,{force:true});}
   const duracion=duracionDe(await sonda(salida));if(!(duracion>0)){fs.rmSync(salida,{force:true});continue;}
-  const pieza={ruta:salida,desde_ms:Math.round(Math.max(tramo.inicio_ms,r.inicio_ms)),duracion};guardarJSON(marca,{firma,pieza,tramo:tramo.n,camara:tramo.camara??null,pieza_n:i+1});piezas.push(pieza);
+  const pieza={ruta:salida,desde_ms:Math.round(Math.max(tramo.inicio_ms,r.inicio_ms)),duracion};await guardarJSONAsinc(marca,{firma,pieza,tramo:tramo.n,camara:tramo.camara??null,pieza_n:i+1});piezas.push(pieza);
  }
  return piezas;
 }

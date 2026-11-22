@@ -35,7 +35,7 @@ export class PartidosCompletos {
  }
  // Solo se escribe si algo cambió. paso() llama aquí cada 2 s con la lectura del cronómetro, casi siempre sin novedades:
  // escribir siempre (con fsync, en el hilo principal) dejaba al Director sin responder 100-330 ms cada 2 s durante
- // todo el partido en un disco mecánico (3,4 s de cada 82 s, medido con un perfil de CPU), y segundos con el disco ocupado.
+ // todo el partido en un disco mecánico (3,4 s de cada 82 s, medido con un perfil de CPU).
  guardar(j){const texto=JSON.stringify(j.d);if(j.guardado===texto&&fs.existsSync(j.ruta))return;guardarJSON(j.ruta,j.d);j.guardado=texto;}
  // De dónde sale el video del partido: OBS limpio / OBS programa / iPhone + marcador (fuente-partido.mjs).
  fuenteDe(j){return this.elegirFuente(j.b.dir,j.d.partido.fixture_id,{preferir:j.d.config.fuente||'auto'});}

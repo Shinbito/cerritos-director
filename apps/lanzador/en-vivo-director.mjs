@@ -4,7 +4,7 @@
 import fs from 'node:fs';import {resolve,basename} from 'node:path';
 import {RegistroVivo,armarLineaPartido,armarHighlight} from './en-vivo.mjs';
 import {CopiaBuffer,videoTramo,subirFirmado,linkPara,highlightAlAire,volverDelHighlight,prepararBot} from './en-vivo-media.mjs';
-import {guardarJSON} from './transferencias.mjs';
+import {guardarJSON,guardarJSONAsinc} from './transferencias.mjs';
 import {nombreSeguro} from './biblioteca.mjs';
 const TOLERANCIA_ORIGINAL_MS=20000;
 export class EnVivo{
@@ -18,7 +18,9 @@ export class EnVivo{
   if(d&&d.fixture_id!=null&&d.estado!=='finalizado')this.log(`En vivo: se recuperó el partido en curso (fixture ${d.fixture_id}, ${d.tramos.length} tramo(s)).`);
  }
  get d(){return this.registro.d;}
- guardar(){guardarJSON(this.archivo,this.d);}
+ // Sigue siendo un guardado con fsync en el momento (es el registro con que se recupera un partido tras un corte), pero
+ // no se repite si nada cambió: paso() y capsulaFija() lo llamaban dos veces seguidas con lo mismo.
+ guardar(){const texto=JSON.stringify(this.d);if(texto===this.guardado&&fs.existsSync(this.archivo))return;guardarJSON(this.archivo,this.d);this.guardado=texto;}
  aviso(t){this.errores.unshift(new Date(this.ahora()).toLocaleTimeString('es-CL')+' '+t);this.errores.length=Math.min(this.errores.length,20);this.log('En vivo: '+t);}
  trabajo(){const d=this.d;if(d.fixture_id==null)return null;const j=this.completos.trabajos.get(String(d.fixture_id))||this.completos.abrir({fixture_id:d.fixture_id,...d.partido});return j;}
  copia(nombre){if(!this.copias.has(nombre)){const j=this.trabajo(),origen=this.bufferDe(nombre);if(!j||!origen)return null;this.copias.set(nombre,new CopiaBuffer({origen,destino:resolve(j.b.dir,'.cerritos/pc',nombreSeguro(nombre)),ahora:this.ahora}));}return this.copias.get(nombre);}
@@ -71,7 +73,7 @@ export class EnVivo{
    const base=/^tramo-\d+-\d+$/.test(primero)?legado:primero.replace(/ pieza \d+$/,''),vps=n=>`${d.fixture_id}-`+n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w .()-]/g,'_');
    const meta={fixture_id:d.fixture_id,partido:d.partido,capsula:tr.capsula,tramo:tr.n,camara:tr.camara,periodo:tr.periodo,inicio:new Date(tr.inicio_ms).toISOString(),fin:new Date(tr.fin_ms).toISOString(),inicio_ms:tr.inicio_ms,fin_ms:tr.fin_ms,motivo_fin:tr.motivo,
     desconexiones:tr.desconexiones,pausas_var:d.pausas.filter(p=>p.tipo==='var'&&p.desde>=tr.inicio_ms-1000&&p.desde<=tr.fin_ms+1000),archivos:ps.map(p=>({archivo:basename(p.ruta),vps:vps(basename(p.ruta)),desde_ms:p.desde_ms,duracion:p.duracion})),capsula_archivo:legado};
-   const json=resolve(dir,base+'.json');guardarJSON(json,meta);
+   const json=resolve(dir,base+'.json');await guardarJSONAsinc(json,meta);
    if(!this.config.link){s.estado='guardada';s.archivo=ps.map(p=>p.ruta);s.aviso='Sin link de subida del VPS: queda en camara_fija/capsulas.';this.guardar();return;}
    s.estado='subiendo';this.guardar();const res=[];
    for(const p of ps){const r=await this.subir(linkPara(this.config.link,vps(basename(p.ruta))),p.ruta);res.push(r);}
