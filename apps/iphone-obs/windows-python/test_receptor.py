@@ -117,6 +117,16 @@ class ReceptorTests(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
 
+    def test_dos_receptores_no_comparten_el_puerto(self):
+        # En Windows SO_REUSEADDR deja a dos procesos escuchar el MISMO puerto: un receptor que quedo de una sesion
+        # anterior y uno nuevo se repartian la imagen y las ordenes de grabar. El segundo debe fallar al abrir.
+        srv = crear_servidor(Ultimo(), 0)
+        try:
+            with self.assertRaises(OSError):
+                crear_servidor(Ultimo(), srv.server_port).server_close()
+        finally:
+            srv.server_close()
+
     def test_cabecera_invalida_antes_del_jpeg(self):
         for flags, size in ((4, 4), (0, 0), (0, (8 << 20)+1)):
             a, b = socket.socketpair()

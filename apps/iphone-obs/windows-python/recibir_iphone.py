@@ -471,8 +471,12 @@ def crear_servidor(ultimo, puerto, abrir_archivos=None):
                 self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers()
                 self.wfile.write(PAGINA)
 
-    # solo en este PC (127.0.0.1): no se publica la camara en la red
-    return ThreadingHTTPServer(("127.0.0.1", puerto), H)
+    # solo en este PC (127.0.0.1): no se publica la camara en la red. Sin SO_REUSEADDR en Windows: ahi deja que dos
+    # receptores (uno que quedo de una sesion anterior y uno nuevo) escuchen el MISMO puerto y el Director, OBS y el
+    # bufer del VAR le hablen a cualquiera de los dos. Mismo arreglo que Cerritos Camara (PC) del 09-11.
+    class Servidor(ThreadingHTTPServer):
+        allow_reuse_address = os.name != "nt"
+    return Servidor(("127.0.0.1", puerto), H)
 
 
 def espera_cliente(ruta, defecto=0.75):
@@ -486,7 +490,12 @@ def espera_cliente(ruta, defecto=0.75):
 
 
 def servidor(ultimo, puerto, abrir_archivos=None):
-    crear_servidor(ultimo, puerto, abrir_archivos).serve_forever()
+    try:
+        srv = crear_servidor(ultimo, puerto, abrir_archivos)
+    except OSError as e:
+        raise SystemExit(f"El puerto {puerto} ya esta en uso: quedo un receptor de una sesion anterior. "
+                         f"Cierra los python que sobren en el Administrador de tareas. ({e})")
+    srv.serve_forever()
 
 
 def abrir_archivos_usb(udid):
