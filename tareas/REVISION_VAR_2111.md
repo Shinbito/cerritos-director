@@ -31,17 +31,17 @@ pulsar VAR, elegir equipo, resolver, y los estados con error) y `vuelta` (búfer
 
 | | Línea base (`director-final` 198ccc0) | Con los arreglos |
 |---|---|---|
-| `probar-var.mjs` | fallan 10 verificaciones, que son 8 bugs | Los 10 escenarios pasan sobre el código final: 108 / 111 en una corrida completa con el PC saturado (8 escenarios sin fallas; `pagina` y `conobs` se cortaron por la lentitud del PC) y esos dos repetidos aparte, 24 / 24 |
+| `probar-var.mjs` | fallan 10 verificaciones, que son 8 bugs | **117 / 117** en los 10 escenarios, en una sola corrida sobre el código final (`d5d4801`) |
 | Pruebas del lanzador (`node --test`) | 312 / 312 (ninguna veía estos bugs) | 328 / 328 (16 nuevas en `var-revision.test.mjs`) |
 
-Las corridas finales se hicieron con el PC ocupado (un análisis del bot, 71–99 % de CPU y hasta 1 GB de RAM libre): el
-pedido tardó 5–17 s en vez de 1–3 s y los clips igual terminaron entre −0,7 y +1,3 s del instante pedido. Con esa carga
-también falla la propia prueba por razones ajenas al VAR (los iPhones falsos dejan de emitir, Edge no alcanza a arrancar,
-el Director tarda 30 s en ver el cronómetro): conviene correrla con el PC libre.
+Varias corridas se hicieron con el PC ocupado por un análisis del bot (71–99 % de CPU y hasta 1 GB de RAM libre): el
+pedido tardó 5–17 s en vez de 2–7 s y los clips igual terminaron entre −0,7 y +1,3 s del instante pedido. Con esa carga
+la propia prueba falla por razones ajenas al VAR (los iPhones falsos dejan de emitir, Edge no alcanza a arrancar, el
+Director tarda 30 s en ver el cronómetro), por ejemplo 108 / 111: conviene correrla con el PC libre.
 
 ## Lo que funciona bien (medido, no supuesto)
 
-- El pedido responde en 1–3 s sin OBS y en ~5 s con OBS (cámaras + «Al aire»), con el PC libre.
+- El pedido responde en 1–5 s sin OBS y en 5–7 s con OBS (cámaras + «Al aire») o con un iPhone que no confirma la pausa.
 - El clip trae exactamente lo pedido: 15 s pedidos → cubre de −15,5 s a −0,6 s del instante del pedido, cuadros en orden.
 - Sobrevive a un reinicio del ffmpeg del búfer (el clip une lo de antes y lo de después del hueco) y a la vuelta del búfer circular.
 - VAR marcado en el sitio: el Director lo saca solo ~5 s después y el clip trae los 30 s previos a la marca.
@@ -137,8 +137,8 @@ unión, nunca con `Remove-Item -Recurse`. Lo normal es correrla desde `director-
    `flujo.test.mjs`).
 5. `d8fd4a1` La cola que sobra se mide después de leer el búfer; la prueba limpia su carpeta de trabajo.
 6. `a7e5ee6` Este informe, `apps/lanzador/USO.md` (sección VAR) y `ESTADO.md`.
-7. El último commit de la rama: MANTIENE/PIERDE apagados mientras el clip se guarda; una cámara se descarta solo si se
-   detuvo antes de la ventana pedida; tolerancias de la prueba con el PC cargado; informe al día.
+7. `d5d4801` MANTIENE/PIERDE apagados mientras el clip se guarda; una cámara se descarta solo si se detuvo antes de la
+   ventana pedida; la prueba aguanta el PC cargado; informe al día.
 
 Archivos del producto tocados: `flujo.mjs`, `cerritos.mjs`, `var.mjs`, `media.mjs`, `produccion.mjs`, `liga.mjs`,
 `var-api.mjs`, `var-vista.mjs`, `director.mjs`. Nada de Swift ni del receptor de Python.
