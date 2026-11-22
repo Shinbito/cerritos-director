@@ -33,7 +33,10 @@ export class PartidosCompletos {
   const j={b,ruta,d,t:new Transferencias(b.dir,p.fixture_id,{partido:d.partido})};this.trabajos.set(id,j);
   if(registrar&&!this.registroOmitido)guardarJSON(this.registro,[...this.trabajos.values()].map(j=>j.d.partido));return j;
  }
- guardar(j){guardarJSON(j.ruta,j.d);}
+ // Solo se escribe si algo cambió. paso() llama aquí cada 2 s con la lectura del cronómetro, casi siempre sin novedades:
+ // escribir siempre (con fsync, en el hilo principal) dejaba al Director sin responder 100-330 ms cada 2 s durante
+ // todo el partido en un disco mecánico (3,4 s de cada 82 s, medido con un perfil de CPU), y segundos con el disco ocupado.
+ guardar(j){const texto=JSON.stringify(j.d);if(j.guardado===texto&&fs.existsSync(j.ruta))return;guardarJSON(j.ruta,j.d);j.guardado=texto;}
  // De dónde sale el video del partido: OBS limpio / OBS programa / iPhone + marcador (fuente-partido.mjs).
  fuenteDe(j){return this.elegirFuente(j.b.dir,j.d.partido.fixture_id,{preferir:j.d.config.fuente||'auto'});}
  resumenFuente(j){try{const f=this.fuenteDe(j);return {tipo:f.tipo,modo:f.modo||null,texto:f.esperando||f.faltan||f.texto,aviso:f.aviso||null,esperando:!!f.esperando,falta:!!f.faltan,partes:f.segmentos?.map(s=>s.nombre)||null};}catch(e){return {tipo:null,texto:'No se pudo revisar la grabación de OBS: '+e.message};}}

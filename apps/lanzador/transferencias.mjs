@@ -11,6 +11,11 @@ export const BLOQUE=4*1024*1024;
 // el offset persistido nunca supera lo sincronizado (al reiniciar se reanuda desde ahí).
 export const SINCRONIZAR=64*1024*1024;
 export function guardarJSON(ruta,datos){fs.mkdirSync(resolve(ruta,'..'),{recursive:true});const tmp=ruta+'.tmp';const fd=fs.openSync(tmp,'w',0o600);try{fs.writeFileSync(fd,JSON.stringify(datos,null,2));fs.fsyncSync(fd);}finally{fs.closeSync(fd);}renombrar(tmp,ruta);}
+// Lo mismo (temporal + fsync + renombrar) sin ocupar el hilo del Director mientras el disco sincroniza: el fsync de un
+// JSON chico tarda 40-80 ms en un disco mecánico libre y hasta 300 ms mientras se graba. Para lo que se guarda seguido
+// en pleno partido. El texto se arma antes de la primera espera, así queda el estado del momento de la llamada.
+export async function guardarJSONAsinc(ruta,datos){const texto=JSON.stringify(datos,null,2),tmp=ruta+'.tmp';await fs.promises.mkdir(resolve(ruta,'..'),{recursive:true});
+ const h=await fs.promises.open(tmp,'w',0o600);try{await h.writeFile(texto);await h.sync();}finally{await h.close();}renombrar(tmp,ruta);}
 // Windows: el antivirus o un lector simultáneo pueden bloquear un instante el índice (EPERM/EBUSY al renombrar).
 export function renombrar(tmp,ruta,{intentos=20,espera=50,rename=fs.renameSync}={}){for(let i=1;;i++){try{return rename(tmp,ruta);}catch(e){if(i>=intentos||!['EPERM','EACCES','EBUSY'].includes(e.code))throw e;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,espera);}}}
 export async function sha256(ruta){const hash=createHash('sha256');await pipeline(fs.createReadStream(ruta),new Writable({write(b,e,cb){hash.update(b);cb();}}));return hash.digest('hex');}

@@ -7,7 +7,7 @@
 //  - highlightAlAire / volverDelHighlight: escena «Highlight» de OBS con una fuente multimedia.
 //  - prepararBot: cámara fija completa (sin marcador ni animaciones) + .json para pipeline/analizar.py.
 import fs from 'node:fs';import {resolve,basename} from 'node:path';import {createHash} from 'node:crypto';
-import {guardarJSON} from './transferencias.mjs';
+import {guardarJSON,guardarJSONAsinc} from './transferencias.mjs';
 import {nombreGrabacion,nombreLibre} from './partes-modelo.mjs';
 import {ejecutar} from './media.mjs';
 import {sondearCompleto} from './partido-media.mjs';
@@ -35,7 +35,9 @@ export class CopiaBuffer{
     if(fs.statSync(resolve(this.origen,s.f)).mtimeMs>s.fin+1){fs.rmSync(resolve(this.destino,archivo),{force:true});continue;}
     this.datos.segmentos.push({clave,archivo,inicio_ms:Math.round(inicio),fin_ms:s.fin,duracion:dur});n++;
    }
-   if(n){this.datos.segmentos.sort((a,b)=>a.inicio_ms-b.inicio_ms);guardarJSON(this.indice,this.datos);}
+   // El índice se guarda sin bloquear al Director: con guardarJSON (fsync en el hilo principal) cada trozo copiado lo
+   // dejaba sin responder 40-300 ms en un disco mecánico (0,8 s de cada 82 s grabando, medido con un perfil de CPU).
+   if(n){this.datos.segmentos.sort((a,b)=>a.inicio_ms-b.inicio_ms);await guardarJSONAsinc(this.indice,this.datos);}
   }finally{this.ocupado=false;}return n;}
  // Trozos que tocan [desde,hasta], agrupados en rachas contiguas (un corte de señal > 1,5 s abre otra racha).
  rachas(desde,hasta,tolerancia=1500){const seg=this.datos.segmentos.filter(s=>s.fin_ms>desde&&s.inicio_ms<hasta).sort((a,b)=>a.inicio_ms-b.inicio_ms),r=[];
