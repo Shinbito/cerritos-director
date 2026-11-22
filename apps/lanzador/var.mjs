@@ -50,6 +50,8 @@ export const nombreMomento=(d=new Date())=>{const z=n=>String(n).padStart(2,'0')
 // Un VAR se corta HASTA EL INSTANTE DEL PEDIDO (`hasta`, ms): si el corte parte tarde (la pausa de un iPhone demoró,
 // había otra extracción en curso) se descarta lo que el búfer grabó después. finBuffer = hora del último tramo escrito:
 // a un búfer que se cayó antes del pedido no se le quita video real. Margen de 1 s por el atraso normal del codificador.
+// Precisión medida (probar-var.mjs, también con el PC al 93 % de CPU y pedidos de 17 s): el clip termina entre 0,7 s
+// antes y 1,3 s después del instante pedido; la hora de escritura del tramo que ffmpeg aún escribe no es exacta.
 // Sin `hasta` (jugadas y goles) no sobra nada: se corta hasta ahora, como siempre.
 export const MARGEN_FIN=1;
 export function sobraCorte({hasta,ahora=Date.now(),finBuffer=ahora}){return hasta?Math.max(0,Math.round(((Math.min(ahora,finBuffer)-hasta)/1000-MARGEN_FIN)*10)/10):0;}
@@ -58,14 +60,14 @@ export function finBuffer(dir){let t=0;try{for(const f of fs.readdirSync(dir))if
 export async function sacarClip(camaras,minutos,hasta=null){const seg=Math.round(Math.min(Math.max(minutos,1/60),MAX_MIN)*60);
  let fecha=new Date(),momento=nombreMomento(fecha),dest=resolve(CLIPS,momento);while(fs.existsSync(dest)){fecha=new Date(fecha.getTime()+1000);momento=nombreMomento(fecha);dest=resolve(CLIPS,momento);}fs.mkdirSync(dest,{recursive:true});const hechos=[],errores=[],atrasos=[];
  await Promise.all(camaras.map(async n=>{const dir=carpetaCam(n),fin=finBuffer(dir);
-  // VAR: un búfer que dejó de escribir hace rato no trae la jugada pedida (mostraría video viejo como si fuera el de ahora).
-  if(hasta&&fin&&fin<hasta-(SEG+2)*1000){errores.push(n+': su búfer se detuvo '+Math.round((hasta-fin)/1000)+' s antes del pedido');return;}
+  // VAR: un búfer que dejó de escribir antes de que empezara la ventana pedida no trae nada de ella (mostraría video
+  // viejo como si fuera la jugada). Si se detuvo dentro de la ventana, sirve y se avisa cuánto le falta (más abajo).
+  if(hasta&&fin&&fin<hasta-seg*1000){errores.push(n+': su búfer se detuvo '+Math.round((hasta-fin)/1000)+' s antes del pedido');return;}
   const atraso=hasta?Math.max(0,(Date.now()-hasta)/1000):0,{lista,fin:finUsado}=tramosHasta(tramosConHora(dir,seg+atraso),hasta);if(!lista.length){errores.push(n+': sin video guardado');return;}
   const ts=lista.map(x=>x.f);
   const junto=resolve(dest,'.'+basename(dir)+'.ts'),final=resolve(dest,n+'.mp4');
   try{await correr(['-i','concat:'+ts.join('|'),'-c','copy',junto]);
-   // La hora del último tramo se mira DESPUÉS de leerlo: lo que ffmpeg alcanza a leer mientras parte (más con el PC
-   // cargado) también es cola que sobra. Mirándola antes, el clip terminaba hasta 1,3 s después del instante pedido.
+   // La hora del último tramo se mira después de leerlo: lo que ffmpeg alcanza a leer mientras parte también es cola.
    let finLeido=finUsado;try{finLeido=Math.max(finUsado,fs.statSync(ts.at(-1)).mtimeMs);}catch{}
    const sobra=sobraCorte({hasta,finBuffer:finLeido});
    const {sondear,argsUltimos}=await import('./media.mjs');await correr(argsUltimos(junto,final,seg,(await sondear(junto)).duracion,sobra));hechos.push(n);

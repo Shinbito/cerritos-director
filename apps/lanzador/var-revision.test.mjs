@@ -90,6 +90,11 @@ test('ventana del VAR: quién puede decidir, cancelar, reintentar y forzar segú
  // la liga no respondió al resolver (hay clip): se reintenta la decisión o se fuerza volver a grabar
  assert.deepEqual(reglasVar({fase:'error',lado:'local',clip},{actualId:'c1',puedeEmitir:false}),{activo:true,vigente:true,decidir:true,cancelar:false,reintentar:false,forzar:true,aire:false});
  assert.equal(reglasVar({fase:'reanudando',lado:'local',clip},{actualId:'c1'}).decidir,false);
+ // VAR del sitio (equipo ya marcado) mientras el clip aún se guarda, o ya guardado pero sin cargar en la ventana:
+ // no se puede resolver en la liga sin haber visto el video
+ assert.equal(reglasVar({fase:'cortando',lado:'local',clip:null},{}).decidir,false);
+ assert.equal(reglasVar({fase:'clip',lado:'local',clip:null},{}).decidir,false);
+ assert.equal(reglasVar({fase:'listo',lado:'local',clip},{actualId:null}).decidir,false);
  assert.equal(reglasVar({fase:'normal',lado:null,clip:null},{}).activo,false);
  const p={equipo_local:'Cuervos',equipo_visitante:'3 Leches'};
  assert.equal(textoPedido('local',p),'Cuervos');assert.equal(textoPedido('visita',p),'3 Leches');assert.equal(textoPedido('Otro',p),'Otro','un valor desconocido se muestra tal cual, no como el visitante');

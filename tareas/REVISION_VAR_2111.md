@@ -31,11 +31,13 @@ pulsar VAR, elegir equipo, resolver, y los estados con error) y `vuelta` (búfer
 
 | | Línea base (`director-final` 198ccc0) | Con los arreglos |
 |---|---|---|
-| `probar-var.mjs` | fallan 10 verificaciones, que son 8 bugs | 116 / 117 en los 10 escenarios (la falla era una tolerancia de la propia prueba); tras el último ajuste, 61 / 61 en los 4 escenarios afectados |
+| `probar-var.mjs` | fallan 10 verificaciones, que son 8 bugs | Los 10 escenarios pasan sobre el código final: 108 / 111 en una corrida completa con el PC saturado (8 escenarios sin fallas; `pagina` y `conobs` se cortaron por la lentitud del PC) y esos dos repetidos aparte, 24 / 24 |
 | Pruebas del lanzador (`node --test`) | 312 / 312 (ninguna veía estos bugs) | 328 / 328 (16 nuevas en `var-revision.test.mjs`) |
 
-Las corridas finales se hicieron con el PC ocupado (un análisis del bot, 73–93 % de CPU): el pedido tardó 5–17 s en vez
-de 1–3 s y los clips igual terminaron entre −0,6 y +0,2 s del instante pedido.
+Las corridas finales se hicieron con el PC ocupado (un análisis del bot, 71–99 % de CPU y hasta 1 GB de RAM libre): el
+pedido tardó 5–17 s en vez de 1–3 s y los clips igual terminaron entre −0,7 y +1,3 s del instante pedido. Con esa carga
+también falla la propia prueba por razones ajenas al VAR (los iPhones falsos dejan de emitir, Edge no alcanza a arrancar,
+el Director tarda 30 s en ver el cronómetro): conviene correrla con el PC libre.
 
 ## Lo que funciona bien (medido, no supuesto)
 
@@ -57,10 +59,10 @@ de 1–3 s y los clips igual terminaron entre −0,6 y +0,2 s del instante pedid
 | 4 | Alta | `flujo.mjs` `timer` | Un VAR pedido sin partido en el cronómetro (amistoso, prueba, cronómetro sin iniciar) **se cierra solo a los ~5 s** y cierra la ventana mientras el árbitro mira. `sinpartido`. | Arreglado |
 | 5 | Media | `cerritos.mjs` → `var-vista.mjs` | VAR marcado en el sitio: `var_equipo_activo` llega con el **nombre del equipo** (así lo guarda `partido-detalle.html`), no `local`/`visita`. La ventana mostraba **«VAR pedido por <visitante>» aunque lo pidiera el local**, y ningún equipo marcado. `pagina`. | Arreglado: `ladoVar()` |
 | 6 | Media | `produccion.mjs` | El minuto y el periodo de los clips de **VAR y de jugada** salían de la copia del partido que guarda la biblioteca al crearse (el pitazo inicial): en el 2T quedaban como **1T y con el minuto corrido desde el inicio**. `pagina`: periodo 1 minuto 10 en vez de periodo 2 minuto 1. Los goles no (usan el partido vivo). | Arreglado |
-| 7 | Media | `cerritos.mjs` `sacarVar` | Una cámara cuyo ffmpeg del búfer se cayó hace instantes queda **fuera del clip** aunque su video esté en disco (espera 5–60 s para relanzarse). `caida`. | Arreglado (solo VAR; se descarta si lleva más de 12 s caído) |
-| 8 | Media | `var.mjs` `sacarClip` | El clip era «los últimos N s desde que se corta», no desde que se pide: todo atraso (pausa lenta, otra extracción, director sin responder) corría la ventana. Con el #3 arreglado serían hasta 5 s. | Arreglado: termina en el instante del pedido |
-| 9 | Media | `var.mjs` `obsGuardarRepeticion` | (a) Se aceptaba cualquier repetición de OBS de menos de 15 s: tras un gol y enseguida un VAR, «Al aire» podía ser **el clip del gol**. (b) «Al aire» terminaba 1,8 s después que las cámaras (más con video real), y la ventana alinea los ángulos por el final. | Arreglado; (b) medido con OBS simulado, **falta OBS real** |
-| 10 | Media | `var-vista.mjs` | Error de captura con el equipo ya marcado (VAR del sitio): **no quedaba ningún botón** (decidir deshabilitado, cancelar oculto). Y sin clip no había forma de reintentar. | Arreglado: reglas en `reglasVar()`, botón «Reintentar guardar el clip» |
+| 7 | Media | `cerritos.mjs` `sacarVar` | Una cámara cuyo ffmpeg del búfer se cayó hace instantes queda **fuera del clip** aunque su video esté en disco (espera 5–60 s para relanzarse). `caida`. | Arreglado (solo VAR; se descarta si se detuvo antes de que empezara la ventana pedida) |
+| 8 | Media | `var.mjs` `sacarClip` | El clip era «los últimos N s desde que se corta», no desde que se pide: todo atraso (pausa lenta, otra extracción, PC ocupado) corría la ventana. Con el PC al 93 % de CPU un pedido tardó 17 s: un clip de 15 s habría quedado entero **después** de la jugada. `ancla`, `nopausa`. | Arreglado: termina en el instante del pedido, con una precisión medida de −0,7 a +1,3 s |
+| 9 | Media | `var.mjs` `obsGuardarRepeticion` | (a) Se aceptaba cualquier repetición de OBS de menos de 15 s: tras un gol y enseguida un VAR, «Al aire» podía ser **el clip del gol** (visto leyendo el código; prueba unitaria). (b) «Al aire» terminaba 1,8 s después que las cámaras, y la ventana alinea los ángulos por el final (medido en esta rama antes de aplicarle el ancla, no sobre `director-final`). | Arreglado; (b) medido con OBS simulado, **falta OBS real** |
+| 10 | Media | `var-vista.mjs` | Error de captura con el equipo ya marcado (VAR del sitio): **no quedaba ningún botón** (decidir deshabilitado, cancelar oculto). Y sin clip no había forma de reintentar. | Arreglado: reglas en `reglasVar()`, botón «Reintentar guardar el clip». MANTIENE/PIERDE siguen apagados mientras el clip se guarda |
 | 11 | Media | `flujo.mjs` `reanudar` | Sin internet al resolver, el VAR queda pendiente (correcto, se mantiene) pero **no había salida**: cámaras en pausa hasta que vuelva la red. | Agregado «Volver a grabar sin avisar a la liga» (acción aparte; la regla no cambió) |
 | 12 | Media | `cerritos.mjs` `sacarVar` | Si una cámara quedaba fuera del clip, o su video terminaba varios segundos antes del pedido (cámara sin imagen), el VAR se entregaba **sin decir nada**: el árbitro podía creer que veía la jugada. `ventana`, `caida`. | Arreglado: aviso ⚠ «Revisa las cámaras: …» |
 | 13 | Baja (simulación) | `liga.mjs` | El VAR perdido de la visita se guardaba en `var_visita_disponible`; la planilla lee `var_visitante_disponible`: seguía «DISPONIBLE». Dos pruebas afirmaban el nombre equivocado. `basico`. | Arreglado |
@@ -82,6 +84,10 @@ corta en ese punto). Va en un commit propio: para volver atrás, `git revert c6d
   importa el hallazgo 8.
 - **Swift**: solo lectura de `Transferencia.swift` y `CameraService.swift` de `nombres-grabacion`; no se compiló nada.
 - **La ventana de Electron**: la interfaz se probó en Edge sin ventana (mismo motor), no dentro de la app de escritorio.
+- **VAR en pausa y termina el tiempo** (el árbitro pita el final durante la revisión): el iPhone lo tiene previsto
+  (`Transferencia.swift`, «pausado (VAR) y el tiempo terminó»), pero no se ejercitó.
+- Las 328 pruebas unitarias corrieron antes de los dos últimos ajustes de `var.mjs` y de la regla de la ventana; después
+  se repitieron las 62 relacionadas con el VAR y la prueba de punta a punta completa, que es la que cubre ese código.
 - **Qué guarda la API** (`/api/app/cronometro`, acción `var`) en `var_equipo_activo`: el código del VPS no está aquí.
   `ladoVar()` acepta `local`, `visita`, `visitante` o el nombre; si no calza con ningún equipo, la ventana pregunta.
 - Con video muy liviano (imagen lisa) ffmpeg escribe a disco por bloques y el clip puede quedar varios segundos atrás.
@@ -93,9 +99,15 @@ corta en ese punto). Va en un commit propio: para volver atrás, `git revert c6d
    cámara y «Al aire», y resolver. Es lo único que esta revisión no pudo cubrir.
 2. **Cámara Pro** sigue sin comitear en dos carpetas desde el 11-11. Si se va a usar, hay que comitearla, compilarla en el
    Mac y revisar cómo convive su VAR (clip del iPhone) con el del Director; hoy son dos mecanismos distintos.
-3. Durante un VAR con un iPhone que no confirma la pausa, el ciclo del cronómetro se alarga a ~6 s porque cada vuelta
-   reintenta la pausa (4 s). No rompe nada; se puede acotar.
-4. El director de cámaras y el gimbal (8095/8096) siguen sin el chequeo de `Host` (hallazgo 8 del 09-11).
+3. **El Director puede quedar sin responder con el PC saturado.** Una vez, con un análisis del bot al 94 % de CPU y
+   2,4 GB de RAM libre, el Director no respondió `/estado` por más de 20 s justo después de resolver un VAR (la cabina
+   habría mostrado «Sin respuesta del control») y se recuperó solo. No es del VAR ni de estos cambios. Causa probable, sin
+   medir: mientras se graba, `CopiaBuffer.barrer` (`en-vivo-media.mjs`, Fase B) copia cada trozo de 10 s del búfer a la
+   carpeta del partido con `fs.copyFileSync`, en el hilo principal. Conviene pasarla a copia asíncrona y **no correr
+   análisis del bot en este PC durante un partido**: con esa carga el pedido de VAR tarda 5–17 s en vez de 1–3 s.
+4. Durante un VAR con un iPhone que no confirma la pausa, el ciclo del cronómetro se alarga a ~6 s porque cada vuelta
+   reintenta la pausa (4 s). Visto leyendo el código; no rompe nada, se puede acotar.
+5. El director de cámaras y el gimbal (8095/8096) siguen sin el chequeo de `Host` (hallazgo 8 del 09-11).
 
 ## Cómo adoptarlo
 
@@ -108,6 +120,13 @@ git merge revision-var-2111        # o revisar antes: git log --oneline director
 
 Después cerrar y abrir «Cerritos Director» (los módulos se cargan al arrancar). La .ipa de la cámara no cambia.
 
+**Para borrar el worktree `D:\fb-revision-var`**: usar `git worktree remove D:\fb-revision-var` desde
+`D:\futbol-bot-director-final`. Ya no tiene la unión a `node_modules` (la quité al terminar; apuntaba a la copia en uso y
+un borrado recursivo se la habría llevado). Para correr `probar-var.mjs` desde ese worktree hay que volver a crearla
+(`cmd /c mklink /J D:\fb-revision-var\apps\gimbal-director\live\node_modules
+D:\futbol-bot-director-final\apps\gimbal-director\live\node_modules`) y quitarla después con `cmd /c rmdir` sobre la
+unión, nunca con `Remove-Item -Recurse`. Lo normal es correrla desde `director-final` una vez juntada la rama.
+
 ## Commits
 
 1. `82792ce` Prueba de punta a punta del VAR sin hardware (`probar-var.mjs`, iPhone falso, gancho de Python). Sobre
@@ -116,7 +135,10 @@ Después cerrar y abrir «Cerritos Director» (los módulos se cargan al arranca
 3. `8c5cbbd` Arreglos de los hallazgos 1, 2 y 4 a 15. Pruebas: `var-revision.test.mjs`.
 4. `c6d0a5f` Hallazgo 3: el clip se guarda aunque un iPhone no confirme la pausa (reescribe la prueba del 02-11 en
    `flujo.test.mjs`).
-5. Este informe, `apps/lanzador/USO.md` (sección VAR) y `ESTADO.md`.
+5. `d8fd4a1` La cola que sobra se mide después de leer el búfer; la prueba limpia su carpeta de trabajo.
+6. `a7e5ee6` Este informe, `apps/lanzador/USO.md` (sección VAR) y `ESTADO.md`.
+7. El último commit de la rama: MANTIENE/PIERDE apagados mientras el clip se guarda; una cámara se descarta solo si se
+   detuvo antes de la ventana pedida; tolerancias de la prueba con el PC cargado; informe al día.
 
 Archivos del producto tocados: `flujo.mjs`, `cerritos.mjs`, `var.mjs`, `media.mjs`, `produccion.mjs`, `liga.mjs`,
 `var-api.mjs`, `var-vista.mjs`, `director.mjs`. Nada de Swift ni del receptor de Python.

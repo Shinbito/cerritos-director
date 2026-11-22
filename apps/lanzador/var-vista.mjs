@@ -5,7 +5,9 @@ export function elegirVar(clips,id){const c=clips.find(c=>c.id===id&&c.tipo==='v
 export function reglasVar(e={},{actualId=null,puedeEmitir=true}={}){
  const activo=!!e?.fase&&e.fase!=='normal',vigente=activo&&!!actualId&&actualId===e.clip?.bibliotecaId;
  return {activo,vigente,
-  decidir:activo&&!!e.lado&&e.fase!=='reanudando', // MANTIENE / PIERDE: basta que el VAR tenga equipo; no depende de que haya clip
+  // MANTIENE / PIERDE: con el clip ya cargado en la ventana (nadie resuelve en la liga antes de ver el video; mientras
+  // se guarda quedan apagados) o, si la captura falló, igual: antes ese caso dejaba al operador sin ningún botón.
+  decidir:activo&&!!e.lado&&e.fase!=='reanudando'&&(vigente||e.fase==='error'),
   cancelar:activo&&!e.lado,                         // sin equipo la liga no supo del VAR: se cancela y se reanuda
   reintentar:e?.fase==='error'&&!e.clip,            // no se guardó el clip: se vuelve a intentar (la misma ventana de tiempo)
   forzar:e?.fase==='error'&&!!e.lado,               // la liga no responde: volver a grabar sin resolver (salida de emergencia)
