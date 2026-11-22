@@ -1,8 +1,11 @@
 # Revisión del VAR — Cerritos Director y Cámara (21/22-11-2026)
 
-Rama `revision-var-2111` (desde `director-final` 198ccc0), worktree `D:\fb-revision-var`. **Sin merge**: la copia que abre
-el acceso directo «Cerritos Director» (`D:\futbol-bot-director-final`) no se tocó. No se usó la liga real, OBS real, iPhone,
-gimbal, Bluetooth ni GPU.
+Rama `revision-var-2111` (desde `director-final` 198ccc0), worktree `D:\fb-revision-var`. No se usó la liga real, OBS real,
+iPhone, gimbal, Bluetooth ni GPU.
+
+**22-11: juntada a `director-final` a pedido del usuario** (avance directo, sin conflictos): la copia que abre el acceso
+directo «Cerritos Director» (`D:\futbol-bot-director-final`) ya trae estos arreglos. `director-final` **no se subió** al
+remoto, que sigue en 198ccc0 hasta probar un VAR con iPhone y OBS reales (ver «Estado y vuelta atrás»).
 
 ## Qué es hoy «el producto» y dónde vive el VAR
 
@@ -109,16 +112,19 @@ corta en ese punto). Va en un commit propio: para volver atrás, `git revert c6d
    reintenta la pausa (4 s). Visto leyendo el código; no rompe nada, se puede acotar.
 5. El director de cámaras y el gimbal (8095/8096) siguen sin el chequeo de `Host` (hallazgo 8 del 09-11).
 
-## Cómo adoptarlo
+## Estado y vuelta atrás
 
-Los arreglos viven en la rama `revision-var-2111` (subida a `director`), no en la copia del acceso directo:
+Los arreglos ya están en `D:\futbol-bot-director-final` (rama `director-final`, juntada el 22-11). Basta cerrar y abrir
+«Cerritos Director»: los módulos se cargan al arrancar. La .ipa de la cámara no cambia.
+
+El remoto `director/director-final` sigue en 198ccc0 a propósito: de ahí compila el Mac, y es el punto de vuelta atrás.
 
 ```
 cd D:\futbol-bot-director-final
-git merge revision-var-2111        # o revisar antes: git log --oneline director-final..revision-var-2111
+git push director director-final      # cuando el VAR ya esté probado con iPhone y OBS reales
+git reset --hard 198ccc0              # volver atrás si algo sale mal (los arreglos siguen en revision-var-2111)
+git revert c6d0a5f                    # solo deshacer el cambio de la pausa (hallazgo 3)
 ```
-
-Después cerrar y abrir «Cerritos Director» (los módulos se cargan al arrancar). La .ipa de la cámara no cambia.
 
 **Para borrar el worktree `D:\fb-revision-var`**: usar `git worktree remove D:\fb-revision-var` desde
 `D:\futbol-bot-director-final`. Ya no tiene la unión a `node_modules` (la quité al terminar; apuntaba a la copia en uso y
