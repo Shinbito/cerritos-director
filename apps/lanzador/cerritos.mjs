@@ -85,12 +85,19 @@ function pararTodo(){for(const n of [...hijos.keys()])parar(n);try{EDITOR_LINEA?
 const abierto=puerto=>new Promise(r=>{const s=net.createConnection({host:'127.0.0.1',port:puerto});s.on('connect',()=>{s.destroy();r(true);});s.on('error',()=>r(false));s.setTimeout(800,()=>{s.destroy();r(false);});});
 const listar=()=>new Promise(r=>{try{execFile(PY,[RECEPTOR,'--listar'],{windowsHide:true,timeout:15000},(e,out)=>r(((out||'').match(/^[0-9A-Fa-f-]{20,}/gm))||[]));}catch{r([]);}});
 // Solo se cierran los procesos hijos de esta ventana; otras ramas pueden estar trabajando.
+const receptoresAjenos=new Map();
 async function vigilarIphones(){while(true){const ahora=await listar(),antes=JSON.stringify(ASIGNACIONES.lista());
  ASIGNACIONES.detectar(ahora);iphones=ahora;
  for(const c of ASIGNACIONES.lista()){const n='iPhone '+(c.puerto-8089);
   if(!c.conectado){parar('VAR '+n);parar(n);ARRANQUE_VAR.olvidar('VAR '+n);continue;}
   const args=argsReceptor(RECEPTOR,c,salidaGimbal);if(hijos.has(n)&&argsHijo.get(n)!==JSON.stringify(args))parar(n);
-  if(!hijos.has(n)&&lanzar(n,PY,args,dirname(RECEPTOR)))argsHijo.set(n,JSON.stringify(args));
+  // Si el puerto ya lo atiende un receptor que quedó de una sesión anterior (en Windows los hijos no mueren con el
+  // Director), se usa ese: lanzar otro ahora falla al abrir el puerto (antes los dos lo compartían) y se relanzaba cada
+  // 5 s llenando el registro. Se avisa a la segunda vuelta seguida, para no confundirlo con el propio receptor cerrándose.
+  if(hijos.has(n))receptoresAjenos.delete(n);
+  else if(await abierto(c.puerto)){const v=(receptoresAjenos.get(n)||0)+1;receptoresAjenos.set(n,v);
+   if(v===2)log(n+': el puerto '+c.puerto+' ya lo atiende un receptor de una sesión anterior; se usa ese. Si no llega imagen, cierra los python que quedaron (Administrador de tareas).');}
+  else{receptoresAjenos.delete(n);if(lanzar(n,PY,args,dirname(RECEPTOR)))argsHijo.set(n,JSON.stringify(args));}
   // VAR sólo con video confirmado por el receptor y, si ffmpeg muere, con espera creciente (var-arranque.mjs).
   const nv='VAR '+n;if(ffmpegOk&&!hijos.has(nv)&&await abierto(c.puerto)&&ARRANQUE_VAR.decidir(nv,await estadoReceptor(c.puerto)).lanzar&&lanzar(nv,VAR.FFMPEG,VAR.argsBuffer(c.puerto,VAR.carpetaCam(n)),APPS,{silencioso:true,alSalir:t=>ARRANQUE_VAR.murio(nv,t)}))ARRANQUE_VAR.lanzado(nv);
  }
