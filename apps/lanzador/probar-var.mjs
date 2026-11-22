@@ -9,7 +9,9 @@
 // Escenarios: basico · ancla (corte 40 s después del pedido) · reinicio (se mata el ffmpeg del búfer) · caida (VAR 5 s
 // después de matarlo) · sinpartido · pagina (VAR marcado en el sitio, en el 2T) · nopausa (un iPhone no confirma la pausa)
 // · conobs (OBS FALSO en 4455 y un director de cámaras falso en 8096 que se bota a mitad del VAR) · ventana (la página
-// real en un Edge/Chrome sin ventana) · vuelta (búfer circular de 1 min; no va por defecto, dura 2,5 min).
+// real en un Edge/Chrome sin ventana) · huerfano (ya hay un receptor de una sesión anterior en el puerto) · bucle (cuánto
+// se atrasa el bucle del Director mientras graba; con --perfil deja un perfil de CPU) · vuelta (búfer circular de 1 min;
+// no va por defecto, dura 2,5 min).
 // Sale con código 1 si alguna verificación falla. Informe en <dir>/resultado.json y registro en <dir>/cerritos.log.
 import {spawn,execFile} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';import net from 'node:net';import http from 'node:http';
 import {resolve,dirname} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';import {createRequire} from 'node:module';
@@ -19,7 +21,7 @@ const arg=(n,d)=>{const i=process.argv.indexOf(n);return i>=0?process.argv[i+1]:
 const FFMPEG=process.env.CERRITOS_FFMPEG||'ffmpeg',FFPROBE=FFMPEG==='ffmpeg'?'ffprobe':resolve(dirname(FFMPEG),process.platform==='win32'?'ffprobe.exe':'ffprobe');
 const PY=process.env.CERRITOS_PYTHON||(process.platform==='win32'&&fs.existsSync('D:/futbol-bot/venv/Scripts/python.exe')?'D:/futbol-bot/venv/Scripts/python.exe':process.platform==='win32'?'python':'python3');
 const PUERTO=Number(arg('--puerto',8177)),FPS=30;
-const ESCENARIOS=String(arg('--escenarios','basico,ancla,reinicio,caida,sinpartido,pagina,nopausa,conobs,ventana')).split(',').filter(Boolean);
+const ESCENARIOS=String(arg('--escenarios','basico,ancla,reinicio,caida,sinpartido,pagina,nopausa,conobs,ventana,huerfano,bucle')).split(',').filter(Boolean);
 // Salidas en .cache/ del repo (ignorada por git), como las demás pruebas del lanzador.
 const DIR=resolve(arg('--dir',resolve(AQUI,'../../.cache/prueba-var')));
 const UDID=['00000000-AAAAAAAAAAAAAA01','00000000-AAAAAAAAAAAAAA02'],PUERTOS_IPHONE=[23451,23452];
@@ -55,7 +57,8 @@ for(const [p,que] of [[8099,'un Cerritos Director abierto (ciérralo)'],[4455,'O
 const MARCA=resolve(DIR,'.prueba-var'),SUB=['home','tmp','local','clips'];
 if(!fs.existsSync(MARCA)&&SUB.some(d=>fs.existsSync(resolve(DIR,d)))){console.error('No se puede probar: '+DIR+' ya tiene carpetas (home, tmp, local o clips) que no son de esta prueba. Usa otra con --dir.');process.exit(2);}
 fs.mkdirSync(DIR,{recursive:true});fs.writeFileSync(MARCA,'Carpeta de trabajo de apps/lanzador/probar-var.mjs: se vacía en cada corrida.\n');
-for(const d of SUB){fs.rmSync(resolve(DIR,d),{recursive:true,force:true});fs.mkdirSync(resolve(DIR,d),{recursive:true});}
+// --conservar: no vacía las carpetas (para repetir un escenario sobre el estado que dejó la corrida anterior).
+for(const d of SUB){if(!process.argv.includes('--conservar'))fs.rmSync(resolve(DIR,d),{recursive:true,force:true});fs.mkdirSync(resolve(DIR,d),{recursive:true});}
 fs.rmSync(resolve(DIR,'cerritos.log'),{force:true});
 fs.writeFileSync(resolve(DIR,'local','camaras.json'),JSON.stringify(UDID.map((udid,i)=>({udid,dispositivo:'iPhone falso '+(i+1),id:'iphone'+(i+1),nombre:'iPhone '+(i+1),escena:'Cámara '+(i+1),fuente:'IPhone '+(i+1),puerto:8090+i,gimbal:false}))));
 let timer=null;const servidorLiga=http.createServer((q,r)=>{if(q.url.startsWith('/timer')){r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(timer));}else{r.writeHead(404,{'Content-Type':'application/json'});r.end('{"error":"liga de prueba"}');}});
@@ -249,11 +252,13 @@ async function bucle(){const E='bucle del Director al grabar';
  nota(E,'trozos del búfer copiados a la carpeta del partido',trozos);
  nota(E,'atraso máximo del bucle en cada ventana de 2 s, de mayor a menor (ms)',maxs.slice(0,14));
  verificar(E,'se copiaron trozos durante la medición',trozos>=6,trozos,'6 o más');
- // Antes (22-11) el Director guardaba completo.json con fsync cada 2 s y el índice de trozos con cada copia: en un disco
- // mecánico, 14 o más de estas ventanas pasaban de 100 ms (hasta 1,8 s). Un guardado suelto por un evento real (abrir o
- // cerrar un tramo) puede pasar de 60 ms; lo que no debe volver es el bloqueo periódico.
- const lentas=maxs.filter(x=>x>100).length;
- verificar(E,'grabar no deja pegado al Director una y otra vez (ventanas de 2 s con más de 100 ms de atraso)',lentas<=2,lentas+' de '+maxs.length+' (máximo '+maxs[0]+' ms)','2 o menos');
+ // Lo que se verifica es que no vuelva el bloqueo PERIÓDICO: antes (22-11) el Director guardaba completo.json con fsync
+ // en cada lectura del cronómetro, así que casi todas las ventanas de 2 s traían una pausa. Se mira la mediana de los
+ // máximos, no el máximo: un guardado suelto por un evento real (abrir o cerrar un tramo) sí bloquea un momento, depende
+ // de cuán ocupado esté el disco y se anota solo como dato.
+ const mediana=maxs[Math.floor(maxs.length/2)];
+ nota(E,'ventanas de 2 s con más de 100 ms de atraso (pausas sueltas, por eventos reales)',maxs.filter(x=>x>100).length+' de '+maxs.length+' (máximo '+maxs[0]+' ms)');
+ verificar(E,'grabar no deja pegado al Director cada 2 s (mediana del atraso máximo por ventana)',mediana<=40,mediana+' ms','40 ms o menos');
 }
 // VAR pedido justo después de que se cae el ffmpeg del búfer de una cámara: lo ya guardado en disco debe servir igual.
 async function caida(){const E='búfer recién caído';
