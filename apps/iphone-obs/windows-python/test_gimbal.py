@@ -75,6 +75,36 @@ class PuenteTests(unittest.TestCase):
         finally:
             a.close(); b.close()
 
+    def test_pedido_http_de_una_pagina_no_mueve_el_gimbal(self):
+        # Una pagina web puede hacer fetch POST a 127.0.0.1:8766 en texto plano (sin preflight): antes su cuerpo se leia
+        # como ordenes y movia el gimbal. Arreglado el 09-11 en Cerritos Camara (PC); faltaba en el puente del Director.
+        p = G.PuenteGimbal()
+        tcp, web = p.servidores(0, 0)
+        threading.Thread(target=tcp.serve_forever, daemon=True).start()
+        try:
+            s = socket.create_connection(tcp.server_address)
+            s.sendall(b'POST / HTTP/1.1\r\nHost: 127.0.0.1:8766\r\nContent-Type: text/plain\r\n\r\n{"pan":1,"tilt":0}\n')
+            time.sleep(0.3)
+            self.assertEqual((p.pan, p.tilt), (0.0, 0.0))
+            s.close()
+            c = socket.create_connection(tcp.server_address)  # el cliente de verdad sigue funcionando
+            c.sendall(b'{"pan":0.4,"tilt":0}\n')
+            self.assertTrue(esperar(lambda: p.pan == 0.4))
+            c.close()
+        finally:
+            tcp.shutdown(); tcp.server_close(); web.server_close()
+
+    def test_dos_puentes_no_comparten_los_puertos(self):
+        # En Windows SO_REUSEADDR deja que dos procesos escuchen el mismo puerto: las ordenes del gimbal irian a cualquiera.
+        tcp, web = G.PuenteGimbal().servidores(0, 0)
+        try:
+            for puertos in ((tcp.server_address[1], 0), (0, web.server_address[1])):
+                with self.assertRaises(OSError):
+                    for s in G.PuenteGimbal().servidores(*puertos):
+                        s.server_close()
+        finally:
+            tcp.server_close(); web.server_close()
+
     def test_detener_tiene_prioridad_y_se_engancha(self):
         r = Reloj()
         p = G.PuenteGimbal(reloj=r)
