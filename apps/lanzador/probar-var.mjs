@@ -5,17 +5,21 @@
 // mide qué instante cubre cada clip (cada cuadro lleva su número, pruebas-var/iphone-falso.mjs).
 // Todo aislado: carpeta de usuario, TEMP, clips, datos locales y liga propios; nunca toca ligacerritos.cl, OBS, el
 // gimbal ni el Bluetooth. Se niega a correr si hay un Director o un OBS abiertos (comparten puertos fijos).
-//   node apps/lanzador/probar-var.mjs [--dir CARPETA] [--escenarios basico,reinicio,sinpartido,pagina,nopausa,vuelta]
+//   node apps/lanzador/probar-var.mjs [--dir CARPETA] [--escenarios lista]      (unos 12 min con todos los de por defecto)
+// Escenarios: basico · ancla (corte 40 s después del pedido) · reinicio (se mata el ffmpeg del búfer) · caida (VAR 5 s
+// después de matarlo) · sinpartido · pagina (VAR marcado en el sitio, en el 2T) · nopausa (un iPhone no confirma la pausa)
+// · conobs (OBS FALSO en 4455 y un director de cámaras falso en 8096 que se bota a mitad del VAR) · ventana (la página
+// real en un Edge/Chrome sin ventana) · vuelta (búfer circular de 1 min; no va por defecto, dura 2,5 min).
 // Sale con código 1 si alguna verificación falla. Informe en <dir>/resultado.json y registro en <dir>/cerritos.log.
 import {spawn,execFile} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';import net from 'node:net';import http from 'node:http';
-import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
-import {crearIphoneFalso,crearTransferenciaFalsa,leerFila,ANCHO} from './pruebas-var/iphone-falso.mjs';
+import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';import {createRequire} from 'node:module';
+import {crearIphoneFalso,crearTransferenciaFalsa,leerFila,ANCHO} from './pruebas-var/iphone-falso.mjs';import {crearObsFalso} from './obs-falso.mjs';import {abrirCDP,navegadorInstalado} from './diseno.mjs';
 const AQUI=dirname(fileURLToPath(import.meta.url)),CERRITOS=resolve(AQUI,'cerritos.mjs');
 const arg=(n,d)=>{const i=process.argv.indexOf(n);return i>=0?process.argv[i+1]:d;};
 const FFMPEG=process.env.CERRITOS_FFMPEG||'ffmpeg',FFPROBE=FFMPEG==='ffmpeg'?'ffprobe':resolve(dirname(FFMPEG),process.platform==='win32'?'ffprobe.exe':'ffprobe');
 const PY=process.env.CERRITOS_PYTHON||(process.platform==='win32'&&fs.existsSync('D:/futbol-bot/venv/Scripts/python.exe')?'D:/futbol-bot/venv/Scripts/python.exe':process.platform==='win32'?'python':'python3');
 const PUERTO=Number(arg('--puerto',8177)),FPS=30;
-const ESCENARIOS=String(arg('--escenarios','basico,reinicio,sinpartido,pagina')).split(',').filter(Boolean);
+const ESCENARIOS=String(arg('--escenarios','basico,ancla,reinicio,caida,sinpartido,pagina,nopausa,conobs,ventana')).split(',').filter(Boolean);
 // Salidas en .cache/ del repo (ignorada por git), como las demás pruebas del lanzador.
 const DIR=resolve(arg('--dir',resolve(AQUI,'../../.cache/prueba-var')));
 const UDID=['00000000-AAAAAAAAAAAAAA01','00000000-AAAAAAAAAAAAAA02'],PUERTOS_IPHONE=[23451,23452];
@@ -49,25 +53,61 @@ for(const d of ['home','tmp','local','clips'])fs.mkdirSync(resolve(DIR,d),{recur
 fs.writeFileSync(resolve(DIR,'local','camaras.json'),JSON.stringify(UDID.map((udid,i)=>({udid,dispositivo:'iPhone falso '+(i+1),id:'iphone'+(i+1),nombre:'iPhone '+(i+1),escena:'Cámara '+(i+1),fuente:'IPhone '+(i+1),puerto:8090+i,gimbal:false}))));
 let timer=null;const servidorLiga=http.createServer((q,r)=>{if(q.url.startsWith('/timer')){r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(timer));}else{r.writeHead(404,{'Content-Type':'application/json'});r.end('{"error":"liga de prueba"}');}});
 await new Promise(r=>servidorLiga.listen(0,'127.0.0.1',r));const pLiga=servidorLiga.address().port;
-let iphones=[],transferencia=null,cerritos=null,registro=null;
-async function levantar({varMin=null,ignorarDetener=false}={}){
+let iphones=[],transferencia=null,cerritos=null,registro=null,obs=null,director=null,tListo=0;
+// OBS falso (obs-falso.mjs) servido por WebSocket en 4455. Agrega lo que el VAR usa y el falso no trae: el Replay Buffer
+// entrega un archivo de verdad y la fuente multimedia "reproduce".
+async function crearObs(){
+ const {WebSocketServer}=createRequire(resolve(AQUI,'../gimbal-director/live/package.json'))('ws');const falso=crearObsFalso({});
+ const muestra=resolve(DIR,'replay-muestra.mp4');if(!fs.existsSync(muestra))await correr(FFMPEG,['-v','error','-y','-f','lavfi','-i','testsrc=size=640x360:rate=30','-t','40','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p',muestra]);
+ const pedir=async(tipo,datos)=>{
+  if(tipo==='SaveReplayBuffer'){await falso.pedir(tipo,datos);
+   // Como OBS: el archivo trae lo que salió al aire HASTA este instante. Aquí "al aire" es la cámara 1 (sus cuadros van
+   // numerados), así se puede medir si el ángulo «Al aire» termina en el mismo instante que las cámaras.
+   const dir=resolve(DIR,'tmp','cerritos-var-prueba-'+PUERTO,'iPhone1');let segs=[];
+   try{segs=fs.readdirSync(dir).filter(f=>/^seg\d+\.ts$/.test(f)).map(f=>({f:resolve(dir,f),t:fs.statSync(resolve(dir,f)).mtimeMs})).filter(x=>Date.now()-x.t<45000).sort((a,b)=>a.t-b.t).map(x=>x.f);}catch{}
+   const f=resolve(DIR,'tmp',`Replay ${Date.now()}.mkv`);
+   if(segs.length)await correr(FFMPEG,['-v','error','-y','-i','concat:'+segs.join('|'),'-c','copy',f]);else fs.writeFileSync(f,fs.readFileSync(muestra));
+   falso.estado.replay.ultimo=f;return {};}
+  if(tipo==='TriggerMediaInputAction')return {};
+  if(tipo==='GetMediaInputStatus')return {mediaState:'OBS_MEDIA_STATE_PLAYING'};
+  return falso.pedir(tipo,datos);};
+ const wss=new WebSocketServer({host:'127.0.0.1',port:4455});await new Promise((ok,fallo)=>{wss.once('listening',ok);wss.once('error',fallo);});
+ wss.on('connection',ws=>{const enviar=m=>{try{ws.send(JSON.stringify(m));}catch{}};const quitar=falso.suscribir(enviar);ws.on('close',quitar);ws.on('error',()=>{});enviar({op:0,d:{obsWebSocketVersion:'5.5.0',rpcVersion:1}});
+  ws.on('message',async raw=>{const m=JSON.parse(raw);if(m.op===1){enviar({op:2,d:{negotiatedRpcVersion:1}});return;}if(m.op!==6)return;const {requestType,requestId,requestData}=m.d;
+   try{enviar({op:7,d:{requestType,requestId,requestStatus:{result:true,code:100},responseData:await pedir(requestType,requestData)}});}catch(e){enviar({op:7,d:{requestType,requestId,requestStatus:{result:false,code:e.code||500,comment:e.message}}});}});});
+ return {estado:falso.estado,cerrar:()=>new Promise(r=>{for(const c of wss.clients)c.terminate();wss.close(()=>r());})};
+}
+// Director de cámaras falso (el real es main.mjs con la IA): lo justo que usa el VAR, /estado y /modo.
+function crearDirector(){let auto=true;const modos=[];
+ const s=http.createServer((q,r)=>{const u=new URL(q.url,'http://x');
+  if(u.pathname==='/estado'){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({auto,programa:'Partido',escena:'Cámara 1',escenaPartido:true,camaras:[],historial:[],det:0}));}
+  if(u.pathname==='/modo'&&q.method==='POST'){auto=u.searchParams.get('auto')==='true';modos.push(auto);r.writeHead(200);return r.end('ok');}
+  r.writeHead(404);r.end();});
+ return new Promise((ok,fallo)=>{s.once('error',fallo);s.listen(8096,'127.0.0.1',()=>ok({modos,cerrar:()=>new Promise(r=>{s.closeAllConnections?.();s.close(()=>r());})}));});
+}
+async function levantar({varMin=null,ignorarDetener=false,conObs=false}={}){
  iphones=await Promise.all(PUERTOS_IPHONE.map((puerto,i)=>crearIphoneFalso({puerto,fps:FPS,ignorarDetener:ignorarDetener&&i===1})));transferencia=await crearTransferenciaFalsa({});
+ if(conObs)obs=await crearObs();
  const env={...process.env,USERPROFILE:resolve(DIR,'home'),HOME:resolve(DIR,'home'),TEMP:resolve(DIR,'tmp'),TMP:resolve(DIR,'tmp'),
   CERRITOS_LOCAL_DIR:resolve(DIR,'local'),CERRITOS_CLIPS_DIR:resolve(DIR,'clips'),CERRITOS_TIMER_URL:`http://127.0.0.1:${pLiga}/timer`,CERRITOS_LIGA_URL:`http://127.0.0.1:${pLiga}/api/app/`,
   CERRITOS_PYTHON:PY,PYTHONPATH:resolve(AQUI,'pruebas-var','python'),CERRITOS_PRUEBA_IPHONES:JSON.stringify(Object.fromEntries(UDID.map((u,i)=>[u,'127.0.0.1:'+PUERTOS_IPHONE[i]]))),
-  CERRITOS_PUERTO:String(PUERTO),CERRITOS_GIMBAL_SALIDA:'iphone',CERRITOS_NODE:process.execPath,OBS_PASSWORD:'prueba',...(varMin?{CERRITOS_VAR_MIN:String(varMin)}:{})};
+  // Con OBS, el Director lanzaría su director de cámaras real (IA) en 8096: se le da un Node que no existe para que
+  // nunca arranque; la prueba pone uno falso cuando lo necesita.
+  CERRITOS_PUERTO:String(PUERTO),CERRITOS_GIMBAL_SALIDA:'iphone',CERRITOS_NODE:conObs?resolve(DIR,'no-existe','node.exe'):process.execPath,OBS_PASSWORD:'prueba',...(varMin?{CERRITOS_VAR_MIN:String(varMin)}:{})};
  delete env.CERRITOS_LIGA_MOCK;
- registro=fs.createWriteStream(resolve(DIR,'cerritos.log'),{flags:'a'});registro.write(`\n===== arranque ${new Date().toISOString()} varMin=${varMin} ignorarDetener=${ignorarDetener}\n`);
+ registro=fs.createWriteStream(resolve(DIR,'cerritos.log'),{flags:'a'});registro.write(`\n===== arranque ${new Date().toISOString()} varMin=${varMin} ignorarDetener=${ignorarDetener} conObs=${conObs}\n`);
  cerritos=spawn(process.execPath,[CERRITOS],{cwd:AQUI,env,stdio:['ignore','pipe','pipe'],windowsHide:true});cerritos.stdout.pipe(registro,{end:false});cerritos.stderr.pipe(registro,{end:false});
  await esperar(async()=>(await estado()).modelo!==undefined,40000,'el Director no respondió en /estado');
- return esperar(async()=>{const e=await estado();return e.camaras?.filter(c=>c.conectado).length===2&&e.var===2?e:null;},70000,'dos cámaras con video y dos búferes del VAR');
+ const e=await esperar(async()=>{const e=await estado();return e.camaras?.filter(c=>c.conectado).length===2&&e.var===2?e:null;},70000,'dos cámaras con video y dos búferes del VAR');
+ tListo=Date.now();return e;
 }
 async function bajar(){
  if(cerritos){const p=cerritos;cerritos=null;try{await api('/salir',{});}catch{}await Promise.race([new Promise(r=>p.once('exit',r)),sleep(4000)]);
   if(p.exitCode==null)await new Promise(r=>execFile('taskkill',['/PID',String(p.pid),'/T','/F'],{windowsHide:true},()=>r()));}
  // ffmpeg o receptores que hayan quedado de ESTA prueba (su línea de órdenes nombra la carpeta de la prueba)
  await new Promise(r=>execFile('powershell',['-NoProfile','-Command',`Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${DIR.replace(/'/g,"''")}*' -and $_.ProcessId -ne ${process.pid} -and $_.Name -match 'ffmpeg|python' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`],{windowsHide:true},()=>r()));
- for(const i of iphones)await i.cerrar();iphones=[];if(transferencia){await transferencia.cerrar();transferencia=null;}registro?.end();await sleep(800);
+ for(const i of iphones)await i.cerrar();iphones=[];if(transferencia){await transferencia.cerrar();transferencia=null;}
+ if(director){await director.cerrar().catch(()=>{});director=null;}if(obs){await obs.cerrar().catch(()=>{});obs=null;}registro?.end();await sleep(800);
 }
 const clipDe=async id=>{const l=(await api('/clips/lista')).d;const c=l.clips.find(c=>c.id===id);return c?{...c,carpeta:l.carpeta}:null;};
 const camaraDe=nombre=>iphones[Number(/(\d+)$/.exec(nombre)?.[1]||1)-1];
@@ -114,6 +154,21 @@ async function basico(){const E='básico';
  e=await esperar(async()=>{const e=await estado();return e.datosPartido?.estado==='corriendo'?e:null;},6000,'la liga corriendo').catch(()=>estado());
  verificar(E,'fase normal y partido corriendo',e.flujo.fase==='normal'&&e.datosPartido?.estado==='corriendo',{fase:e.flujo.fase,estado:e.datosPartido?.estado});
  verificar(E,'la planilla marca USADO el VAR de la visita (var_visitante_disponible)',e.datosPartido?.var_visitante_disponible===false,{var_visitante_disponible:e.datosPartido?.var_visitante_disponible,var_visita_disponible:e.datosPartido?.var_visita_disponible},'false');
+ // Entretiempo y segundo tiempo desde la planilla: el cierre del periodo llega al iPhone y un VAR del 2T queda en el 2T.
+ await api('/liga/estado',{estado:'entretiempo'});
+ await esperar(()=>!iphones.some(i=>i.estado.grabando),20000,'pausa del entretiempo').then(()=>verificar(E,'entretiempo: los iPhones dejan de grabar',true),x=>verificar(E,'entretiempo: los iPhones dejan de grabar',false,x.message));
+ const cierre=transferencia.contextos.filter(c=>c.cerrar_periodo===true);verificar(E,'el entretiempo sí cierra el periodo en el iPhone',cierre.length===2&&cierre.every(c=>c.periodo===1),cierre.map(c=>c.camara+' P'+c.periodo));
+ await api('/liga/estado',{estado:'corriendo'});
+ await esperar(()=>grabando(),20000,'graban el 2T').then(()=>verificar(E,'segundo tiempo: vuelven a grabar',true),x=>verificar(E,'segundo tiempo: vuelven a grabar',false,x.message));
+ await sleep(5000);
+ // el equipo se elige MIENTRAS el clip todavía se está guardando (el operador se adelanta)
+ const enCurso=pedirVar(E,6);await sleep(400);const eq2=await api('/var/equipo',{lado:'local'});const v2=await enCurso;
+ if(verificar(E,'VAR en el segundo tiempo se guarda',v2.r.http===200&&!v2.r.d.error&&!!v2.r.d.bibliotecaId,v2.r.d.error||v2.r.http)){const c=await clipDe(v2.r.d.bibliotecaId);
+  verificar(E,'el clip del 2T queda como 2º tiempo y con un minuto creíble',c?.periodo===2&&c?.minuto>=0&&c?.minuto<120,{periodo:c?.periodo,minuto:c?.minuto},'periodo 2, minuto del reloj');
+  verificar(E,'equipo elegido durante el guardado: el archivo igual toma su nombre',eq2.http===200&&c?.equipo==='local'&&/VAR \d+' Cuervos/.test(c?.archivo||''),{equipo:c?.equipo,archivo:c?.archivo});}
+ const fin2=await api('/var/reanudar',{tenia_razon:true});verificar(E,'MANTIENE VAR resuelve',fin2.http===200&&fin2.d.ok===true,fin2.d);
+ e=await esperar(async()=>{const e=await estado();return e.datosPartido?.estado==='corriendo'&&e.flujo.fase==='normal'?e:null;},8000,'partido corriendo').catch(()=>estado());
+ verificar(E,'con razón, el local conserva su VAR',e.datosPartido?.var_local_disponible===true,e.datosPartido?.var_local_disponible);
 }
 async function reinicio(){const E='reinicio del búfer';
  if(!grabando()){await sesionSimulada();await esperar(()=>grabando(),15000,'grabando');}
@@ -133,6 +188,135 @@ async function reinicio(){const E='reinicio del búfer';
  const can=await api('/var/reanudar',{});verificar(E,'«Cancelar revisión» (sin equipo) reanuda',can.http===200&&can.d.ok===true,can.d);
  await esperar(()=>grabando(),8000,'vuelven a grabar').then(()=>verificar(E,'tras cancelar vuelven a grabar',true),x=>verificar(E,'tras cancelar vuelven a grabar',false,x.message));
 }
+// El corte «hasta el instante del pedido» con MUCHO atraso (un reintento 40 s después): el recorte real (var.mjs) sobre el
+// búfer del Director de prueba, en un proceso aparte para no tocar las carpetas del usuario.
+async function ancla(){const E='corte anclado con atraso';
+ if(!grabando()){await sesionSimulada();await esperar(()=>grabando(),15000,'grabando');}
+ await esperar(async()=>(await estado()).var===2,70000,'los dos búferes arriba');const falta=75000-(Date.now()-tListo);if(falta>0)await sleep(falta);
+ const hasta=Date.now()-40000,t0=Date.now();
+ const env={...process.env,TEMP:resolve(DIR,'tmp'),TMP:resolve(DIR,'tmp'),USERPROFILE:resolve(DIR,'home'),HOME:resolve(DIR,'home'),CERRITOS_PUERTO:String(PUERTO)};
+ const salida=await new Promise((ok,fallo)=>execFile(process.execPath,[resolve(AQUI,'pruebas-var','cortar-anclado.mjs'),String(15/60),String(hasta),'iPhone 1','iPhone 2'],{env,windowsHide:true,maxBuffer:1e7},(e,s,err)=>e?fallo(Error(err||e.message)):ok(s)));
+ const r=JSON.parse(salida.trim().split('\n').pop());nota(E,'corte hecho en '+((Date.now()-t0)/1000).toFixed(1)+' s',{hechos:r.hechos,errores:r.errores,atrasos:r.atrasos});
+ if(!verificar(E,'el recorte usa las carpetas de la prueba',r.BUFFER.startsWith(DIR)&&r.CLIPS.startsWith(DIR),r.BUFFER))return;
+ verificar(E,'corta las dos cámaras 40 s después del pedido',r.hechos.length===2,r.errores);
+ for(const n of r.hechos){const m=await analizar(resolve(r.carpeta,n+'.mp4'),camaraDe(n).estado.emitido,hasta);nota(E,'medición de '+n+' respecto del instante pedido',m);
+  verificar(E,n+': el clip termina en el instante pedido, no 40 s después',m.fin>=-2&&m.fin<=1.5,m.fin+' s','entre -2 y 1,5 s');
+  verificar(E,n+': cubre los 15 s previos',m.cubre>=13.5&&m.cubre<=16.5,m.cubre+' s','15 s');}
+ fs.rmSync(r.carpeta,{recursive:true,force:true});
+}
+// VAR pedido justo después de que se cae el ffmpeg del búfer de una cámara: lo ya guardado en disco debe servir igual.
+async function caida(){const E='búfer recién caído';
+ if(!grabando()){await sesionSimulada();await esperar(()=>grabando(),15000,'grabando');}
+ await esperar(async()=>(await estado()).var===2,70000,'los dos búferes arriba');await sleep(20000);
+ const pids=await pidsFfmpeg('iPhone1');if(!verificar(E,'se encontró el ffmpeg del búfer del iPhone 1',pids.length===1,pids))return;
+ try{process.kill(pids[0]);}catch{}const tCaida=Date.now();await sleep(5000);
+ const {t0,r}=await pedirVar(E,15);
+ if(!verificar(E,'el VAR se guarda con un búfer recién caído',r.http===200&&!r.d.error&&!!r.d.bibliotecaId,r.d.error||r.http)){await api('/var/reanudar',{});return;}
+ verificar(E,'el clip trae las dos cámaras (también la del búfer caído)',r.d.hechos?.length===2,r.d.hechos);
+ const av=(await estado()).flujo.aviso||'';verificar(E,'se avisa que el video de esa cámara termina antes del pedido',/iPhone 1: su video termina \d+ s antes del pedido/.test(av),av);
+ const c=await clipDe(r.d.bibliotecaId);
+ for(const a of c.archivos){const m=await analizar(resolve(c.carpeta,a.archivo),camaraDe(a.camara).estado.emitido,t0);nota(E,'medición de '+a.camara,m);
+  if(a.camara==='iPhone 1')verificar(E,'iPhone 1: no se pierde lo grabado hasta la caída',m.fin>=(tCaida-t0)/1000-2.5&&m.cubre>=12,{fin:m.fin,cubre:m.cubre,caida:Math.round((tCaida-t0)/100)/10},'termina cerca de la caída y cubre 12 s o más');
+  else verificar(E,a.camara+': el clip termina en el instante del pedido',m.fin>=-2&&m.fin<=1,m.fin+' s','entre -2 y 1 s');}
+ await api('/var/reanudar',{});
+}
+// OBS abierto (falso). 1) El director de cámaras no está: el VAR no puede depender de él. 2) El director está al pedir
+// y se cae antes de resolver: las cámaras tienen que volver a grabar igual.
+async function conobs(){const E='OBS abierto';
+ await sesionSimulada();await esperar(()=>grabando(),15000,'grabando');
+ await esperar(async()=>(await estado()).obs===true,25000,'el Director ve OBS');await sleep(22000);
+ let e=await estado();nota(E,'grabación de OBS antes del VAR',e.obsGrabacion);
+ let {t0,r}=await pedirVar(E,15);
+ if(verificar(E,'OBS abierto y director de cámaras caído: el VAR se guarda igual',r.http===200&&!r.d.error&&!!r.d.bibliotecaId,r.d.error||r.http)){
+  const c=await clipDe(r.d.bibliotecaId);verificar(E,'el clip trae las cámaras y el ángulo «Al aire» de OBS',c.archivos.length===3&&c.archivos.some(a=>a.camara==='Al aire'),c.archivos.map(a=>a.camara));
+  const fines={};
+  for(const a of c.archivos){const m=await analizar(resolve(c.carpeta,a.archivo),camaraDe(a.camara==='Al aire'?'iPhone 1':a.camara).estado.emitido,t0);nota(E,'medición de '+a.camara,m);fines[a.camara]=m.fin;
+   if(a.camara!=='Al aire')verificar(E,a.camara+': el clip termina en el instante del pedido',m.fin>=-2&&m.fin<=1,m.fin+' s','entre -2 y 1 s');}
+  // La ventana cambia de ángulo conservando la posición respecto del FINAL: si «Al aire» termina más tarde, al cambiar de pestaña se salta en el tiempo.
+  // 2,5 s: el OBS falso arma la repetición con ffmpeg, que con el PC cargado parte tarde (OBS real la saca de memoria).
+  // Sin el ancla la diferencia es todo lo que tardó el pedido (1,8 s en vacío, 10 s con el PC ocupado).
+  verificar(E,'«Al aire» y las cámaras terminan en el mismo instante (para comparar ángulos)',Math.abs(fines['Al aire']-fines['iPhone 1'])<=2.5,{alAire:fines['Al aire'],camara:fines['iPhone 1']},'2,5 s o menos de diferencia');
+  e=await estado();verificar(E,'la grabación de OBS queda en pausa durante el VAR',e.obsGrabacion?.estado==='pausado',e.obsGrabacion?.estado);}
+ const can=await api('/var/reanudar',{});nota(E,'cancelar',can.d);
+ await esperar(async()=>(await estado()).flujo.fase==='normal'&&grabando(),10000,'reanuda tras cancelar').then(()=>verificar(E,'tras cancelar se reanuda la grabación',true),x=>verificar(E,'tras cancelar se reanuda la grabación',false,x.message));
+ // 2) ahora sí hay director de cámaras; se cae a mitad del VAR
+ director=await crearDirector();await sleep(8000);
+ ({t0,r}=await pedirVar(E,15));
+ if(!verificar(E,'con director de cámaras: el VAR se guarda',r.http===200&&!r.d.error&&!!r.d.bibliotecaId,r.d.error||r.http))return;
+ verificar(E,'se suspende el director automático durante el VAR',director.modos.at(-1)===false,director.modos);
+ const aire=await api('/var/reproducir?aire=1',{});verificar(E,'«Poner al aire» cambia OBS a la escena VAR',aire.http===200&&obs.estado.programa==='VAR',obs.estado.programa);
+ const eq=await api('/var/equipo',{lado:'local'});verificar(E,'se elige el equipo',eq.http===200,eq.d);
+ await director.cerrar();director=null;nota(E,'el director de cámaras (8096) se cae a mitad del VAR');
+ const fin=await api('/var/reanudar',{tenia_razon:true});nota(E,'respuesta al resolver',fin.d);
+ const volvio=await esperar(()=>grabando(),8000,'vuelven a grabar').then(()=>true,()=>false);e=await estado();
+ verificar(E,'aunque el director de cámaras no responda, al resolver vuelven a grabar los iPhones',volvio,volvio?undefined:e.flujo.error||e.flujo.fase);
+ verificar(E,'OBS vuelve a la escena que estaba al aire',obs.estado.programa==='Partido',obs.estado.programa);
+ verificar(E,'el VAR queda cerrado',e.flujo.fase==='normal',{fase:e.flujo.fase,error:e.flujo.error});
+}
+// La ventana real del Director en un navegador sin ventana (el mismo CDP que usa la app para el marcador): se pulsa VAR,
+// se elige equipo, se resuelve, y se provocan los estados con problemas para ver qué botones quedan.
+async function ventana(){const E='ventana del VAR';
+ const exe=navegadorInstalado();if(!exe){nota(E,'no hay Chrome ni Edge instalados: la ventana no se prueba');return;}
+ const tempAntes=[process.env.TEMP,process.env.TMP];process.env.TEMP=process.env.TMP=resolve(DIR,'tmp');let cdp;
+ try{cdp=await abrirCDP(exe);}finally{[process.env.TEMP,process.env.TMP]=tempAntes;}
+ const js=async expr=>{const r=await cdp.pedir('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+ const leer=()=>js(`(()=>{const d=document.getElementById('revision'),b={};for(const x of d.querySelectorAll('button'))b[x.textContent.trim()]={visible:!x.hidden&&!x.closest('[hidden]'),activo:!x.disabled,on:x.classList.contains('on')};
+  return {abierto:d.open,mensaje:d.querySelector('.estado-var')?.textContent||'',pregunta:!!d.querySelector('.pedido-var')&&!d.querySelector('.pedido-var').hidden,video:d.querySelector('video')?.getAttribute('src')||'',botones:b,fase:document.getElementById('fase')?.textContent||''};})()`);
+ const pulsar=texto=>js(`(()=>{const x=[...document.getElementById('revision').querySelectorAll('button')].find(x=>x.textContent.trim()===${JSON.stringify(texto)});if(!x)return 'no existe';if(x.disabled||x.hidden)return 'no disponible';x.click();return 'ok';})()`);
+ const hasta=(fn,ms,que)=>esperar(async()=>{const v=await leer();return fn(v)?v:null;},ms,que);
+ const util=(v,...nombres)=>Object.fromEntries(nombres.map(n=>[n,v.botones[n]?(v.botones[n].visible?(v.botones[n].activo?'activo':'deshabilitado'):'oculto'):'no existe']));
+ try{
+  await sesionSimulada();await esperar(()=>grabando(),15000,'grabando');
+  await cdp.pedir('Page.enable');await cdp.pedir('Page.navigate',{url:`http://127.0.0.1:${PUERTO}/`});
+  await esperar(()=>js(`!!document.getElementById('pedirVar')&&!document.getElementById('pedirVar').disabled&&/Listo/.test(document.getElementById('fase').textContent)`),30000,'la página del Director cargó');await sleep(15000);
+  // 1) flujo normal
+  await js(`document.getElementById('pedirVar').click()`);
+  let v=await hasta(v=>v.abierto&&!!v.video&&/fps|FPS/.test(v.mensaje),30000,'la revisión abre con el clip');
+  verificar(E,'al pulsar VAR se abre la revisión con el video y pregunta quién lo pidió',v.pregunta&&/clips\/archivo\//.test(v.video),{mensaje:v.mensaje,pregunta:v.pregunta});
+  verificar(E,'sin equipo: MANTIENE/PIERDE apagados, Cancelar disponible, sin botones de emergencia',JSON.stringify(util(v,'MANTIENE VAR','PIERDE VAR','Cancelar revisión y reanudar','Reintentar guardar el clip','Volver a grabar sin avisar a la liga'))===JSON.stringify({'MANTIENE VAR':'deshabilitado','PIERDE VAR':'deshabilitado','Cancelar revisión y reanudar':'activo','Reintentar guardar el clip':'oculto','Volver a grabar sin avisar a la liga':'oculto'}),util(v,'MANTIENE VAR','PIERDE VAR','Cancelar revisión y reanudar','Reintentar guardar el clip','Volver a grabar sin avisar a la liga'));
+  verificar(E,'hay una pestaña por cámara',!!v.botones['iPhone 1']&&!!v.botones['iPhone 2'],Object.keys(v.botones).filter(k=>/iPhone/.test(k)));
+  verificar(E,'se elige el equipo en la ventana',await pulsar('3 Leches')==='ok');
+  v=await hasta(v=>/VAR pedido por 3 Leches/.test(v.mensaje),10000,'la ventana muestra quién lo pidió').catch(()=>leer());
+  verificar(E,'la ventana muestra el equipo que lo pidió y habilita la decisión',/VAR pedido por 3 Leches/.test(v.mensaje)&&v.botones['PIERDE VAR']?.activo&&v.botones['3 Leches']?.on,{mensaje:v.mensaje,...util(v,'MANTIENE VAR','PIERDE VAR','Cancelar revisión y reanudar')});
+  verificar(E,'PIERDE VAR cierra la revisión',await pulsar('PIERDE VAR')==='ok');
+  await hasta(v=>!v.abierto,10000,'la revisión se cierra').then(()=>verificar(E,'al resolver la ventana se cierra sola',true),x=>verificar(E,'al resolver la ventana se cierra sola',false,x.message));
+  await esperar(()=>grabando(),8000,'vuelven a grabar');
+  // 2) un iPhone no confirma la pausa: el clip está igual y la ventana lo avisa
+  iphones[1].estado.ignorarDetener=true;await sleep(3000);
+  await js(`document.getElementById('pedirVar').click()`);
+  v=await hasta(v=>v.abierto&&!!v.video&&/fps|FPS/.test(v.mensaje),40000,'la revisión abre con el clip aunque un iPhone no pause').catch(()=>leer());
+  verificar(E,'con un iPhone que no pausa: hay video y la ventana lo avisa (⚠)',!!v.video&&/⚠.*no confirmaron la pausa/.test(v.mensaje),v.mensaje);
+  iphones[1].estado.ignorarDetener=false;iphones[1].estado.grabando=false;
+  verificar(E,'Cancelar revisión y reanudar',await pulsar('Cancelar revisión y reanudar')==='ok');await hasta(v=>!v.abierto,10000,'se cierra');await esperar(()=>grabando(),10000,'vuelven a grabar');
+  // 3) no hay video (los iPhones dejaron de mandar imagen 25 s): error visible, Reintentar y Cancelar
+  for(const i of iphones)i.estado.congelado=true;await sleep(25000);
+  // sin búfer vivo la ventana deshabilita el botón VAR (correcto); el pedido entra por la API local, como desde la planilla
+  const sinBufer=await js(`document.getElementById('pedirVar').disabled`);nota(E,'botón VAR con las cámaras sin imagen: '+(sinBufer?'deshabilitado':'habilitado'));
+  const pe=await api('/var/clip?min=0.25',{});nota(E,'pedido sin video',pe.d);
+  v=await hasta(v=>v.abierto&&/VAR: /.test(v.mensaje)&&!/guardando/.test(v.mensaje),30000,'la revisión muestra el error').catch(()=>leer());
+  verificar(E,'sin video: el error queda a la vista y se puede reintentar o cancelar',/búfer se detuvo|no hay video/.test(v.mensaje)&&v.botones['Reintentar guardar el clip']?.visible&&v.botones['Cancelar revisión y reanudar']?.activo,{mensaje:v.mensaje,...util(v,'Reintentar guardar el clip','Cancelar revisión y reanudar','Volver a grabar sin avisar a la liga')});
+  for(const i of iphones)i.estado.congelado=false;
+  verificar(E,'«Reintentar guardar el clip» responde',await pulsar('Reintentar guardar el clip')==='ok');await sleep(4000);v=await leer();
+  verificar(E,'el reintento corta la MISMA ventana (sigue sin video de ese instante) y no rompe la revisión',v.abierto&&/VAR: /.test(v.mensaje),v.mensaje);
+  verificar(E,'se cancela desde el error',await pulsar('Cancelar revisión y reanudar')==='ok');await hasta(v=>!v.abierto,10000,'se cierra');
+  await esperar(async()=>(await estado()).flujo.fase==='normal',8000,'fase normal');
+  // 4) VAR de la página (equipo ya marcado) con error de captura: antes no quedaba ningún botón
+  await api('/liga/logout',{});const base={fixture_id:901,equipo_local:'Cuervos',equipo_visitante:'3 Leches',periodo:1,updated_at:new Date().toISOString()};
+  timer={...base,segundos_base:0,estado:'corriendo',ultimo_cambio:new Date().toISOString(),var_equipo_activo:null};
+  await esperar(async()=>/Cuervos vs 3 Leches · corriendo/.test((await estado()).partido||''),20000,'el Director sigue el partido de la página');
+  await esperar(async()=>(await estado()).var===2,70000,'los búferes del VAR vuelven a estar arriba');await sleep(3000);
+  for(const i of iphones)i.estado.congelado=true;await sleep(25000);
+  timer={...base,segundos_base:60,estado:'var',ultimo_cambio:null,var_equipo_activo:'Cuervos'};
+  v=await hasta(v=>v.abierto&&/VAR: /.test(v.mensaje)&&!/guardando/.test(v.mensaje),40000,'la revisión se abre sola con el error').catch(()=>leer());
+  for(const i of iphones)i.estado.congelado=false;
+  verificar(E,'VAR de la página sin video: quedan MANTIENE/PIERDE, Reintentar y la salida de emergencia',v.botones['MANTIENE VAR']?.activo&&v.botones['Reintentar guardar el clip']?.visible&&v.botones['Volver a grabar sin avisar a la liga']?.visible&&v.botones['Cuervos']?.on,{mensaje:v.mensaje,...util(v,'MANTIENE VAR','PIERDE VAR','Cancelar revisión y reanudar','Reintentar guardar el clip','Volver a grabar sin avisar a la liga')});
+  verificar(E,'«Volver a grabar sin avisar a la liga» responde',await pulsar('Volver a grabar sin avisar a la liga')==='ok');
+  await hasta(v=>!v.abierto,10000,'se cierra').then(()=>verificar(E,'la salida de emergencia cierra la revisión',true),x=>verificar(E,'la salida de emergencia cierra la revisión',false,x.message));
+  await esperar(()=>grabando(),12000,'vuelven a grabar').then(()=>verificar(E,'y los iPhones vuelven a grabar aunque la página siga en VAR',true),x=>verificar(E,'y los iPhones vuelven a grabar aunque la página siga en VAR',false,x.message));
+  await sleep(7000);const e=await estado();verificar(E,'la página aún en VAR no vuelve a abrir otro VAR',e.flujo.fase==='normal',e.flujo.fase);
+  timer={...base,segundos_base:60,estado:'finalizado',ultimo_cambio:null,var_equipo_activo:null};await sleep(4000);
+ }finally{cdp.cerrar();}
+}
 async function sinpartido(){const E='sin partido en el cronómetro';
  await api('/liga/logout',{});timer=null;
  await esperar(async()=>{const e=await estado();return e.flujo.fase==='normal'&&/sin partido/.test(e.partido||'');},20000,'el Director ve que no hay partido al aire');
@@ -151,7 +335,7 @@ async function pagina(){const E='VAR marcado en la página';
  await sleep(6000);
  timer={...base,periodo:1,segundos_base:1380,estado:'entretiempo',ultimo_cambio:null,var_equipo_activo:null};
  await esperar(()=>!iphones.some(i=>i.estado.grabando),20000,'pausa del entretiempo').then(()=>verificar(E,'entretiempo: los iPhones dejan de grabar',true),x=>verificar(E,'entretiempo: los iPhones dejan de grabar',false,x.message));
- const cierre=transferencia.contextos.filter(c=>c.fixture===900&&c.cerrar_periodo===true);verificar(E,'el entretiempo sí cierra el periodo en el iPhone',cierre.length>0,cierre.map(c=>c.camara+' P'+c.periodo));
+ // (sin sesión de la liga el Director no manda contexto al iPhone: ese contrato se revisa en el escenario básico)
  timer={...base,periodo:2,segundos_base:0,estado:'corriendo',ultimo_cambio:new Date().toISOString(),var_equipo_activo:null};
  await esperar(()=>grabando(),20000,'graban el 2T').then(()=>verificar(E,'segundo tiempo: vuelven a grabar',true),x=>verificar(E,'segundo tiempo: vuelven a grabar',false,x.message));
  await sleep(14000);
@@ -191,10 +375,12 @@ async function vuelta(){const E='búfer circular (da la vuelta)';
 // ---------- ejecución ----------
 let codigo=0;
 try{
- const comunes=ESCENARIOS.filter(e=>['basico','reinicio','sinpartido','pagina'].includes(e));
+ const comunes=ESCENARIOS.filter(e=>['basico','ancla','reinicio','caida','sinpartido','pagina'].includes(e));
  if(comunes.length){console.log('== Director real + 2 iPhones falsos (búfer de 10 min)');await levantar();
-  for(const e of comunes){try{await ({basico,reinicio,sinpartido,pagina})[e]();}catch(x){verificar(e,'el escenario terminó',false,x.message);}}
+  for(const e of comunes){try{await ({basico,ancla,reinicio,caida,sinpartido,pagina})[e]();}catch(x){verificar(e,'el escenario terminó',false,x.message);}}
   await bajar();}
+ if(ESCENARIOS.includes('conobs')){console.log('== Director real + OBS falso');await levantar({conObs:true});try{await conobs();}catch(x){verificar('conobs','el escenario terminó',false,x.message);}await bajar();}
+ if(ESCENARIOS.includes('ventana')){console.log('== Director real + la ventana en un navegador');await levantar();try{await ventana();}catch(x){verificar('ventana','el escenario terminó',false,x.message);}await bajar();}
  if(ESCENARIOS.includes('nopausa')){console.log('== Director real + un iPhone que no confirma la pausa');await levantar({ignorarDetener:true});try{await nopausa();}catch(x){verificar('nopausa','el escenario terminó',false,x.message);}await bajar();}
  if(ESCENARIOS.includes('vuelta')){console.log('== Director real con búfer de 1 minuto');await levantar({varMin:1});try{await vuelta();}catch(x){verificar('vuelta','el escenario terminó',false,x.message);}await bajar();}
 }catch(e){console.error('La prueba no pudo correr: '+e.message);codigo=2;}
