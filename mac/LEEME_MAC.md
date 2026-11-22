@@ -3,6 +3,30 @@
 Si estás corriendo en el Mac del usuario (macOS) y te piden "compilar las apps" o "las instrucciones del Mac",
 haz esto. El usuario escribe en español de Chile.
 
+## Compilación del 22-11-2026: ramas con los arreglos del VAR (léelo primero)
+Los valores por defecto del script (`director-app`, `iphone-completa`) están viejos. Para esta entrega:
+
+```bash
+cd ~/cerritos-build/director && git fetch origin arreglos-2211 && git checkout -B arreglos-2211 origin/arreglos-2211
+RAMA_DIRECTOR=arreglos-2211 RAMA_CAMARA=arreglos-camara-2211 bash mac/compilar_apps_mac.sh
+```
+
+- **Director (`arreglos-2211`)**: trae la revisión del VAR del 21-11 (15 arreglos, `tareas/REVISION_VAR_2111.md`) y los
+  arreglos del 22-11 (`tareas/ARREGLOS_2211.md`). Todo se probó en Windows; **en macOS no se ha ejecutado nada**.
+  Antes de entregar el .dmg, comprueba en el Mac:
+  1. `git -C ~/cerritos-build/director log --oneline -1` muestra el commit que dice el informe del usuario.
+  2. Las pruebas: `cd ~/cerritos-build/director && (cd apps/gimbal-director/live && npm ci) && node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs`
+     (en Windows: 331 de 331). Si alguna falla solo en el Mac, es un hallazgo: anótalo y avísale al usuario.
+  3. Opcional, si hay tiempo: `node apps/lanzador/probar-var.mjs` prueba el VAR de punta a punta con iPhones y OBS falsos
+     (~20 min, con el Director y OBS cerrados). Solo se ha corrido en Windows: usa `python3`, ffmpeg y Chrome sin ventana;
+     si algo de la prueba no anda en macOS, es un problema de la prueba, no del Director. No la arregles sin avisar.
+- **Cámara del iPhone (`arreglos-camara-2211`)**: es `compilar-mac-1611` (la que compilaste el 16-11) más un commit
+  **escrito en Windows sin compilar** en `CameraService.swift`. Qué revisar si no compila: `REVISION_2211.md` en ese repo.
+  Si no se arregla rápido, compila `RAMA_CAMARA=compilar-mac-1611` (igual a la .ipa del 16-11) y avísale al usuario.
+- El protocolo entre el iPhone y el Director no cambió: la .ipa del 16-11 funciona con el Director nuevo.
+- Qué probar con el Director del Mac, un iPhone real y OBS: la lista «Para probar con el equipo real» de
+  `tareas/ARREGLOS_2211.md`.
+
 ## Qué sale
 `mac/compilar_apps_mac.sh` deja en el Escritorio del Mac:
 

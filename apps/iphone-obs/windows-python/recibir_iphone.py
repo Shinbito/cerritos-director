@@ -494,7 +494,8 @@ def servidor(ultimo, puerto, abrir_archivos=None):
         srv = crear_servidor(ultimo, puerto, abrir_archivos)
     except OSError as e:
         raise SystemExit(f"El puerto {puerto} ya esta en uso: quedo un receptor de una sesion anterior. "
-                         f"Cierra los python que sobren en el Administrador de tareas. ({e})")
+                         f"Cierra los python que sobren en el "
+                         f"{'Administrador de tareas' if os.name == 'nt' else 'Monitor de Actividad'}. ({e})")
     srv.serve_forever()
 
 
