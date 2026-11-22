@@ -128,6 +128,16 @@ Si se corta internet, se conserva la grabación y el último partido conocido. R
 
 Antes de elegir equipo puedes cancelar y reanudar. Cerrar con Esc o Volver al Director no resuelve el VAR: V lo abre de nuevo. Un error de captura queda visible y permite salir o reintentar la salida.
 
+El clip sale del búfer del PC y termina en el instante en que se pidió el VAR, aunque el corte parta unos segundos después. Cuando algo falla (revisión del 21-11, `tareas/REVISION_VAR_2111.md`):
+
+- **Un iPhone no confirma la pausa**: el clip se guarda igual y la ventana lo avisa con ⚠; ese iPhone puede seguir grabando.
+- **No se pudo guardar el clip** (aún no había video, falló ffmpeg): **Reintentar guardar el clip**, o V otra vez. Se corta la misma ventana de tiempo del pedido original.
+- **La liga no responde al resolver** (sin internet): el VAR sigue pendiente y MANTIENE/PIERDE se pueden reintentar. Si el partido se reanuda igual, **Volver a grabar sin avisar a la liga** hace que las cámaras graben de nuevo; el VAR se resuelve después en el sitio.
+- **OBS o el director de cámaras no responden**: el VAR se guarda y se resuelve igual; si OBS no volvió a su escena queda anotado en el registro.
+- Un VAR pedido sin partido al aire (amistoso, prueba) queda abierto hasta que lo canceles; ya no se cierra solo.
+
+Prueba completa sin iPhones ni OBS: `node apps/lanzador/probar-var.mjs` (unos 12 min; Director real con iPhones y OBS falsos, todo aislado en `.cache/prueba-var`). Necesita cerrados el Director y OBS.
+
 La duración se configura en Ajustes o en el modal. Reducirla permite recortar el clip actual; aumentarla configura el siguiente. Los VAR archivados se revisan sin cambiar el reloj.
 
 ## Jugadas, cámaras y highlight
