@@ -11,7 +11,8 @@ export async function atenderVar(q,r,{flujo,config}){
    config.minutos=min;res={minutos:min};
   }else if(u.pathname==='/var/clip'){
    const min=u.searchParams.has('min')?Number(u.searchParams.get('min')):config.minutos;if(!Number.isFinite(min)||min<.05||min>config.max)throw Error('Duración de VAR inválida.');
-   config.minutos=min;const f=await flujo.pedir('app',min);res={...f.clip,existente:!!f.existente,...(f.error?{error:f.error}:{})};
+   // aviso (p. ej. un iPhone no confirmó la pausa) va aparte de error: el clip sí se guardó y la ventana no debe tratarlo como fallo.
+   config.minutos=min;const f=await flujo.pedir('app',min);res={...f.clip,existente:!!f.existente,...(f.aviso?{aviso:f.aviso}:{}),...(f.error?{error:f.error}:{})};
   }else if(u.pathname==='/var/equipo')res=await flujo.elegirEquipo(d.lado);
   else if(u.pathname==='/var/reanudar')res=await flujo.reanudar('app',d);
   else res=await flujo.reproducir({alAire:u.searchParams.get('aire')==='1'});

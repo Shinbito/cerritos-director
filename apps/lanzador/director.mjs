@@ -83,7 +83,14 @@ $('verPlanilla').onclick = () => {
 
 async function pedirVar() {
   try {
-    if (ultimo.flujo?.fase && ultimo.flujo.fase !== 'normal') {await visorVar.abrir(); return;}
+    if (ultimo.flujo?.fase && ultimo.flujo.fase !== 'normal') {
+      // Quedó en error sin clip: pedirlo otra vez lo reintenta (la misma ventana de tiempo). Si no, solo se enfoca la revisión.
+      if (ultimo.flujo.fase === 'error' && !ultimo.flujo.clip) {
+        await api('/var/clip', {}).catch(error);
+        ultimo = await api('/estado'); visorVar.actualizar(ultimo.flujo);
+      }
+      await visorVar.abrir(); return;
+    }
     visorVar.preparar();
     await api('/var/clip?min=' + $('segundosVar').value / 60, {});
     ultimo = await api('/estado');
@@ -230,7 +237,7 @@ async function tick() {
     $('partido').textContent = ultimo.partido;
     const nombres = {normal: 'Listo', cortando: 'Deteniendo grabación…', clip: 'VAR: guardando clip…',
       listo: 'VAR listo para el árbitro', reproduciendo: 'Reproduciendo VAR', reanudando: 'Volviendo al partido…', error: 'VAR requiere atención'};
-    $('fase').textContent = nombres[f.fase] + ' · ' + ultimo.grabacion.motivo + (f.error ? ' · ' + f.error : '');
+    $('fase').textContent = nombres[f.fase] + ' · ' + ultimo.grabacion.motivo + (f.error ? ' · ' + f.error : '') + (f.aviso ? ' · ⚠ ' + f.aviso : '');
     $('reproducirVar').disabled = !f.clip;
     conexiones();
     const p = ultimo.datosPartido || {};

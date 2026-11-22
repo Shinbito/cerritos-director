@@ -34,22 +34,41 @@ export const correr=args=>new Promise((ok,fail)=>{const p=registrar(spawn(FFMPEG
  let err='';p.stderr.on('data',d=>{err=(err+d).slice(-800);});p.on('error',fail);p.on('exit',c=>c?fail(Error(err.trim().split('\n').pop()||'ffmpeg '+c)):ok());});
 
 // tramos que cubren los ultimos `seg` segundos, del mas viejo al mas nuevo (el ultimo se esta escribiendo: igual se lee)
-export function tramos(dir,seg){let fs_=[];try{fs_=fs.readdirSync(dir).filter(f=>/^seg\d+\.ts$/.test(f));}catch{return [];}
+// Con su hora de última escritura ({f,t}): el contenido de cada tramo va desde la hora del anterior hasta la suya.
+export function tramosConHora(dir,seg){let fs_=[];try{fs_=fs.readdirSync(dir).filter(f=>/^seg\d+\.ts$/.test(f));}catch{return [];}
  const ahora=Date.now();return fs_.map(f=>({f:resolve(dir,f),t:fs.statSync(resolve(dir,f)).mtimeMs}))
-  .filter(x=>ahora-x.t<=(seg+SEG+3)*1000&&fs.statSync(x.f).size>0).sort((a,b)=>a.t-b.t).map(x=>x.f);}
+  .filter(x=>ahora-x.t<=(seg+SEG+3)*1000&&fs.statSync(x.f).size>0).sort((a,b)=>a.t-b.t);}
+export function tramos(dir,seg){return tramosConHora(dir,seg).map(x=>x.f);}
+// VAR: de esos tramos solo hacen falta hasta el que contiene el instante pedido. Los posteriores (un reintento hecho
+// mucho después) solo harían más lento el corte. Devuelve los tramos y la hora en que termina su contenido.
+export function tramosHasta(lista,hasta){if(!hasta||!lista.length)return {lista,fin:lista.at(-1)?.t||0};
+ const k=lista.findIndex(x=>x.t>hasta+2000),usados=k>=0?lista.slice(0,k+1):lista;return {lista:usados,fin:usados.at(-1).t};}
 
 export const nombreMomento=(d=new Date())=>{const z=n=>String(n).padStart(2,'0');
  return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSeconds())}`;};
 
+// Un VAR se corta HASTA EL INSTANTE DEL PEDIDO (`hasta`, ms): si el corte parte tarde (la pausa de un iPhone demoró,
+// había otra extracción en curso) se descarta lo que el búfer grabó después. finBuffer = hora del último tramo escrito:
+// a un búfer que se cayó antes del pedido no se le quita video real. Margen de 1 s por el atraso normal del codificador.
+// Sin `hasta` (jugadas y goles) no sobra nada: se corta hasta ahora, como siempre.
+export const MARGEN_FIN=1;
+export function sobraCorte({hasta,ahora=Date.now(),finBuffer=ahora}){return hasta?Math.max(0,Math.round(((Math.min(ahora,finBuffer)-hasta)/1000-MARGEN_FIN)*10)/10):0;}
+export function finBuffer(dir){let t=0;try{for(const f of fs.readdirSync(dir))if(/^seg\d+\.ts$/.test(f))t=Math.max(t,fs.statSync(resolve(dir,f)).mtimeMs);}catch{}return t;}
 // clip de los ultimos `minutos` de cada camara -> CLIPS/<momento>/<camara>.mp4
-export async function sacarClip(camaras,minutos){const seg=Math.round(Math.min(Math.max(minutos,1/60),MAX_MIN)*60);
- let fecha=new Date(),momento=nombreMomento(fecha),dest=resolve(CLIPS,momento);while(fs.existsSync(dest)){fecha=new Date(fecha.getTime()+1000);momento=nombreMomento(fecha);dest=resolve(CLIPS,momento);}fs.mkdirSync(dest,{recursive:true});const hechos=[],errores=[];
- await Promise.all(camaras.map(async n=>{const ts=tramos(carpetaCam(n),seg);if(!ts.length){errores.push(n+': sin video guardado');return;}
-  const junto=resolve(dest,'.'+basename(carpetaCam(n))+'.ts'),final=resolve(dest,n+'.mp4');
+export async function sacarClip(camaras,minutos,hasta=null){const seg=Math.round(Math.min(Math.max(minutos,1/60),MAX_MIN)*60);
+ let fecha=new Date(),momento=nombreMomento(fecha),dest=resolve(CLIPS,momento);while(fs.existsSync(dest)){fecha=new Date(fecha.getTime()+1000);momento=nombreMomento(fecha);dest=resolve(CLIPS,momento);}fs.mkdirSync(dest,{recursive:true});const hechos=[],errores=[],atrasos=[];
+ await Promise.all(camaras.map(async n=>{const dir=carpetaCam(n),fin=finBuffer(dir);
+  // VAR: un búfer que dejó de escribir hace rato no trae la jugada pedida (mostraría video viejo como si fuera el de ahora).
+  if(hasta&&fin&&fin<hasta-(SEG+2)*1000){errores.push(n+': su búfer se detuvo '+Math.round((hasta-fin)/1000)+' s antes del pedido');return;}
+  const atraso=hasta?Math.max(0,(Date.now()-hasta)/1000):0,{lista,fin:finUsado}=tramosHasta(tramosConHora(dir,seg+atraso),hasta);if(!lista.length){errores.push(n+': sin video guardado');return;}
+  const ts=lista.map(x=>x.f),sobra=sobraCorte({hasta,finBuffer:finUsado});
+  const junto=resolve(dest,'.'+basename(dir)+'.ts'),final=resolve(dest,n+'.mp4');
   try{await correr(['-i','concat:'+ts.join('|'),'-c','copy',junto]);
-   const {sondear,argsUltimos}=await import('./media.mjs');await correr(argsUltimos(junto,final,seg,(await sondear(junto)).duracion));hechos.push(n);}
+   const {sondear,argsUltimos}=await import('./media.mjs');await correr(argsUltimos(junto,final,seg,(await sondear(junto)).duracion,sobra));hechos.push(n);
+   // el búfer había dejado de escribir (cámara sin imagen, ffmpeg caído): el clip sirve, pero no llega hasta el pedido
+   if(hasta&&fin&&hasta-fin>3000)atrasos.push(n+': su video termina '+Math.round((hasta-fin)/1000)+' s antes del pedido');}
   catch(e){errores.push(n+': '+e.message);}finally{fs.rmSync(junto,{force:true});}}));
- return {momento,carpeta:dest,segundos:seg,hechos:hechos.sort(),errores};}
+ return {momento,carpeta:dest,segundos:seg,hechos:hechos.sort(),errores,atrasos};}
 
 export function listarClips(){let ms=[];try{ms=fs.readdirSync(CLIPS).filter(m=>/^\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$/.test(m));}catch{}
  return ms.sort().reverse().slice(0,40).map(m=>({momento:m,videos:fs.readdirSync(resolve(CLIPS,m)).filter(f=>/^[\w .-]+\.mp4$/i.test(f)&&!f.startsWith('.')).sort()}))
@@ -85,15 +104,22 @@ export async function obsActivarRepeticion(){const [e]=await obsPedir([['GetRepl
  if(!e.ok)return 'Búfer de repetición de OBS apagado en Ajustes > Salida (solo se guardan las cámaras)';
  if(e.datos.outputActive)return 'Búfer de repetición de OBS activo';
  const [s]=await obsPedir([['StartReplayBuffer']]);return s.ok?'Búfer de repetición de OBS encendido':'OBS: '+s.error;}
-// guarda la repeticion y la copia al momento del VAR como "Al aire.<ext>"
-export async function obsGuardarRepeticion(dest,segundos=30){const [g]=await obsPedir([['SaveReplayBuffer']]);if(!g.ok)throw Error(g.error);
+// Pide a OBS guardar el búfer de repetición y espera SU archivo. Mientras OBS no termina de escribirlo,
+// GetLastReplayBufferReplay sigue apuntando a la repetición anterior (un gol y enseguida un VAR): antes se aceptaba
+// cualquier archivo de menos de 15 s y el «Al aire» del VAR podía ser el clip del gol. Solo vale uno escrito tras el pedido.
+export async function obsSalvarRepeticion(){const pedido=Date.now();const [g]=await obsPedir([['SaveReplayBuffer']]);if(!g.ok)throw Error(g.error);
  for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,500));const [u]=await obsPedir([['GetLastReplayBufferReplay']]);
-  const f=u.ok&&u.datos.savedReplayPath;if(f&&fs.existsSync(f)&&Date.now()-fs.statSync(f).mtimeMs<15000){
-   // OBS suele guardar .mkv: se pasa a .mp4 (sin recomprimir) para verlo en la pestana VAR
-   const final=resolve(dest,'Al aire.mp4');
-const {sondear,argsUltimos}=await import('./media.mjs');await correr(argsUltimos(f,final,segundos,(await sondear(f)).duracion));
-   return 'Al aire.mp4';}}
+  const f=u.ok&&u.datos.savedReplayPath;if(f&&fs.existsSync(f)&&fs.statSync(f).mtimeMs>=pedido-1000)return {archivo:f,pedido};}
  throw Error('OBS no entregó el archivo de la repetición');}
+// guarda la repeticion y la copia al momento del VAR como "Al aire.<ext>"
+// hasta (solo el VAR): la repetición se pide a OBS DESPUÉS de cortar las cámaras, así que trae unos segundos más; se le
+// quita esa cola para que «Al aire» termine en el mismo instante que las cámaras (la ventana alinea los ángulos por el
+// final). Medido con OBS simulado (probar-var.mjs, conobs); falta confirmarlo con OBS real.
+export async function obsGuardarRepeticion(dest,segundos=30,hasta=null){const {archivo:f,pedido}=await obsSalvarRepeticion();
+ // OBS suele guardar .mkv: se pasa a .mp4 (sin recomprimir) para verlo en la pestana VAR
+ const final=resolve(dest,'Al aire.mp4'),sobra=sobraCorte({hasta,ahora:pedido,finBuffer:pedido});
+ const {sondear,argsUltimos}=await import('./media.mjs');await correr(argsUltimos(f,final,segundos,(await sondear(f)).duracion,sobra));
+ return 'Al aire.mp4';}
 
 // Fuente propia: nunca cambia una fuente multimedia del usuario. Se restaura la escena al reanudar.
 let escenaVarAnterior=null;

@@ -14,7 +14,7 @@ test('VAR HTTP: pedido concurrente unico, elegir equipo despues, mantener/perder
    await pedir('equipo',{lado:'visita'});assert.equal(liga.actual.estado,'var');assert.equal(liga.actual.var_equipo_activo,'visita');
    terminar({bibliotecaId:'unico',hechos:['iPhone 1']});await primero;assert.equal(f.fase,'listo');
    assert.equal((await pedir('clip')).existente,true);assert.equal((await pedir('equipo',{lado:'local'})).status,400);
-   await pedir('reproducir');assert.equal(f.fase,'reproduciendo');await pedir('reanudar',{tenia_razon});assert.equal(f.fase,'normal');assert.equal(g.deseado(),true);assert.equal(liga.actual.estado,'corriendo');assert.equal(liga.actual.var_visita_disponible,tenia_razon);assert.equal(n,1);
+   await pedir('reproducir');assert.equal(f.fase,'reproduciendo');await pedir('reanudar',{tenia_razon});assert.equal(f.fase,'normal');assert.equal(g.deseado(),true);assert.equal(liga.actual.estado,'corriendo');assert.equal(liga.actual.var_visitante_disponible,tenia_razon);assert.equal(n,1);
   }finally{await new Promise(r=>server.close(r));}
  }
 });

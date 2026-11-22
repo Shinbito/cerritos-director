@@ -110,7 +110,8 @@ export class Liga {
    if(accion==='resolver_var'&&typeof opciones.tenia_razon!=='boolean')throw Error('Indica si el equipo tenía razón en el VAR.');
    const d=await this.#http('cronometro','POST',{fixture_id:this.actual.fixture_id,accion,...(accion==='var'?{lado:opciones.lado}:{}),...(accion==='resolver_var'?{tenia_razon:opciones.tenia_razon}:{})});this.actual={...this.actual,...d.timer};return structuredClone(this.actual);}
   if(this.actual.estado==='entretiempo'&&estado==='corriendo')this.actual.periodo=2;
-  if(estado==='var')this.actual.var_equipo_activo=opciones.lado||'local';else if(this.actual.estado==='var'&&typeof opciones.tenia_razon==='boolean'){this.actual['var_'+(this.actual.var_equipo_activo||'local')+'_disponible']=opciones.tenia_razon;this.actual.var_equipo_activo=null;}
+  // El campo de la visita es var_visitante_disponible (el de la liga real y el que lee la planilla), no var_visita_…
+  if(estado==='var')this.actual.var_equipo_activo=opciones.lado||'local';else if(this.actual.estado==='var'&&typeof opciones.tenia_razon==='boolean'){this.actual['var_'+(this.actual.var_equipo_activo==='visita'?'visitante':'local')+'_disponible']=opciones.tenia_razon;this.actual.var_equipo_activo=null;}
   this.actual.estado=estado;this.actual.ultimo_cambio=String(++this.cambio);return this.partidoActual();
  }
  #guardarSesion(s){this.#sesion={access:s.access_token,refresh:s.refresh_token,email:s.usuario.email,vence:s.expires_at?(typeof s.expires_at==='number'?s.expires_at*1000:Date.parse(s.expires_at)):this.ahora()+(s.expires_in||3600)*1000};}

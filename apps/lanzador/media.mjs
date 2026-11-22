@@ -14,9 +14,12 @@ const exportar=v=>codecMaximo(v,{mac:process.platform==='darwin'});
 export function ejecutar(args,{cwd,signal}={}){return new Promise((ok,fallo)=>{const p=registrar(spawn(FFMPEG,['-hide_banner','-loglevel','error','-y',...args],{cwd,signal,windowsHide:true,stdio:['ignore','ignore','pipe']}));try{os.setPriority(p.pid,os.constants.priority.PRIORITY_BELOW_NORMAL);}catch{}let e='';p.stderr.on('data',b=>e=(e+b).slice(-1800));p.on('error',fallo);p.on('exit',c=>c?fallo(Error(e.trim()||'ffmpeg '+c)):ok());});}
 export function argsRecorte(entrada,salida,inicio,fin){if(!Number.isFinite(inicio)||!Number.isFinite(fin)||inicio<0||fin<=inicio)throw Error('Recorte inválido.');return ['-i',entrada,'-ss',String(inicio),'-t',String(fin-inicio),'-an','-fps_mode','passthrough',...codec(),'-pix_fmt','yuv420p','-video_track_timescale','60000','-movflags','+faststart',salida];}
 // En TS la busqueda rapida salta fotogramas clave. Decodificar antes de -ss evita perder la jugada.
-export function argsUltimos(entrada,salida,segundos,duracion){
+// sobra: segundos del final que se descartan (VAR: lo grabado después del instante del pedido, var.mjs sobraCorte).
+export function argsUltimos(entrada,salida,segundos,duracion,sobra=0){
  if(!Number.isFinite(segundos)||segundos<=0||!Number.isFinite(duracion)||duracion<=0)throw Error('Duración de clip inválida.');
- return argsRecorte(entrada,salida,Math.max(0,duracion-segundos),duracion);
+ if(!(sobra>0))return argsRecorte(entrada,salida,Math.max(0,duracion-segundos),duracion);
+ const fin=Math.max(duracion-sobra,Math.min(duracion,1)),ms=x=>Math.round(x*1000)/1000;
+ return argsRecorte(entrada,salida,ms(Math.max(0,fin-segundos)),ms(fin));
 }
 function fuente(){const f=[resolve(process.env.WINDIR||'C:/Windows','Fonts/arial.ttf'),'/System/Library/Fonts/Supplemental/Arial.ttf','/System/Library/Fonts/Helvetica.ttc','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'].find(f=>fs.existsSync(f));return f?"fontfile='"+f.replaceAll('\\','/').replaceAll(':','\\:')+"':":'';}
 const texto=f=>`drawtext=${fuente()}textfile='${f}':fontcolor=white:fontsize=48:x=50:y=h-120:box=1:boxcolor=black@0.65:boxborderw=16`;

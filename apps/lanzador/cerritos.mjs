@@ -11,7 +11,7 @@ import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,ESCENA_PART
 // y sirve la ventana principal en http://127.0.0.1:8099/ con Director de escena y el selector Dia / Noche
 // (cambia el modelo reiniciando solo el gimbal y el director).
 // Uso: node cerritos.mjs [--abrir]   (--abrir: abre la ventana y apaga todo cuando se cierra)
-import {liga} from './liga.mjs';import {Grabacion,FlujoVar} from './flujo.mjs';import {Iphones,partidoContexto} from './iphones.mjs';import {atenderDirector} from './director-api.mjs';
+import {liga} from './liga.mjs';import {Grabacion,FlujoVar,ladoVar} from './flujo.mjs';import {Iphones,partidoContexto} from './iphones.mjs';import {atenderDirector} from './director-api.mjs';
 import {GooglePKCE} from './oauth.mjs';import {atenderAuth,hostLocal} from './auth-api.mjs';
 import {crearVivo} from './vivo.mjs';import {createRequire} from 'node:module';
 import {crearProduccion} from './produccion.mjs';import {atenderClips,servirVideo} from './clips-api.mjs';
@@ -134,14 +134,20 @@ async function cortarCamara(id){const c=ASIGNACIONES.lista().find(c=>c.id===id),
  const r=await fetch('http://127.0.0.1:8096/cortar?id='+encodeURIComponent(c.id),{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(2500)});
  if(!r.ok)throw Error('OBS no confirmó el corte.');return {ok:true,id:c.id,escena:c.escena,puerto:c.puerto};}
 // clip del VAR: las camaras (siempre) + lo que salio al aire (si OBS tiene el bufer de repeticion encendido)
-async function sacarVar(min){while(varOcupado)await sleep(100);varOcupado=true;
- try{const camaras=[...hijos.keys()].filter(n=>n.startsWith('VAR ')).map(n=>n.slice(4));
+// hasta (solo el VAR): instante del pedido; el clip termina ahí aunque se corte más tarde (var.mjs). Sin él, jugadas y
+// goles se cortan hasta ahora y solo con las cámaras cuyo búfer está vivo, como siempre.
+async function sacarVar(min,{hasta=null}={}){while(varOcupado)await sleep(100);varOcupado=true;
+ try{const vivas=[...hijos.keys()].filter(n=>n.startsWith('VAR ')).map(n=>n.slice(4));
+  // VAR: también la cámara cuyo ffmpeg del búfer se cayó hace instantes (lo ya escrito en disco sirve igual).
+  const camaras=hasta?[...new Set([...vivas,...ASIGNACIONES.lista().map(c=>'iPhone '+(c.puerto-8089)).filter(n=>fs.existsSync(VAR.carpetaCam(n)))])]:vivas;
   if(!ffmpegOk)return {error:'falta ffmpeg (Mac: brew install ffmpeg)'};
-  const r=await VAR.sacarClip(camaras,min);r.obs=false;
-  if(obsListo){try{await VAR.obsGuardarRepeticion(r.carpeta,min*60);r.obs=true;}catch(e){r.errores.push('al aire: '+e.message);}}
+  const r=await VAR.sacarClip(camaras,min,hasta);r.obs=false;
+  if(obsListo){try{await VAR.obsGuardarRepeticion(r.carpeta,min*60,hasta);r.obs=true;}catch(e){r.errores.push('al aire: '+e.message);}}
   if(!r.hechos.length&&!r.obs){fs.rmSync(r.carpeta,{recursive:true,force:true});
    return {error:'no hay video guardado todavía'+(r.errores.length?' ('+r.errores.join('; ')+')':'')};}
-  log(`VAR ${r.momento}: ${r.hechos.length} cámara(s)${r.obs?' + al aire':''}, ${r.segundos} s`);return r;}
+  // Lo que antes se callaba cuando al menos una cámara salía bien: una cámara que falta o cuyo video quedó atrás.
+  const faltas=[...(r.atrasos||[]),...r.errores.filter(e=>!e.startsWith('al aire'))];if(hasta&&faltas.length)r.aviso='Revisa las cámaras: '+faltas.join('; ')+'.';
+  log(`VAR ${r.momento}: ${r.hechos.length} cámara(s)${r.obs?' + al aire':''}, ${r.segundos} s${faltas.length?' · '+faltas.join('; '):''}`);return r;}
  finally{varOcupado=false;}}
 // --- Partido en vivo (pagina de la liga): el iPhone graba solo segun el cronometro (reglas en partido.mjs).
 const TIMER_URL=process.env.CERRITOS_TIMER_URL||'https://ligacerritos.cl/api/en-vivo/timer';
@@ -161,19 +167,29 @@ OBS_CLI.on('StreamStateChanged',d=>{obsTransmitiendo=!!d.outputActive;avisarTran
 async function aplicarGrabacion(){avisarTransmision();if(FLUJO.activo)CAMARAS.individuales.clear();if(obsListo&&GRAB_OBS.modo)GRAB_OBS.aplicar(GRABACION.deseado(),partido||liga.actual).catch(e=>log('OBS grabación: '+e.message));await CAMARAS.aplicar(()=>GRABACION.deseado());}
 let directorAntes=null,escenaAntes=null;
 async function modoDirector(auto){const r=await fetch('http://127.0.0.1:8096/modo?auto='+auto,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('No se pudo suspender el director.');}
+// Suspende el director automático de cámaras mientras dura el VAR. Puede no estar (equipo sin IA, reiniciándose, caído):
+// el VAR no depende de él. Antes un 8096 sin respuesta botaba el VAR entero ("fetch failed", sin clip).
 async function prepararVar(){
  await PRODUCCION.repeticion.interrumpir();
- if(!obsListo)return;
- const r=await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('El director no responde.');
- const d=await r.json();directorAntes=d.auto;escenaAntes=d.programa||d.escena;await modoDirector(false);
+ if(!obsListo||directorAntes!==null)return;
+ // 800 ms: un director vivo responde en milisegundos; uno caído no debe atrasar el VAR (en Windows un puerto cerrado tarda ~2 s en rechazar).
+ try{const r=await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(800)});if(!r.ok)throw Error('HTTP '+r.status);
+  const d=await r.json();escenaAntes=d.programa||d.escena||null;await modoDirector(false);directorAntes=!!d.auto;}
+ catch(e){directorAntes=null;escenaAntes=null;log('VAR: el director de cámaras no responde ('+e.message+'); el clip se guarda igual.');}
 }
 const FLUJO=new FlujoVar(GRABACION,{
  estaGrabando:async()=>(await CAMARAS.estado()).some(c=>c.grabando),
  aplicarGrabacion:()=>aplicarGrabacion(),
- sacarClip:async min=>{await prepararVar();const r=await sacarVar(min);if(!r.error){const c=await PRODUCCION.guardarResultado('var',r,{equipo:FLUJO.lado||FLUJO.opciones?.lado||partido?.var_equipo_activo});r.bibliotecaId=c.id;}return r;},
+ sacarClip:async(min,{hasta=null}={})=>{await prepararVar();const r=await sacarVar(min,{hasta});if(!r.error){const c=await PRODUCCION.guardarResultado('var',r,{equipo:FLUJO.lado||FLUJO.opciones?.equipo||null});r.bibliotecaId=c.id;
+   // el equipo se eligió mientras se guardaba el clip: el archivo toma su nombre igual
+   if(FLUJO.lado&&c.equipo!==FLUJO.lado)try{PRODUCCION.biblioteca().equipoVar(c.id,FLUJO.lado);}catch(e){log('VAR: '+e.message);}}return r;},
  equipoElegido:async(lado,clip)=>{if(clip?.bibliotecaId)PRODUCCION.biblioteca().equipoVar(clip.bibliotecaId,lado);},
  reproducir:async(clip,opciones)=>{if(opciones?.alAire&&obsListo)try{const b=PRODUCCION.biblioteca(),c=b.clip(clip.bibliotecaId);await VAR.obsReproducir({carpeta:b.dir,archivo:c.archivo},escenaAntes);}catch(e){log('VAR en ventana; OBS: '+e.message);}},
- volver:async()=>{if(obsListo){await VAR.obsVolver();if(directorAntes!==null)await modoDirector(directorAntes);}directorAntes=null;},
+ // Cada paso por separado: que el director de cámaras no responda no impide devolver la escena de OBS (ni al revés).
+ volver:async()=>{const fallos=[];
+  if(obsListo){try{await VAR.obsVolver();}catch(e){fallos.push('escena: '+e.message);}
+   if(directorAntes!==null)try{await modoDirector(directorAntes);}catch(e){fallos.push('director de cámaras: '+e.message);}}
+  directorAntes=null;if(fallos.length)throw Error(fallos.join('; '));},
  avisarLiga:async(estado,opciones)=>{if(liga.mock)return liga.cambiarEstado(estado,{...opciones,interno:true});if(!liga.estadoSesion().conectado)throw Error('Inicia sesión en la liga para marcar el VAR.');await liga.partidoActual();await liga.cambiarEstado(estado,opciones);}
 },log);
 const PRODUCCION=crearProduccion({guardarPelota:(b,c,hasta)=>PELOTA_CLIPS.guardar(b,c,hasta),fuenteVivo:escena=>escena===ESCENA_PARTIDO?ASIGNACIONES.lista().find(c=>c.escena===camaraPartido)?.fuente||ESCENA_PARTIDO:ASIGNACIONES.lista().find(c=>c.escena===escena)?.fuente,partido:()=>partido||liga.actual,extraer:sacarVar,limpiarExtraido:r=>{const dir=resolve(r.carpeta);if(dir.startsWith(resolve(VAR.CLIPS)+sep))fs.rmSync(dir,{recursive:true,force:true});},enVar:()=>FLUJO.activo,log,observar:async()=>{try{if(OPCIONES.sinDispositivos)throw Error('Sin dispositivos.');const d=await(await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(1000)})).json(),c=d.camaras.find(c=>c.alAire),cfg=JSON.parse(fs.readFileSync(CONFIG_DIRECTOR,'utf8')),fuente=cfg.cameras.find(k=>k.id===c?.id),puerto=Number(new URL(fuente?.url||'http://localhost').port),i=CAMARAS.estados.findIndex(c=>c.puerto===puerto);return {camara:i>=0?'iPhone '+(puerto-8089):'Al aire',escena:d.escena,fps:CAMARAS.estados[i]?.fps||60};}catch{return {camara:iphones.length===1?'iPhone '+(ASIGNACIONES.lista().find(c=>c.conectado).puerto-8089):'Al aire',fps:60};}}});
@@ -201,7 +217,8 @@ async function vigilarPartido(){while(true){let t;
  if(auto.grabar||d.grabar===false){if(t?.estado==='entretiempo'&&GRABACION.estadoPartido!=='entretiempo'||t?.estado==='corriendo'&&GRABACION.estadoPartido==='entretiempo')CAMARAS.individuales.clear();GRABACION.partido(d.grabar,t?.estado);}
  await FLUJO.timer(t);
  try{ENVIVO.paso(t,{grabar:GRABACION.deseado(),terminado:d.eventos.some(e=>e.startsWith('partido: detener'))});}catch(e){log('En vivo: '+e.message);}
- if(d.var&&!FLUJO.activo)FLUJO.pedir('pagina',configVar.minutos,{lado:t?.var_equipo_activo}).catch(e=>log('VAR: '+e.message));
+ // var_equipo_activo llega como "local"/"visita" o como el NOMBRE del equipo (así lo guarda el sitio): ladoVar lo resuelve.
+ if(d.var&&!FLUJO.activo)FLUJO.pedir('pagina',configVar.minutos,{lado:ladoVar(t?.var_equipo_activo,t),equipo:t?.var_equipo_activo||null}).catch(e=>log('VAR: '+e.message));
  if(GRABACION.deseado()!==null)await aplicarGrabacion().catch(e=>log(e.message));
  await sleep(2000);
 }}
