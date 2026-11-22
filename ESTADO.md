@@ -27,9 +27,12 @@ highlights y seguimiento automático del gimbal. Sirve para retomar en un chat n
 ```
 cd apps/lanzador && node --test *.test.mjs        # 206/206 el 06-11-2026 (~3,5 min)
 node apps/lanzador/probar-fase-b.mjs 20 informe.json   # simulación de partido completo (ffmpeg CPU)
-node apps/lanzador/probar-var.mjs                      # VAR de punta a punta sin hardware (~12 min; Director y OBS cerrados)
+node apps/lanzador/probar-var.mjs                      # Director de punta a punta sin hardware (~17 min; Director y OBS cerrados)
 ```
 Revisión del VAR del 21-11-2026 (15 hallazgos, qué quedó sin verificar con hardware): `tareas/REVISION_VAR_2111.md`.
+Arreglos del 22-11-2026 fuera del VAR (Director pegado cada 2 s, receptores que compartían puerto, página web que movía
+el gimbal, Cerritos Cámara del PC al día), con qué ramas se compila en el Mac (Director y cámara del iPhone) y lo que
+quedó sin tocar: `tareas/ARREGLOS_2211.md`. Instrucciones del Mac para esta entrega: `mac/LEEME_MAC.md`.
 
 ## Pendientes
 1. Probar con los iPhones reales en un partido o amistoso (cortes por USB, subida al VPS real).
