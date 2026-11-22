@@ -49,7 +49,13 @@ const pidsFfmpeg=patron=>new Promise(r=>execFile('powershell',['-NoProfile','-Co
 // ---------- preparación ----------
 for(const [p,que] of [[8099,'un Cerritos Director abierto (ciérralo)'],[4455,'OBS abierto con WebSocket (ciérralo: la prueba no debe tocar tu OBS)'],[PUERTO,'el puerto de la prueba ocupado'],[8090,'un receptor de iPhone en 8090'],[8091,'un receptor de iPhone en 8091'],[8096,'el director de OBS en 8096'],...PUERTOS_IPHONE.map(p=>[p,'el puerto '+p+' ocupado']),[23461,'el puerto 23461 ocupado']])
  if(await abierto(p)){console.error('No se puede probar: hay '+que+'.');process.exit(2);}
-for(const d of ['home','tmp','local','clips'])fs.mkdirSync(resolve(DIR,d),{recursive:true});
+// Cada corrida parte de cero: solo se borran las carpetas que crea esta prueba dentro de DIR, nunca DIR entero, y solo
+// si DIR es de esta prueba (lleva su marca) para no borrar por error una carpeta ajena pasada en --dir.
+const MARCA=resolve(DIR,'.prueba-var'),SUB=['home','tmp','local','clips'];
+if(!fs.existsSync(MARCA)&&SUB.some(d=>fs.existsSync(resolve(DIR,d)))){console.error('No se puede probar: '+DIR+' ya tiene carpetas (home, tmp, local o clips) que no son de esta prueba. Usa otra con --dir.');process.exit(2);}
+fs.mkdirSync(DIR,{recursive:true});fs.writeFileSync(MARCA,'Carpeta de trabajo de apps/lanzador/probar-var.mjs: se vacía en cada corrida.\n');
+for(const d of SUB){fs.rmSync(resolve(DIR,d),{recursive:true,force:true});fs.mkdirSync(resolve(DIR,d),{recursive:true});}
+fs.rmSync(resolve(DIR,'cerritos.log'),{force:true});
 fs.writeFileSync(resolve(DIR,'local','camaras.json'),JSON.stringify(UDID.map((udid,i)=>({udid,dispositivo:'iPhone falso '+(i+1),id:'iphone'+(i+1),nombre:'iPhone '+(i+1),escena:'Cámara '+(i+1),fuente:'IPhone '+(i+1),puerto:8090+i,gimbal:false}))));
 let timer=null;const servidorLiga=http.createServer((q,r)=>{if(q.url.startsWith('/timer')){r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(timer));}else{r.writeHead(404,{'Content-Type':'application/json'});r.end('{"error":"liga de prueba"}');}});
 await new Promise(r=>servidorLiga.listen(0,'127.0.0.1',r));const pLiga=servidorLiga.address().port;

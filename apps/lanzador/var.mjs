@@ -61,9 +61,13 @@ export async function sacarClip(camaras,minutos,hasta=null){const seg=Math.round
   // VAR: un búfer que dejó de escribir hace rato no trae la jugada pedida (mostraría video viejo como si fuera el de ahora).
   if(hasta&&fin&&fin<hasta-(SEG+2)*1000){errores.push(n+': su búfer se detuvo '+Math.round((hasta-fin)/1000)+' s antes del pedido');return;}
   const atraso=hasta?Math.max(0,(Date.now()-hasta)/1000):0,{lista,fin:finUsado}=tramosHasta(tramosConHora(dir,seg+atraso),hasta);if(!lista.length){errores.push(n+': sin video guardado');return;}
-  const ts=lista.map(x=>x.f),sobra=sobraCorte({hasta,finBuffer:finUsado});
+  const ts=lista.map(x=>x.f);
   const junto=resolve(dest,'.'+basename(dir)+'.ts'),final=resolve(dest,n+'.mp4');
   try{await correr(['-i','concat:'+ts.join('|'),'-c','copy',junto]);
+   // La hora del último tramo se mira DESPUÉS de leerlo: lo que ffmpeg alcanza a leer mientras parte (más con el PC
+   // cargado) también es cola que sobra. Mirándola antes, el clip terminaba hasta 1,3 s después del instante pedido.
+   let finLeido=finUsado;try{finLeido=Math.max(finUsado,fs.statSync(ts.at(-1)).mtimeMs);}catch{}
+   const sobra=sobraCorte({hasta,finBuffer:finLeido});
    const {sondear,argsUltimos}=await import('./media.mjs');await correr(argsUltimos(junto,final,seg,(await sondear(junto)).duracion,sobra));hechos.push(n);
    // el búfer había dejado de escribir (cámara sin imagen, ffmpeg caído): el clip sirve, pero no llega hasta el pedido
    if(hasta&&fin&&hasta-fin>3000)atrasos.push(n+': su video termina '+Math.round((hasta-fin)/1000)+' s antes del pedido');}
