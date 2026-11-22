@@ -24,6 +24,11 @@ test('ladoVar: local/visita, «visitante» y el NOMBRE del equipo que guarda el 
  assert.equal(ladoVar('Otro equipo',p),null);assert.equal(ladoVar(null,p),null);assert.equal(ladoVar('',p),null);
  assert.equal(ladoVar('Real',{equipo_local:'Real A',equipo_visitante:'Real B'}),null,'ambiguo: lo elige el operador');
 });
+test('si un iPhone no confirma la pausa el clip se guarda igual y queda el aviso',async()=>{
+ let extracciones=0;const {f,registro}=entorno({aplicarGrabacion:async()=>{throw Error('Los iPhones no confirmaron la pausa.');},sacarClip:async()=>{extracciones++;return {hechos:['iPhone 1']};}});
+ const r=await f.pedir('app');assert.equal(extracciones,1);assert.equal(f.fase,'listo');assert.equal(r.error,undefined,'el aviso no viaja como error');
+ assert.match(r.aviso,/no confirmaron la pausa/);assert.match(f.resumen().aviso,/no confirmaron la pausa/);assert.ok(registro.some(t=>/clip se guarda igual/.test(t)));
+});
 test('el clip se corta hasta el instante del pedido y un pedido tras un error SIN clip reintenta la misma ventana',async()=>{
  const pedidos=[];let n=0;const {f}=entorno({sacarClip:async(min,o)=>{pedidos.push({min,...o});return ++n===1?{error:'no hay video guardado todavía'}:{bibliotecaId:'c1',hechos:['iPhone 1']};}});
  const antes=Date.now(),r1=await f.pedir('app',.25);assert.equal(r1.error,'no hay video guardado todavía');assert.equal(f.fase,'error');
@@ -90,10 +95,10 @@ test('ventana del VAR: quién puede decidir, cancelar, reintentar y forzar segú
  assert.equal(textoPedido('local',p),'Cuervos');assert.equal(textoPedido('visita',p),'3 Leches');assert.equal(textoPedido('Otro',p),'Otro','un valor desconocido se muestra tal cual, no como el visitante');
 });
 test('API local del VAR: el aviso viaja aparte del error y «forzar» llega al flujo',async()=>{
- const {f}=entorno({sacarClip:async()=>({bibliotecaId:'c1',hechos:['iPhone 2'],aviso:'Revisa las cámaras: iPhone 1: sin video guardado.'})});
+ const {f,g}=entorno({aplicarGrabacion:async()=>{if(g.deseado()===false)throw Error('Los iPhones no confirmaron la pausa.');}});
  const server=http.createServer((q,r)=>atenderVar(q,r,{flujo:f,config:{minutos:.5,max:10}}));await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const pedir=async(ruta,d={})=>{const r=await fetch('http://127.0.0.1:'+server.address().port+'/var/'+ruta,{method:'POST',headers:{'X-Cerritos':'1'},body:JSON.stringify(d)});return {status:r.status,...await r.json()};};
- try{const r=await pedir('clip');assert.equal(r.status,200);assert.equal(r.error,undefined);assert.match(r.aviso,/iPhone 1/);
+ try{const r=await pedir('clip');assert.equal(r.status,200);assert.equal(r.error,undefined);assert.match(r.aviso,/no confirmaron/);
   f.lado='local';f.a.avisarLiga=async()=>{throw Error('Sin red');};assert.equal((await pedir('reanudar',{tenia_razon:false})).status,400);
   assert.equal((await pedir('reanudar',{forzar:true})).status,200);assert.equal(f.fase,'normal');
  }finally{await new Promise(r=>server.close(r));}

@@ -48,8 +48,10 @@ export class FlujoVar {
   this.#paso('cortando');this.log('VAR pedido desde '+origen);
   try{
    this.g.iniciarVar(false);
-   this.g.reanudarGrabando=await this.a.estaGrabando();await this.a.aplicarGrabacion();
-   // Si la liga no responde al marcar el equipo, se elige después, con el clip ya guardado.
+   // La pausa de los iPhones no condiciona el clip (sale del búfer del PC): si uno no confirma, se avisa y se sigue.
+   try{this.g.reanudarGrabando=await this.a.estaGrabando();await this.a.aplicarGrabacion();}
+   catch(e){this.aviso=e.message;this.log('VAR: '+e.message+' El clip se guarda igual.');}
+   // Lo mismo si la liga no responde al marcar el equipo: se elige después, con el clip ya guardado.
    if(origen==='app'&&opciones.lado)try{await this.elegirEquipo(opciones.lado);}catch(e){this.aviso=[this.aviso,'No se pudo marcar el equipo en la liga: '+e.message].filter(Boolean).join(' ');this.log('VAR: '+e.message);}
    await this.#capturar();
   }catch(e){this.error=e.message;this.#paso('error');this.log('VAR: '+e.message);}
