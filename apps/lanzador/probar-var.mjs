@@ -12,7 +12,7 @@
 // real en un Edge/Chrome sin ventana) · vuelta (búfer circular de 1 min; no va por defecto, dura 2,5 min).
 // Sale con código 1 si alguna verificación falla. Informe en <dir>/resultado.json y registro en <dir>/cerritos.log.
 import {spawn,execFile} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';import net from 'node:net';import http from 'node:http';
-import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';import {createRequire} from 'node:module';
+import {resolve,dirname} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';import {createRequire} from 'node:module';
 import {crearIphoneFalso,crearTransferenciaFalsa,leerFila,ANCHO} from './pruebas-var/iphone-falso.mjs';import {crearObsFalso} from './obs-falso.mjs';import {abrirCDP,navegadorInstalado} from './diseno.mjs';
 const AQUI=dirname(fileURLToPath(import.meta.url)),CERRITOS=resolve(AQUI,'cerritos.mjs');
 const arg=(n,d)=>{const i=process.argv.indexOf(n);return i>=0?process.argv[i+1]:d;};
@@ -60,7 +60,7 @@ fs.rmSync(resolve(DIR,'cerritos.log'),{force:true});
 fs.writeFileSync(resolve(DIR,'local','camaras.json'),JSON.stringify(UDID.map((udid,i)=>({udid,dispositivo:'iPhone falso '+(i+1),id:'iphone'+(i+1),nombre:'iPhone '+(i+1),escena:'Cámara '+(i+1),fuente:'IPhone '+(i+1),puerto:8090+i,gimbal:false}))));
 let timer=null;const servidorLiga=http.createServer((q,r)=>{if(q.url.startsWith('/timer')){r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(timer));}else{r.writeHead(404,{'Content-Type':'application/json'});r.end('{"error":"liga de prueba"}');}});
 await new Promise(r=>servidorLiga.listen(0,'127.0.0.1',r));const pLiga=servidorLiga.address().port;
-let iphones=[],transferencia=null,cerritos=null,registro=null,obs=null,director=null,tListo=0;
+let iphones=[],transferencia=null,cerritos=null,registro=null,obs=null,director=null,tListo=0,receptorHuerfano=null;
 // OBS falso (obs-falso.mjs) servido por WebSocket en 4455. Agrega lo que el VAR usa y el falso no trae: el Replay Buffer
 // entrega un archivo de verdad y la fuente multimedia "reproduce".
 async function crearObs(){
@@ -94,13 +94,24 @@ function crearDirector(){let auto=true;const modos=[];
   r.writeHead(404);r.end();});
  return new Promise((ok,fallo)=>{s.once('error',fallo);s.listen(8096,'127.0.0.1',()=>ok({modos,cerrar:()=>new Promise(r=>{s.closeAllConnections?.();s.close(()=>r());})}));});
 }
-async function levantar({varMin=null,ignorarDetener=false,conObs=false}={}){
+// Cuántos procesos distintos escuchan en un puerto (en Windows pueden ser dos si se abre con SO_REUSEADDR).
+const escuchan=puerto=>new Promise(r=>execFile('powershell',['-NoProfile','-Command',`(Get-NetTCPConnection -State Listen -LocalPort ${puerto} -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | Measure-Object).Count`],{windowsHide:true},(e,s)=>r(Number(String(s||'').trim())||0)));
+const MAPA_IPHONES=JSON.stringify(Object.fromEntries(UDID.map((u,i)=>[u,'127.0.0.1:'+PUERTOS_IPHONE[i]])));
+// huerfano: antes de abrir el Director ya hay un receptor en el puerto del iPhone 1, como el que queda de una sesión
+// anterior (en Windows los procesos hijos no mueren con el Director). medirBucle: carga pruebas-var/atraso-bucle.mjs.
+async function levantar({varMin=null,ignorarDetener=false,conObs=false,huerfano=false,medirBucle=false}={}){
  timer=null;   // cada arranque parte sin partido en el cronómetro de prueba (un escenario cortado no deja el suyo)
  iphones=await Promise.all(PUERTOS_IPHONE.map((puerto,i)=>crearIphoneFalso({puerto,fps:FPS,ignorarDetener:ignorarDetener&&i===1})));transferencia=await crearTransferenciaFalsa({});
  if(conObs)obs=await crearObs();
- const env={...process.env,USERPROFILE:resolve(DIR,'home'),HOME:resolve(DIR,'home'),TEMP:resolve(DIR,'tmp'),TMP:resolve(DIR,'tmp'),
+ if(huerfano){const dirPy=resolve(AQUI,'../iphone-obs/windows-python');
+  receptorHuerfano=spawn(PY,['-u',resolve(dirPy,'recibir_iphone.py'),'--udid',UDID[0],'--puerto','8090'],{cwd:dirPy,env:{...process.env,PYTHONPATH:resolve(AQUI,'pruebas-var','python'),CERRITOS_PRUEBA_IPHONES:MAPA_IPHONES},stdio:'ignore',windowsHide:true});
+  await esperar(()=>abierto(8090),20000,'el receptor de la sesión anterior escucha en 8090');}
+ fs.rmSync(resolve(DIR,'bucle.jsonl'),{force:true});
+ // --perfil: además deja un perfil de CPU del Director en <dir>/perfil (*.cpuprofile, se abre en las DevTools de Chrome).
+ const perfil=process.argv.includes('--perfil')?' --cpu-prof --cpu-prof-dir='+resolve(DIR,'perfil').replaceAll('\\','/'):'';
+ const env={...process.env,...(medirBucle?{NODE_OPTIONS:'--import '+pathToFileURL(resolve(AQUI,'pruebas-var','atraso-bucle.mjs')).href+perfil,CERRITOS_PRUEBA_BUCLE:resolve(DIR,'bucle.jsonl')}:{}),USERPROFILE:resolve(DIR,'home'),HOME:resolve(DIR,'home'),TEMP:resolve(DIR,'tmp'),TMP:resolve(DIR,'tmp'),
   CERRITOS_LOCAL_DIR:resolve(DIR,'local'),CERRITOS_CLIPS_DIR:resolve(DIR,'clips'),CERRITOS_TIMER_URL:`http://127.0.0.1:${pLiga}/timer`,CERRITOS_LIGA_URL:`http://127.0.0.1:${pLiga}/api/app/`,
-  CERRITOS_PYTHON:PY,PYTHONPATH:resolve(AQUI,'pruebas-var','python'),CERRITOS_PRUEBA_IPHONES:JSON.stringify(Object.fromEntries(UDID.map((u,i)=>[u,'127.0.0.1:'+PUERTOS_IPHONE[i]]))),
+  CERRITOS_PYTHON:PY,PYTHONPATH:resolve(AQUI,'pruebas-var','python'),CERRITOS_PRUEBA_IPHONES:MAPA_IPHONES,
   // Con OBS, el Director lanzaría su director de cámaras real (IA) en 8096: se le da un Node que no existe para que
   // nunca arranque; la prueba pone uno falso cuando lo necesita.
   CERRITOS_PUERTO:String(PUERTO),CERRITOS_GIMBAL_SALIDA:'iphone',CERRITOS_NODE:conObs?resolve(DIR,'no-existe','node.exe'):process.execPath,OBS_PASSWORD:'prueba',...(varMin?{CERRITOS_VAR_MIN:String(varMin)}:{})};
@@ -116,6 +127,7 @@ async function bajar(){
   if(p.exitCode==null)await new Promise(r=>execFile('taskkill',['/PID',String(p.pid),'/T','/F'],{windowsHide:true},()=>r()));}
  // ffmpeg o receptores que hayan quedado de ESTA prueba (su línea de órdenes nombra la carpeta de la prueba)
  await new Promise(r=>execFile('powershell',['-NoProfile','-Command',`Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${DIR.replace(/'/g,"''")}*' -and $_.ProcessId -ne ${process.pid} -and $_.Name -match 'ffmpeg|python' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`],{windowsHide:true},()=>r()));
+ if(receptorHuerfano){try{receptorHuerfano.kill();}catch{}receptorHuerfano=null;}
  for(const i of iphones)await i.cerrar();iphones=[];if(transferencia){await transferencia.cerrar();transferencia=null;}
  if(director){await director.cerrar().catch(()=>{});director=null;}if(obs){await obs.cerrar().catch(()=>{});obs=null;}registro?.end();await sleep(800);
 }
@@ -155,9 +167,10 @@ async function basico(){const E='básico';
  // El contexto idéntico no se reenvía (iphones.mjs): basta con que ninguno, antes o después del pedido, cierre el periodo.
  const ctx=transferencia.contextos;verificar(E,'la pausa del VAR no cierra el periodo en el iPhone',ctx.length>0&&ctx.every(c=>c.cerrar_periodo===false),ctx.map(c=>c.camara+' P'+c.periodo+' cerrar:'+c.cerrar_periodo));
  await revisarClip(E,r.d.bibliotecaId,t0,15);
- const eq=await api('/var/equipo',{lado:'visita'});verificar(E,'se elige el equipo (visita) y se avisa a la liga',eq.http===200&&eq.d.lado==='visita',eq.d);
+ const teq=Date.now(),eq=await api('/var/equipo',{lado:'visita'});verificar(E,'se elige el equipo (visita) y se avisa a la liga',eq.http===200&&eq.d.lado==='visita',eq.d);
  // datosPartido se refresca con la lectura del cronómetro (cada 2 s)
  e=await esperar(async()=>{const e=await estado();return e.datosPartido?.estado==='var'?e:null;},6000,'la liga en VAR').catch(()=>estado());
+ nota(E,'el Director vio el cambio del cronómetro en '+((Date.now()-teq)/1000).toFixed(1)+' s (ritmo normal del ciclo)');
  verificar(E,'la liga queda en VAR con el equipo',e.datosPartido?.estado==='var'&&e.flujo.lado==='visita',{estado:e.datosPartido?.estado,lado:e.flujo.lado});
  const c2=await clipDe(r.d.bibliotecaId);verificar(E,'el archivo toma el nombre del equipo',/3 Leches/.test(c2?.archivo||''),c2?.archivo);
  const aire=await api('/var/reproducir?aire=1',{});verificar(E,'«Poner al aire» sin OBS no rompe la revisión',aire.http===200,aire.d);
@@ -215,6 +228,32 @@ async function ancla(){const E='corte anclado con atraso';
   verificar(E,n+': el clip termina en el instante pedido, no 40 s después',m.fin>=-2&&m.fin<=2,m.fin+' s','entre -2 y 2 s');
   verificar(E,n+': cubre los 15 s previos',m.cubre>=13.5&&m.cubre<=16.5,m.cubre+' s','15 s');}
  fs.rmSync(r.carpeta,{recursive:true,force:true});
+}
+// Un receptor de una sesión anterior ya ocupa el puerto del iPhone 1: el Director debe usar ese (uno solo escuchando),
+// sin relanzar el suyo una y otra vez, y el VAR debe funcionar igual.
+async function huerfano(){const E='receptor de una sesión anterior';
+ const n=await escuchan(8090);verificar(E,'un solo proceso escucha en el puerto del iPhone 1',n===1,n+' procesos','1');
+ await sesionSimulada();await esperar(()=>grabando(),20000,'grabando').then(()=>verificar(E,'graban los dos iPhones (uno por el receptor que ya estaba)',true),x=>verificar(E,'graban los dos iPhones (uno por el receptor que ya estaba)',false,x.message));
+ await sleep(22000);
+ const {r}=await pedirVar(E,15);verificar(E,'el VAR funciona con las dos cámaras',r.http===200&&!r.d.error&&r.d.hechos?.length===2,r.d.error||r.d.hechos);
+ await api('/var/reanudar',{});
+ const log=fs.readFileSync(resolve(DIR,'cerritos.log'),'utf8').split('===== arranque').at(-1),caidas=(log.match(/iPhone 1 se detuvo/g)||[]).length;
+ verificar(E,'el Director no relanza su receptor una y otra vez',caidas<=1,caidas+' veces','0 o 1');
+ verificar(E,'el registro dice que usa el receptor que ya estaba',/ya lo atiende un receptor/.test(log),(log.match(/iPhone 1[^\n]*/g)||[]).slice(0,3));
+}
+// Cuánto se atrasa el bucle del Director mientras graba (y copia cada trozo de 10 s del búfer a la carpeta del partido).
+async function bucle(){const E='bucle del Director al grabar';
+ await sesionSimulada();await esperar(()=>grabando(),20000,'grabando');const desde=Date.now();await sleep(75000);
+ const ms=fs.readFileSync(resolve(DIR,'bucle.jsonl'),'utf8').trim().split('\n').map(l=>JSON.parse(l)).filter(x=>x.t>=desde+4000),maxs=ms.map(x=>x.max).sort((a,b)=>b-a);
+ let trozos=0;const contar=d=>{for(const f of fs.readdirSync(d,{withFileTypes:true})){if(f.isDirectory())contar(resolve(d,f.name));else if(/[\\/]\.cerritos[\\/]pc[\\/]/.test(resolve(d,f.name))&&f.name.endsWith('.ts'))trozos++;}};contar(resolve(DIR,'clips'));
+ nota(E,'trozos del búfer copiados a la carpeta del partido',trozos);
+ nota(E,'atraso máximo del bucle en cada ventana de 2 s, de mayor a menor (ms)',maxs.slice(0,14));
+ verificar(E,'se copiaron trozos durante la medición',trozos>=6,trozos,'6 o más');
+ // Antes (22-11) el Director guardaba completo.json con fsync cada 2 s y el índice de trozos con cada copia: en un disco
+ // mecánico, 14 o más de estas ventanas pasaban de 100 ms (hasta 1,8 s). Un guardado suelto por un evento real (abrir o
+ // cerrar un tramo) puede pasar de 60 ms; lo que no debe volver es el bloqueo periódico.
+ const lentas=maxs.filter(x=>x>100).length;
+ verificar(E,'grabar no deja pegado al Director una y otra vez (ventanas de 2 s con más de 100 ms de atraso)',lentas<=2,lentas+' de '+maxs.length+' (máximo '+maxs[0]+' ms)','2 o menos');
 }
 // VAR pedido justo después de que se cae el ffmpeg del búfer de una cámara: lo ya guardado en disco debe servir igual.
 async function caida(){const E='búfer recién caído';
@@ -372,7 +411,12 @@ async function nopausa(){const E='un iPhone no confirma la pausa';
  nota(E,'estado tras el pedido',{fase:e.flujo.fase,error:e.flujo.error,clip:!!e.flujo.clip});
  verificar(E,'el clip del VAR se guarda aunque un iPhone no confirme la pausa',!!e.flujo.clip?.bibliotecaId,e.flujo.error||e.flujo.fase,'clip guardado');
  if(e.flujo.clip?.bibliotecaId)await revisarClip(E,e.flujo.clip.bibliotecaId,t0,15);
- const can=await api('/var/reanudar',{});nota(E,'cancelar tras el error',can.d);
+ // El ciclo que lee el cronómetro (cada 2 s) no debe quedar esperando al iPhone que no confirma: se mide cuánto tarda
+ // el Director en mostrar en /estado un cambio del cronómetro mientras el VAR sigue abierto.
+ const tc=Date.now();await api('/var/equipo',{lado:'local'});
+ const visto=await esperar(async()=>(await estado()).datosPartido?.estado==='var',40000,'el Director ve el cronómetro en VAR').then(()=>(Date.now()-tc)/1000,()=>40);
+ verificar(E,'con un iPhone que no pausa, el Director sigue leyendo el cronómetro a su ritmo',visto<=4.5,visto.toFixed(1)+' s','4,5 s o menos');
+ const can=await api('/var/reanudar',{tenia_razon:false});nota(E,'resolver con el iPhone aún sin pausar',can.d);
  const r2=await pedirVar(E,15);const e2=await estado();nota(E,'segundo intento',{fase:e2.flujo.fase,error:e2.flujo.error,clip:!!e2.flujo.clip});
  if(e2.flujo.clip?.bibliotecaId){const c=await clipDe(e2.flujo.clip.bibliotecaId);for(const a of c.archivos){const m=await analizar(resolve(c.carpeta,a.archivo),camaraDe(a.camara).estado.emitido,t0);nota(E,'segundo intento, '+a.camara+' respecto del PRIMER pedido',m);}}
  if((await estado()).flujo.fase!=='normal')await api('/var/reanudar',{});
@@ -394,6 +438,8 @@ try{
   await bajar();}
  if(ESCENARIOS.includes('conobs')){console.log('== Director real + OBS falso');await levantar({conObs:true});try{await conobs();}catch(x){verificar('conobs','el escenario terminó',false,x.message);}await bajar();}
  if(ESCENARIOS.includes('ventana')){console.log('== Director real + la ventana en un navegador');await levantar();try{await ventana();}catch(x){verificar('ventana','el escenario terminó',false,x.message);}await bajar();}
+ if(ESCENARIOS.includes('huerfano')){console.log('== Director real con un receptor de una sesión anterior en el puerto');try{await levantar({huerfano:true});await huerfano();}catch(x){verificar('huerfano','el escenario terminó',false,x.message);}await bajar();}
+ if(ESCENARIOS.includes('bucle')){console.log('== Director real midiendo el atraso de su bucle');await levantar({medirBucle:true});try{await bucle();}catch(x){verificar('bucle','el escenario terminó',false,x.message);}await bajar();}
  if(ESCENARIOS.includes('nopausa')){console.log('== Director real + un iPhone que no confirma la pausa');await levantar({ignorarDetener:true});try{await nopausa();}catch(x){verificar('nopausa','el escenario terminó',false,x.message);}await bajar();}
  if(ESCENARIOS.includes('vuelta')){console.log('== Director real con búfer de 1 minuto');await levantar({varMin:1});try{await vuelta();}catch(x){verificar('vuelta','el escenario terminó',false,x.message);}await bajar();}
 }catch(e){console.error('La prueba no pudo correr: '+e.message);codigo=2;}
