@@ -20,9 +20,11 @@ RAMA_DIRECTOR=arreglos-2211 RAMA_CAMARA=arreglos-camara-2211 bash mac/compilar_a
   3. Opcional, si hay tiempo: `node apps/lanzador/probar-var.mjs` prueba el VAR de punta a punta con iPhones y OBS falsos
      (~20 min, con el Director y OBS cerrados). Solo se ha corrido en Windows: usa `python3`, ffmpeg y Chrome sin ventana;
      si algo de la prueba no anda en macOS, es un problema de la prueba, no del Director. No la arregles sin avisar.
-- **Cámara del iPhone (`arreglos-camara-2211`)**: es `compilar-mac-1611` (la que compilaste el 16-11) más un commit
-  **escrito en Windows sin compilar** en `CameraService.swift`. Qué revisar si no compila: `REVISION_2211.md` en ese repo.
-  Si no se arregla rápido, compila `RAMA_CAMARA=compilar-mac-1611` (igual a la .ipa del 16-11) y avísale al usuario.
+- **Cámara del iPhone (`arreglos-camara-2211`)**: es `compilar-mac-1611` (la rama que quedó del 16-11 al compilar en el
+  Mac) más un commit **escrito en Windows sin compilar** en `CameraService.swift`. Qué revisar si no compila:
+  `REVISION_2211.md` en ese repo. **La cámara es el paso 1 y el script se detiene ante un error (`set -e`): si no compila,
+  tampoco sale el Director.** Si no se arregla rápido, vuelve a correr todo con `RAMA_CAMARA=compilar-mac-1611` y avísale
+  al usuario.
 - El protocolo entre el iPhone y el Director no cambió: la .ipa del 16-11 funciona con el Director nuevo.
 - Qué probar con el Director del Mac, un iPhone real y OBS: la lista «Para probar con el equipo real» de
   `tareas/ARREGLOS_2211.md`.

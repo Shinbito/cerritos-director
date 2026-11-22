@@ -10,7 +10,7 @@ con todas las letras qué está probado y qué no. La revisión del VAR (15 hall
 | Director | rama `arreglos-2211` (repo `cerritos-director`), worktree `D:\fb-revision-var` | Sí, en Windows (abajo). **En macOS no se ha ejecutado nada.** |
 | App para el Mac (Director .dmg) | la misma rama; se compila en el Mac con `RAMA_DIRECTOR=arreglos-2211` | No: falta compilarla y probarla en el Mac |
 | Cámara del iPhone | rama `arreglos-camara-2211` (repo `cerritos-camera-ios`), worktree `D:\cerritos-camara-arreglos` | No: **escrito sin compilar**; falta compilar en el Mac y probar en un iPhone |
-| Cerritos Cámara (PC) | `D:\Cerritos-entregas\apps-20261122\Cerritos Camara PC` | Sí: arrancada y probada aquí |
+| Cerritos Cámara (PC) | `D:\Cerritos-entregas\apps-20261122\Cerritos Camara PC` | Sí: arrancada aquí, sin iPhone ni gimbal. Su Autónomo con «Nano 2.0» no tiene modelo (ya pasaba antes; ver abajo) |
 
 ## Qué se arregló en el Director
 
@@ -69,8 +69,9 @@ rama y no se tocó.
   pasan en macOS. `mac/LEEME_MAC.md` le pide al Claude del Mac correrlas antes de entregar.
 
 ## Cámara del iPhone
-Rama `arreglos-camara-2211` = `compilar-mac-1611` (la que compiló el Mac el 16-11) + 1 commit. Detalle en
-`REVISION_2211.md` de ese repo.
+Rama `arreglos-camara-2211` = `compilar-mac-1611` + 1 commit. `compilar-mac-1611` es la rama que quedó del 16-11 al
+compilar en el Mac; por las fechas, lo más probable es que la .ipa del 16-11 haya salido de ahí (no hay constancia).
+Detalle en `REVISION_2211.md` de ese repo.
 
 - **Revisado para el VAR**: órdenes de grabar y detener, la bandera «grabando» y un detener‑grabar rápido. El iPhone real
   se comporta como el iPhone falso de las pruebas (la bandera cambia en el cuadro siguiente a la orden; cada grabación
@@ -79,10 +80,13 @@ Rama `arreglos-camara-2211` = `compilar-mac-1611` (la que compiló el Mac el 16-
   para tener los arreglos del VAR (sí hay que reinstalarla cada 7 días, por Sideloadly).
 - **Escrito, sin compilar**: la app ahora se levanta sola cuando iOS detiene la sesión de cámara por un error o una
   interrupción (llamada, otra app usa la cámara). Antes quedaba parada hasta cerrar y abrir la app. No toca la grabación
-  y no corre mientras la cámara funciona bien.
+  ni el envío por USB; solo corre cuando iOS avisa. Lo que hay que mirar en el iPhone: si iOS manda ese aviso al volver
+  del fondo, puede cambiar el texto de estado de la pantalla (cosmético).
 - **No se hizo, a propósito**: `movieFragmentInterval` (si la app se cae, el mp4 en curso queda ilegible). Cambia la forma
   de todos los archivos que graba el iPhone; sin un iPhone para probar, arriesga cada grabación por un caso raro.
-- Si el commit nuevo no compila en el Mac y no se arregla rápido: `RAMA_CAMARA=compilar-mac-1611` da la misma .ipa del 16-11.
+- **Ojo con el script del Mac**: la cámara es el paso 1 y el script se detiene ante un error. Si el commit nuevo no
+  compila y no se arregla rápido, hay que volver a correrlo con `RAMA_CAMARA=compilar-mac-1611` (la rama que ya compiló);
+  si no, tampoco sale el Director.
 
 ## Cerritos Cámara (PC)
 El acceso directo «Cerritos Camara» apuntaba a `D:\futbol-bot-gimbal-iphone\dist\camara\win-unpacked` (empaquetado del
@@ -95,6 +99,11 @@ el detector son idénticos. No hizo falta recompilar: copia del empaquetado + es
 - Comprobado arrancándola de verdad (puertos de prueba, carpeta de datos aparte): abre su ventana, responde, rechaza un
   `Host` ajeno (403: el arreglo del 09-11), rechaza órdenes sin `X-Cerritos`, y se cierra sin dejar procesos.
   Pruebas de su rama: 20 de control y 13 de Python, todas bien. **Sin iPhone ni gimbal conectados.**
+- **Hallazgo aparte, anterior a esta actualización**: arrancadas con el detector, la versión nueva y la del 08-11 dicen
+  lo mismo: «sin detector Nano 2.0: No encuentro el modelo v9_2c_nano 448 fp16» (`rfdetr-nano-448-fp16.onnx`). Ese modelo
+  no está en ninguna carpeta del PC (nunca se exportó con `Scripts/exportar_onnx.py`), así que **el Autónomo con «Nano 2.0»
+  no puede seguir la pelota en la cámara del PC**; con «Medium» sí hay modelo (`D:\futbol-bot\apps\gimbal-director\models`),
+  y es el que funcionó el 08-11. No se arregló: exportar el modelo es trabajo del entrenamiento (pesos y GPU).
 - Volver atrás: el acceso anterior está guardado en `D:\Cerritos-entregas\apps-20261122\Cerritos Camara (acceso anterior,
   build 08-11).lnk`; el empaquetado del 08-11 sigue intacto en su carpeta.
 
@@ -117,7 +126,8 @@ Con el Director (Windows o Mac), dos iPhones reales y OBS:
 4. Desenchufar un iPhone y pedir el VAR: sale el clip de la otra cámara con el aviso ⚠ de revisar las cámaras.
 5. Mientras graba, la ventana del Director responde sin tirones (antes se trababa cada 2 s).
 6. Cerrar el Director de golpe y volver a abrirlo: toma imagen igual (si quedó un receptor anterior, lo dice una vez).
-7. iPhone: recibir una llamada grabando; al cortar vuelve la imagen sola (solo con la .ipa de `arreglos-camara-2211`).
+7. iPhone (solo con la .ipa de `arreglos-camara-2211`): recibir una llamada grabando; al cortar vuelve la imagen sola.
+   Y salir al inicio y volver a la app: el texto de estado sigue siendo el correcto y el Director recupera la imagen.
 8. Cámara (PC): abrirla desde el acceso directo con el iPhone y el gimbal: imagen, manual y autónomo.
 
 ## GitHub (por qué no compila)
