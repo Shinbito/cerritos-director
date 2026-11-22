@@ -135,8 +135,41 @@ Las compilaciones en GitHub no arrancan: se acabó el tope de gasto de Actions d
 `cerritos-analisis-app`: su flujo `compilar.yml` corre **con cada subida a cualquier rama** y cada vez compila el iPhone
 en una máquina Mac de GitHub (unos 8 minutos, la máquina cara). El 2 y 3-11 hubo 46 compilaciones completas; desde el
 3-11 las 42 siguientes fallan al instante, y por eso tampoco compilaron el Director ni la cámara. Cuando se reinicie el
-ciclo vuelve a pasar si no se cambia. Recomendación: en los tres repos, que la compilación en Mac de GitHub corra solo a
-pedido (`workflow_dispatch`) o solo en `main`. No se cambió nada de eso.
+ciclo vuelve a pasar si no se cambia.
+
+**Arreglado el 22-11 (a pedido del usuario): GitHub ya no compila solo.** Se apagaron en la configuración de GitHub los
+tres flujos que compilaban con cada subida. Se hizo ahí y no en los archivos porque cada rama trae su propia copia del
+flujo: cambiar `main` no habría detenido las demás ramas.
+
+| Repo | Flujo apagado | Qué compilaba |
+|---|---|---|
+| `cerritos-analisis-app` | `compilar.yml` | APK, IPA (máquina Mac) y web, con cada subida a cualquier rama |
+| `cerritos-director` | `escritorio.yml` | el Director para Mac (dos máquinas Mac) |
+| `cerritos-camera-ios` | `ios-ipa.yml` | la .ipa de la cámara (máquina Mac) |
+
+- Comprobado: el estado quedó `disabled_manually` y, con una rama de prueba subida a `cerritos-camera-ios` y a
+  `cerritos-analisis-app`, GitHub no lanzó ninguna compilación (en `cerritos-director` solo se comprobó el estado: su
+  filtro por carpetas hace que esa prueba no sirva).
+- Las corridas rojas viejas siguen en el historial; las subidas nuevas ya no crean ninguna.
+- Efecto secundario: la app de los DT ya no recibe un APK de prueba con cada subida (los trabajos baratos de Linux
+  viven en el mismo flujo que el de Mac).
+- **Siguen activos**: `publicar_apk.yml` y `testflight.yml` (solo con etiquetas `v*` / `ios-v*` o a mano: una etiqueta de
+  versión sí compila) y, **sin apagar todavía**, otros flujos que compilan en Mac con una subida: `ios.yml` y
+  `camara_ios.yml` en `cerritos-analisis-app`, `escritorio.yml` en `futbol-bot`, `ios.yml` en `liga-cerritos-app` y
+  `compilar.yml` en `cerritos-camera`. Gastan del mismo tope. Para apagar uno: `gh workflow disable <archivo> -R Shinbito/<repo>`.
+- Un flujo nuevo que alguien agregue en una rama no queda cubierto; el tope de 12 dólares sigue siendo la última barrera.
+
+**Compilar en GitHub a pedido** (cuando haya cupo y el usuario lo decida; ejemplo con la cámara del iPhone):
+```bash
+gh workflow enable ios-ipa.yml -R Shinbito/cerritos-camera-ios
+gh workflow run ios-ipa.yml -R Shinbito/cerritos-camera-ios --ref arreglos-camara-2211
+gh run list -R Shinbito/cerritos-camera-ios -w ios-ipa.yml -L 1      # confirmar que la corrida quedó registrada
+gh workflow disable ios-ipa.yml -R Shinbito/cerritos-camera-ios      # volver a apagarlo de inmediato
+gh run watch <id> -R Shinbito/cerritos-camera-ios && gh run download <id> -R Shinbito/cerritos-camera-ios -D D:\Cerritos-entregas\apps-<fecha>
+```
+Para el Director: `escritorio.yml`, `-R Shinbito/cerritos-director`, `--ref arreglos-2211`. Esta secuencia no se ha
+ejecutado nunca (no se lanzó ninguna compilación): se espera que un flujo apagado no se pueda lanzar y que apagarlo no
+cancele una corrida ya registrada, pero eso se confirma recién en la primera compilación real.
 
 ## Pruebas
 Todo sobre el commit `4fdf943` (el último que toca código; después solo viene este informe), en Windows, con el PC libre:

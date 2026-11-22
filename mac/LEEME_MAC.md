@@ -70,8 +70,10 @@ Las ramas se cambian con variables: `RAMA_CAMARA=... RAMA_DT=... RAMA_DIRECTOR=.
   (`youtube-client.json`, proyecto Google Cloud `cerritos-dt`) en `~/Library/Application Support/Cerritos/local/`
   y pulsar "Conectar canal de YouTube". El usuario te pasa ese archivo; no lo subas a git.
 - Electron 43 a propósito (corre en macOS 12). No lo subas de versión.
-- Las compilaciones en GitHub Actions (workflow `Escritorio`) se cancelan solas (sin minutos de macOS en repos
-  privados): por eso se compila en este Mac.
+- GitHub Actions **no compila solo**: desde el 22-11-2026 los flujos que compilaban con cada subida están apagados a
+  propósito en la configuración de GitHub (`Escritorio` en `cerritos-director`, `ios-ipa.yml` en `cerritos-camera-ios`,
+  `compilar.yml` en `cerritos-analisis-app`), porque agotaban el tope de gasto de la cuenta. No los vuelvas a encender
+  sin que el usuario lo pida. Para compilar en GitHub a pedido: `tareas/ARREGLOS_2211.md`, sección «GitHub».
 
 ## TOKQI Controller: qué probar en el Mac (0.2.0, armado en Windows sin compilar)
 - `cd ~/cerritos-build/director/apps/gimbal-director && bash Scripts/build-app.sh`. Primero corre dos pruebas sin
