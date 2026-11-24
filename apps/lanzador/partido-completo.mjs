@@ -8,6 +8,7 @@ import {metadatosYoutube,SubidaYoutube} from './youtube.mjs';
 import {sondearCompleto} from './partido-media.mjs';
 import {prepararParte,tramosConservados} from './partes-media.mjs';
 import {nombreParte,validarPartes} from './partes-modelo.mjs';
+import {exportarTrabajo,partidoDe} from './compilados.mjs';
 import {medirCalidad} from './calidad.mjs';
 import {fuentePartido,prepararSegmentoObs,configMarcador,leerTimer,firmaMarcador,datosBarras,FUENTES_PARTIDO} from './fuente-partido.mjs';
 import {quemarMarcadorHtml} from './marcador-html.mjs';
@@ -138,6 +139,9 @@ export class PartidosCompletos {
       d.unido=await this.unir(preparadas.map(a=>a.archivo),salida,{signal:j.control.signal,biblioteca:j.b,periodos:tiempos.flat().map(a=>a.periodo),animaciones:c.animaciones||carpetaAnimaciones(),resumenSegundos:c.resumenSegundos??5});d.unido.calidad={...d.unido.calidad,originales:tiempos.flat().map(a=>a.calidad)};d.unido.creado=new Date().toISOString();d.unido.recortes=preparadas.map(({archivo,temporal,...r})=>r);d.unido.fuente={tipo:'iphone',modo:'marcador',texto:fuente.texto};d.unido.avisos=[...(d.unido.avisos||[]),...(fuente.aviso?[fuente.aviso]:[]),...(marcadores.some(m=>m.estimado)?['Reloj del marcador estimado (sin registro del timer de la liga): revísalo en la vista previa.']:[])];
      }finally{for(const a of preparadas)if(a.metodo!=='original')fs.rmSync(a.archivo,{force:true});}pedidos.unir=false;pedidos.previsualizar=false;
      }
+     // También en la carpeta común de la fecha (compilados.mjs); un fallo ahí solo avisa, no frena la subida.
+     if(d.unido){const ex=await exportarTrabajo({raiz:j.b.raiz,partido:partidoDe(j),archivo:d.unido.archivo,tipo:'partido',log:this.log});
+      if(ex.exportado)d.unido.exportado=ex.exportado.relativa;if(ex.aviso)d.unido.avisos=[...(d.unido.avisos||[]),ex.aviso];}
     }
     if(d.unido&&(c.automatico||pedidos.subir)){
      await this.antes(j);d.estado='Subiendo a YouTube';this.guardar(j);

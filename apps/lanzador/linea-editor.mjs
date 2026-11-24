@@ -3,6 +3,7 @@
 import fs from 'node:fs';import {resolve,basename,extname} from 'node:path';import {createHash} from 'node:crypto';
 import {nombreSeguro} from './biblioteca.mjs';
 import {guardarJSON} from './transferencias.mjs';
+import {exportarTrabajo,partidoDe} from './compilados.mjs';
 import {MesaTrabajo} from './mesa-trabajo.mjs';import os from 'node:os';
 import {sondearCompleto} from './partido-media.mjs';
 import {medirCalidad} from './calidad.mjs';
@@ -229,7 +230,13 @@ export class EditorLinea{
     // Sólo el PARTIDO deja su video como «unido». (Antes este else colgaba del if de la versión vertical: compilar un
     // highlight sin «vertical» reemplazaba el video del partido por Highlight.mp4 y lo dejaba «listo para subir».)
     else if(!highlight){d.unido={archivo:salida,metodo:'linea de tiempo',duracion:r.duracion,duraciones:r.duraciones,calidad:r.calidad,marcas:r.marcas,creado:new Date().toISOString(),fuente:{tipo:'linea',texto:'Línea de tiempo del editor'+(linea.opciones.marcador?' con marcador':'')},recortes:[],avisos:[],firma};d.estado='Partido unido, listo para subir';d.error=null;}
-    j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),...(r.vertical?{vertical:basename(r.vertical)}:{}),duracion:r.duracion,fin:new Date().toISOString(),avisos:[avisoMarcador,highlight?null:this.avisoMarcador,highlight||placas.final?null:'Sin placas oficiales (resumen 1T y del partido): revisa Chrome/Edge y la conexión'].filter(Boolean)};
+    // También en la carpeta común de la fecha (compilados.mjs): «Edición 9 / Fecha 6 / Liga Cerritos 9°edición ｜ Fecha 6° ｜
+    // A vs B.mp4» y «Highlight A vs B.mp4». Enlace duro: no ocupa espacio; el video sigue en la carpeta del partido.
+    const tipoEx=highlight?(alcance1T?'highlight1T':'highlight'):'partido',pEx=partidoDe(j);
+    const ex=await exportarTrabajo({raiz:j.b.raiz,partido:pEx,archivo:salida,tipo:tipoEx,log:this.log});
+    const exV=r.vertical?await exportarTrabajo({raiz:j.b.raiz,partido:pEx,archivo:r.vertical,tipo:tipoEx,vertical:true,log:this.log}):null;
+    if(!highlight&&d.unido&&ex.exportado)d.unido.exportado=ex.exportado.relativa;
+    j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),...(r.vertical?{vertical:basename(r.vertical)}:{}),...(ex.exportado?{exportado:ex.exportado.relativa}:{}),duracion:r.duracion,fin:new Date().toISOString(),avisos:[avisoMarcador,highlight?null:this.avisoMarcador,highlight||placas.final?null:'Sin placas oficiales (resumen 1T y del partido): revisa Chrome/Edge y la conexión',ex.aviso,exV?.aviso].filter(Boolean)};
    }catch(e){const cancelado=j.control?.signal.aborted;j.compilacion={...j.compilacion,estado:cancelado?'cancelado':'error',mensaje:cancelado?'Compilación cancelada.':e.message};if(!highlight)d.estado=cancelado?'Compilación cancelada':'Requiere atención';if(!cancelado)this.log('Compilar línea: '+e.message);}
    finally{d.ultimaCompilacion=j.compilacion;c.ocupado=false;c.actual=null;j.control=null;c.guardar(j);this.guardarCola();
     if(j.cola&&!this.cerrando){const t=j.cola;j.cola=null;try{await this.compilar(fixture,t);await this.ultimo;}catch(e){this.log('Compilación encolada: '+e.message);}}}})();

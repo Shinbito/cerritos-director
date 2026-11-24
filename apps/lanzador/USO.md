@@ -220,6 +220,26 @@ Mantén abiertos Cerritos y el receptor USB. En **Partido completo**:
 3. Cuando el cronómetro está **finalizado** y llegaron ambos tiempos, pulsa **Unir partido**. Se crea `<fecha> <Local> vs <Visita> - Partido completo.mp4`. Si hubo segmentos por VAR/pausas, espera todos los segmentos consecutivos y la marca de último del periodo. El receptor debe implementarla según `apps/iphone-obs/protocol/TRANSFERENCIA.md`.
 4. La unión usa concat demuxer con copia de video/audio. Si difieren los formatos, normaliza a 1080p60 con H.264 VideoToolbox en Mac y AAC estéreo; conserva la duración completa del video. Los originales permanecen en `partido/`.
 
+### Carpeta de la fecha (todo lo compilado, junto)
+Cada partido completo y cada highlight que se compila (línea de tiempo, **Unir partido** o el highlight de Clips) queda
+también en la carpeta común de su fecha, dentro de la carpeta de partidos (`Videos/Cerritos`, en este PC
+`D:\Cerritos-partidos`):
+
+```
+Edición 9/Fecha 6/Liga Cerritos 9°edición ｜ Fecha 6° ｜ Tres Leches FC vs Paltas FC.mp4
+Edición 9/Fecha 6/Highlight Tres Leches FC vs Paltas FC.mp4      (y «Highlight 1T …», «… vertical 9x16»)
+```
+
+- La edición y la fecha salen de la liga (`edicion` y `etapa` del fixture: «Jornada 6» → «Fecha 6°»). Una etapa que no
+  es jornada va tal cual (`Edición 9/Semifinal/…`). Un partido sin edición (de prueba) no se copia y lo avisa.
+- `|` no se puede usar en un nombre de archivo de Windows: va «｜», que se ve igual.
+- Es el **mismo archivo** que el de la carpeta del partido (enlace duro): no ocupa espacio extra. Borrar uno de los dos
+  no borra el otro. El Director sigue usando el de la carpeta del partido para YouTube, OBS y la vista previa.
+- Al compilar de nuevo, el de la carpeta de la fecha se reemplaza. Un archivo que pusiste a mano con el mismo nombre no
+  se toca: el del Director queda como «(2)».
+- Lo compilado antes del 23-11-2026: `node apps/lanzador/ordenar-compilados.mjs` muestra el plan y con `--aplicar` lo
+  hace (con el Director cerrado). Solo agrega enlaces; también devuelve a su partido los videos que se movieron a mano.
+
 La recepción física depende de la implementación de TRANSFERENCIA.md en `vivo-mac`. Si aparece “falta implementar el contrato”, actualizar el receptor; no es un error de cable. Este trabajo no cambia la app Swift ni el receptor Python del otro agente.
 
 ## Conectar YouTube una vez
