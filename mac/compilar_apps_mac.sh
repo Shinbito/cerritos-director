@@ -82,6 +82,7 @@ command -v node >/dev/null   || { brew install node@22 && brew link --overwrite 
 command -v ffmpeg >/dev/null || brew install ffmpeg      # el Director lo usa para compilar partidos, VAR y repeticiones
 cd "$BASE/director/apps/gimbal-director/live" && npm ci
 cd "$BASE/director/apps/escritorio" && npm ci
+bash "$BASE/director/apps/camara-nativa/compilar.sh"   # puente de la cámara nativa (Continuidad), va dentro de la app
 ARCH=$([ "$(uname -m)" = "arm64" ] && echo arm64 || echo x64)
 rm -f "$BASE/director/dist/"*.dmg
 CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --$ARCH --publish never

@@ -249,3 +249,11 @@ header nav { flex-wrap:wrap; }
   .editor-clip .timeline input::-moz-range-thumb { height: 74px; }
   .editor-clip { padding: 20px; }
 }
+
+/* Menú ⚙ Ajustes de una cámara nativa */
+dialog.ajustes-camara { width: min(620px, 96vw); }
+.ajustes-grilla { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin: 14px 0; }
+.ajustes-grilla label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.ajustes-grilla select, .ajustes-grilla input[type=range] { min-height: 34px; }
+.ajustes-grilla .ajustes-check { flex-direction: row; align-items: center; gap: 8px; }
+@media (max-width: 560px) { .ajustes-grilla { grid-template-columns: 1fr; } }

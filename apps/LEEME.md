@@ -9,6 +9,7 @@ Los archivos pesados (modelo ONNX de 120 MB y videos de la simulación) quedan e
 |---|---|---|---|
 | `gimbal-director/` | App TOKQI (control del gimbal M0X por Bluetooth) + auxiliar Node que mira 3 cámaras de OBS, mueve el gimbal hacia la pelota y cambia la escena | **Mac** (Swift/CoreBluetooth + Node) | Protocolo PAN/TILT probado a mano en el gimbal real. Lo automático: sin compilar ni probar |
 | `iphone-obs/` | App iOS "Cerritos Cámara" + plugin C++ de OBS **Windows** que recibe el video del iPhone por USB | iPhone + **PC Windows** | Sin compilar (faltan Xcode/firma y Visual Studio + SDK de OBS) |
+| `camara-nativa/` | Puente Swift: el iPhone como cámara nativa del Mac (Continuidad), sin app en el iPhone; mismo HTTP que `recibir_iphone.py` | Mac + iPhone con la misma cuenta de Apple | Compila con `bash camara-nativa/compilar.sh`; ver [LEEME](camara-nativa/LEEME.md) |
 
 ## Revisión de Claude (gerente)
 

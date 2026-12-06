@@ -78,3 +78,10 @@ apps/escritorio/node_modules/
 apps/escritorio/build/ffmpeg/
 apps/lanzador/.prueba-gol-*/
 apps/lanzador/.prueba-comp-*/
+
+# Puente de la cámara nativa compilado (bash apps/camara-nativa/compilar.sh)
+apps/camara-nativa/build/
+# Compilaciones de prueba de la app (dist-nueva, dist-ajustes)
+dist-*/
+# iPhoneCam compilada (bash apps/iphonecam/build.sh)
+apps/iphonecam/*.app/

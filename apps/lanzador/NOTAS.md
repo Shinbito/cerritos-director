@@ -95,3 +95,16 @@ Módulos nuevos: transferencias.mjs, partido-media.mjs, youtube.mjs, partido-com
 - Highlight automático: `highlight-auto.mjs`; vertical 9:16: `crearVertical`. Forma de onda: `formaOnda` (/linea/onda).
 - Pruebas: `probar-compilar-real.mjs` (batería ffmpeg real), `capturas-final.mjs` y `probar-marcador-http.mjs` (8199).
   Detalle y tabla: `tareas/ENTREGA_DIRECTOR_FINAL.md`.
+
+## Cámara nativa del Mac (06-12-2026, rama camara-nativa)
+- Fuente de cámaras iPhone elegible en la cabina: app Cerritos Cámara (USB, por defecto), cámara nativa (Continuidad,
+  sin app en el iPhone) o las dos. Lógica en `camaras-fuente.mjs` (pruebas en `camaras-fuente.test.mjs`); endpoint
+  POST `/camaras/fuente?f=app|nativa|ambas`; `/estado` trae `camarasFuente`.
+- El puente `../camara-nativa` habla el mismo HTTP que `recibir_iphone.py`; `vigilarIphones` lanza uno u otro según
+  el id (`camaraCmd`). Graba en el Mac (la cabina dice "Grabando en el Mac"). Detalle: `../camara-nativa/LEEME.md`.
+- Menú ⚙ Ajustes por cámara nativa (`camara-ajustes-vista.mjs`, ruta `/camaras/ajustes?puerto=N`):
+  resolución, fps, Mbps, códec, audio y calidad de la vista.
+- Sobre director-camara-pro-0612: el puente cumple la seguridad local (Host/Origin, POST con Authorization Bearer
+  de ~/.cerritos/control-token o la cookie), acepta {"limpiar":true} en /contexto y no anuncia clips (?clips=1 = []).
+  Compila para macOS 14+ y el flujo Escritorio de GitHub lo compila antes de empaquetar.
+- Desde una terminal la cámara no entrega cuadros (permiso de cámara de macOS): probar desde la app o un .app.

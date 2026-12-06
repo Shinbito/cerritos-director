@@ -8,6 +8,7 @@ on:
     paths:
       - 'apps/escritorio/**'
       - 'apps/lanzador/**'
+      - 'apps/camara-nativa/**'
       - 'apps/gimbal-director/live/**'
       - '.github/workflows/escritorio.yml'
 jobs:
@@ -38,6 +39,8 @@ jobs:
       - name: Dependencias de la app
         working-directory: apps/escritorio
         run: npm ci
+      - name: Puente de la cámara nativa (iPhone por Continuidad; va dentro de la app)
+        run: bash apps/camara-nativa/compilar.sh
       - name: Compilar (sin firma de Apple, ad-hoc)
         working-directory: apps/escritorio
         env:

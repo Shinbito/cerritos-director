@@ -1,5 +1,6 @@
 ﻿import {unirCamaras} from '/camaras-modelo.mjs';
 import {iniciarAsignaciones} from '/camaras-vista.mjs';
+import {crearAjustesCamara} from '/camara-ajustes-vista.mjs';
 import {crearDemoApi} from '/demo-api.mjs';
 import {estadoCabina,textoContexto} from '/cabina.mjs';
 import {pintarVideo, conectarVivo} from '/vista.mjs';
@@ -110,6 +111,8 @@ for (const orden of ['grabar', 'pausar']) $(orden).onclick = () => api('/grabaci
 document.querySelectorAll('[data-modelo]').forEach(b => b.onclick = () => api('/modelo?m=' + b.dataset.modelo, {}).catch(error));
 document.querySelectorAll('[data-seguimiento]').forEach(b => b.onclick = () => api('/seguimiento/modo?m=' + b.dataset.seguimiento, {}).catch(error));
 document.querySelectorAll('[data-salida-gimbal]').forEach(b => b.onclick = () => api('/gimbal/salida?s=' + b.dataset.salidaGimbal, {}).catch(error));
+const ajustesCamara = crearAjustesCamara({api, error});
+document.querySelectorAll('[data-fuente-camaras]').forEach(b => b.onclick = () => api('/camaras/fuente?f=' + b.dataset.fuenteCamaras, {}).catch(error));
 $('gimbalDetener').onclick = () => api('/gimbal/' + (ultimo.gimbalSalida?.detenido ? 'reanudar' : 'detener'), {}).catch(error);
 document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () =>
   api('/auto?' + b.dataset.auto + '=' + (ultimo.auto?.[b.dataset.auto] ? 0 : 1), {}).catch(error));
@@ -165,7 +168,7 @@ function pintarCamaras() {
     box.querySelector('b').textContent = c.nombre;
     box.querySelector('.etiqueta').textContent = demo ? 'DEMO' : !c.conectado ? 'SIN C?MARA' : k?.alAire ? 'AL AIRE' : c.grabando ? '● GRABANDO' : 'EN ESPERA';
     const acciones = box.querySelector('.acciones');
-    const firma = JSON.stringify([k?.id,k?.alAire,c.grabando,c.conectado,ultimo.obs,ultimo.flujo?.fase,controlDisponible]);
+    const firma = JSON.stringify([k?.id,k?.alAire,c.grabando,c.conectado,ultimo.obs,ultimo.flujo?.fase,controlDisponible,!!c.nativa]);
     if (acciones.dataset.firma !== firma) {
     acciones.dataset.firma = firma;acciones.replaceChildren();
     const b = boton(k?.alAire ? 'AL AIRE' : 'AL AIRE (' + (i + 1) + ')', () => api('/control/director/cortar?id=' + encodeURIComponent(k.id), {}));
@@ -175,9 +178,10 @@ function pintarCamaras() {
         api('/grabacion/orden', {orden: c.grabando ? 'pausar' : 'grabar', puerto: c.puerto}));
       rec.disabled = !controlDisponible || !c.conectado || ultimo.flujo?.fase !== 'normal'; acciones.append(rec);
     }
+    if (c.puerto && c.nativa && !demo) { const aj = boton('⚙ Ajustes', () => ajustesCamara.abrir(c)); aj.title = 'Resolución, fps, calidad de grabación, formato y sonido de esta cámara'; acciones.append(aj); }
     }
     box.querySelector('.datos').textContent = (demo ? 'Vista simulada' : c.conectado
-      ? c.grabando ? (c.contexto?.ok ? 'Grabando para el PC' : 'Grabando en Fotos') : c.puerto ? 'Lista · sin grabar' : 'Respaldo OBS · 640 px · máx. 2 fps' : 'Sin imagen')
+      ? c.grabando ? (c.nativa ? 'Grabando en el Mac' : c.contexto?.ok ? 'Grabando para el PC' : 'Grabando en Fotos') : c.puerto ? 'Lista · sin grabar' : 'Respaldo OBS · 640 px · máx. 2 fps' : 'Sin imagen')
       + (c.fps ? ' · flujo ' + c.fps + ' fps' : '')
       + (demo ? '' : textoContexto(c))
       + (k && !demo ? ' · puntaje ' + k.puntaje + ' · pelota ' + (k.pelota ? 'sí' : 'no') + ' · jugadores ' + k.jugadores + ' · datos de hace ' + k.edad + ' ms' : '');
@@ -257,6 +261,9 @@ async function tick() {
     pintarCamaras();
     document.querySelectorAll('[data-modelo]').forEach(b => b.classList.toggle('on', b.dataset.modelo === ultimo.modelo));
     document.querySelectorAll('[data-seguimiento]').forEach(b => b.classList.toggle('on', b.dataset.seguimiento === ultimo.modoSeguimiento));
+    {const f = ultimo.camarasFuente; // cámaras iPhone: app por USB / cámara nativa del Mac (sólo se muestra en el Mac)
+     $('camarasFuenteCaja').hidden = !f?.mac;
+     if (f) { document.querySelectorAll('[data-fuente-camaras]').forEach(b => b.classList.toggle('on', b.dataset.fuenteCamaras === f.fuente)); $('camarasFuente').textContent = f.texto || ''; $('camarasFuente').classList.toggle('rec', f.fuente !== 'app' && !f.disponible); }}
     {const g = ultimo.gimbalSalida || {}; // indicador: 'Gimbal vía iPhone: conectado · latencia X ms'
      document.querySelectorAll('[data-salida-gimbal]').forEach(b => b.classList.toggle('on', b.dataset.salidaGimbal === g.salida));
      $('gimbalSalida').textContent = g.texto || ''; $('gimbalSalida').classList.toggle('rec', g.salida === 'iphone' && !g.conectado);

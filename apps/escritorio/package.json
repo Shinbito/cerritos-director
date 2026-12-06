@@ -160,6 +160,11 @@
           "filter": ["seguridad-local.mjs", "seguridad_local.py"]
         },
         {
+          "from": "../camara-nativa/build",
+          "to": "apps/camara-nativa",
+          "filter": ["camara-nativa"]
+        },
+        {
           "from": "../lanzador",
           "to": "apps/lanzador",
           "filter": [

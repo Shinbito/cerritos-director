@@ -42,6 +42,12 @@
       <button id="gimbalDetener" title="Detiene el gimbal al instante (prioridad sobre el seguimiento) hasta reanudar">Detener gimbal</button>
       <span id="gimbalSalida" class="discreto" role="status"></span>
     </div>
+    <div class="modelos" id="camarasFuenteCaja" aria-label="Cámaras iPhone" hidden>
+      <button data-fuente-camaras="app" title="Los iPhones mandan el video con la app Cerritos Cámara por el cable USB (como siempre)">App Cerritos Cámara</button>
+      <button data-fuente-camaras="nativa" title="Sin app en el iPhone: macOS usa el iPhone como cámara (Cámara de Continuidad, misma cuenta de Apple). Graba en este Mac">Cámara nativa</button>
+      <button data-fuente-camaras="ambas" title="Las dos listas juntas (un mismo iPhone por cable puede aparecer dos veces)">Las dos</button>
+      <span id="camarasFuente" class="discreto" role="status"></span>
+    </div>
     <button id="salir" class="discreto">Salir</button>
   </header>
   <div id="mensaje" role="alert" hidden></div>

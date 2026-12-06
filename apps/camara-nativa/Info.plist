@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>cl.ligacerritos.camara-nativa</string>
+  <key>CFBundleName</key><string>camara-nativa</string>
+  <key>NSCameraUsageDescription</key><string>Cerritos usa la cámara del iPhone para la transmisión.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Cerritos graba el audio del iPhone junto con el video.</string>
+</dict></plist>
