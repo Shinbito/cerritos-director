@@ -5,8 +5,12 @@ gimbal (recibir_iphone.py --gimbal) abre los MISMOS puertos que gimbal_ble.py / 
   127.0.0.1:8766  lineas JSON {"pan": -1..1, "tilt": -1..1, "modo"?: "preciso"|...}  (main.mjs, prueba_gimbal.mjs)
   127.0.0.1:8767  GET /estado (mismos campos bluetooth/gimbal/listo + salida, latencia_ms...), POST /detener, /reanudar
 y manda las ordenes por el cable USB (canal de ACK de CCAM) al iPhone, que las escribe al gimbal con su Bluetooth.
-El Director no cambia: sigue escribiendo en 8766.
+El Director conserva las ordenes en 8766; antes envia una linea de autenticacion local.
 """
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from seguridad_local import token_control, autenticar_linea, validar_http
 import json, math, os, re, socket, socketserver, struct, threading, time
 from collections import OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -266,23 +270,42 @@ class PuenteGimbal:
     def servidores(self, puerto_ordenes=8766, puerto_estado=8767):
         """Devuelve (tcp, http) ya escuchando en 127.0.0.1 (puerto 0 = libre, para pruebas)."""
         puente = self
+        token = token_control()
+        control = threading.Lock()
 
         class Ordenes(socketserver.StreamRequestHandler):
             def handle(self):
+                autorizado = False
                 try:
-                    for linea in self.rfile:
+                    self.request.settimeout(3)
+                    if not autenticar_linea(self.rfile.readline(4097), token) or not control.acquire(blocking=False):
+                        return
+                    autorizado = True
+                    self.request.settimeout(None)
+                    while linea := self.rfile.readline(4097):
                         if len(linea) > 4096 or es_pedido_http(linea):
                             break
                         try:
                             puente.orden_director(json.loads(linea))
                         except (ValueError, KeyError, TypeError):
-                            pass
+                            break
                 except OSError:
                     pass
                 finally:
-                    puente.director_se_fue()
+                    if autorizado:
+                        puente.director_se_fue()
+                        control.release()
 
         class Estado(BaseHTTPRequestHandler):
+            def parse_request(self):
+                if not super().parse_request():
+                    return False
+                codigo = validar_http(self.command, self.headers, self.server.server_port, token)
+                if codigo != 200:
+                    self.send_error(codigo)
+                    return False
+                return True
+
             def log_message(self, *a):
                 pass
 

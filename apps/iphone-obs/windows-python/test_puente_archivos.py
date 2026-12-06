@@ -1,4 +1,6 @@
 """HTTP real en loopback, sin usbmux, iPhone, video ni paquetes adicionales."""
+import os
+os.environ.setdefault("CERRITOS_CONTROL_TOKEN", "a" * 64)  # solo pruebas
 import json
 import socket
 import threading
@@ -7,6 +9,8 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import recibir_iphone as receptor
+
+AUTH = {"Authorization": "Bearer " + os.environ["CERRITOS_CONTROL_TOKEN"]}
 
 
 class PuenteTests(unittest.TestCase):
@@ -71,11 +75,14 @@ class PuenteTests(unittest.TestCase):
         self.assertEqual(self.pedidos[0][2]["Range"], "bytes=0-13")
 
     def test_contexto_y_ack_exigen_cabecera(self):
+        # Seguridad (#6): ademas de X-Cerritos, las escrituras exigen la credencial local; la credencial no viaja al iPhone.
         for ruta in ("/contexto", "/grabaciones/clip-1/copiado"):
             self.assertEqual(self.pedir(ruta, "POST", b"{}")[0], 403)
-            self.assertEqual(self.pedir(ruta, "POST", b'{"verificado":true}', {"X-Cerritos": "1"})[0], 200)
+            self.assertEqual(self.pedir(ruta, "POST", b"{}", {"X-Cerritos": "1"})[0], 403)
+            self.assertEqual(self.pedir(ruta, "POST", b'{"verificado":true}', {"X-Cerritos": "1", **AUTH})[0], 200)
         self.assertEqual(len(self.pedidos), 2)
         self.assertEqual(self.pedidos[1][3], b'{"verificado":true}')
+        self.assertFalse(any(k.lower() == "authorization" for p in self.pedidos for k in p[2]))
 
     def test_sin_tunel_devuelve_error_sin_romper_estado(self):
         self.ultimo.abrir_archivos = None
@@ -83,7 +90,7 @@ class PuenteTests(unittest.TestCase):
         self.assertEqual(self.pedir("/estado")[0], 200)
 
     def test_cuerpo_grande_no_llega_al_iphone(self):
-        self.assertEqual(self.pedir("/contexto", "POST", b"x" * 16385, {"X-Cerritos": "1"})[0], 400)
+        self.assertEqual(self.pedir("/contexto", "POST", b"x" * 16385, {"X-Cerritos": "1", **AUTH})[0], 400)
         self.assertEqual(self.pedidos, [])
 
 

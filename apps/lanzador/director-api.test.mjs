@@ -1,3 +1,4 @@
+import '../seguridad-pruebas.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import http from 'node:http';
 import {atenderDirector} from './director-api.mjs';import {Liga} from './liga.mjs';import {Grabacion} from './flujo.mjs';
 test('HTTP local: login, planteles, gol/asistencia, tarjetas, MVP y deshacer',async()=>{

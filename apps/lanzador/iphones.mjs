@@ -1,3 +1,4 @@
+import {cabecerasControl} from '../seguridad-local.mjs';
 // Serializa las ordenes y espera confirmacion del receptor (el POST solo encola la orden USB).
 // El iPhone guarda el contexto 4 h (TRANSFERENCIA-IPHONE.md): el mismo contexto se vuelve a mandar cada 30 min.
 export const RENOVAR_CONTEXTO_MS=30*60*1000;
@@ -32,7 +33,7 @@ export class Iphones {
   const partido=(p.equipo_local&&p.equipo_visitante?p.equipo_local+' vs '+p.equipo_visitante:'fixture '+p.fixture_id),periodo=p.periodo||1,previo=this.contextoEstado.get(e.puerto);
   let error=null;
   for(let i=0;i<=reintentos;i++){
-   try{const c=await this.fetch(`http://127.0.0.1:${e.puerto}/contexto`,{method:'POST',headers:{'X-Cerritos':'1','Content-Type':'application/json'},body,signal:AbortSignal.timeout(2500)});
+   try{const c=await this.fetch(`http://127.0.0.1:${e.puerto}/contexto`,{method:'POST',headers:{...cabecerasControl(),'X-Cerritos':'1','Content-Type':'application/json'},body,signal:AbortSignal.timeout(2500)});
     // 404 = receptor o app del iPhone sin el contrato de transferencia (versión vieja): no se reintenta ahora; NO cuenta como
     // enviado: queda "sin contexto" en la cabina y sincronizarContexto lo vuelve a probar con la espera creciente.
     if(c.status===404){error='el receptor o la app del iPhone no aceptan contexto (versión vieja: actualiza la app Cerritos Cámara)';break;}
@@ -51,7 +52,7 @@ export class Iphones {
  // un contexto sin fixture): se da por limpio con un aviso; esa app no tiene clips ni contexto pasivo que retirar.
  async limpiarContexto(e){
   this.contextos.delete(e.puerto);if(this.contextosEnviados.get(e.puerto)?.body==='limpio')return;
-  try{const r=await this.fetch(`http://127.0.0.1:${e.puerto}/contexto`,{method:'POST',headers:{'X-Cerritos':'1','Content-Type':'application/json'},body:JSON.stringify({limpiar:true}),signal:AbortSignal.timeout(1500)});
+  try{const r=await this.fetch(`http://127.0.0.1:${e.puerto}/contexto`,{method:'POST',headers:{...cabecerasControl(),'X-Cerritos':'1','Content-Type':'application/json'},body:JSON.stringify({limpiar:true}),signal:AbortSignal.timeout(1500)});
    if(r.status===404||r.status===400)this.alAviso(e.nombre+': la app del iPhone no entiende "limpiar" (versión vieja): actualiza Cerritos Cámara.');
    else if(!r.ok)throw Error('HTTP '+r.status);
    this.contextosEnviados.set(e.puerto,{body:'limpio',hora:this.ahora()});this.contextoEstado.delete(e.puerto);}
@@ -75,7 +76,7 @@ export class Iphones {
    const es=(await this.estado()).filter(e=>(!puerto||e.puerto===puerto)&&e.conectado);
    await Promise.all(es.map(e=>this.enviarContexto(e,quiere(e.puerto))));
    await Promise.all(es.filter(e=>e.grabando!==quiere(e.puerto)).map(async e=>{
-    const r=await this.fetch(`http://127.0.0.1:${e.puerto}/${quiere(e.puerto)?'grabar':'detener'}`,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});
+    const r=await this.fetch(`http://127.0.0.1:${e.puerto}/${quiere(e.puerto)?'grabar':'detener'}`,{method:'POST',headers:{...cabecerasControl(),'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});
     if(!r.ok)throw Error(e.nombre+': no se pudo enviar la orden.');
    }));
    for(let i=0;i<this.intentos;i++){

@@ -1,3 +1,4 @@
+import {validarDestinoSubida} from './subida-destinos.mjs';
 // FASE B: une el cronómetro de la planilla, los dos iPhones, la copia en el PC, el editor con línea de tiempo y OBS.
 // Se llama en cada vuelta del vigilante del partido (cerritos.mjs) con la lectura del timer. Todo lo pesado (copias,
 // ffmpeg, subidas) corre en segundo plano y de a uno (RAM justa); nada bloquea la grabación ni el VAR.
@@ -9,12 +10,13 @@ import {nombreSeguro} from './biblioteca.mjs';
 const TOLERANCIA_ORIGINAL_MS=20000;
 export class EnVivo{
  constructor({completos,editor,dir,log=()=>{},camaras=()=>[],bufferDe=()=>null,cortarGrabacion=async()=>{},obs=null,ahora=Date.now,
-  subir=subirFirmado,videoDe=videoTramo,bot=prepararBot,linkBot=null,colaBot=null,esperaCopiaMs=40000}){
-  Object.assign(this,{completos,editor,dir,log,camaras,bufferDe,cortarGrabacion,obs,ahora,subir,videoDe,bot,esperaCopiaMs,colaBot:colaBot||resolve(dir,'cola-bot.json')});
+  validarDestino=validarDestinoSubida,subir=subirFirmado,videoDe=videoTramo,bot=prepararBot,linkBot=null,colaBot=null,esperaCopiaMs=40000}){
+  Object.assign(this,{completos,editor,dir,log,camaras,bufferDe,cortarGrabacion,obs,ahora,validarDestino,subir:(link,archivo)=>subir(link,archivo,{validarDestino}),videoDe,bot,esperaCopiaMs,colaBot:colaBot||resolve(dir,'cola-bot.json')});
   this.archivo=resolve(dir,'en-vivo.json');this.archivoConfig=resolve(dir,'en-vivo-config.json');
   let d=null;try{if(fs.existsSync(this.archivo))d=JSON.parse(fs.readFileSync(this.archivo,'utf8'));}catch(e){this.log('En vivo: registro dañado, se empieza de cero ('+e.message+').');}
   this.registro=new RegistroVivo(d);this.copias=new Map();this.trabajando=false;this.errores=[];this.escenaAntes=null;this.alAire=false;
   this.config={link:null,...(()=>{try{return JSON.parse(fs.readFileSync(this.archivoConfig,'utf8'));}catch{return {};}})()};if(linkBot)this.config.link=linkBot;
+  if(this.config.link)try{this.validarDestino(this.config.link);}catch(e){this.config.link=null;this.log('En vivo: link de subida deshabilitado: '+e.message);}
   if(d&&d.fixture_id!=null&&d.estado!=='finalizado')this.log(`En vivo: se recuperó el partido en curso (fixture ${d.fixture_id}, ${d.tramos.length} tramo(s)).`);
  }
  get d(){return this.registro.d;}
@@ -147,7 +149,7 @@ export class EnVivo{
  async enviarAlBot(){const d=this.d,j=this.trabajo();if(!j)throw Error('No hay partido.');if(this.registro.tramos({rol:'fija'}).some(t=>t.fin_ms==null))throw Error('La cámara fija sigue grabando: espera el final del partido o del tramo.');
   const dir=resolve(j.b.dir,'camara_fija/capsulas'),archivos={};for(const tr of this.registro.tramos({rol:'fija'}))archivos[tr.n]=d.videos?.[tr.n]?.every(p=>fs.existsSync(p.ruta))?d.videos[tr.n]:await this.videosTramo(tr,dir);
   const info=await this.bot({dir:j.b.dir,nombre:basename(j.b.dir),registro:this.registro,archivos,cola:this.colaBot});d.bot={listo:info.bot.listo,video:info.bot.video,comando:info.bot.comando};this.guardar();this.log('En vivo: cámara fija lista para el bot: '+info.bot.video);return d.bot;}
- configurar({link}={}){if(link!==undefined){if(link&&!/^https?:\/\/\S{8,2000}$/.test(link))throw Error('Link de subida inválido.');this.config.link=link||null;guardarJSON(this.archivoConfig,this.config);}return {link:!!this.config.link};}
+ configurar({link}={}){if(link!==undefined){if(link)this.validarDestino(link);this.config.link=link||null;guardarJSON(this.archivoConfig,this.config);}return {link:!!this.config.link};}
  estado(){const r=this.registro.resumen(this.ahora()),d=this.d;
   return {...r,armado:d.armado||null,subidas:d.subidas||{},bot:d.bot||null,errores:this.errores.slice(0,8),alAire:this.alAire,linkBot:!!this.config.link,
    tramosDetalle:d.tramos.map(t=>({n:t.n,camara:t.camara,rol:t.rol,periodo:t.periodo,capsula:t.capsula,segundos:Math.round(((t.fin_ms??this.ahora())-t.inicio_ms)/1000),motivo:t.motivo,caidas:t.desconexiones.length})),

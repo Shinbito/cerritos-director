@@ -1,5 +1,15 @@
 # Receptor: segunda pasada GPT (02-11-2026)
 
+## Seguridad del Director — 13-11-2026
+
+`ccam_gimbal.py` rechaza HTTP en 8766 y pide un saludo autenticado antes de las velocidades; una conexión
+rechazada no detiene la válida. Estado/control 8767 valida Host/Origin/método/sesión. `recibir_iphone.py` aplica
+la política a las rutas copiadas del gimbal y a todas las escrituras; GET de imagen/MJPEG/estado conserva
+compatibilidad con OBS sin token, validando Host/Origin. Token compartido en `~/.cerritos/control-token`,
+o CERRITOS_CONTROL_TOKEN_FILE/TOKEN; los clientes actualizados lo envían automáticamente. CCAM USB no cambia.
+20 pruebas existentes y 6 nuevas de seguridad pasan sin iPhone/USB/BLE físicos. Sin commits/GPU.
+Detalle y pendientes: `../../../ENTREGA_SEGURIDAD_DIRECTOR.md`.
+
 ## Calidad USB (cuarta tarea, 02-11-2026)
 
 JPEG iPhone 0.90 configurable 0.85..0.92 y ajuste por fps/ACK/estado termico. VideoToolbox H.264/HEVC

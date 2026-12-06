@@ -1,3 +1,5 @@
+import os
+os.environ.setdefault("CERRITOS_CONTROL_TOKEN", "a" * 64)  # solo pruebas
 """python -m unittest discover -s apps/iphone-obs/windows-python -p test_*.py  (gimbal via iPhone, CCAM-GIMBAL.md)"""
 import http.client
 import json
@@ -87,8 +89,8 @@ class PuenteTests(unittest.TestCase):
             time.sleep(0.3)
             self.assertEqual((p.pan, p.tilt), (0.0, 0.0))
             s.close()
-            c = socket.create_connection(tcp.server_address)  # el cliente de verdad sigue funcionando
-            c.sendall(b'{"pan":0.4,"tilt":0}\n')
+            c = socket.create_connection(tcp.server_address)  # el cliente de verdad (con saludo) sigue funcionando
+            c.sendall((json.dumps({"auth": G.token_control()}) + "\n").encode() + b'{"pan":0.4,"tilt":0}\n')
             self.assertTrue(esperar(lambda: p.pan == 0.4))
             c.close()
         finally:
@@ -167,27 +169,29 @@ class ExtremoTests(unittest.TestCase):
         f, u, tcp, web = self.correr(True)
         try:
             d = socket.create_connection(tcp.server_address, timeout=2)
+            d.sendall((json.dumps({"auth": G.token_control()}) + "\n").encode())
             fin = time.monotonic() + 1.2
             while time.monotonic() < fin:  # el Director manda a 20 Hz
                 d.sendall(b'{"pan":0.5,"tilt":-0.25,"modo":"suave"}\n')
                 time.sleep(0.05)
             self.assertTrue(esperar(lambda: f.puente.tramas and f.puente.tramas[-1] == G.trama_ble(500, -250)))
             c = http.client.HTTPConnection(*web.server_address, timeout=2)
-            c.request("GET", "/estado"); e = json.loads(c.getresponse().read())
+            c.request("GET", "/estado", headers={"Authorization": "Bearer " + G.token_control()}); e = json.loads(c.getresponse().read())
             self.assertTrue(e["conectado"], e); self.assertEqual(e["salida"], "iphone"); self.assertEqual(e["gimbal"], "M0X-SIM")
             self.assertIsNotNone(e["latencia_ms"]); self.assertLess(e["latencia_ms"], 200)
             self.assertGreater(u.n, 5)  # el video sigue entrando por el mismo cable
-            c.request("POST", "/detener", headers={"X-Cerritos": "1"}); c.getresponse().read()
+            c.request("POST", "/detener", headers={"X-Cerritos": "1", "Authorization": "Bearer " + G.token_control()}); c.getresponse().read()
             self.assertTrue(esperar(lambda: f.puente.detenido and f.puente.tramas[-1] == G.trama_ble(0, 0)))
-            d.close()
+            d.close(); c.close()
             self.assertEqual(f.cortes, [])
         finally:
-            u.gimbal.fin = True; tcp.shutdown(); web.shutdown(); f.cerrar()
+            u.gimbal.fin = True; tcp.shutdown(); web.shutdown(); tcp.server_close(); web.server_close(); f.cerrar()
 
     def test_app_antigua_no_recibe_ordenes_de_gimbal(self):
         f, u, tcp, web = self.correr(False)
         try:
             d = socket.create_connection(tcp.server_address, timeout=2)
+            d.sendall((json.dumps({"auth": G.token_control()}) + "\n").encode())
             for _ in range(10):
                 d.sendall(b'{"pan":1,"tilt":0}\n'); time.sleep(0.05)
             self.assertTrue(esperar(lambda: u.n > 5))
@@ -196,7 +200,7 @@ class ExtremoTests(unittest.TestCase):
             self.assertIn("actualiza", u.gimbal.resumen()["bluetooth"])
             d.close()
         finally:
-            u.gimbal.fin = True; tcp.shutdown(); web.shutdown(); f.cerrar()
+            u.gimbal.fin = True; tcp.shutdown(); web.shutdown(); tcp.server_close(); web.server_close(); f.cerrar()
 
 
 if __name__ == "__main__":

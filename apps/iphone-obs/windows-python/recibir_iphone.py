@@ -347,7 +347,20 @@ PAGINA = b"""<!doctype html><html><body style="margin:0;background:#000;overflow
 def crear_servidor(ultimo, puerto, abrir_archivos=None):
     """abrir_archivos(): socket al puerto 2346 de la app (contexto del partido y copia de videos al PC). Sin el, el
     Director recibia 403 en /contexto: el iPhone grababa sin el partido (Cerritos-<fecha>.mp4 -> IMG_xxxx en Fotos)."""
+    from ccam_gimbal import token_control, validar_http
+    token = token_control()
     class H(BaseHTTPRequestHandler):
+        def parse_request(self):
+            if not super().parse_request():
+                return False
+            # OBS lee MJPEG/foto sin credencial; todas las escrituras y el gimbal requieren sesion.
+            codigo = validar_http(self.command, self.headers, self.server.server_port, token,
+                                  exigir_sesion=self.command != "GET" or self.path.startswith("/gimbal/"))
+            if codigo != 200:
+                self.send_error(codigo)
+                return False
+            return True
+
         def log_message(self, *a):
             pass
 

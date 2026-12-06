@@ -1,3 +1,4 @@
+import {destinoSubidaPrueba} from './subida-pruebas.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import {resolve} from 'node:path';import {execFileSync} from 'node:child_process';
 import {RegistroVivo,armarLineaPartido,armarHighlight,huecosTramo,rolesCamaras,CORTE_MS} from './en-vivo.mjs';
 import {CopiaBuffer,videoTramo,subirFirmado,linkPara,highlightAlAire,volverDelHighlight} from './en-vivo-media.mjs';
@@ -61,9 +62,9 @@ test('en vivo: línea de tiempo armada sola (sólo gimbal, entretiempo + resumen
 test('en vivo: subida con link firmado (reanuda tras un corte) y OBS «Pasar highlight al aire»',async()=>{
  const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-envivo-'));const s=await servidorSubidaFalso();
  try{const f=resolve(dir,'capsula.mp4');fs.writeFileSync(f,Buffer.alloc(300000,7));
-  const r=await subirFirmado(linkPara(s.link,'901-capsula.mp4'),f,{trozo:100000,esperar:async()=>{}});
+  const r=await subirFirmado(linkPara(s.link,'901-capsula.mp4'),f,{validarDestino:destinoSubidaPrueba(s.link),trozo:100000,esperar:async()=>{}});
   assert.equal(r.bytes,300000);assert.equal(s.archivos.get('901-capsula.mp4').cerrado,true);
-  await assert.rejects(subirFirmado(s.link.replace('firma=ok','firma=no'),f,{esperar:async()=>{}}),/no sirve \(403\)/);
+  await assert.rejects(subirFirmado(s.link.replace('firma=ok','firma=no'),f,{validarDestino:destinoSubidaPrueba(s.link),esperar:async()=>{}}),/no sirve \(403\)/);
   const o=obsFalso();await assert.rejects(highlightAlAire(o.pedir,resolve(dir,'no.mp4')),/no hay highlight/);
   const antes=await highlightAlAire(o.pedir,f);assert.equal(antes,'Partido');assert.equal(o.programa,'Highlight');assert.equal(o.entradas.get('Cerritos Highlight').kind,'ffmpeg_source');
   await volverDelHighlight(o.pedir,antes);assert.equal(o.programa,'Partido');

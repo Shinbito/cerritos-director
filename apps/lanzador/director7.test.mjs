@@ -1,3 +1,4 @@
+import '../seguridad-pruebas.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import {resolve} from 'node:path';
 import {Asignaciones,unirCamaras,prepararCamara} from './camaras.mjs';import {RepeticionOBS} from './obs-repeticion.mjs';
 import {CierreGrabacion} from './cierre-grabacion.mjs';import {Liga} from './liga.mjs';import {encuadreInstagram,exportarInstagram} from './instagram.mjs';import {renderOficial} from './diseno.mjs';import {Iphones} from './iphones.mjs';

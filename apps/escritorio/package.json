@@ -49,6 +49,11 @@
       "icon": "build/icon.png",
       "extraResources": [
         {
+          "from": "..",
+          "to": "apps",
+          "filter": ["seguridad-local.mjs", "seguridad_local.py"]
+        },
+        {
           "from": "../lanzador",
           "to": "apps/lanzador",
           "filter": [
@@ -70,7 +75,9 @@
             "!capturas*.mjs",
             "!planilla-qa*.mjs",
             "!medir*.mjs",
-            "!navegador-qa.mjs"
+            "!navegador-qa.mjs",
+            "!subida-pruebas.mjs",
+            "!en-vivo-simulacion.mjs"
           ]
         },
         {
@@ -148,6 +155,11 @@
       },
       "extraResources": [
         {
+          "from": "..",
+          "to": "apps",
+          "filter": ["seguridad-local.mjs", "seguridad_local.py"]
+        },
+        {
           "from": "../lanzador",
           "to": "apps/lanzador",
           "filter": [
@@ -169,7 +181,9 @@
             "!capturas*.mjs",
             "!planilla-qa*.mjs",
             "!medir*.mjs",
-            "!navegador-qa.mjs"
+            "!navegador-qa.mjs",
+            "!subida-pruebas.mjs",
+            "!en-vivo-simulacion.mjs"
           ]
         },
         {

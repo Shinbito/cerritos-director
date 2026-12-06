@@ -1,3 +1,4 @@
+import {cabecerasControl} from '../seguridad-local.mjs';
 // Vista fluida: MJPEG sin recomprimir y metadatos pequenos por SSE. No hace deteccion.
 import http from 'node:http';
 export function crearVivo({puertos,tomar,miniatura=async b=>b,intervalo=100}){
@@ -21,7 +22,7 @@ export function crearVivo({puertos,tomar,miniatura=async b=>b,intervalo=100}){
    });upstream.setTimeout(10000,()=>upstream.destroy());upstream.on('error',()=>{if(!r.headersSent)r.writeHead(503);r.end();});r.on('close',()=>upstream.destroy());return true;
   }
   const f=/^\/vivo\/respaldo\/([^/]+)\.jpg$/.exec(u.pathname);
-  if(f){try{const res=await fetch('http://127.0.0.1:8096/foto/'+encodeURIComponent(decodeURIComponent(f[1]))+'.jpg',{signal:AbortSignal.timeout(1500)});if(!res.ok)throw Error('Sin imagen');const b=await miniatura(Buffer.from(await res.arrayBuffer()));r.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'no-store'});r.end(b);}catch{r.writeHead(503);r.end();}return true;}
+  if(f){try{const res=await fetch('http://127.0.0.1:8096/foto/'+encodeURIComponent(decodeURIComponent(f[1]))+'.jpg',{headers:cabecerasControl(),signal:AbortSignal.timeout(1500)});if(!res.ok)throw Error('Sin imagen');const b=await miniatura(Buffer.from(await res.arrayBuffer()));r.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'no-store'});r.end(b);}catch{r.writeHead(503);r.end();}return true;}
   r.writeHead(404);r.end();return true;
  }
  return {atender,cerrar};

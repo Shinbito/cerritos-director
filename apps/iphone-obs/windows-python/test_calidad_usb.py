@@ -1,3 +1,6 @@
+import os
+os.environ.setdefault("CERRITOS_CONTROL_TOKEN", "a" * 64)  # solo pruebas
+from ccam_gimbal import token_control
 """CPU real: negociacion, fragmentacion, referencias P y retorno a JPEG."""
 import io
 import http.client
@@ -189,7 +192,7 @@ class CalidadTests(unittest.TestCase):
         def post(path, data, autorizado=True):
             c = http.client.HTTPConnection('127.0.0.1',srv.server_port,timeout=2)
             headers = {'Content-Type':'application/json'}
-            if autorizado: headers['X-Cerritos'] = '1'
+            if autorizado: headers.update({'X-Cerritos': '1', 'Authorization': 'Bearer ' + token_control()})
             c.request('POST',path,json.dumps(data),headers)
             r = c.getresponse(); r.read(); c.close(); return r.status
         try:

@@ -1,3 +1,4 @@
+import {tiempoPlanilla} from './tiempo-planilla.mjs';
 // Contrato: tareas/API_LIGA_VPS.md. PRUEBA comparte la base REAL: mock por defecto.
 // TODO(VPS): primera prueba autorizada con admin; aun no existe rol planillero.
 // TODO(VPS): validar escrituras autorizadas en los fixtures PRUEBA APP 855/856/857.
@@ -54,7 +55,7 @@ export class Liga {
  #escritura(){this.#acceso();if(!this.#sesion)throw Error('Inicia la sesión simulada para practicar la planilla.');}
  #fixture(id){if(id!==this.actual.fixture_id)throw Error('El partido cambió. Actualiza la planilla.');}
  #jugador(id){for(const [equipo,e] of Object.entries(this.equipos)){const j=e.jugadores.find(j=>j.id===id);if(j)return {...j,equipo};}throw Error('Jugador fuera del plantel.');}
- #tiempo(minuto,periodo){if(minuto!=null&&(!Number.isFinite(minuto)||minuto<0||minuto>180))throw Error('Minuto inválido.');if(periodo!=null&&![1,2].includes(periodo))throw Error('Período inválido.');}
+ #tiempo(minuto,periodo){if(minuto!=null&&(!Number.isInteger(minuto)||minuto<0||minuto>180))throw Error('Minuto inválido.');if(periodo!=null&&![1,2].includes(periodo))throw Error('Período inválido.');}
  async partidoActual(){this.#acceso();if(!this.mock){const d=await this.#http('partido'+(this.fixtureElegido===null?'':'?fixture_id='+encodeURIComponent(this.fixtureElegido)));if(!d)return null;this.#normalizar(d);}return structuredClone(this.actual);}
  async plantel(fixture){this.#acceso();if(!this.mock)this.#normalizar(await this.#http('partido?fixture_id='+encodeURIComponent(fixture)));this.#fixture(fixture);const e=this.extras[String(fixture)]||{},equipos=structuredClone(this.equipos);for(const eq of Object.values(equipos))for(const j of eq.jugadores)Object.assign(j,e.jugadores?.[j.id]||{});return structuredClone({fixture_id:fixture,equipos,goles:this.goles,tarjetas:this.tarjetas,mvp:this.elegido,podio:this.podio,arqueros:e.arqueros||{},estado_partido:e.estado_partido||this.actual.estado_partido,marcador_manual:e.marcador_manual||null,campos_locales:!this.mock});}
  async gol({fixture_id,jugador_id=null,lado,asistencia_id=null,minuto=null,segundo=null,periodo=1,en_contra=false}){
@@ -130,8 +131,8 @@ export class Liga {
   const jugador=j=>String(j.id??j.jugador);const equipos={};for(const lado of ['local','visita']){const e=d[lado];equipos[lado]={nombre:e.equipo,logo:e.logo||e.escudo||null,jugadores:e.plantel.map(j=>({id:jugador(j),nombre:j.nombre,numero:j.numero_camiseta??j.numero,jugo:!!j.jugo,es_arquero:!!j.es_arquero,normalizado:j.jugador}))};}
   const id=(nombre,lado)=>{const es=lado?[equipos[lado]]:Object.values(equipos);return es.flatMap(e=>e.jugadores).find(j=>j.normalizado===nombre||j.nombre===nombre)?.id||nombre;};
   this.equipos=equipos;this.actual={fixture_id:d.fixture.id,edicion:d.fixture.edicion,goles_local:d.fixture.goles_local,goles_visitante:d.fixture.goles_visitante,fase:d.fixture.fase,etapa:d.fixture.etapa,estado_partido:d.fixture.estado_partido,fecha:d.fixture.fecha_hora?.slice(0,10),es_prueba:!!d.fixture.es_prueba,equipo_local:d.local.equipo,equipo_visitante:d.visita.equipo,logo_local:d.local.logo||d.local.escudo||null,logo_visita:d.visita.logo||d.visita.escudo||null,estado:'sin_iniciar',periodo:1,...d.timer};
-  this.goles=(d.goles||[]).map(g=>({...g,equipo:g.lado,jugador_id:g.jugador?id(g.jugador,g.lado):null,asistencia_id:g.asistencia?id(g.asistencia,g.lado):null,pendiente_hasta:g.autor_pendiente_hasta?Date.parse(g.autor_pendiente_hasta):null}));
-  this.tarjetas=(d.tarjetas||[]).map(t=>({...t,jugador_id:id(t.jugador_normalizado)}));this.podio=(d.mvp||[]).map(m=>({puesto:m.puesto,jugador_id:id(m.jugador_normalizado)}));const m=this.podio.find(m=>m.puesto===1);this.elegido=m?.jugador_id||null;
+  this.goles=(d.goles||[]).map(g=>({...g,...tiempoPlanilla(g),equipo:g.lado,jugador_id:g.jugador?id(g.jugador,g.lado):null,asistencia_id:g.asistencia?id(g.asistencia,g.lado):null,pendiente_hasta:g.autor_pendiente_hasta?Date.parse(g.autor_pendiente_hasta):null}));
+  this.tarjetas=(d.tarjetas||[]).map(t=>({...t,...tiempoPlanilla(t),jugador_id:id(t.jugador_normalizado)}));this.podio=(d.mvp||[]).map(m=>({puesto:m.puesto,jugador_id:id(m.jugador_normalizado)}));const m=this.podio.find(m=>m.puesto===1);this.elegido=m?.jugador_id||null;
  }
 }
 export const liga=new Liga();

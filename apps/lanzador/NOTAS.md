@@ -1,5 +1,12 @@
 # Director de escena Cerritos
 
+## Seguridad integrada al final — 06-12-2026
+
+La rama seguridad-director (3436e59) quedó dentro de director-camara-pro-0612. Toda llamada del Director a 8095/8096/8767
+y las escrituras al receptor (/contexto, /grabar, /detener, /grabaciones/<id>/copiado) llevan `cabecerasControl()`;
+GET /estado y /grabaciones del receptor siguen sin credencial (Host/Origin válidos). La credencial nunca se reenvía al
+iPhone (puente_archivos.py solo pasa Range, X-Cerritos y Content-Type). Subidas: sin CERRITOS_SUBIDA_ORIGENES no se sube.
+
 ## Cámara pro — 06-12-2026
 
 `clips-camara.mjs` pide `GET /grabaciones?clips=1` cada 1 s (la copia del partido pide `/grabaciones` a secas y nunca toma
@@ -11,6 +18,16 @@ ni inicia el VAR del Director. Contrato campo por campo y lo que no se garantiza
 ## Nombres de grabación — 10-11-2026
 
 `partes-modelo.mjs` (`nombreGrabacion`, `limpiarNombre`, `nombreLibre`) es el único formato: "<fecha> <local> vs <visita> - 1T parte n - <cámara>.mp4", nunca pisa (" (2)"), sin partido deja el nombre de antes; `sugerirPartes` lee el nuevo y los antiguos. Lo usan transferencias.mjs, videoTramo/nombreTramo, cápsulas (en-vivo-director, `.json` con `capsula_archivo` y `vps`), OBS (`nombreSegmento`). `Iphones.sincronizarContexto` (cada 2 s) y `camaras[].contexto` en la cabina. El receptor reenvía /contexto y /grabaciones* (`puente_archivos.py`). Detalle: tareas/ENTREGA_NOMBRES_GRABACION.md.
+
+## Seguridad del Director — 13-11-2026
+
+Hallazgos #5/#6/#7/#12/#13 corregidos en la rama seguridad-director, sin commits. Credencial compartida en
+`~/.cerritos/control-token` (o CERRITOS_CONTROL_TOKEN_FILE/TOKEN); clientes de auxiliares y receptor actualizados.
+Subidas solo HTTPS con CERRITOS_SUBIDA_ORIGENES; excepción HTTP exclusiva de simulaciones. Planilla valida
+enteros minuto/segundo y asigna valores por DOM. Empaquetados Win/Mac incluyen los módulos comunes.
+5 pruebas Node de seguridad pasan; batería general: 245 correctas, 6 FFmpeg EPERM también reproducidos con HEAD,
+1 omitida. Live 195; Python 20 existentes + 6 nuevas correctas. Swift y equipos físicos pendientes.
+Detalle, configuración y comandos en `../../ENTREGA_SEGURIDAD_DIRECTOR.md`.
 
 ## Director 7 — 02-11-2026
 

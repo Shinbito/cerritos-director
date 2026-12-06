@@ -1,3 +1,4 @@
+import '../seguridad-pruebas.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import http from 'node:http';import {resolve} from 'node:path';import {createHash} from 'node:crypto';
 import {leerCronometro} from './cronometro.mjs';
 import {crearProduccion} from './produccion.mjs';

@@ -1,3 +1,6 @@
+import os
+os.environ.setdefault("CERRITOS_CONTROL_TOKEN", "a" * 64)  # solo pruebas
+from ccam_gimbal import token_control
 """python -m unittest discover -s apps/iphone-obs/windows-python -p test_*.py"""
 import http.client
 import json
@@ -94,6 +97,7 @@ class ReceptorTests(unittest.TestCase):
             headers = {"Content-Type": "application/json"}
             if autorizado:
                 headers["X-Cerritos"] = "1"
+                headers["Authorization"] = "Bearer " + token_control()
             c.request("POST", path, json.dumps(datos), headers)
             r = c.getresponse()
             r.read()

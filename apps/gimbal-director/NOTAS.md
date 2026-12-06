@@ -1,3 +1,12 @@
+## Seguridad del Director — 13-11-2026
+
+Puentes TCP iPhone/BLE/TOKQI autenticados antes de recibir velocidades; HTTP rechazado sin afectar al controlador
+válido. Paneles 8095/8096 y estado 8767 con Host/Origin/métodos/sesión. Cámara fija exige MIME principal exacto
+y sesión en todas sus escrituras. El simulador también consume el saludo sin registrarlo como una orden.
+Credencial compartida en `~/.cerritos/control-token`; alternativas CERRITOS_CONTROL_TOKEN_FILE/TOKEN.
+195 comprobaciones live, 5 pruebas Node de seguridad y 6 nuevas Python correctas; sin GPU ni equipos físicos.
+Swift pendiente de compilar en Mac. Sin commits. Configuración y pruebas: `../../ENTREGA_SEGURIDAD_DIRECTOR.md`.
+
 ## 08-11-2026: TOKQI Controller 0.2.0 al día con el gimbal de Cerritos Cámara + autónomo (sin compilar: hecho en Windows)
 
 - Copiados sin cambios del iPhone (iphone-completa bca3947): GimbalProtocol, GimbalMando, GimbalSuave, CameraWire,

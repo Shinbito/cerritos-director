@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {pipeline} from 'node:stream/promises';
 import {Writable} from 'node:stream';
 import {nombreParte,nombreLibre} from './partes-modelo.mjs';
+import {cabecerasControl} from '../seguridad-local.mjs';
 export const BLOQUE=4*1024*1024;
 // Importar archivos locales: sincronizar cada 4 MiB en un disco mecánico deja la copia en ~7 MB/s. Se sincroniza cada 64 MiB y al terminar
 // (la recepción del iPhone mantiene su contrato: cada bloque);
@@ -93,7 +94,7 @@ export async function copiarAnuncioDeReceptor(puerto,d,transferencias,{fetchFn=f
   // Importar el clip en la biblioteca antes del ACK: un cierre entre ambos pasos se reconcilia.
   await alConfirmar(transferencias.buscar(ack.id),ack);
   const acuse=d.clip?{...ack,clip_revision:d.clip.revision??1}:ack;
-  await peticion('/grabaciones/'+d.id+'/copiado',{method:'POST',headers:{'X-Cerritos':'1','Content-Type':'application/json'},body:JSON.stringify(acuse)});
+  await peticion('/grabaciones/'+d.id+'/copiado',{method:'POST',headers:{...cabecerasControl(),'X-Cerritos':'1','Content-Type':'application/json'},body:JSON.stringify(acuse)});
   return ack;
 }
 export async function recibirDeReceptor(puerto,transferencias,{fetchFn=fetch,esperar=async()=>{}}={}){

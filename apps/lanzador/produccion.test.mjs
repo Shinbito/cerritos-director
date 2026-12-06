@@ -1,3 +1,4 @@
+import '../seguridad-pruebas.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import {join} from 'node:path';import {crearProduccion} from './produccion.mjs';
 test('gol conserva cámara y fixture del momento, y deshacer cancela la captura pendiente',async()=>{
  const dir=fs.mkdtempSync(join(os.tmpdir(),'cerritos-gol-contexto-'));let actual={fixture_id:1,segundos:780,periodo:1},camara='iPhone 1';

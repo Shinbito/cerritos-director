@@ -1,3 +1,4 @@
+import {validarDestinoSubida} from './subida-destinos.mjs';
 // FASE B: archivos del flujo en vivo (ffmpeg en CPU con prioridad baja, nada en memoria entero).
 //  - CopiaBuffer: copia en el PC de cada celular. El búfer del VAR ya graba el video en vivo de cada iPhone en trozos
 //    de 10 s que se reciclan; aquí se guardan los trozos que caen dentro de un tramo grabado, antes de que se pisen.
@@ -78,9 +79,10 @@ export async function sha256Archivo(ruta){const h=createHash('sha256');for await
 // Link firmado: GET => {recibidos}; PUT ?offset=N (octetos) => {recibidos} (409 trae el offset real); POST <ruta>/fin?sha256= => {nombre,bytes,sha256}.
 // El link puede traer {nombre}: se reemplaza por el nombre del archivo (un link por partido sirve para todas las cápsulas).
 export function linkPara(link,nombre){const n=encodeURIComponent(nombre);if(link.includes('{nombre}'))return link.replaceAll('{nombre}',n);const u=new URL(link);u.searchParams.set('nombre',nombre);return u.toString();}
-export async function subirFirmado(link,archivo,{fetchFn=fetch,trozo=8*1024*1024,alAvance=()=>{},signal,intentos=5,esperar=ms=>new Promise(r=>setTimeout(r,ms))}={}){
+export async function subirFirmado(link,archivo,{fetchFn=fetch,trozo=8*1024*1024,alAvance=()=>{},signal,intentos=5,esperar=ms=>new Promise(r=>setTimeout(r,ms)),validarDestino=validarDestinoSubida}={}){
+ validarDestino(link);
  const total=fs.statSync(archivo).size,sha=await sha256Archivo(archivo);
- const pedir=async(metodo,url,cuerpo)=>{let ultimo;for(let i=0;i<intentos;i++){signal?.throwIfAborted();try{const r=await fetchFn(url,{method:metodo,body:cuerpo,headers:cuerpo?{'Content-Type':'application/octet-stream'}:{},signal:signal?AbortSignal.any([signal,AbortSignal.timeout(120000)]):AbortSignal.timeout(120000),redirect:'error'});
+ const pedir=async(metodo,url,cuerpo)=>{validarDestino(url);let ultimo;for(let i=0;i<intentos;i++){signal?.throwIfAborted();try{const r=await fetchFn(url,{method:metodo,body:cuerpo,headers:cuerpo?{'Content-Type':'application/octet-stream'}:{},signal:signal?AbortSignal.any([signal,AbortSignal.timeout(120000)]):AbortSignal.timeout(120000),redirect:'error'});
    const d=await r.json().catch(()=>({}));if(r.status<500)return {codigo:r.status,d};ultimo=Error('HTTP '+r.status);}catch(e){if(signal?.aborted)throw e;ultimo=e;}await esperar(1000*(i+1));}throw Error('No se pudo conectar con el servidor de subida: '+(ultimo?.message||''));};
  const con=(extra)=>{const u=new URL(link);for(const [k,v] of Object.entries(extra))u.searchParams.set(k,v);return u.toString();};
  let {codigo,d}=await pedir('GET',link);if(codigo!==200)throw Error('El link de subida no sirve ('+codigo+'): '+(d.error||''));

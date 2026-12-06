@@ -1,3 +1,4 @@
+import '../seguridad-pruebas.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {Iphones} from './iphones.mjs';
 function equipo({confirma=true}={}){const estados=new Map([[8090,false],[8091,false]]),ordenes=[];const i=new Iphones(()=>[...estados.keys()],{intentos:2,esperar:async()=>{},fetchFn:async(url,op)=>{const u=new URL(url),p=+u.port;if(op?.method==='POST'){const grabar=u.pathname==='/grabar';ordenes.push([p,grabar]);if(confirma)estados.set(p,grabar);return {ok:true};}return {ok:true,json:async()=>({conectado:true,grabando:estados.get(p)})};}});return {i,estados,ordenes};}
 test('espera estado confirmado y no repite ordenes innecesarias',async()=>{const {i,ordenes}=equipo();await i.aplicar(()=>true);await i.aplicar(()=>true);assert.equal(ordenes.length,2);await i.aplicar(()=>false);assert.equal(ordenes.length,4);});

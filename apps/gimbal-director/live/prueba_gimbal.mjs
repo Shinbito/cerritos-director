@@ -3,6 +3,7 @@
 // Ademas trae el panel de GRABACION de los iPhones (cada uno graba su copia 1080p 60 fps en Fotos).
 // Uso: node prueba_gimbal.mjs [--fuente http://127.0.0.1:8090] [--camaras 8090,8091] [--puerto 8095]
 //      y abrir http://127.0.0.1:8095/   (Windows y Mac)
+import {crearSeguridadLocal,cabecerasControl,saludoControl} from '../../seguridad-local.mjs';
 import fs from 'node:fs/promises';import http from 'node:http';import net from 'node:net';import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
 import {BallTracker} from './engine.mjs';
 import {crearDetector,rutaModelo,cicloCanalizado} from './detector.mjs';import {validarModo} from './modo_seguimiento.mjs';import {crearSeguidor} from './prediccion.mjs';
@@ -15,7 +16,7 @@ const CAMARAS=arg('--camaras','8090,8091').split(',').map(p=>+p).filter(Boolean)
 // Panel de grabacion: habla con cada receptor (recibir_iphone.py) desde este servidor.
 async function estadoCamaras(){return Promise.all(CAMARAS.map(async (p,i)=>{try{const r=await fetch(`http://127.0.0.1:${p}/estado`,{signal:AbortSignal.timeout(1500)});
  return {puerto:p,nombre:'iPhone '+(i+1),...await r.json()};}catch{return {puerto:p,nombre:'iPhone '+(i+1),conectado:false,grabando:false,fps:0,estado:'receptor apagado'};}}));}
-async function ordenar(orden,puertos){return Promise.all(puertos.map(async p=>{try{const r=await fetch(`http://127.0.0.1:${p}/${orden}`,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});
+async function ordenar(orden,puertos){return Promise.all(puertos.map(async p=>{try{const r=await fetch(`http://127.0.0.1:${p}/${orden}`,{method:'POST',headers:{...cabecerasControl(),'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});
  return {puerto:p,...await r.json()};}catch(e){return {puerto:p,ok:false,error:e.message};}}));}
 // Modelo: --modelo v3 (dia, por defecto) o --modelo v2 (noche). Medido 01-11 en imagenes nunca vistas (mAP50-95):
 // v3 dia 0.75 / noche 0.52; v2 dia 0.43 / noche 0.59; v1 0.25 / 0.26 (el de GPT, descartado).
@@ -48,8 +49,8 @@ setInterval(()=>{if(!latencias.length)return;const s=[...latencias].sort((a,b)=>
 // ---- Control del gimbal real: puente en 127.0.0.1:8766 (Windows: windows/gimbal_ble.py; Mac: app TOKQI) ----
 let puente=null,puenteListo=false,intentoPuente=-9,seguirAuto=false,manual={pan:0,tilt:0,t:-9};
 function conectarPuente(){if(puente||now()-intentoPuente<2)return;intentoPuente=now();puente=net.createConnection({host:'127.0.0.1',port:8766});
- puente.on('connect',()=>puenteListo=true);puente.on('error',()=>{});puente.on('close',()=>{puenteListo=false;puente=null;});}
-async function estadoGimbal(){try{return await (await fetch('http://127.0.0.1:8767/estado',{signal:AbortSignal.timeout(800)})).json();}
+ puente.on('connect',()=>{puente.write(saludoControl());puenteListo=true;});puente.on('error',()=>{});puente.on('close',()=>{puenteListo=false;puente=null;});}
+async function estadoGimbal(){try{return await (await fetch('http://127.0.0.1:8767/estado',{headers:cabecerasControl(),signal:AbortSignal.timeout(800)})).json();}
  catch{return {bluetooth:puenteListo?'conectado al control (Mac/TOKQI)':'control del gimbal apagado',listo:puenteListo};}}
 // el giro se calcula 20 veces por segundo, igual que con el gimbal real
 setInterval(()=>{conectarPuente();const g=seguidor.step(now());
@@ -132,7 +133,8 @@ async function tick(){try{const e=await (await fetch('/estado')).json();await ne
  const fl=(e.pan>0.05?'→':e.pan<-0.05?'←':'')+(e.tilt>0.05?'↓':e.tilt<-0.05?'↑':'');document.getElementById('f').textContent=fl||'●';
  document.getElementById('i').textContent='Sigue: '+e.kind+' | gira '+(e.pan>0.05?'DERECHA':e.pan<-0.05?'IZQUIERDA':'—')+' '+Math.round(Math.abs(e.pan)*100)+'%  '+(e.tilt>0.05?'ABAJO':e.tilt<-0.05?'ARRIBA':'')+
   ' | detecciones/s '+e.fps+' | ms '+e.ms+(e.error?' | ERROR: '+e.error:'');}catch(err){}setTimeout(tick,100);}tick();</script>`;
-http.createServer(async (q,r)=>{const json=(d,code=200)=>{r.writeHead(code,{'Content-Type':'application/json'});r.end(JSON.stringify(d));};
+const seguridadPanel=crearSeguridadLocal();
+http.createServer(async (q,r)=>{if(!seguridadPanel(q,r,{pagina:true}))return;const json=(d,code=200)=>{r.writeHead(code,{'Content-Type':'application/json'});r.end(JSON.stringify(d));};
  if(q.url.startsWith('/camaras'))return json((await estadoCamaras()).map(k=>({...k,activa:FUENTE.endsWith(':'+k.puerto)})));
  if(q.url.startsWith('/gimbal'))return json(await estadoGimbal());
  if(q.method==='POST'&&q.url.startsWith('/fuente')){

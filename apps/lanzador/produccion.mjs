@@ -1,3 +1,4 @@
+import {cabecerasControl} from '../seguridad-local.mjs';
 import fs from 'node:fs';import {resolve} from 'node:path';import {Biblioteca} from './biblioteca.mjs';import {ColaRepeticion} from './repeticion.mjs';import {RepeticionOBS} from './obs-repeticion.mjs';import {ejecutar,armarHighlight,sondear,prepararAngulos} from './media.mjs';
 import {renderOficial} from './diseno.mjs';
 import {exportarInstagram} from './instagram.mjs';
@@ -13,10 +14,10 @@ export function crearProduccion({partido,observar,extraer,enVar,log,raiz,correr=
  // con ella un VAR o una jugada del 2T quedaban como 1T y con el minuto corrido desde el pitazo inicial.
  const vivo=b=>{const g=b.lista().partido,p=partido();return p&&String(p.fixture_id)===String(g.fixture_id)?p:g;};
  const obs=new RepeticionOBS({fuenteVivo});let modoAntes=null;
- async function modo(v){const r=await fetch('http://127.0.0.1:8096/modo?auto='+v,{method:'POST',headers:{'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('El director no confirmó el cambio de modo.');}
+ async function modo(v){const r=await fetch('http://127.0.0.1:8096/modo?auto='+v,{method:'POST',headers:{'X-Cerritos':'1',...cabecerasControl()},signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('El director no confirmó el cambio de modo.');}
  const repeticion=new ColaRepeticion({enVar,pausa,
   mostrar:async(c,signal)=>{signal.throwIfAborted();const b=c.biblioteca;const angulo=c.angulo;Object.assign(c,structuredClone(b.clip(c.id)));if(angulo)c.angulo=angulo;signal.throwIfAborted();let archivo=b.archivo(c.archivo),barra=null;if(c.tipo==='gol'&&!c.desdeCamara){const g=await renderizar(b,[{...c,entrada:c.archivo}],{soloGol:true,signal});if(g.ok)barra=g.goles[c.id];else log(g.mensaje||'Rótulo simple para la repetición.');}if(c.lenta||barra||c.angulo&&c.angulo!=='principal'){archivo=b.archivo(b.auxiliar('aire-'+c.id+'.mp4'));const preparado=await prepararAngulos(b,c,archivo,{correr,fps:c.fps||60,barra,signal});c.duracion=preparado.duracion;c.lenta=false;}
-   signal.throwIfAborted();try{const r=await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(2000)});if(r.ok){modoAntes=(await r.json()).auto;await modo(false);}}catch{}
+   signal.throwIfAborted();try{const r=await fetch('http://127.0.0.1:8096/estado',{headers:cabecerasControl(),signal:AbortSignal.timeout(2000)});if(r.ok){modoAntes=(await r.json()).auto;await modo(false);}}catch{}
    signal.throwIfAborted();await obs.mostrar({archivo,rotulo:barra?'':c.rotulo,diseno:c.diseno,velocidad:c.velocidad??1});},esperar:(c,s)=>obs.esperar(c,s),
   volver:async()=>{await obs.volver();if(modoAntes!==null){await modo(modoAntes);modoAntes=null;}}
  });

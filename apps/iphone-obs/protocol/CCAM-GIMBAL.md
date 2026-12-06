@@ -16,8 +16,21 @@ main.mjs / prueba_gimbal.mjs --JSON {"pan","tilt"}--> 127.0.0.1:8766 (recibir_ip
    <--USB gimbal_estado CCGM (5 Hz, eco del seq)--                     estado en 127.0.0.1:8767/estado
 ```
 
-El Director no cambia: escribe en 8766 y lee 8767 igual que con `gimbal_ble.py`. La "salida del gimbal" se elige en
+El Director conserva los puertos: escribe en 8766 y lee 8767 igual que con `gimbal_ble.py`. La "salida del gimbal" se elige en
 el lanzador: `ble` (como hoy) o `iphone` (este documento).
+
+## Autenticación local (13-11-2026)
+
+Antes de las velocidades, la conexión TCP 8766 debe enviar `{"auth":"<token>"}\n`.
+HTTP, un token incorrecto o una línea demasiado grande cierran la conexión. Solo se admite un controlador;
+rechazar otro cliente no frena al controlador válido. Los clientes actualizados envían el saludo automáticamente.
+Los pedidos HTTP a 8767 usan `Authorization: Bearer <token>` y un Host/Origin local válido.
+Las escrituras del receptor HTTP de imágenes también exigen la credencial; OBS puede seguir leyendo imagen/estado
+sin encabezados nuevos desde loopback. `X-Cerritos: 1` solo ya no autoriza las escrituras.
+
+Node, Python y TOKQI comparten `~/.cerritos/control-token`. Se puede cambiar con CERRITOS_CONTROL_TOKEN_FILE
+o CERRITOS_CONTROL_TOKEN, configurado igual para todos. El secreto es local al PC/Mac: el protocolo binario CCAM
+por USB y su negociación con el iPhone siguen iguales. Configuración completa: `../../../ENTREGA_SEGURIDAD_DIRECTOR.md`.
 
 ## Negociacion (sin romper apps ni receptores antiguos)
 

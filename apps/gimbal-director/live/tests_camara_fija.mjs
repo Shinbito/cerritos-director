@@ -90,19 +90,19 @@ export async function runCamaraFijaTests(){let n=0;const ok=(v,m)=>{assert.ok(v,
  const negro=Buffer.alloc(320*180*3,40);ok(mascaraBlanca(negro,320,180).every(v=>v===0),'sin lineas: mascara vacia');
  // ---- rutas HTTP ----
  const cal=new CalibracionGimbal({archivo:resolve('prueba-rutas-'+process.pid+'.json')});const ent=new EntradaCamaraFija();
- const atender=crearRutasCamaraFija({entrada:ent,receptor:new ReceptorCamaraFija({entrada:ent,calibracion:{imagen:[[0,0],[1,0],[1,1],[0,1]],cancha:[[0,0],[28,0],[28,15],[0,15]]}}),
+ const atender=crearRutasCamaraFija({tokenControl:"a".repeat(64),entrada:ent,receptor:new ReceptorCamaraFija({entrada:ent,calibracion:{imagen:[[0,0],[1,0],[1,1],[0,1]],cancha:[[0,0],[28,0],[28,15],[0,15]]}}),
   fusion:new FusionCamaraFija({entrada:ent,calibracion:cal}),calibracion:cal,barrido:new BarridoGimbal(),ahora:()=>performance.now()/1000,giro:()=>({ox:0.1,oy:0,escala:1}),iniciarBarrido:()=>{throw Error('sin puente');}});
  const srv=http.createServer((q,r)=>{if(!atender(q,r)){r.writeHead(404);r.end();}});srv.listen(0,'127.0.0.1');await once(srv,'listening');const base='http://127.0.0.1:'+srv.address().port;
- try{let rr=await fetch(base+'/pelota_cancha',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t_ms:10,x_m:3,y_m:4,visible:true,conf:0.9})});
+ try{let rr=await fetch(base+'/pelota_cancha',{method:'POST',headers:{Authorization:'Bearer '+ 'a'.repeat(64),'Content-Type':'application/json'},body:JSON.stringify({t_ms:10,x_m:3,y_m:4,visible:true,conf:0.9})});
   ok(rr.status===200&&ent.ultima.x===3,'POST /pelota_cancha');
-  rr=await fetch(base+'/pelota_cancha',{method:'POST',headers:{'Content-Type':'text/plain'},body:'{}'});ok(rr.status===415,'otra pagina no puede mandar pelota');
-  rr=await fetch(base+'/pelota_cancha',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({x_m:99,y_m:4})});ok(rr.status===400,'muestra invalida: 400');
-  rr=await fetch(base+'/camara_fija/cuadro',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:codificarCuadro({t_ms:20,pelota:{x:0.25,y:0.5}})});
+  rr=await fetch(base+'/pelota_cancha',{method:'POST',headers:{Authorization:'Bearer '+ 'a'.repeat(64),'Content-Type':'text/plain'},body:'{}'});ok(rr.status===415,'otra pagina no puede mandar pelota');
+  rr=await fetch(base+'/pelota_cancha',{method:'POST',headers:{Authorization:'Bearer '+ 'a'.repeat(64),'Content-Type':'application/json'},body:JSON.stringify({x_m:99,y_m:4})});ok(rr.status===400,'muestra invalida: 400');
+  rr=await fetch(base+'/camara_fija/cuadro',{method:'POST',headers:{Authorization:'Bearer '+ 'a'.repeat(64),'Content-Type':'application/octet-stream'},body:codificarCuadro({t_ms:20,pelota:{x:0.25,y:0.5}})});
   ok(rr.status===200&&Math.abs((await rr.json()).pelota.x_m-7)<0.01,'POST /camara_fija/cuadro');
   ok((await (await fetch(base+'/camara_fija')).json()).conectada===true,'GET /camara_fija');
   rr=await fetch(base+'/calibracion_gimbal/punto?nombre=centro',{method:'POST'});ok(rr.status===403,'calibracion sin encabezado: 403');
-  rr=await fetch(base+'/calibracion_gimbal/punto?nombre=centro',{method:'POST',headers:{'X-Cerritos':'1'}});ok(rr.status===200&&cal.puntos[0].wx===0.6,'punto con el giro actual');
-  rr=await fetch(base+'/calibracion_gimbal/barrido',{method:'POST',headers:{'X-Cerritos':'1'}});ok(rr.status===400&&/puente/.test((await rr.json()).error),'barrido sin puente: error claro');
+  rr=await fetch(base+'/calibracion_gimbal/punto?nombre=centro',{method:'POST',headers:{Authorization:'Bearer '+'a'.repeat(64),'X-Cerritos':'1'}});ok(rr.status===200&&cal.puntos[0].wx===0.6,'punto con el giro actual');
+  rr=await fetch(base+'/calibracion_gimbal/barrido',{method:'POST',headers:{Authorization:'Bearer '+'a'.repeat(64),'X-Cerritos':'1'}});ok(rr.status===400&&/puente/.test((await rr.json()).error),'barrido sin puente: error claro');
   ok((await (await fetch(base+'/calibracion_gimbal')).json()).puntos.length===1,'GET /calibracion_gimbal');}
  finally{srv.close();}
  return n;}

@@ -1,12 +1,13 @@
 // Rutas HTTP del Director (main.mjs) para la camara fija y la calibracion del gimbal. Mismo estilo que Publicador.atender:
 // atender(q, r) devuelve true si la ruta era suya.
-//  POST /pelota_cancha            {t_ms,x_m,y_m,visible,conf} o [..]  (Content-Type: application/json o X-Cerritos: 1)
+//  POST /pelota_cancha            {t_ms,x_m,y_m,visible,conf} o [..]  (Content-Type: application/json y sesión de control)
 //  POST /camara_fija/cuadro       bytes de un CUADRO del protocolo Cerritos Vivo (?fragmentado=1 si trae la cabecera BLE)
 //  GET  /camara_fija              estado de la entrada y de la fusion (deriva)
 //  GET  /calibracion_gimbal       puntos, modelo y barrido
 //  POST /calibracion_gimbal/punto?nombre=centro  (o ?x_m=&y_m=; opcional &u=&v= si el punto no esta al centro de la imagen)
 //  POST /calibracion_gimbal/borrar[?nombre=]   /ajustar[?tipo=angulos|homografia]   /reanclar?nombre=centro
-//  POST /calibracion_gimbal/barrido            /detener   (los POST de calibracion piden X-Cerritos: 1)
+//  POST /calibracion_gimbal/barrido            /detener   (todos los POST piden sesión de control)
+import {sesionControl} from '../../seguridad-local.mjs';
 const MAX=256*1024;
 function leer(q){return new Promise((ok,mal)=>{const partes=[];let n=0;q.on('data',d=>{n+=d.length;if(n>MAX){mal(Error('Cuerpo muy grande'));q.destroy();}else partes.push(d);});q.on('end',()=>ok(Buffer.concat(partes)));q.on('error',mal);});}
 const json=(r,codigo,d)=>{r.writeHead(codigo,{'Content-Type':'application/json','Cache-Control':'no-store'});r.end(JSON.stringify(d));};
@@ -18,15 +19,16 @@ export function crearRutasCamaraFija(ctx){
  // sincrona: true si la ruta es de este modulo (la respuesta puede terminar despues)
  return function atender(q,r){const ruta=new URL(q.url,'http://localhost').pathname;if(!MIAS.test(ruta))return false;manejar(q,r);return true;};
  async function manejar(q,r){const url=new URL(q.url,'http://localhost'),ruta=url.pathname,par=k=>url.searchParams.get(k);
-  const permitido=q.headers['x-cerritos']==='1';
+  const permitido=sesionControl(q,ctx.tokenControl);
+  if(q.method==='POST'&&!permitido){json(r,403,{error:'Sesión de control requerida'});return;}
   try{
    if(ruta==='/pelota_cancha'){if(q.method!=='POST'){r.writeHead(405);r.end();return true;}
-    // JSON (fuerza preflight CORS: otra pagina web no puede mandarlo) o encabezado propio
-    if(!permitido&&!/application\/json/.test(q.headers['content-type']||'')){r.writeHead(415);r.end();return true;}
+    // MIME principal exacto, además de la sesión; los parámetros no cambian el tipo.
+    if((q.headers['content-type']||'').split(';',1)[0].trim().toLowerCase()!=='application/json'){r.writeHead(415);r.end();return true;}
     const d=JSON.parse((await leer(q)).toString('utf8')||'null'),lista=Array.isArray(d)?d:[d];const t=ctx.ahora();
     for(const m of lista)ctx.entrada.recibir(m,t,'http');return json(r,200,{ok:true,n:lista.length}),true;}
    if(ruta==='/camara_fija/cuadro'){if(q.method!=='POST'){r.writeHead(405);r.end();return true;}
-    if(!permitido&&!/application\/octet-stream/.test(q.headers['content-type']||'')){r.writeHead(415);r.end();return true;}
+    if((q.headers['content-type']||'').split(';',1)[0].trim().toLowerCase()!=='application/octet-stream'){r.writeHead(415);r.end();return true;}
     if(!ctx.receptor)return json(r,503,{error:'Receptor de camara fija no configurado'}),true;
     const m=ctx.receptor.recibir(await leer(q),ctx.ahora(),{fragmentado:par('fragmentado')==='1'});return json(r,200,{ok:true,pelota:m?{x_m:m.x,y_m:m.y,visible:m.visible}:null}),true;}
    if(ruta==='/camara_fija'&&q.method==='GET')return json(r,200,{...ctx.entrada.estado(ctx.ahora()),fusion:ctx.fusion?.estado()??null,receptor:ctx.receptor?{cuadros:ctx.receptor.cuadros,calibrado:!!ctx.receptor.H,error:ctx.receptor.error}:null}),true;

@@ -1,3 +1,4 @@
+import {destinoSubidaPrueba} from './subida-pruebas.mjs';
 // Simulación de un partido completo para la FASE B (sin iPhones, sin OBS real, sin YouTube, sin VPS real):
 // cronómetro simulado inicio -> 1T (corte de 7 min con "Ahora no" y "Sí") -> VAR -> entretiempo (highlight del 1T y
 // "Pasar al aire" en un OBS falso) -> 2T (la cámara fija se desconecta 30 s) -> final (línea armada sola, pregunta,
@@ -62,7 +63,7 @@ export async function simularPartido({dir,minutos1T=9,minutos2T=4,paso=2000,varE
  const buf={gimbal:resolve(dir,'buffer/iPhone1'),fija:resolve(dir,'buffer/iPhone2')};
  const cams={gimbal:camaraFalsa(buf.gimbal,plantilla('gimbal')),fija:camaraFalsa(buf.fija,plantilla('fija'))};
  const conectado={gimbal:true,fija:true};let cortes=0;
- const envivo=new EnVivo({completos,editor,dir:resolve(dir,'local'),log,ahora:reloj,linkBot:subida.link,esperaCopiaMs:30000,
+ const envivo=new EnVivo({completos,editor,dir:resolve(dir,'local'),log,ahora:reloj,linkBot:subida.link,validarDestino:destinoSubidaPrueba(subida.link),esperaCopiaMs:30000,
   camaras:()=>[{nombre:'iPhone 1',rol:'gimbal',conectado:conectado.gimbal},{nombre:'iPhone 2',rol:'fija',conectado:conectado.fija}],
   bufferDe:n=>n==='iPhone 1'?buf.gimbal:buf.fija,cortarGrabacion:async()=>{cortes++;},obs:{listo:()=>true,pedir:obs.pedir}});
  const eventos=[];let siguienteSeg=T0+SEG*1000;

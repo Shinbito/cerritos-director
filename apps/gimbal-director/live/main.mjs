@@ -1,3 +1,4 @@
+import {crearSeguridadLocal,saludoControl} from '../../seguridad-local.mjs';
 import fs from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -83,7 +84,7 @@ const req=(t,d)=>obs.request(t,d);
 async function ponerCamara(k){if(PARTIDO){try{await cortarEnPartido(req,k.scene,escenasCam,{escena:PARTIDO});return;}catch(e){console.error('Partido: '+e.message+' (corte por escena de programa)');}}await obs.request('SetCurrentProgramScene',{sceneName:k.scene});programa=k.scene;}
 const stats={det:[],edad:[],prep:[],cola:[],inferencia:[],kind:{},porCamara:{}};
 function sendTarget(pan,tilt){if(bridgeReady)bridge.write(JSON.stringify({pan,tilt})+'\n');}
-function connectBridge(){if(!gimbalEnabled||bridge||now()-lastBridgeAttempt<2)return;lastBridgeAttempt=now();bridge=net.createConnection({host:'127.0.0.1',port:cfg.puentePuerto||8766});bridge.on('connect',()=>bridgeReady=true);bridge.on('error',()=>{});bridge.on('close',()=>{bridgeReady=false;bridge=null;});}
+function connectBridge(){if(!gimbalEnabled||bridge||now()-lastBridgeAttempt<2)return;lastBridgeAttempt=now();bridge=net.createConnection({host:'127.0.0.1',port:cfg.puentePuerto||8766});bridge.on('connect',()=>{bridge.write(saludoControl());bridgeReady=true;});bridge.on('error',()=>{});bridge.on('close',()=>{bridgeReady=false;bridge=null;});}
 function stop(){if(stopped)return;stopped=true;barrido.detener('Director detenido');sendTarget(0,0);seguidor.registrar?.(0,0,now());bridge?.end();for(const c of cameras)c.fuente?.cerrar();publicador.cerrar();panel.close();obs.ws.close();}
 process.on('SIGINT',stop);process.on('SIGTERM',stop);
 // MJPEG no se vuelve a comprimir ni se hashea. OBS queda como respaldo si no hay URL.
@@ -207,7 +208,9 @@ function estadoPanel(){const t=now();const actual=cameras.find(k=>k.scene===esce
   camaras:cameras.map((k,i)=>({id:k.id,tecla:i+1,escena:k.scene,alAire:k===actual,retador:director.challenger===k.id,puntaje:Math.round(score(k.observation)),
    pelota:!!k.observation?.visible,jugadores:k.observation?.players||0,edad:k.vista?Math.round((t-k.vista.t)*1000):null,
    balon:k.vista?.balon,candidatos:k.vista?.candidatos,personas:k.vista?.personas}))};}
+const seguridadPanel=crearSeguridadLocal();
 const panel=http.createServer((q,r)=>{
+ if(!seguridadPanel(q,r,{pagina:true}))return;
  if(publicador.atender(q,r))return;
  if(rutasFija(q,r))return;
  if(q.method==='GET'&&q.url==='/modelos'){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(modelosDisponibles(here)));}
