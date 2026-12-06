@@ -1,5 +1,6 @@
-// Menú de ajustes de una cámara nativa (iPhone como cámara del Mac): resolución, fps, Mbps, códec, audio y calidad de
+// Ajustes de video de una cámara nativa (iPhone como cámara del Mac): resolución, fps, Mbps, códec, audio y calidad de
 // la imagen en vivo. Habla con Cerritos (/camaras/ajustes?puerto=N), que lo pasa al puente de esa cámara.
+// montarAjustes: el formulario dentro de cualquier contenedor (pestaña Cámaras); crearAjustesCamara: en una ventana (⚙ de la tarjeta).
 const NOMBRE_RES={'1280x720':'720p · 1280×720','1920x1080':'1080p · 1920×1080 (recomendado)','1920x1440':'1440 · 1920×1440 (4:3, más alto)'};
 const NOMBRE_FPS={25:'25 fps',30:'30 fps',50:'50 fps · menos parpadeo con focos',60:'60 fps · jugadas rápidas'};
 const MBPS=[0,10,15,20,25,30,40,50];
@@ -7,13 +8,9 @@ const MBPS=[0,10,15,20,25,30,40,50];
 export function gbPorHora(mbps){return Math.round(mbps*3600/8/100)/10;}
 export function mbpsAuto({fps,codec,resolucion}){const [w,h]=String(resolucion).split('x').map(Number);const escala=Math.max((w*h||1920*1080)/(1920*1080),0.25);return Math.round((fps>=50?20:15)*escala*(codec==='hevc'?0.6:1));}
 
-export function crearAjustesCamara({api,error}){
- let dlg=null,puerto=null;
- const $=s=>dlg.querySelector(s);
- function armar(){
-  dlg=document.createElement('dialog');dlg.className='ajustes-camara';dlg.setAttribute('aria-labelledby','ajustesCamaraTitulo');
-  dlg.innerHTML=`<h2 id="ajustesCamaraTitulo">Ajustes de cámara</h2><p class="suave" data-dispositivo></p>
-  <div class="ajustes-grilla">
+export function montarAjustes(caja,{api,puerto}){
+ caja.classList.add('ajustes-video');
+ caja.innerHTML=`<div class="ajustes-grilla">
    <label>Resolución<select name="resolucion"></select></label>
    <label>Velocidad<select name="fps"></select></label>
    <label>Calidad de grabación<select name="mbps"></select></label>
@@ -21,14 +18,10 @@ export function crearAjustesCamara({api,error}){
    <label class="ajustes-check"><input type="checkbox" name="audio"> Grabar el sonido del iPhone</label>
    <label>Imagen en vivo (OBS, VAR): <b data-vista-num></b><input type="range" name="vista" min="60" max="95" step="5"></label>
   </div>
-  <p class="suave" data-resumen></p><p class="rec" data-aviso role="status"></p>
-  <div class="barra"><button data-guardar class="on">Guardar y aplicar</button><button data-cerrar>Cerrar</button></div>`;
-  document.body.append(dlg);
-  $('[data-cerrar]').onclick=()=>dlg.close();
-  dlg.addEventListener('input',resumen);
-  $('[data-guardar]').onclick=guardar;
- }
- function leer(){return {resolucion:$('[name=resolucion]').value,fps:+$('[name=fps]').value,mbps:+$('[name=mbps]').value,codec:$('[name=codec]').value,audio:$('[name=audio]').checked,vista:+$('[name=vista]').value};}
+  <p class="suave" data-dispositivo></p><p class="suave" data-resumen></p><p class="rec" data-aviso role="status"></p>
+  <div class="barra"><button data-guardar class="on">Guardar y aplicar</button></div>`;
+ const $=s=>caja.querySelector(s);
+ const leer=()=>({resolucion:$('[name=resolucion]').value,fps:+$('[name=fps]').value,mbps:+$('[name=mbps]').value,codec:$('[name=codec]').value,audio:$('[name=audio]').checked,vista:+$('[name=vista]').value});
  function resumen(){
   const a=leer(),m=a.mbps||mbpsAuto(a);
   $('[data-vista-num]').textContent=a.vista+' %';
@@ -52,15 +45,23 @@ export function crearAjustesCamara({api,error}){
   $('[data-aviso]').textContent=d.grabando?'Está grabando: detén la cámara para cambiar resolución, velocidad, calidad, formato o sonido.':'';
   resumen();
  }
- async function guardar(){
+ caja.addEventListener('input',resumen);
+ $('[data-guardar]').onclick=async()=>{
   const b=$('[data-guardar]');b.disabled=true;$('[data-aviso]').textContent='Aplicando…';
-  try{const d=await api('/camaras/ajustes?puerto='+puerto,leer());$('[data-aviso]').textContent='Listo. La imagen puede tardar un par de segundos en volver.';pintar({...await api('/camaras/ajustes?puerto='+puerto),ajustes:d.ajustes});$('[data-aviso]').textContent='Guardado.';}
+  try{const d=await api('/camaras/ajustes?puerto='+puerto,leer());pintar({...await api('/camaras/ajustes?puerto='+puerto),ajustes:d.ajustes});$('[data-aviso]').textContent='Guardado. La imagen puede tardar un par de segundos en volver.';}
   catch(e){$('[data-aviso]').textContent=e.message;}
   finally{b.disabled=false;}
- }
+ };
+ return {async cargar(){pintar(await api('/camaras/ajustes?puerto='+puerto));}};
+}
+
+export function crearAjustesCamara({api,error}){
+ let dlg=null;
  return {async abrir(c){
-  if(!dlg)armar();puerto=c.puerto;
-  $('#ajustesCamaraTitulo').textContent='Ajustes de '+(c.nombre||'cámara');
-  try{pintar(await api('/camaras/ajustes?puerto='+puerto));dlg.showModal();}catch(e){error(e);}
+  if(!dlg){dlg=document.createElement('dialog');dlg.className='ajustes-camara';document.body.append(dlg);}
+  dlg.innerHTML='<h2></h2><div></div><div class="barra"><button data-cerrar>Cerrar</button></div>';
+  dlg.querySelector('h2').textContent='Ajustes de '+(c.nombre||'cámara');dlg.querySelector('[data-cerrar]').onclick=()=>dlg.close();
+  const f=montarAjustes(dlg.querySelector('div'),{api,puerto:c.puerto});
+  try{await f.cargar();dlg.showModal();}catch(e){error(e);}
  }};
 }

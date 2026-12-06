@@ -257,3 +257,24 @@ dialog.ajustes-camara { width: min(620px, 96vw); }
 .ajustes-grilla select, .ajustes-grilla input[type=range] { min-height: 34px; }
 .ajustes-grilla .ajustes-check { flex-direction: row; align-items: center; gap: 8px; }
 @media (max-width: 560px) { .ajustes-grilla { grid-template-columns: 1fr; } }
+
+/* Pestaña Cámaras */
+#panelCamaras .caja > h3 { margin: 0 0 12px; }
+#panelCamaras .caja > p.suave { margin: 10px 0 0; }
+.cam-fila { display: flex; align-items: center; gap: 14px; margin: 8px 0; flex-wrap: wrap; }
+.cam-fila > span { min-width: 170px; color: var(--suave); font-size: 13px; }
+.cam-config-lista { display: grid; gap: 14px; }
+.cam-config { display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 18px; border: 1px solid var(--borde); border-radius: 6px; padding: 14px; background: var(--bg); }
+.cam-config.sin-imagen { opacity: .8; }
+.cam-config-vista { aspect-ratio: 16/9; background: #000; border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.cam-config-vista img { width: 100%; height: 100%; object-fit: contain; }
+.cam-config-vista img:not([src]) { display: none; }
+.cam-config-cab { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.cam-config-cab b { color: #fff; font-size: 16px; }
+.cam-config-id { font-size: 11px; word-break: break-all; }
+.cam-config details { margin-top: 8px; border-top: 1px solid var(--borde); padding-top: 8px; }
+.cam-config summary { cursor: pointer; color: var(--oro); font-size: 12px; }
+.ajustes-grilla input:not([type]) { min-height: 34px; }
+.ajustes-grilla .ajustes-check { align-self: end; padding-bottom: 8px; }
+.ajustes-check input[type=radio], .ajustes-check input[type=checkbox] { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; display: inline-block; flex: none; accent-color: var(--oro); }
+@media (max-width: 760px) { .cam-config { grid-template-columns: 1fr; } }

@@ -17,7 +17,7 @@ Por eso OBS, VAR, el gimbal y Partido completo funcionan igual sin cambios.
 - A mano: `camara-nativa --listar`, `camara-nativa --id <id> --puerto 8090 [--fps 30|60] [--carpeta DIR] [--sin-audio]`.
 
 ## Menú ⚙ Ajustes (cabina)
-Cada cámara nativa tiene un botón **⚙ Ajustes** en su tarjeta de la cabina. Desde ahí se cambian:
+En la pestaña **Cámaras** de la cabina, «Video y grabación» de cada cámara nativa (también el botón ⚙ de su tarjeta). Se cambian:
 - Resolución: las que entrega el iPhone (720p, 1080p y 1920×1440).
 - Velocidad: 25, 30, 50 o 60 fps. Con 50 fps los focos con luz de 50 Hz parpadean menos.
 - Calidad de grabación: automática o de 10 a 50 Mbps. El menú muestra cuántos GB ocupa una hora.

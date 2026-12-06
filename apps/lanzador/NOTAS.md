@@ -107,4 +107,8 @@ Módulos nuevos: transferencias.mjs, partido-media.mjs, youtube.mjs, partido-com
 - Sobre director-camara-pro-0612: el puente cumple la seguridad local (Host/Origin, POST con Authorization Bearer
   de ~/.cerritos/control-token o la cookie), acepta {"limpiar":true} en /contexto y no anuncia clips (?clips=1 = []).
   Compila para macOS 14+ y el flujo Escritorio de GitHub lo compila antes de empaquetar.
+- Pestaña «Cámaras» (`camaras-panel.mjs`): fuente de los iPhones, cada cámara (vista, nombre, escena y fuente de OBS,
+  gimbal, video de la nativa), gimbal (seguimiento, salida, detener) y modelo de detección. Esos botones salieron de la
+  barra de arriba (queda solo «Detener gimbal»). Reemplaza camaras-vista.mjs (la ventana Asignar cámaras sin botón,
+  que además cortaba el arranque de director.mjs con un error).
 - Desde una terminal la cámara no entrega cuadros (permiso de cámara de macOS): probar desde la app o un .app.

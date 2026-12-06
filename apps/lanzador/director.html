@@ -22,32 +22,12 @@
       <button id="verDirector" class="on">Director</button>
       <button id="verYoutube">YouTube</button>
       <button id="verHighlight">Highlight</button>
+      <button id="verCamaras" title="Todo lo de las cámaras: de dónde salen, nombres y escenas de OBS, gimbal, video de cada una y detección">Cámaras</button>
       <button id="verVar">Revisar VAR</button>
       <button id="verPlanilla" aria-pressed="true">Planilla</button>
       <button id="verAyuda" aria-label="Ayuda de teclado">Ayuda <kbd>?</kbd></button>
     </nav>
-    <div class="modelos" aria-label="Modelo de detección">
-      <button data-modelo="v3">☀ Día</button>
-      <button data-modelo="v2">☾ Noche</button>
-      <button data-modelo="v4_nano" title="Modelo liviano (448): menos carga en el Mac, pensado para el gimbal">Nano</button>
-      <button data-modelo="v4_small" title="Modelo intermedio (448)">Small</button>
-    </div>
-    <div class="modelos" aria-label="Modo del seguimiento del gimbal">
-      <button data-seguimiento="preciso" title="Pelota siempre al centro, reacción rápida">◎ Preciso</button>
-      <button data-seguimiento="suave" title="Pelota dentro de un cuadro central grande: movimiento tranquilo, como un camarógrafo">≈ Suave</button>
-    </div>
-    <div class="modelos" aria-label="Salida del gimbal">
-      <button data-salida-gimbal="ble" title="El PC habla con el gimbal por su propio Bluetooth">Bluetooth PC</button>
-      <button data-salida-gimbal="iphone" title="Las órdenes van por el cable USB al iPhone del gimbal, que las reenvía por su Bluetooth">Vía iPhone</button>
-      <button id="gimbalDetener" title="Detiene el gimbal al instante (prioridad sobre el seguimiento) hasta reanudar">Detener gimbal</button>
-      <span id="gimbalSalida" class="discreto" role="status"></span>
-    </div>
-    <div class="modelos" id="camarasFuenteCaja" aria-label="Cámaras iPhone" hidden>
-      <button data-fuente-camaras="app" title="Los iPhones mandan el video con la app Cerritos Cámara por el cable USB (como siempre)">App Cerritos Cámara</button>
-      <button data-fuente-camaras="nativa" title="Sin app en el iPhone: macOS usa el iPhone como cámara (Cámara de Continuidad, misma cuenta de Apple). Graba en este Mac">Cámara nativa</button>
-      <button data-fuente-camaras="ambas" title="Las dos listas juntas (un mismo iPhone por cable puede aparecer dos veces)">Las dos</button>
-      <span id="camarasFuente" class="discreto" role="status"></span>
-    </div>
+    <button data-gimbal-detener class="discreto" title="Detiene el gimbal al instante (prioridad sobre el seguimiento) hasta reanudar">Detener gimbal</button>
     <button id="salir" class="discreto">Salir</button>
   </header>
   <div id="mensaje" role="alert" hidden></div>
@@ -99,6 +79,49 @@
     </section>
     <section id="panelYoutube" aria-label="Preparación para YouTube" hidden><div id="partidoCompleto" class="caja"></div></section>
     <section id="panelHighlight" aria-label="Highlight e Instagram" hidden><div id="biblioteca" class="caja"></div></section>
+    <section id="panelCamaras" aria-label="Configuración de cámaras" hidden>
+      <div class="caja">
+        <div class="seccion-cabecera"><h2>Cámaras</h2><button data-cam-recargar title="Vuelve a leer las cámaras conectadas">↻ Volver a leer</button></div>
+        <p class="suave">Todo lo de las cámaras en un solo lugar: de dónde salen, cómo se llaman en OBS, cuál va en el gimbal, el video de cada una y la detección.</p>
+      </div>
+      <div class="caja" id="camarasFuenteCaja" hidden>
+        <h3>De dónde salen los iPhones</h3>
+        <div class="modelos" aria-label="Cámaras iPhone">
+          <button data-fuente-camaras="app" title="Los iPhones mandan el video con la app Cerritos Cámara por el cable USB (como siempre)">App Cerritos Cámara</button>
+          <button data-fuente-camaras="nativa" title="Sin app en el iPhone: macOS usa el iPhone como cámara (Cámara de Continuidad, misma cuenta de Apple). Graba en este Mac">Cámara nativa</button>
+          <button data-fuente-camaras="ambas" title="Las dos listas juntas (un mismo iPhone por cable puede aparecer dos veces)">Las dos</button>
+        </div>
+        <p id="camarasFuente" class="suave" role="status"></p>
+        <p class="suave"><b>App Cerritos Cámara:</b> el iPhone graba y manda el video por el cable; puede llevar el gimbal por USB. <b>Cámara nativa:</b> sin app en el iPhone (misma cuenta de Apple que el Mac); graba en este Mac.</p>
+      </div>
+      <div class="caja">
+        <h3>Cámaras conectadas</h3>
+        <p data-cam-vacio class="suave" hidden>Todavía no hay cámaras. Conecta un iPhone por cable y desbloquéalo; aparece aquí solo.</p>
+        <div data-cam-lista class="cam-config-lista"></div>
+        <div class="barra"><button data-cam-guardar class="on" disabled>Guardar nombres, escenas y gimbal</button><span data-cam-aviso class="rec" role="status"></span></div>
+      </div>
+      <div class="caja">
+        <h3>Gimbal</h3>
+        <div class="cam-fila"><span>Seguimiento</span><div class="modelos" aria-label="Modo del seguimiento del gimbal">
+          <button data-seguimiento="preciso" title="Pelota siempre al centro, reacción rápida">◎ Preciso</button>
+          <button data-seguimiento="suave" title="Pelota dentro de un cuadro central grande: movimiento tranquilo, como un camarógrafo">≈ Suave</button></div></div>
+        <div class="cam-fila"><span>Salida de las órdenes</span><div class="modelos" aria-label="Salida del gimbal">
+          <button data-salida-gimbal="ble" title="El PC habla con el gimbal por su propio Bluetooth">Bluetooth PC</button>
+          <button data-salida-gimbal="iphone" title="Las órdenes van por el cable USB al iPhone del gimbal, que las reenvía por su Bluetooth">Vía iPhone</button></div></div>
+        <div class="cam-fila"><span>Emergencia</span><div class="modelos"><button data-gimbal-detener title="Detiene el gimbal al instante (prioridad sobre el seguimiento) hasta reanudar">Detener gimbal</button></div></div>
+        <p id="gimbalSalida" class="suave" role="status"></p>
+      </div>
+      <div class="caja">
+        <h3>Detección de pelota y jugadores (IA)</h3>
+        <div class="modelos" aria-label="Modelo de detección">
+          <button data-modelo="v3">☀ Día</button>
+          <button data-modelo="v2">☾ Noche</button>
+          <button data-modelo="v4_nano" title="Modelo liviano (448): menos carga en el Mac, pensado para el gimbal">Nano</button>
+          <button data-modelo="v4_small" title="Modelo intermedio (448)">Small</button>
+        </div>
+        <p class="suave">Día o Noche según la luz de la cancha. Nano y Small son más livianos: úsalos si el Mac va cargado o con el gimbal.</p>
+      </div>
+    </section>
     <aside aria-label="Planilla de la liga">
       <div class="caja planilla planilla-admin">
         <div class="planilla-titulo"><h2>Planilla del partido</h2><button id="verAjustesPlanilla" aria-expanded="false" aria-controls="ajustesPlanilla" title="Sesión, modo y partido">⚙</button><a class="ventana-planilla" href="/?planilla=1" target="_blank" rel="noopener" title="Abrir planilla en otra ventana">↗ Ventana</a></div>
@@ -179,7 +202,6 @@
       </div>
     </aside>
   </main>
-  <dialog id="asignaciones"><h2>Asignar cámaras</h2><p>Identifica cada iPhone por su imagen y UDID. La asignación se conserva al reconectar.</p><div class="lista"></div><button data-guardar>Guardar asignación</button><button data-cerrar>Cerrar</button></dialog>
   <dialog id="revision"></dialog>
   <dialog id="ayuda" aria-labelledby="tituloAyuda">
     <h1 id="tituloAyuda">Atajos de cabina</h1>

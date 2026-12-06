@@ -1,5 +1,5 @@
 ﻿import {unirCamaras} from '/camaras-modelo.mjs';
-import {iniciarAsignaciones} from '/camaras-vista.mjs';
+import {iniciarPanelCamaras} from '/camaras-panel.mjs';
 import {crearAjustesCamara} from '/camara-ajustes-vista.mjs';
 import {crearDemoApi} from '/demo-api.mjs';
 import {estadoCabina,textoContexto} from '/cabina.mjs';
@@ -59,6 +59,7 @@ async function configurarVar(segundos) {
 const visorVar = iniciarRevisionVar({api, error, puedeEmitir:()=>controlDisponible&&!!ultimo.obs, activo: () => ultimo.flujo,
   partido: () => datosPartido, configurar: configurarVar, duracion: () => +$('segundosVar').value});
 
+const panelCamaras = iniciarPanelCamaras({api, error});
 function vistaVar(ver) {
   if(ver)cambiarPestana('vivo');
   if (ver) visorVar.abrir().catch(error); else visorVar.cerrar();
@@ -66,17 +67,19 @@ function vistaVar(ver) {
   $('verDirector').classList.toggle('on', !ver);
 }
 function cambiarPestana(vista){
- for(const [nombre,id,boton] of [['vivo','panelVivo','verDirector'],['youtube','panelYoutube','verYoutube'],['highlight','panelHighlight','verHighlight']]){const activo=vista===nombre;$(id).hidden=!activo;$(boton).classList.toggle('on',activo);$(boton).setAttribute('aria-pressed',String(activo));}
+ for(const [nombre,id,boton] of [['vivo','panelVivo','verDirector'],['youtube','panelYoutube','verYoutube'],['highlight','panelHighlight','verHighlight'],['camaras','panelCamaras','verCamaras']]){const activo=vista===nombre;$(id).hidden=!activo;$(boton).classList.toggle('on',activo);$(boton).setAttribute('aria-pressed',String(activo));}
  $('estructura').classList.toggle('postproduccion',vista!=='vivo');
  if(vista!=='youtube')$('panelYoutube').querySelectorAll('video').forEach(v=>v.pause());
- // Recargar la página mantiene la pestaña (#youtube, #highlight).
+ panelCamaras.mostrar(vista==='camaras');
+ // Recargar la página mantiene la pestaña (#youtube, #highlight, #camaras).
  history.replaceState(null,'',vista==='vivo'?location.pathname+location.search:'#'+vista);
 }
 $('verDirector').onclick = () => {cambiarPestana('vivo');vistaVar(false);};
 $('verYoutube').onclick = () => {vistaVar(false);cambiarPestana('youtube');};
 $('verHighlight').onclick = () => {vistaVar(false);cambiarPestana('highlight');};
+$('verCamaras').onclick = () => {vistaVar(false);cambiarPestana('camaras');};
 $('verVar').onclick = () => vistaVar(true);
-if(['#youtube','#highlight'].includes(location.hash))cambiarPestana(location.hash.slice(1));
+if(['#youtube','#highlight','#camaras'].includes(location.hash))cambiarPestana(location.hash.slice(1));
 $('verPlanilla').onclick = () => {
   const oculta = $('estructura').classList.toggle('sin-planilla');
   $('verPlanilla').setAttribute('aria-pressed', String(!oculta));
@@ -113,7 +116,7 @@ document.querySelectorAll('[data-seguimiento]').forEach(b => b.onclick = () => a
 document.querySelectorAll('[data-salida-gimbal]').forEach(b => b.onclick = () => api('/gimbal/salida?s=' + b.dataset.salidaGimbal, {}).catch(error));
 const ajustesCamara = crearAjustesCamara({api, error});
 document.querySelectorAll('[data-fuente-camaras]').forEach(b => b.onclick = () => api('/camaras/fuente?f=' + b.dataset.fuenteCamaras, {}).catch(error));
-$('gimbalDetener').onclick = () => api('/gimbal/' + (ultimo.gimbalSalida?.detenido ? 'reanudar' : 'detener'), {}).catch(error);
+document.querySelectorAll('[data-gimbal-detener]').forEach(b => b.onclick = () => api('/gimbal/' + (ultimo.gimbalSalida?.detenido ? 'reanudar' : 'detener'), {}).catch(error));
 document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () =>
   api('/auto?' + b.dataset.auto + '=' + (ultimo.auto?.[b.dataset.auto] ? 0 : 1), {}).catch(error));
 $('salir').onclick = async () => {
@@ -267,7 +270,8 @@ async function tick() {
     {const g = ultimo.gimbalSalida || {}; // indicador: 'Gimbal vía iPhone: conectado · latencia X ms'
      document.querySelectorAll('[data-salida-gimbal]').forEach(b => b.classList.toggle('on', b.dataset.salidaGimbal === g.salida));
      $('gimbalSalida').textContent = g.texto || ''; $('gimbalSalida').classList.toggle('rec', g.salida === 'iphone' && !g.conectado);
-     $('gimbalDetener').textContent = g.detenido ? 'Reanudar gimbal' : 'Detener gimbal'; $('gimbalDetener').classList.toggle('on', !!g.detenido);}
+     document.querySelectorAll('[data-gimbal-detener]').forEach(b => {b.textContent = g.detenido ? 'Reanudar gimbal' : 'Detener gimbal'; b.classList.toggle('on', !!g.detenido);});}
+    panelCamaras.actualizar(ultimo);
     document.querySelectorAll('[data-auto]').forEach(b => b.classList.toggle('on', ultimo.auto[b.dataset.auto]));
   } catch (e) {$('conexion').textContent = 'Sin respuesta del control: ' + e.message; conexiones(true);$('autoDirector').disabled=true;pintarCamaras();}
   setTimeout(tick, document.hidden ? 5000 : 1500);
@@ -280,4 +284,3 @@ iniciarPlanilla({api, error, boton, alPartido: p => datosPartido = {...datosPart
 iniciarCompleto({api,error});
 if(!demo)iniciarEnVivo({api,error,cambiarPestana});
 
-iniciarAsignaciones({api,error});
