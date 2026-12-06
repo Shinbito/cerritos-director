@@ -473,7 +473,17 @@ final class Camara: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
             if (n.object as? AVCaptureDevice)?.uniqueID == ID { self.desconectar() }
         }
         nc.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: sesion, queue: .main) { n in
-            CUADROS.estado = "error de captura: " + ((n.userInfo?[AVCaptureSessionErrorKey] as? Error)?.localizedDescription ?? "?")
+            let e = n.userInfo?[AVCaptureSessionErrorKey] as? NSError
+            log("error de captura: \(e?.localizedDescription ?? "?") (\(e?.domain ?? "") \(e?.code ?? 0))")
+            // El iPhone dejó de entregar (se desbloqueó, se alejó, se cortó el cable o el Wi-Fi/Bluetooth): se suelta la
+            // cámara y el Timer de 3 s la vuelve a abrir sola. Antes quedaba pegado en este error hasta reiniciar.
+            if self.grabador.grabando {   // lo grabado hasta aquí se cierra y se anuncia; el Director reintenta grabar
+                self.grabador.detener { url, _, ini, fin in
+                    if let url { GRABACIONES.cerrado(url, inicio: ini, fin: fin) }
+                    DispatchQueue.main.async { self.desconectar() }
+                }
+            } else { self.desconectar() }
+            CUADROS.estado = "el iPhone no entrega imagen (\(e?.localizedDescription ?? "error de captura")); reintentando…"
         }
         conectar()
         Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in if self.dispositivo == nil { self.conectar() } }
