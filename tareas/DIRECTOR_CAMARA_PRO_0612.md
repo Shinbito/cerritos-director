@@ -147,7 +147,7 @@ Lo que **no se puede garantizar sin el VPS** (ver `PENDIENTES_VPS_CAMARA_PRO.md`
 | `node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs` | **355 de 355** (351 al llevar d146109, más 4 nuevas) |
 | `camara-pro.test.mjs` sola | 19 de 19 |
 | `test_puente_archivos.py` | 5 de 5 |
-| `node apps/lanzador/probar-var.mjs` (VAR de punta a punta, iPhones y OBS falsos) | RESULTADO_E2E |
+| `node apps/lanzador/probar-var.mjs` (VAR de punta a punta, iPhones y OBS falsos) | **115 de 115** (11 escenarios por defecto; bucle del Director: mediana 18 ms, 0 de 35 ventanas sobre 100 ms). En el registro solo aparece «Clips iPhone 809x: fetch failed» una vez por arranque, mientras el receptor todavía no escucha: inofensivo |
 
 Pruebas nuevas (`camara-pro.test.mjs`, «cámara pro 06-12»): anuncio real de Swift aceptado y ACK que cumple
 `marcarCopiado`; clip malo que no frena el siguiente; la copia del partido no toma clips; `limpiar` una sola vez y solo
