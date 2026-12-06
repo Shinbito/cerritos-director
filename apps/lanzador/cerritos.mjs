@@ -1,4 +1,5 @@
 import {cabecerasControl} from '../seguridad-local.mjs';
+import {lineaError} from './linea-error.mjs';
 import {PelotaClips} from './pelota-clips.mjs';
 import {ClipsCamara} from './clips-camara.mjs';
 import {CierreGrabacion} from './cierre-grabacion.mjs';
@@ -84,7 +85,7 @@ function lanzar(nombre,cmd,args,cwd,{silencioso=false,alSalir=null}={}){parar(no
  const fin=t=>{if(hijos.get(nombre)===p){hijos.delete(nombre);if(!silencioso)log(`${nombre} se detuvo${t?': '+t:''}`);alSalir?.(t);}};
  // del error se muestra la linea util (no "Node.js v22...")
  let err='';p.stderr.on('data',d=>{err=(err+d).slice(-1500);});p.stdout.on('data',()=>{});
- p.on('exit',c=>fin(c?(err.split('\n').map(l=>l.trim()).filter(l=>/error|OBS|cerr/i.test(l)).pop()||err.trim().split('\n').pop()):''));p.on('error',e=>fin(e.message));
+ p.on('exit',c=>fin(c?lineaError(err):''));p.on('error',e=>fin(e.message));
  hijos.set(nombre,p);if(!silencioso)log('arranca '+nombre);return p;}
 function parar(nombre){const p=hijos.get(nombre);if(p){hijos.delete(nombre);try{p.kill();}catch{}}}
 // también ffmpeg (compilar, VAR, recortes) y Chrome sin ventana: en Windows no mueren solos con este proceso.
@@ -111,13 +112,14 @@ async function vigilarIphones(){while(true){const ahora=await listar(),antes=JSO
   // VAR sólo con video confirmado por el receptor y, si ffmpeg muere, con espera creciente (var-arranque.mjs).
   const nv='VAR '+n;if(ffmpegOk&&!hijos.has(nv)&&await abierto(c.puerto)&&ARRANQUE_VAR.decidir(nv,await estadoReceptor(c.puerto)).lanzar&&lanzar(nv,VAR.FFMPEG,VAR.argsBuffer(c.puerto,VAR.carpetaCam(n)),APPS,{silencioso:true,alSalir:t=>ARRANQUE_VAR.murio(nv,t)}))ARRANQUE_VAR.lanzado(nv);
  }
- if(antes!==JSON.stringify(ASIGNACIONES.lista())){if(iphones.length)lanzarGimbal();if(obsListo)await lanzarDirector();}
+ if(antes!==JSON.stringify(ASIGNACIONES.lista())){if(iphones.length)lanzarGimbal();if(obsListo){directorFallos=0;directorPausaHasta=0;await lanzarDirector();}}
  await sleep(5000);}}
 const puertosCam=()=>ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>c.puerto).join(',');
 function lanzarGimbal(){if(!iphones.length||!rutaModelo)return;const c=ASIGNACIONES.lista().find(c=>c.gimbal&&c.conectado);if(!c){parar('gimbal');return;}
  const p=lanzar('gimbal',NODE,['prueba_gimbal.mjs',...argumentosModelo(modelo),'--modo',modoSeguimiento,'--fuente','http://127.0.0.1:'+c.puerto,'--camaras',puertosCam(),'--puerto','8095'],LIVE);
  (async()=>{for(let i=0;i<60&&hijos.get('gimbal')===p;i++){await sleep(500);try{const r=await fetch('http://127.0.0.1:8095/seguir?on=true',{method:'POST',headers:{'X-Cerritos':'1',...cabecerasControl()},signal:AbortSignal.timeout(600)});if(r.ok){log('Seguimiento automático activo; control manual en TOKQI.');return;}}catch{}}})().catch(e=>log(e.message));}
 let preparandoDirector=false;
+let directorFallos=0,directorPausaHasta=0;
 async function lanzarDirector(){if(preparandoDirector)return;preparandoDirector=true;try{
  const cfg=JSON.parse(fs.readFileSync(resolve(LIVE,'config.dos.json'),'utf8'));
  cfg.model=resolve(LIVE,cfg.model);cfg.cameras=ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>({id:c.id,gimbal:c.gimbal,source:c.fuente,scene:c.escena,url:'http://127.0.0.1:'+c.puerto}));
@@ -125,7 +127,9 @@ async function lanzarDirector(){if(preparandoDirector)return;preparandoDirector=
  if(USAR_PARTIDO){cfg.escenaPartido=ESCENA_PARTIDO;await prepararEscenaPartido();}
  if(cfg.prediccion!==false)cfg.prediccion={...(cfg.prediccion||{}),modo:modoSeguimiento};
  fs.mkdirSync(LOCAL_DIR,{recursive:true});fs.writeFileSync(CONFIG_DIRECTOR,JSON.stringify(cfg,null,2));
- if(rutaModelo)lanzar('director',NODE,['main.mjs',...argumentosModelo(modelo),'--config',CONFIG_DIRECTOR],LIVE);
+ if(rutaModelo){const t0=Date.now();lanzar('director',NODE,['main.mjs',...argumentosModelo(modelo),'--config',CONFIG_DIRECTOR],LIVE,{silencioso:directorFallos>=3,alSalir:m=>{
+  if(Date.now()-t0>30000){directorFallos=0;return;}
+  directorFallos++;if(directorFallos>=3){directorPausaHasta=Date.now()+60000;if(directorFallos===3)log('El director automático se cae al arrancar ('+(m||'sin mensaje')+'). Se reintenta cada 1 min, sin tocar OBS mientras tanto. Los cortes manuales siguen.');}}});}
  }catch(e){log('Cámaras OBS: '+e.message);}finally{preparandoDirector=false;}}
 // --- OBS: perfil HQ + bufer, escena "Partido" y grabacion LIMPIA (Source Record) — obs-grabacion.mjs / obs-escenas.mjs
 const USAR_PARTIDO=process.env.CERRITOS_ESCENA_PARTIDO!=='0';let camaraPartido=null;
@@ -142,7 +146,7 @@ async function prepararObs(){try{await OBS_CLI.conectar();
   await GRAB_OBS.detectar();
  }catch(e){log('OBS (grabación limpia): '+e.message);}}
 async function vigilarObs(){while(true){const antes=obsListo;obsListo=await abierto(4455);
- if(obsListo&&!hijos.has('director')&&iphones.length&&(rutaModelo||!antes))await lanzarDirector();
+ if(obsListo&&!hijos.has('director')&&iphones.length&&(rutaModelo||!antes)&&Date.now()>=directorPausaHasta)await lanzarDirector();
  if(obsListo&&!antes)prepararObs().then(()=>VAR.obsActivarRepeticion()).then(log,e=>log('VAR: OBS '+e.message));
  await sleep(4000);}}
 async function cortarCamara(id){const c=ASIGNACIONES.lista().find(c=>c.id===id),estado=c&&(await CAMARAS.estado()).find(p=>p.puerto===c.puerto);
