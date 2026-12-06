@@ -103,6 +103,7 @@ class Ultimo:
         self.secuencia = None  # secuencia CCAM del iPhone del ultimo cuadro publicado (diagnostico/latencia)
         self.fallo_video = None  # ultimo error al decodificar video v2 (el receptor vuelve a MJPEG)
         self.gimbal = None  # ccam_gimbal.PuenteGimbal con --gimbal (ordenes del gimbal por este mismo cable)
+        self.abrir_archivos = None  # opcional: tunel aparte al 2346 (pruebas); no intercala bytes en CCAM/video
 
     def metricas_usb(self, size, codec, meta):
         with self.cond:
@@ -358,10 +359,15 @@ def crear_servidor(ultimo, puerto, abrir_archivos=None):
         def _archivos(self):
             if not puente_archivos.es_ruta_de_archivos(self.path):
                 return False
-            if abrir_archivos is None:
-                self._json({"ok": False, "error": "receptor sin puente de transferencias"}, 502)
+            abrir = abrir_archivos or ultimo.abrir_archivos
+            # /contexto y /copiado cambian el iPhone: misma cabecera que el resto de las ordenes (una pagina web
+            # cualquiera no puede mandarlas). El iPhone igual la vuelve a pedir en el 2346.
+            if self.command == "POST" and self.headers.get("X-Cerritos") != "1":
+                self._json({"ok": False, "error": "Falta X-Cerritos: 1"}, 403)
+            elif abrir is None:
+                self._json({"ok": False, "error": "receptor sin puente de transferencias"}, 503)
             else:
-                puente_archivos.reenviar(self, abrir_archivos)
+                puente_archivos.reenviar(self, abrir)
             return True
 
         def do_POST(self):
@@ -533,6 +539,8 @@ def main():
                    help="indice JPEG local tras decodificar: 90..100 -> qscale 3..1 (95 -> 2)")
     p.add_argument("--directo", metavar="HOST:PUERTO",
                    help="sin usbmux: conectar por TCP a un iPhone simulado (simular_iphone.py)")
+    p.add_argument("--archivos-directo", type=int, default=23461,
+                   help="puerto de archivos del iPhone simulado, solo con --directo")
     p.add_argument("--gimbal", action="store_true",
                    help="este iPhone lleva el gimbal: ordenes de 127.0.0.1:8766 -> USB -> iPhone -> Bluetooth (CCAM-GIMBAL.md)")
     p.add_argument("--gimbal-nombre", default="M0X", help="prefijo Bluetooth del gimbal que busca el iPhone")
@@ -552,8 +560,8 @@ def main():
         ultimo.preferido, ultimo.jpeg_local = elegir_codec(a.codec), a.jpeg_local
         threading.Thread(target=recibir, args=(None, ultimo, (host or "127.0.0.1", int(puerto))), daemon=True).start()
         print(f"iPhone simulado {a.directo} -> http://127.0.0.1:{a.puerto}/", flush=True)
-        # iphone_transferencia_falso.py escucha las transferencias en 23461
-        servidor(ultimo, a.puerto, lambda: socket.create_connection((host or "127.0.0.1", 23461), timeout=5))
+        # iphone_transferencia_falso.py escucha las transferencias en 23461 (--archivos-directo)
+        servidor(ultimo, a.puerto, lambda: socket.create_connection((host or "127.0.0.1", a.archivos_directo), timeout=5))
         return
     try:
         equipos = listar()

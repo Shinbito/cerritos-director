@@ -5,7 +5,7 @@ Cerritos Camara responde el contrato en el puerto 2346 del iPhone (solo loopback
 en 2345). Este modulo reenvia TAL CUAL las rutas de archivos a ese puerto; el resto de /estado, /grabar, /detener...
 sigue en el receptor. Solo usa la biblioteca estandar.
 
-Integracion en recibir_iphone.py (pendiente, lo hace el agente del receptor):
+Integrado en recibir_iphone.py (rama camara-pro). Ejemplo del enlace:
     import puente_archivos
     # conectar(device_id, puerto=PUERTO_APP): el mismo Connect de usbmux con el puerto como parametro (htons).
     # al comienzo de do_GET y do_POST de crear_servidor():
@@ -47,7 +47,17 @@ def reenviar(handler, abrir, timeout=30.0):
     if not 0 <= largo <= MAX_CUERPO:
         _fallo(handler, 400, "cuerpo invalido (maximo 16 KiB)")
         return
-    cuerpo = handler.rfile.read(largo) if largo else b""
+    if handler.headers.get("Transfer-Encoding"):
+        _fallo(handler, 400, "usa Content-Length")
+        return
+    try:
+        handler.connection.settimeout(5)
+        cuerpo = handler.rfile.read(largo) if largo else b""
+        if len(cuerpo) != largo:
+            raise ValueError("cuerpo incompleto")
+    except (OSError, ValueError) as e:
+        _fallo(handler, 400, str(e))
+        return
     lineas = [f"{handler.command} {handler.path} HTTP/1.1", "Host: 127.0.0.1", "Connection: close"]
     for k in ("Range", "X-Cerritos", "Content-Type"):
         v = handler.headers.get(k)
@@ -73,6 +83,8 @@ def reenviar(handler, abrir, timeout=30.0):
                 if len(recibido) > MAX_CABECERA + 65536 and b"\r\n\r\n" not in recibido:
                     raise ValueError("cabecera demasiado grande")
             cabecera, _, resto = bytes(recibido).partition(b"\r\n\r\n")
+            if len(cabecera) > MAX_CABECERA:
+                raise ValueError("cabecera demasiado grande")
             filas = cabecera.decode("latin-1").split("\r\n")
             estado = int(filas[0].split(" ", 2)[1])
             cabeceras = {}

@@ -99,7 +99,10 @@ export class PartidosCompletos {
   if(this.actual&&this.alAire(this.actual))this.actual.control?.abort(Error('Esperando: hay otro partido al aire.'));
  }
  alAire(j){const p=this.partido();return p&&String(p.fixture_id)!==String(j.d.partido.fixture_id)&&['corriendo','pausado','var','entretiempo'].includes(p.estado);}
- async antes(j){if(this.alAire(j))throw Error('Esperando: hay otro partido al aire.');j.control?.signal.throwIfAborted();}
+ async antes(j){if(this.alAire(j))throw Error('Esperando: hay otro partido al aire.');j.control?.signal.throwIfAborted();
+  // Ceder entre bloques de 4 MiB a los clips que se necesitan al aire.
+  while(this.clipsPrioritarios?.()){await new Promise(r=>setTimeout(r,50));j.control?.signal.throwIfAborted();}
+ }
  async tick(){if(this.ocupado)return;this.ocupado=true;
   try{for(const j of this.trabajos.values()){
    const d=j.d,c=d.config,pedidos=d.pedidos;if(!c.automatico&&!Object.values(pedidos).some(Boolean)||d.reintentos>=6||d.proximo>Date.now())continue;

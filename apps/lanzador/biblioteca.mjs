@@ -13,6 +13,13 @@ export function nombreSeguro(s){
 // "<fecha> <local> vs <visita> - GOL 13' Diego Soto" (misma convención que las grabaciones, partes-modelo.mjs; sin "1T parte n"
 // para que la importación no lo tome por una parte del partido). Sin fecha o sin equipos: solo el evento, como antes.
 export function nombreClip(meta,partido={}){
+ if(meta.desdeCamara){
+  const fecha=/^\d{4}-\d{2}-\d{2}$/.test(partido.fecha?.slice(0,10)||'')?partido.fecha.slice(0,10):new Date().toLocaleDateString('sv-SE');
+  const limpiar=(s,max)=>Array.from(String(s).normalize('NFC').replace(/[<>:"/\\|?*%#\u0000-\u001f\u007f-\u009f]/g,' ').replace(/\s+/g,' ').trim()).slice(0,max).join('').replace(/[. ]+$/,'');
+  const equipos=[partido.equipo_local||'Local',partido.equipo_visitante||'Visita'].map(s=>limpiar(s,50));
+  const titulo=meta.tipo==='gol'?'Gol '+(meta.jugador?.nombre||'Autor por definir'):meta.tipo==='var'?'VAR':'Jugada';
+  return `${fecha} ${equipos[0]} vs ${equipos[1]} - ${meta.periodo===2?2:1}T ${meta.minuto??0} - ${limpiar(titulo,70)}`;
+ }
  const tipo=meta.tipo==='gol'?'GOL':meta.tipo==='var'?'VAR':'Jugada';
  const minuto=Number.isFinite(meta.minuto)?meta.minuto:Math.floor((meta.seg||0)/60);
  const equipo=meta.equipo==='local'?partido.equipo_local:meta.equipo==='visita'?partido.equipo_visitante:meta.equipo;
@@ -84,6 +91,14 @@ export class Biblioteca {
  }
  lista(){return this.indice?structuredClone(this.indice):{clips:[],highlight:null};}
  clip(id){const c=this.indice?.clips.find(c=>c.id===id);if(!c)throw Error('Clip no encontrado.');return c;}
+ reclasificarCamara(id,meta){
+  const c=this.clip(id);if(!c.desdeCamara||c.archivos.length!==1)throw Error('La revisión de cámara requiere su clip original.');
+  const anterior=structuredClone(c),nuevo={...structuredClone(c),...structuredClone(meta),incluir:meta.tipo!=='var'};
+  const antes=c.archivos[0].archivo,base=nombreClip(nuevo,this.indice.partido),nombre=base+'.mp4'===antes?antes:this.#unico(base);
+  this.#mover(antes,nombre);nuevo.archivos[0].archivo=nombre;if(nuevo.archivo===antes)nuevo.archivo=nombre;if(nuevo.original===antes)nuevo.original=nombre;
+  try{Object.assign(c,nuevo);this.#cambio();this.#guardar();}catch(e){Object.assign(c,anterior);this.#mover(nombre,antes);throw e;}
+  return structuredClone(c);
+ }
  guardar(origen,meta){
   if(!this.indice)throw Error('Elige el partido antes de guardar un clip.');if(!origen.length)throw Error('No hay video para guardar.');
   const id=randomUUID(),archivos=[];fs.mkdirSync(this.dir,{recursive:true});

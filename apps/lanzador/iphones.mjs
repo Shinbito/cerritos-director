@@ -8,7 +8,7 @@ export function partidoContexto({sesion,partido,actual}){
  if(!p?.fixture_id||(!sesion.simulado&&p.fixture_id==='demo-cerritos'))return null;return p;
 }
 export class Iphones {
- constructor(puertos,{fetchFn=fetch,esperar=ms=>new Promise(r=>setTimeout(r,ms)),intentos=20,contexto=null,alAviso=()=>{},identidad=()=>null}={}){this.puertos=puertos;this.identidad=identidad;this.fetch=fetchFn;this.esperar=esperar;this.intentos=intentos;this.contexto=contexto;this.contextos=new Map();this.contextosEnviados=new Map();this.contextoEstado=new Map();this.ahora=Date.now;this.alAviso=alAviso;this.cola=Promise.resolve();this.estados=[];this.individuales=new Map();this.ultimoDeseado=null;}
+ constructor(puertos,{fetchFn=fetch,esperar=ms=>new Promise(r=>setTimeout(r,ms)),intentos=20,contexto=null,alAviso=()=>{},identidad=()=>null,ahora=Date.now}={}){this.puertos=puertos;this.identidad=identidad;this.fetch=fetchFn;this.esperar=esperar;this.intentos=intentos;this.contexto=contexto;this.contextos=new Map();this.contextosEnviados=new Map();this.contextoEstado=new Map();this.ahora=ahora;this.alAviso=alAviso;this.cola=Promise.resolve();this.estados=[];this.individuales=new Map();this.ultimoDeseado=null;}
  // iPhone desconectado (sin respuesta, conectado:false o su puerto ya no está en la lista): se olvida el contexto enviado
  // para mandárselo de nuevo cuando vuelva (puede ser otro iPhone o la app reiniciada). this.contextos (tramo en curso) no se toca.
  olvidarContexto(p){this.contextosEnviados.delete(p);this.contextoEstado.delete(p);}
@@ -23,7 +23,8 @@ export class Iphones {
  // guarda para el PC. grabar: true = antes de /grabar (fija el tramo), false = antes de /detener, null = solo sincronizar
  // (al elegir el partido, al reconectar, al cambiar de tiempo): nunca cierra el tiempo.
  async enviarContexto(e,grabar,{reintentos=2}={}){
-  if(!this.contexto)return;const actual=this.contexto(),p=grabar!==false?actual:(this.contextos.get(e.puerto)||actual);if(!p?.fixture_id)return;
+  if(!this.contexto)return;const actual=this.contexto(),p=grabar!==false?actual:(this.contextos.get(e.puerto)||actual);
+  if(!p?.fixture_id){if(grabar!==null)await this.limpiarContexto(e);return;}
   if(grabar)this.contextos.set(e.puerto,{...p});
   if(!p.equipo_local||!p.equipo_visitante)this.alAviso(e.nombre+': el partido '+p.fixture_id+' llegó sin los nombres de los equipos: el video quedará como "Cerritos '+p.fixture_id+'". Carga el partido de la liga.');
   const body=JSON.stringify({fixture:p.fixture_id,periodo:p.periodo||1,camara:e.nombre,equipo_local:p.equipo_local,equipo_visitante:p.equipo_visitante,edicion:p.edicion,etapa:p.etapa,fecha:p.fecha||new Date().toLocaleDateString('sv-SE'),cerrar_periodo:grabar===false&&(['entretiempo','finalizado'].includes(actual?.estado)||actual?.fixture_id!==p.fixture_id)});
@@ -44,10 +45,25 @@ export class Iphones {
   if(intentos===1||intentos%10===0)this.alAviso(e.nombre+': falta contexto de transferencia en el receptor ('+error+'). La grabacion continua, pero el video no llevará el nombre del partido.');
   return false;
  }
+ // Sin partido (sesión cerrada, partido quitado): {"limpiar":true} retira el contexto que el iPhone guarda 4 h, para que una
+ // grabación libre no salga con el nombre del partido anterior (Cámara pro, CAMARA_PRO_PROTOCOLO.md). No toca el archivo
+ // que ya está grabando. Una sola vez por iPhone hasta el próximo contexto. App vieja (404, o 400 porque lee "limpiar" como
+ // un contexto sin fixture): se da por limpio con un aviso; esa app no tiene clips ni contexto pasivo que retirar.
+ async limpiarContexto(e){
+  this.contextos.delete(e.puerto);if(this.contextosEnviados.get(e.puerto)?.body==='limpio')return;
+  try{const r=await this.fetch(`http://127.0.0.1:${e.puerto}/contexto`,{method:'POST',headers:{'X-Cerritos':'1','Content-Type':'application/json'},body:JSON.stringify({limpiar:true}),signal:AbortSignal.timeout(1500)});
+   if(r.status===404||r.status===400)this.alAviso(e.nombre+': la app del iPhone no entiende "limpiar" (versión vieja): actualiza Cerritos Cámara.');
+   else if(!r.ok)throw Error('HTTP '+r.status);
+   this.contextosEnviados.set(e.puerto,{body:'limpio',hora:this.ahora()});this.contextoEstado.delete(e.puerto);}
+  catch(err){this.alAviso(e.nombre+': no se pudo retirar el contexto del partido ('+err.message+').');}
+ }
  // Cada pocos segundos (cerritos.mjs): partido en vivo -> todos los iPhones conectados con el contexto al día. No toca a los
  // que están grabando (su tramo ya lo fijó aplicar) ni manda nada en entretiempo/final (eso cerraría o reabriría el tiempo).
+ // Sin partido: retira el contexto solo a los iPhones a los que este Director ya les había mandado uno.
  sincronizarContexto(){
-  const tarea=async()=>{const actual=this.contexto?.();if(!actual?.fixture_id||['entretiempo','finalizado'].includes(actual.estado))return;
+  const tarea=async()=>{const actual=this.contexto?.();
+   if(!actual?.fixture_id){for(const e of this.estados.filter(e=>e.conectado&&!e.grabando)){const c=this.contextosEnviados.get(e.puerto);if(c&&c.body!=='limpio')await this.limpiarContexto(e);}return;}
+   if(['entretiempo','finalizado'].includes(actual.estado))return;
    for(const e of this.estados.filter(e=>e.conectado&&!e.grabando)){const c=this.contextoEstado.get(e.puerto);if(c&&!c.ok&&c.proximo>this.ahora())continue;await this.enviarContexto(e,null,{reintentos:0});}
   };
   const p=this.cola.then(tarea);this.cola=p.catch(()=>{});return p;

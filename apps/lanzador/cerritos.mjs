@@ -1,4 +1,5 @@
 import {PelotaClips} from './pelota-clips.mjs';
+import {ClipsCamara} from './clips-camara.mjs';
 import {CierreGrabacion} from './cierre-grabacion.mjs';
 import {Asignaciones,prepararCamara,pedirOBS} from './camaras.mjs';
 import {crearEscudos} from './escudos.mjs';
@@ -202,6 +203,9 @@ const FLUJO=new FlujoVar(GRABACION,{
 const PRODUCCION=crearProduccion({guardarPelota:(b,c,hasta)=>PELOTA_CLIPS.guardar(b,c,hasta),fuenteVivo:escena=>escena===ESCENA_PARTIDO?ASIGNACIONES.lista().find(c=>c.escena===camaraPartido)?.fuente||ESCENA_PARTIDO:ASIGNACIONES.lista().find(c=>c.escena===escena)?.fuente,partido:()=>partido||liga.actual,extraer:sacarVar,limpiarExtraido:r=>{const dir=resolve(r.carpeta);if(dir.startsWith(resolve(VAR.CLIPS)+sep))fs.rmSync(dir,{recursive:true,force:true});},enVar:()=>FLUJO.activo,log,observar:async()=>{try{if(OPCIONES.sinDispositivos)throw Error('Sin dispositivos.');const d=await(await fetch('http://127.0.0.1:8096/estado',{signal:AbortSignal.timeout(1000)})).json(),c=d.camaras.find(c=>c.alAire),cfg=JSON.parse(fs.readFileSync(CONFIG_DIRECTOR,'utf8')),fuente=cfg.cameras.find(k=>k.id===c?.id),puerto=Number(new URL(fuente?.url||'http://localhost').port),i=CAMARAS.estados.findIndex(c=>c.puerto===puerto);return {camara:i>=0?'iPhone '+(puerto-8089):'Al aire',escena:d.escena,fps:CAMARAS.estados[i]?.fps||60};}catch{return {camara:iphones.length===1?'iPhone '+(ASIGNACIONES.lista().find(c=>c.conectado).puerto-8089):'Al aire',fps:60};}}});
 const finalesHighlight=new Set();const REG_TIMER=new RegistroTimer(p=>PRODUCCION.biblioteca(p).dir);
 const COMPLETOS=new PartidosCompletos({produccion:PRODUCCION,liga,oauth:YOUTUBE,partido:()=>partido||liga.actual,seleccionado:()=>liga.estadoSesion().conectado?liga.actual:partido||liga.actual,puertos:()=>CAMARAS.puertos(),dir:LOCAL_DIR,log});
+const CLIPS_CAMARA=new ClipsCamara({puertos:()=>CAMARAS.puertos(),partido:()=>partido||liga.actual,biblioteca:p=>PRODUCCION.biblioteca(p),log});
+COMPLETOS.clipsPrioritarios=()=>CLIPS_CAMARA.prioridad;
+if(!OPCIONES.sinDispositivos)CLIPS_CAMARA.iniciar();
 const EDITOR_LINEA=new EditorLinea({completos:COMPLETOS,log});
 COMPLETOS.iniciar();
 // FASE B: flujo en vivo automático (en-vivo-director.mjs). El corte de 7 min detiene y vuelve a grabar los dos iPhones.

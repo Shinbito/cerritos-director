@@ -77,13 +77,10 @@ export class Transferencias {
 }
 
 // El receptor mantiene el mismo túnel USB; esta app sólo consulta su HTTP de loopback.
-export async function recibirDeReceptor(puerto,transferencias,{fetchFn=fetch,esperar=async()=>{}}={}){
+export async function copiarAnuncioDeReceptor(puerto,d,transferencias,{fetchFn=fetch,esperar=async()=>{},alConfirmar=async()=>{}}={}){
  if(!Number.isInteger(puerto)||puerto<8090||puerto>8098)throw Error('Puerto de cámara inválido.');
  const base=`http://127.0.0.1:${puerto}`;
  const peticion=async(ruta,opciones={})=>{const r=await fetchFn(base+ruta,{...opciones,redirect:'error',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('Receptor '+puerto+': '+(r.status===404?'falta implementar el contrato TRANSFERENCIA.md':'HTTP '+r.status));return r;};
- const lista=await(await peticion('/grabaciones')).json();
- if(!Array.isArray(lista))throw Error('Lista de grabaciones inválida.');
- for(const d of lista.filter(d=>String(d.fixture)===transferencias.fixture)){
   if(!/^[A-Za-z0-9_-]{1,150}$/.test(d.id||''))throw Error('ID del receptor inválido.');
   await esperar();let ack=await transferencias.anunciar(d);
   while(ack.offset<ack.bytes){await esperar();const fin=Math.min(ack.bytes,ack.offset+BLOQUE)-1;
@@ -93,7 +90,20 @@ export async function recibirDeReceptor(puerto,transferencias,{fetchFn=fetch,esp
    if(n!==fin-ack.offset+1)throw Error('Bloque incompleto.');ack=await transferencias.bloque(ack.id,ack.offset,Buffer.concat(partes));
   }
   ack=await transferencias.confirmar(ack.id);
-  await peticion('/grabaciones/'+d.id+'/copiado',{method:'POST',headers:{'X-Cerritos':'1','Content-Type':'application/json'},body:JSON.stringify(ack)});
+  // Importar el clip en la biblioteca antes del ACK: un cierre entre ambos pasos se reconcilia.
+  await alConfirmar(transferencias.buscar(ack.id),ack);
+  const acuse=d.clip?{...ack,clip_revision:d.clip.revision??1}:ack;
+  await peticion('/grabaciones/'+d.id+'/copiado',{method:'POST',headers:{'X-Cerritos':'1','Content-Type':'application/json'},body:JSON.stringify(acuse)});
+  return ack;
+}
+export async function recibirDeReceptor(puerto,transferencias,{fetchFn=fetch,esperar=async()=>{}}={}){
+ if(!Number.isInteger(puerto)||puerto<8090||puerto>8098)throw Error('Puerto de cámara inválido.');
+ const r=await fetchFn(`http://127.0.0.1:${puerto}/grabaciones`,{redirect:'error',signal:AbortSignal.timeout(30000)});
+ if(!r.ok)throw Error('Receptor '+puerto+': '+(r.status===404?'falta implementar el contrato TRANSFERENCIA.md':'HTTP '+r.status));
+ const lista=await r.json();if(!Array.isArray(lista))throw Error('Lista de grabaciones inválida.');
+ // Los clips tienen su receptor prioritario; nunca se mezclan con las partes de 1T/2T.
+ for(const d of lista.filter(d=>!d.clip&&String(d.fixture)===transferencias.fixture)){
+  await copiarAnuncioDeReceptor(puerto,d,transferencias,{fetchFn,esperar});
  }
  return transferencias.lista();
 }

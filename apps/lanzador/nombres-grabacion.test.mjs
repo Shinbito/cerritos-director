@@ -145,7 +145,9 @@ test('revisión 6: sin sesión (o con el partido demo en modo real) no se manda 
  await i.aplicar(()=>true);assert.deepEqual(r.ordenes,['/grabar']);assert.equal(r.enviados.at(-1).fixture,901);
  sesion={conectado:false};await i.aplicar(()=>false);assert.deepEqual(r.ordenes,['/grabar','/detener']);
  assert.equal(r.enviados.at(-1).fixture,901);assert.equal(r.enviados.at(-1).cerrar_periodo,true,'el tramo que estaba grabando se cierra con su partido');
- const antes=r.enviados.length;await i.estado();await i.sincronizarContexto();await i.aplicar(()=>true);assert.equal(r.enviados.length,antes,'sin sesión no se manda contexto nuevo');
+ const antes=r.enviados.length;await i.estado();await i.sincronizarContexto();await i.aplicar(()=>true);
+ // Cámara pro (06-12): sin sesión se retira UNA vez el contexto que el iPhone guarda 4 h, y nunca se manda uno con partido.
+ assert.deepEqual(r.enviados.slice(antes),[{limpiar:true}],'sin sesión no se manda contexto nuevo: solo se retira el anterior');
 });
 test('revisión 7: las piezas por corte de señal tienen su propio orden y van después de su parte',()=>{
  const tr={n:3,camara:'iPhone 1',rol:'gimbal',periodo:1,inicio_ms:Date.UTC(2026,10,10,23)};

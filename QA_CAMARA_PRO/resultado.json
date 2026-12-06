@@ -1,0 +1,37 @@
+{
+  "comando": "node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs",
+  "codigo_salida": 1,
+  "base": {
+    "tests": 247,
+    "pass": 240,
+    "fail": 6,
+    "skipped": 1
+  },
+  "final": {
+    "tests": 262,
+    "pass": 255,
+    "fail": 6,
+    "skipped": 1
+  },
+  "mismos_fallos_que_base": true,
+  "fallos": [
+    "en vivo: copia del búfer en el PC y video del tramo (ffmpeg CPU), con hueco por corte de señal",
+    "en vivo: simulación de partido completo (cronómetro simulado y medios sintéticos)",
+    "editor: highlight sin VAR, compilar con transiciones y subir con progreso (YouTube simulado)",
+    "editor: rutas del PC, errores claros, cancelar y videos que no existen",
+    "compilar partido y highlight con ffmpeg real (CPU, medios sintéticos)",
+    "highlight: clips del iPhone con color bt470bg y transiciones se unen (error \"formatos distintos\")"
+  ],
+  "causa_fallos": "spawnSync ffmpeg EPERM",
+  "nuevas_correctas": 15,
+  "python_puente": {
+    "tests": 5,
+    "correctos": 5
+  },
+  "api_falsa_node": {
+    "tests": 1,
+    "correctos": 1
+  },
+  "swift_compilado": false,
+  "hardware_obs_probado": false
+}
