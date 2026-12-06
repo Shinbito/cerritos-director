@@ -29,11 +29,16 @@ export class ClipsCamara {
    for(const puerto of this.puertos()){
     if(!Number.isInteger(puerto)||puerto<8090||puerto>8098)continue;
     try{
-     const r=await this.fetch(`http://127.0.0.1:${puerto}/grabaciones`,{redirect:'error',signal:AbortSignal.timeout(1800)});
+     // ?clips=1: este Director entiende los clips (clip_revision en el ACK). Un Director viejo pide /grabaciones a secas y la
+     // cámara no debe mostrarle clips: los tomaría por "1T parte 1" y su ACK sin clip_revision recibiría 409 en cada vuelta.
+     const r=await this.fetch(`http://127.0.0.1:${puerto}/grabaciones?clips=1`,{redirect:'error',signal:AbortSignal.timeout(1800)});
      if(r.status===404)continue;if(!r.ok)throw Error('HTTP '+r.status);
      const lista=await r.json();if(!Array.isArray(lista)||lista.length>2000)throw Error('Lista de clips inválida.');
      for(const d of lista.filter(d=>d.clip&&String(d.fixture)===String(p.fixture_id))){
-      const meta=metadatosClipCamara(d);this.prioridad=true;
+      // Un clip con metadatos malos (p. ej. duración 0 o NaN si la exportación del iPhone falló) se salta con un aviso
+      // una sola vez: no frena los clips que vienen detrás en la misma lista.
+      let meta;try{meta=metadatosClipCamara(d);}catch(e){const k='clip '+String(d.id).slice(0,160);if(!this.errores.has(k)){this.log('Clips iPhone '+puerto+': '+e.message+' ('+String(d.id).slice(0,60)+')');this.errores.set(k,e.message);}continue;}
+      this.prioridad=true;
       const b=this.biblioteca(p),clave=String(p.fixture_id)+'|'+puerto;
       if(!this.transferencias.has(clave))this.transferencias.set(clave,new Transferencias(resolve(b.dir,'.cerritos/clips-camara',String(puerto)),p.fixture_id));
       const t=this.transferencias.get(clave);

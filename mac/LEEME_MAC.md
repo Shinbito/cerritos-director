@@ -3,8 +3,47 @@
 Si estás corriendo en el Mac del usuario (macOS) y te piden "compilar las apps" o "las instrucciones del Mac",
 haz esto. El usuario escribe en español de Chile.
 
-## Compilación del 22-11-2026: ramas con los arreglos del VAR (léelo primero)
-Los valores por defecto del script (`director-app`, `iphone-completa`) están viejos. Para esta entrega:
+## Compilación del 06-12-2026: Cámara pro + Director para el VAR (léelo primero)
+Pedido del dueño: «perfecta compatibilidad con la aplicacion cerritos director» y compilar para el Mac la última versión
+«para usar el var». Los valores por defecto del script ya son estas ramas:
+
+```bash
+cd ~/cerritos-build/director && git fetch origin director-camara-pro-0612 && git checkout -B director-camara-pro-0612 origin/director-camara-pro-0612
+bash mac/compilar_apps_mac.sh      # = RAMA_DIRECTOR=director-camara-pro-0612 RAMA_CAMARA=camara-pro-marcador
+```
+
+- **Director (`director-camara-pro-0612`)**: es `arreglos-2211` (VAR del 21-11 y arreglos del 22-11) más el lado Director
+  de la Cámara pro: clips de gol/jugada/VAR del iPhone a la Biblioteca y al botón «Repetir al aire» (0,5× o 1×), contexto
+  con `{"limpiar":true}`, puente de archivos del receptor. Informe: `tareas/DIRECTOR_CAMARA_PRO_0612.md`.
+  En Windows: 355 de 355 pruebas del Director y 5 de 5 del puente. **En macOS no se ha ejecutado nada.** Comprueba:
+  1. `git -C ~/cerritos-build/director log --oneline -1` = el commit que dice `D:\_cerritos\AVISOS.md` («DIRECTOR-CAMARA-PRO listo»).
+  2. `cd ~/cerritos-build/director && (cd apps/gimbal-director/live && npm ci) && node --test --experimental-test-isolation=none apps/lanzador/*.test.mjs`
+     (en Windows: 355 de 355) y `cd apps/iphone-obs/windows-python && python3 -m unittest test_puente_archivos` (5 de 5).
+  3. Opcional: `node apps/lanzador/probar-var.mjs` (como abajo, solo probado en Windows).
+- **Cámara del iPhone (`camara-pro-marcador`, repo `cerritos-camera-ios`)**: la Cámara pro (interfaz limpia) con el marcador
+  de la liga. **Se escribió en Windows sin compilar**: es el paso 1 y con `set -e` un error de Swift detiene todo el script.
+  Si no compila y no se arregla rápido, compila solo el Director con `RAMA_CAMARA=arreglos-camara-2211` (la .ipa del 22-11
+  funciona con este Director: no tiene clips y el Director lo tolera) y avísale al usuario.
+- **Compatibilidad**: el Director nuevo funciona con la cámara vieja (sin clips). La Cámara pro con un Director **viejo**
+  (`arreglos-2211` o anterior) NO es segura: ver «Para la cámara» en `D:\_cerritos\AVISOS.md` (`/grabaciones?clips=1`).
+  Instala el .dmg nuevo antes de usar la Cámara pro en un partido.
+- **Compilar en GitHub en vez del Mac** (lo hace el usuario o el orquestador, con cupo de Actions: estaba bloqueado por
+  facturación desde el 11-11). Los flujos siguen apagados; se encienden, se lanzan y se apagan de inmediato:
+  ```bash
+  gh workflow enable escritorio.yml -R Shinbito/cerritos-director
+  gh workflow run escritorio.yml -R Shinbito/cerritos-director --ref director-camara-pro-0612   # .dmg/.zip arm64 + x64
+  gh workflow disable escritorio.yml -R Shinbito/cerritos-director
+  gh workflow enable ios-ipa.yml -R Shinbito/cerritos-camera-ios
+  gh workflow run ios-ipa.yml -R Shinbito/cerritos-camera-ios --ref camara-pro-marcador          # CerritosCamera.ipa
+  gh workflow disable ios-ipa.yml -R Shinbito/cerritos-camera-ios
+  ```
+  Antes hay que subir las dos ramas (`git push director director-camara-pro-0612` desde `D:\futbol-bot`, y
+  `camara-pro-marcador` en el repo de la cámara). Los dos flujos tienen `workflow_dispatch` en `main`, que es lo que
+  GitHub exige para lanzarlos con `--ref`. `escritorio.yml` (2 máquinas Mac, ~40 min máx. cada una) corre las pruebas
+  como informativas y no se detiene si fallan: revisa su resumen.
+
+## Compilación del 22-11-2026: ramas con los arreglos del VAR (anterior)
+Para recompilar esa entrega:
 
 ```bash
 cd ~/cerritos-build/director && git fetch origin arreglos-2211 && git checkout -B arreglos-2211 origin/arreglos-2211
@@ -34,10 +73,10 @@ RAMA_DIRECTOR=arreglos-2211 RAMA_CAMARA=arreglos-camara-2211 bash mac/compilar_a
 
 | Archivo | Qué es | Repo / rama | Cómo se instala |
 |---|---|---|---|
-| `CerritosCamera.ipa` | app de cámara del iPhone: **gimbal TOKQI + audio + Nano 2.0 + envío al PC + BLE** | `Shinbito/cerritos-camera-ios`, rama `iphone-completa` | Sideloadly + Apple ID (dura 7 días) |
+| `CerritosCamera.ipa` | app de cámara del iPhone: **Cámara pro** (clips/VAR al Director, planilla y marcador) sobre gimbal TOKQI + audio + Nano 2.0 + envío al PC + BLE | `Shinbito/cerritos-camera-ios`, rama `camara-pro-marcador` | Sideloadly + Apple ID (dura 7 días) |
 | `CerritosDT.ipa` | app de los DTs (Flutter) | `Shinbito/cerritos-analisis-app`, rama `main` | Sideloadly + Apple ID (dura 7 días) |
-| `TOKQI Controller.app` | gimbal TOKQI: manual (mouse/teclado/mando) + autónomo con Nano 2.0 o Medium (CoreML), macOS 13+ (SwiftUI, sin dependencias; los modelos los baja con `gh`) | `Shinbito/cerritos-director`, rama `director-app`, carpeta `apps/gimbal-director` (`Scripts/build-app.sh`) | copiarla a Aplicaciones; 1ª vez: clic derecho → Abrir |
-| `Cerritos-1.0.0-<arch>.dmg` | Director para este Mac (Electron) | `Shinbito/cerritos-director`, rama `director-app` | abrir el .dmg y arrastrar a Aplicaciones; 1ª vez: clic derecho → Abrir |
+| `TOKQI Controller.app` | gimbal TOKQI: manual (mouse/teclado/mando) + autónomo con Nano 2.0 o Medium (CoreML), macOS 13+ (SwiftUI, sin dependencias; los modelos los baja con `gh`) | `Shinbito/cerritos-director`, rama `director-camara-pro-0612` (la de `RAMA_DIRECTOR`), carpeta `apps/gimbal-director` (`Scripts/build-app.sh`) | copiarla a Aplicaciones; 1ª vez: clic derecho → Abrir |
+| `Cerritos-1.0.0-<arch>.dmg` | Director para este Mac (Electron) | `Shinbito/cerritos-director`, rama `director-camara-pro-0612` | abrir el .dmg y arrastrar a Aplicaciones; 1ª vez: clic derecho → Abrir |
 
 Si TOKQI Controller no compila, el script sigue con el Director y lo avisa al final ("OJO, hubo problemas").
 

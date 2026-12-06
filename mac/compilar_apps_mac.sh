@@ -1,18 +1,18 @@
 #!/bin/bash
 # Compila en el Mac las dos apps del iPhone (IPA para Sideloadly), el Director para el Mac (.dmg) y la app Mac de
 # control manual del gimbal (TOKQI Controller), todo al Escritorio:
-#   1. Cerritos Camera   (repo Shinbito/cerritos-camera-ios, rama iphone-completa = gimbal TOKQI + audio + Nano 2.0
-#                         + envio al PC + BLE)
+#   1. Cerritos Camera   (repo Shinbito/cerritos-camera-ios, rama camara-pro-marcador = Camara pro: interfaz limpia,
+#                         clips/VAR al Director, planilla y marcador de la liga, sobre gimbal + audio + Nano 2.0 + envio al PC)
 #   2. Cerritos DT       (repo Shinbito/cerritos-analisis-app, rama main = app de analisis para los DTs)
 #   3. TOKQI Controller  (repo Shinbito/cerritos-director, apps/gimbal-director = gimbal a mano con mouse/teclado/mando)
-#   4. Cerritos Director (repo Shinbito/cerritos-director, rama director-app)
+#   4. Cerritos Director (repo Shinbito/cerritos-director, rama director-camara-pro-0612 = VAR 21-11 + Camara pro)
 # Uso, en Terminal del Mac:   bash compilar_apps_mac.sh
 # Primera vez: instala lo que falte (Homebrew, gh, Flutter, CocoaPods) y te pide entrar a GitHub una vez.
 # Requisito que no se instala solo: Xcode desde la App Store, abierto al menos una vez para aceptar la licencia.
 set -e
-RAMA_CAMARA="${RAMA_CAMARA:-iphone-completa}"
+RAMA_CAMARA="${RAMA_CAMARA:-camara-pro-marcador}"   # 06-12-2026
 RAMA_DT="${RAMA_DT:-main}"
-RAMA_DIRECTOR="${RAMA_DIRECTOR:-director-app}"
+RAMA_DIRECTOR="${RAMA_DIRECTOR:-director-camara-pro-0612}"   # 06-12-2026
 BASE="$HOME/cerritos-build"
 SALIDA="$HOME/Desktop"
 AVISOS=""

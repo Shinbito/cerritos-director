@@ -1,5 +1,13 @@
 # Director de escena Cerritos
 
+## Cámara pro — 06-12-2026
+
+`clips-camara.mjs` pide `GET /grabaciones?clips=1` cada 1 s (la copia del partido pide `/grabaciones` a secas y nunca toma
+clips), baja los clips gol/jugada/VAR del partido en vivo con SHA, los guarda en la Biblioteca antes del ACK y manda
+`clip_revision`; un clip con metadatos malos se salta con un aviso. `Iphones.limpiarContexto`: `{"limpiar":true}` una vez
+por iPhone cuando no hay partido. «Repetir al aire» a 0,5×/1× (OBS `speed_percent`). VAR de la cámara: nunca al highlight
+ni inicia el VAR del Director. Contrato campo por campo y lo que no se garantiza (planilla): tareas/DIRECTOR_CAMARA_PRO_0612.md.
+
 ## Nombres de grabación — 10-11-2026
 
 `partes-modelo.mjs` (`nombreGrabacion`, `limpiarNombre`, `nombreLibre`) es el único formato: "<fecha> <local> vs <visita> - 1T parte n - <cámara>.mp4", nunca pisa (" (2)"), sin partido deja el nombre de antes; `sugerirPartes` lee el nuevo y los antiguos. Lo usan transferencias.mjs, videoTramo/nombreTramo, cápsulas (en-vivo-director, `.json` con `capsula_archivo` y `vps`), OBS (`nombreSegmento`). `Iphones.sincronizarContexto` (cada 2 s) y `camaras[].contexto` en la cabina. El receptor reenvía /contexto y /grabaciones* (`puente_archivos.py`). Detalle: tareas/ENTREGA_NOMBRES_GRABACION.md.

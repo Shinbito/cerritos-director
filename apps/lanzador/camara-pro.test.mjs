@@ -26,7 +26,7 @@ const requireSep=()=>process.platform==='win32'?'\\':'/';
 function receptor(lista,{alBloque=()=>{},alCopiar=()=>{}}={}){
  return async(url,o={})=>{
   assert.match(url,/^http:\/\/127\.0\.0\.1:8090\/grabaciones/);assert.equal(o.redirect,'error');
-  if(url.endsWith('/grabaciones'))return Response.json(lista);
+  if(/\/grabaciones(\?clips=1)?$/.test(url))return Response.json(lista);
   if(url.endsWith('/copiado')){alCopiar(JSON.parse(o.body));return Response.json({ok:true});}
   alBloque();const rango=/^bytes=(\d+)-(\d+)$/.exec(o.headers.Range);assert.ok(rango);
   const a=Number(rango[1]),b=Number(rango[2]);return new Response(bytes.subarray(a,b+1),{status:206,headers:{'content-range':`bytes ${a}-${b}/${bytes.length}`}});
@@ -72,7 +72,7 @@ test('cámara pro: recepción normal omite clips y no mezcla sus segmentos',asyn
 test('cámara pro: receptor antiguo y fixture distinto no descargan ni crean biblioteca',async()=>{
  for(const lista of [null,[{...anuncio(),fixture:999}]]){
   const c=new ClipsCamara({puertos:()=>[8090],partido:()=>partido,biblioteca:()=>{throw Error('No debe abrirse');},
-   fetchFn:async u=>{assert.ok(u.endsWith('/grabaciones'));return lista===null?new Response('',{status:404}):Response.json(lista);}});
+   fetchFn:async u=>{assert.ok(u.endsWith('/grabaciones?clips=1'),'los clips se piden con ?clips=1');return lista===null?new Response('',{status:404}):Response.json(lista);}});
   await c.tick();assert.equal(c.errores.size,0);
  }
 });
@@ -138,4 +138,48 @@ test('cámara pro: API de aire valida la velocidad y conserva la cola de repetic
  assert.equal((await post(0.5)).status,200);assert.equal(recibido.velocidad,0.5);assert.equal(recibido.biblioteca,b);
  assert.equal((await post(undefined)).status,200);assert.equal(recibido.velocidad,1);
  assert.equal((await post(0)).status,400);assert.equal(veces,2);
+});
+
+// ---- 06-12-2026: contrato con la Cámara pro revisado campo por campo (Transferencia.swift, ClipsModelo.swift) ----
+// Anuncio tal como lo arma IndiceTransferencias.anuncios(): fixture numérico, contexto Codable completo (fixtureNumerico,
+// recibido como número, cerrarPeriodo), fps de nominalFrameRate (29.97), sin "revision" (Optional nil se omite) y sin jugador.
+function anuncioSwift(extra={}){
+ const d=anuncio('var','clip-3f2a9c1e-0b7d-4c55-9e61-1a2b3c4d5e6f');
+ return {...d,nombre:'2026-11-11 Cuervos vs Don Hector - 1T 8 - VAR.mp4',ultimo_del_periodo:false,prioridad:1,
+  clip:{id:d.id,tipo:'var',contexto:{fixture:'824',fixtureNumerico:true,periodo:1,camara:'iPhone 1',cerrarPeriodo:false,equipoLocal:'Cuervos',equipoVisitante:'Don Hector',fecha:'2026-11-11',recibido:786000000.5},
+   minuto:8,segundo:32,duracion:20.033,fps:29.97,creado:786000100.25,nombre:'2026-11-11 Cuervos vs Don Hector - 1T 8 - VAR.mp4',...extra}};
+}
+test('cámara pro 06-12: el anuncio real del Swift se acepta y el ACK cumple marcarCopiado()',async t=>{
+ const d=anuncioSwift();const meta=metadatosClipCamara(d);assert.equal(meta.tipo,'var');assert.equal(meta.revisionCamara,1);assert.equal(meta.jugador,null);
+ const b=new Biblioteca({raiz:carpeta(t)});b.abrir(partido);let acuse;
+ const c=new ClipsCamara({puertos:()=>[8090],partido:()=>partido,biblioteca:()=>b,fetchFn:receptor([d],{alCopiar:a=>{acuse=a;}})});await c.tick();
+ // Mismas condiciones que IndiceTransferencias.marcarCopiado: revisión igual (nil = 1), completo y verificado booleanos,
+ // bytes y offset = tamaño, sha256 igual en minúsculas.
+ assert.equal(acuse.clip_revision,1);assert.equal(acuse.completo,true);assert.equal(acuse.verificado,true);
+ assert.equal(acuse.bytes,d.bytes);assert.equal(acuse.offset,d.bytes);assert.equal(acuse.sha256,d.sha256.toLowerCase());
+ assert.equal(b.lista().clips[0].incluir,false,'VAR fuera del highlight');
+});
+test('cámara pro 06-12: un clip con metadatos malos se salta (un aviso) y no frena el siguiente',async t=>{
+ const b=new Biblioteca({raiz:carpeta(t)});b.abrir(partido);const avisos=[];const malo={...anuncioSwift({duracion:0}),id:'clip-malo'};malo.clip.id='clip-malo';
+ const c=new ClipsCamara({puertos:()=>[8090],partido:()=>partido,biblioteca:()=>b,log:m=>avisos.push(m),fetchFn:receptor([malo,anuncio('gol','clip-bueno')])});
+ await c.tick();await c.tick();
+ assert.equal(b.lista().clips.length,1);assert.equal(b.lista().clips[0].tipo,'gol');
+ assert.equal(avisos.filter(m=>/inválidos/.test(m)).length,1,'el aviso del clip malo sale una sola vez');
+});
+test('cámara pro 06-12: la copia del partido nunca toma clips aunque el receptor no entienda ?clips=1',async t=>{
+ const tr=new Transferencias(carpeta(t),824);const pedidas=[];
+ await recibirDeReceptor(8090,tr,{fetchFn:async(u,o)=>{pedidas.push(u);return receptor([anuncioSwift()])(u,o);}});
+ assert.deepEqual(pedidas,['http://127.0.0.1:8090/grabaciones'],'la copia del partido pide la lista sin ?clips=1 y no descarga el clip');assert.equal(tr.lista().length,0);
+});
+test('cámara pro 06-12: sin partido se retira el contexto solo donde se mandó uno; app vieja (400) no se repite',async()=>{
+ let actual=partido,respuesta=200;const posts=[];const avisos=[];
+ const i=new Iphones(()=>[8090,8091],{contexto:()=>actual,alAviso:m=>avisos.push(m),fetchFn:async(u,o)=>{
+  if(o?.method==='POST'){posts.push([new URL(u).port,JSON.parse(o.body)]);return {ok:respuesta<400,status:respuesta};}
+  return {ok:true,json:async()=>({conectado:true,grabando:false})};}});
+ await i.estado();await i.enviarContexto({puerto:8090,nombre:'iPhone 1'},null);assert.equal(posts.length,1);
+ actual=null;await i.sincronizarContexto();await i.sincronizarContexto();
+ assert.deepEqual(posts.slice(1),[['8090',{limpiar:true}]],'una vez y solo al iPhone que tenía contexto');
+ respuesta=400;await i.enviarContexto({puerto:8091,nombre:'iPhone 2'},true);await i.enviarContexto({puerto:8091,nombre:'iPhone 2'},true);
+ assert.equal(posts.filter(p=>p[0]==='8091').length,1,'la app vieja contesta 400 a "limpiar": se avisa y no se insiste');
+ assert.ok(avisos.some(m=>/versión vieja/.test(m)));
 });
