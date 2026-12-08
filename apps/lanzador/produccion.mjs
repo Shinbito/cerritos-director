@@ -16,9 +16,9 @@ export function crearProduccion({partido,observar,extraer,enVar,log,raiz,correr=
  const obs=new RepeticionOBS({fuenteVivo,marcoUrl});let modoAntes=null;
  async function modo(v){const r=await fetch('http://127.0.0.1:8096/modo?auto='+v,{method:'POST',headers:{'X-Cerritos':'1',...cabecerasControl()},signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('El director no confirmó el cambio de modo.');}
  const repeticion=new ColaRepeticion({enVar,pausa,
-  mostrar:async(c,signal)=>{signal.throwIfAborted();const b=c.biblioteca;const angulo=c.angulo;Object.assign(c,structuredClone(b.clip(c.id)));if(angulo)c.angulo=angulo;signal.throwIfAborted();let archivo=b.archivo(c.archivo),barra=null;if(c.tipo==='gol'&&!c.desdeCamara){const g=await renderizar(b,[{...c,entrada:c.archivo}],{soloGol:true,signal});if(g.ok)barra=g.goles[c.id];else log(g.mensaje||'Rótulo simple para la repetición.');}if(c.lenta||barra||c.angulo&&c.angulo!=='principal'){archivo=b.archivo(b.auxiliar('aire-'+c.id+'.mp4'));const preparado=await prepararAngulos(b,c,archivo,{correr,fps:c.fps||60,barra,signal});c.duracion=preparado.duracion;c.lenta=false;}
+  mostrar:async(c,signal)=>{signal.throwIfAborted();const b=c.biblioteca;const angulo=c.angulo;Object.assign(c,structuredClone(b.clip(c.id)));if(angulo)c.angulo=angulo;signal.throwIfAborted();let archivo=b.archivo(c.archivo);/* el autor va en el marco: dibujar la barra oficial demoraba más de un minuto */if(c.lenta||c.angulo&&c.angulo!=='principal'){archivo=b.archivo(b.auxiliar('aire-'+c.id+'.mp4'));const preparado=await prepararAngulos(b,c,archivo,{correr,fps:c.fps||60,signal});c.duracion=preparado.duracion;c.lenta=false;}
    signal.throwIfAborted();try{const r=await fetch('http://127.0.0.1:8096/estado',{headers:cabecerasControl(),signal:AbortSignal.timeout(2000)});if(r.ok){modoAntes=(await r.json()).auto;await modo(false);}}catch{}
-   signal.throwIfAborted();await obs.mostrar({archivo,rotulo:barra?'':c.rotulo,diseno:c.diseno,velocidad:c.velocidad??1});},esperar:(c,s)=>obs.esperar(c,s),
+   signal.throwIfAborted();await obs.mostrar({archivo,rotulo:c.rotulo,diseno:c.diseno,velocidad:c.velocidad??1});},esperar:(c,s)=>obs.esperar(c,s),
   volver:async()=>{await obs.volver();if(modoAntes!==null){await modo(modoAntes);modoAntes=null;}}
  });
  async function guardarResultado(tipo,r,meta={},b=biblioteca()){

@@ -15,7 +15,7 @@ import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
 import {highlightDeGoles,traerDeOriginales,filtrarPorEquipo} from './highlight-auto.mjs';
 import {aplicarTarjetas,deducirPendientes,aplicarPendientes,listaPendientes,noPermite,motivoRechazo} from './goles-pendientes.mjs';
-import {validarLinea,periodos,periodosPorMedio,gruposReloj,ajusteValido,velocidadSubida,TRANSICIONES,crearAnimacion,nuevoId,velVolDe,conPiezasHighlight,duracionTotal} from './linea-modelo.mjs';
+import {crearClip,validarLinea,periodos,periodosPorMedio,gruposReloj,ajusteValido,velocidadSubida,TRANSICIONES,crearAnimacion,nuevoId,velVolDe,conPiezasHighlight,duracionTotal} from './linea-modelo.mjs';
 import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso,crearVertical,formaOnda} from './linea-media.mjs';
 import {contenidoResumen,generarResumen,buscarEstadisticas,golesObs,firmaResumen,RESUMEN_S} from './animacion-resumen.mjs';
 import {claveAnon} from './oauth.mjs';
@@ -56,6 +56,8 @@ export function validarMarcas(marcas){
   const marca={id:String(m?.id||'').trim()||nuevoId(),medio,tv:Math.round(tv*10)/10,protagonista};
   if(m?.nombre!=null){const n=String(m.nombre).trim();if(n)marca.nombre=n.slice(0,80);}
   return marca;});}
+// Equipo del clip guardado en el Director: en un gol, el que lo sumó (autogol = el otro lado).
+const ladoClip=c=>{const l=c.jugador?.lado||c.lado;if(!['local','visita'].includes(l))return {};return {protagonista:c.en_contra&&c.jugador?(l==='local'?'visita':'local'):l};};
 export class EditorLinea{
  constructor({completos,log=()=>{},sonda=sondearCompleto,compilarFn=compilarLinea,proxy=crearProxy,foto=miniatura,renderizar=renderOficial,generarResumenFn=generarResumen,obsFn=golesObs,archivoCola=completos?.dir?resolve(completos.dir,'cola-compilacion.json'):null}){Object.assign(this,{completos,log,sonda,compilarFn,proxy,foto,renderizar,generarResumenFn,obsFn,archivoCola});this.duraciones=new Map();this.fotos=Promise.resolve();this.enCola=0;this.restaurarCola();
   this.mesa=new MesaTrabajo({archivo:completos?.dir?resolve(completos.dir,'mesa-trabajo.json'):null,log});
@@ -141,7 +143,7 @@ export class EditorLinea{
  mediosHighlight(j,itemsRef=null){const cm=this.compilado(j);
   // velVolDe(c): expone velocidad/volumen_db del clip de biblioteca en el medio, para que crearClip los herede al
   // agregarlo a la línea del highlight (y el compilado los aplique). Se omiten cuando están en su valor por defecto.
-  const base=[...(cm?[cm]:[]),...j.b.lista().clips.filter(c=>c.tipo!=='var'&&c.archivo&&fs.existsSync(j.b.archivo(c.archivo))).map(c=>({id:'clip-'+c.id,clip:c.id,ruta:j.b.archivo(c.archivo),nombre:c.rotulo||basename(c.archivo,extname(c.archivo)),duracion:Number(c.duracion)||0,tipo:c.tipo,incluir:!!c.incluir,orden:c.orden??0,periodo:c.periodo||1,origen:'clip',...velVolDe(c)})).filter(m=>m.duracion>0)];
+  const base=[...(cm?[cm]:[]),...j.b.lista().clips.filter(c=>c.tipo!=='var'&&c.archivo&&fs.existsSync(j.b.archivo(c.archivo))).map(c=>({id:'clip-'+c.id,clip:c.id,ruta:j.b.archivo(c.archivo),nombre:c.rotulo||basename(c.archivo,extname(c.archivo)),duracion:Number(c.duracion)||0,tipo:c.tipo,incluir:!!c.incluir,orden:c.orden??0,periodo:c.periodo||1,origen:'clip',...velVolDe(c),...ladoClip(c)})).filter(m=>m.duracion>0)];
   // Videos ORIGINALES del partido traídos con «Traer highlight»: los clips de la línea del highlight que apuntan a un
   // video del partido lo incluyen aquí (origen 'partido'), para cortarlos al compilar el highlight. No entran al armado
   // automático (highlight-auto.elegibles los excluye por su origen).
@@ -513,6 +515,14 @@ export class EditorLinea{
   d.lineaHighlight.revision=(d.lineaHighlight.revision||0)+1;d.lineaHighlight.exportado={creado:new Date().toISOString(),origen:'traido',...resumen};
   this.completos.guardar(j);this.log(`Traer highlight: ${r.clips} clip(s) de ${prev.goles.length} gol(es) y ${marcas.length} marca(s), ${r.total} s`+(avisos.length?' · sin '+avisos.join('; '):''));
   return {ok:true,...resumen};}
+ // «Traer lo elegido en Director»: los clips marcados en el Resumen del Director, enteros y en orden, cada uno con su protagonista
+ // (en los goles, el equipo que lo anotó); después se cambia clip por clip.
+ async traerDirector(fixture,{confirmado=false}={}){const j=this.trabajo(fixture),d=this.datos(j);
+  if(j.compilacion?.estado==='trabajando'||j.compilacion?.estado==='en_cola')throw Error('Espera a que termine de compilar.');
+  const medios=this.mediosHighlight(j),elegidos=medios.filter(m=>m.origen==='clip'&&m.incluir).sort((a,b)=>(a.orden??0)-(b.orden??0));if(!elegidos.length)throw Error('No hay jugadas elegidas en el Director para este partido.');
+  const antes=d.lineaHighlight.items.filter(it=>it.tipo==='clip').length;if(antes&&!confirmado)return {ok:false,confirmar:true,mensaje:`Ya hay un highlight armado (${antes} clips). ¿Reemplazarlo por los ${elegidos.length} elegidos en el Director?`};
+  const p=await this.piezas(j),items=elegidos.map(m=>({...crearClip(m),...(m.protagonista?{protagonista:m.protagonista}:{})})),r=this.transicionar(j,{items},p);
+  d.lineaHighlight.items=validarLinea(r.items,medios);delete d.lineaHighlight.alcance;delete d.lineaHighlight.goles;d.lineaHighlight.revision=(d.lineaHighlight.revision||0)+1;this.completos.guardar(j);this.log('Highlight: '+elegidos.length+' clip(s) elegidos en el Director.');return {ok:true,clips:elegidos.length,total:r.total};}
  // «Armar highlight de <equipo>» (fase B): compila DIRECTO un video con sólo los clips de un equipo del highlight ya
  // armado (protagonista === equipo || 'ambos'). Toma d.lineaHighlight.items, los filtra con filtrarPorEquipo, y compila
  // ese subconjunto por el MISMO camino que «Compilar highlight» (compilar modo highlight) a un archivo propio
@@ -591,6 +601,7 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   else if(ruta==='mesa/importar')json(await editor.importarAMesa(d.rutas));
   else if(ruta==='exportar-highlight')json(await editor.exportarHighlight(fx,d));
   else if(ruta==='traer-highlight')json(await editor.traerHighlight(fx,d));
+  else if(ruta==='traer-director')json(await editor.traerDirector(fx,d));
   else if(ruta==='subir-highlight')json(editor.subirHighlight(fx,d));
   else if(ruta==='carpeta'){abrirCarpeta(editor.trabajo(fx).b.dir);json({ok:true});}
   else json({error:'Ruta desconocida.'},404);

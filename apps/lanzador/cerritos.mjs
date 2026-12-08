@@ -6,7 +6,7 @@ import {CierreGrabacion} from './cierre-grabacion.mjs';
 import {Asignaciones,prepararCamara,pedirOBS} from './camaras.mjs';
 import {crearEscudos} from './escudos.mjs';
 import {atenderVar} from './var-api.mjs';
-import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,cortarEnPartido,ESCENA_PARTIDO} from './obs-escenas.mjs';import {EstudioOBS,atenderEstudio,medidorOBS} from './estudio-obs.mjs';import {VarAire,atenderVarAire} from './var-aire.mjs';import {FuentesOBS} from './obs-fuentes.mjs';import {GIMBAL} from './opciones.mjs';import {GrabacionOBS,configurarPerfil} from './obs-grabacion.mjs';import {RegistroTimer} from './marcador-nativo.mjs';import {ejecutar as ffmpegEjecutar} from './media.mjs';
+import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,camaraEnPartido,cortarEnPartido,ESCENA_PARTIDO} from './obs-escenas.mjs';import {EstudioOBS,atenderEstudio,medidorOBS} from './estudio-obs.mjs';import {VarAire,atenderVarAire} from './var-aire.mjs';import {FuentesOBS} from './obs-fuentes.mjs';import {MarcadorAire,atenderMarcador} from './marcador-aire.mjs';import {ResumenAire,atenderResumen} from './resumen-aire.mjs';import {Fundido,atenderFundido} from './fundido.mjs';import {GIMBAL} from './opciones.mjs';import {GrabacionOBS,configurarPerfil} from './obs-grabacion.mjs';import {RegistroTimer} from './marcador-nativo.mjs';import {ejecutar as ffmpegEjecutar} from './media.mjs';
 // Cerritos: TODO en una ventana (Windows y Mac). Arranca y vigila:
 //   - un receptor por iPhone conectado por USB (recibir_iphone.py, puertos 8090, 8091, ...)
 //   - el control del gimbal por Bluetooth (solo Windows: gimbal_ble.py; en el Mac lo hace la app TOKQI)
@@ -15,7 +15,7 @@ import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,cortarEnPar
 // (cambia el modelo reiniciando solo el gimbal y el director).
 // Uso: node cerritos.mjs [--abrir]   (--abrir: abre la ventana y apaga todo cuando se cierra)
 import {liga} from './liga.mjs';import {Grabacion,FlujoVar,ladoVar} from './flujo.mjs';import {Iphones,partidoContexto} from './iphones.mjs';import {atenderDirector} from './director-api.mjs';
-import {GooglePKCE} from './oauth.mjs';import {atenderAuth,hostLocal} from './auth-api.mjs';
+import {GooglePKCE,claveAnon} from './oauth.mjs';import {atenderAuth,hostLocal} from './auth-api.mjs';
 import {crearVivo} from './vivo.mjs';import {createRequire} from 'node:module';
 import {crearProduccion} from './produccion.mjs';import {atenderClips,servirVideo} from './clips-api.mjs';
 import {OPCIONES} from './opciones.mjs';
@@ -166,7 +166,8 @@ const GRAB_OBS=new GrabacionOBS({pedir:pedirCli,carpeta:p=>PRODUCCION.biblioteca
 OBS_CLI.on('CurrentProgramSceneChanged',d=>GRAB_OBS.alCambiarPrograma(d.sceneName).catch(e=>log('OBS: '+e.message)));
 OBS_CLI.on('Conectado',()=>OBS_CLI.pedir('GetStreamStatus').then(d=>{obsTransmitiendo=!!d.outputActive;avisarTransmision();KICK_TITULO.obs(d);},()=>{}));
 OBS_CLI.on('Conectado',()=>GRAB_OBS.reconectado().then(()=>OBS_CLI.pedir('GetCurrentProgramScene')).then(d=>GRAB_OBS.alCambiarPrograma(d.currentProgramSceneName)).catch(()=>{}));
-async function prepararEscenaPartido(){const r=await prepararPartido(pedirCli,ASIGNACIONES.lista());r.avisos.forEach(a=>log('OBS: '+a));return r;}
+const FUNDIDO=new Fundido({pedir:pedirCli,escena:ESCENA_PARTIDO,url:'http://127.0.0.1:'+PUERTO+'/fundido',log});
+async function prepararEscenaPartido(){const r=await prepararPartido(pedirCli,ASIGNACIONES.lista(),{marcadorPropio:'http://127.0.0.1:'+PUERTO+'/marcador-aire'});await FUNDIDO.preparar(r.marcador).catch(e=>log('Transición: '+e.message));r.avisos.forEach(a=>log('OBS: '+a));return r;}
 async function prepararObs(){try{await OBS_CLI.conectar();
   const p=await configurarPerfil(pedirCli);p.cambios.forEach(c=>log('OBS perfil: '+c));p.avisos.forEach(a=>log('OBS: '+a));
   if(USAR_PARTIDO&&ASIGNACIONES.lista().length)await prepararEscenaPartido();
@@ -264,12 +265,18 @@ const ENVIVO=new EnVivo({completos:COMPLETOS,editor:EDITOR_LINEA,dir:LOCAL_DIR,l
 OBS_CLI.on('MediaInputPlaybackEnded',d=>{if(d?.inputName===FUENTE_HIGHLIGHT&&ENVIVO.alAire)ENVIVO.volver().catch(e=>log('Highlight: '+e.message));});
 // Pestaña Director estilo OBS (estudio-obs.mjs): preparar a la izquierda, al aire a la derecha.
 const VAR_AIRE=new VarAire({pedir:pedirCli,listo:()=>OBS_CLI.conectado,vigente:()=>FLUJO.activo&&FLUJO.fase!=='reanudando',respaldo:ESCENA_PARTIDO,url:'http://127.0.0.1:'+PUERTO+'/var-aire',log,clip:()=>{const id=FLUJO.activo&&FLUJO.clip?.bibliotecaId;try{return id?PRODUCCION.biblioteca().clip(id):null;}catch{return null;}}});
-const ESTUDIO=new EstudioOBS({pedir:pedirCli,conectado:()=>OBS_CLI.conectado,medidor:medidorOBS(WS_OBS),escenaPartido:USAR_PARTIDO?ESCENA_PARTIDO:null,log,
- bloqueo:()=>FLUJO.activo?'Hay un VAR en curso: termínalo antes de cambiar lo que está al aire.':PRODUCCION.repeticion.actual?'Hay una repetición al aire: vuelve sola al terminar.':ENVIVO.alAire?'El highlight está al aire: pulsa «Volver al partido».':null,
+const RESUMEN=new ResumenAire({pedir:pedirCli,listo:()=>OBS_CLI.conectado,respaldo:ESCENA_PARTIDO,url:'http://127.0.0.1:'+PUERTO+'/resumen-aire',log,escudos,partido:()=>partido||liga.actual,biblioteca:p=>PRODUCCION.biblioteca(p),partidos:()=>liga.partidos(),
+ bloqueo:()=>FLUJO.activo?'Hay un VAR en curso.':PRODUCCION.repeticion.actual?'Hay una repetición al aire: córtala primero.':ENVIVO.alAire?'El highlight está al aire: córtalo primero.':null,
+ datos:async p=>{const j=COMPLETOS.trabajos.get(String(p.fixture_id))||COMPLETOS.abrir(p),r=await EDITOR_LINEA.datosResumen(j);return {...r.datos,mvp:r.mvp};}});
+OBS_CLI.on('CurrentProgramSceneChanged',d=>RESUMEN.alCambiarEscena(d.sceneName));
+const MARCADOR_AIRE=new MarcadorAire({partido:()=>partido||(liga.mock?liga.actual:null),liga,escudos,anon:claveAnon,dir:LOCAL_DIR,log});
+const ESTUDIO=new EstudioOBS({extra:()=>({repeticion:PRODUCCION.repeticion.resumen(),resumen:!!RESUMEN.activo}),
+ despejar:async()=>{await PRODUCCION.repeticion.cancelar();if(ENVIVO.alAire)await ENVIVO.volver();if(RESUMEN.activo)await RESUMEN.terminar();},pedir:pedirCli,conectado:()=>OBS_CLI.conectado,medidor:medidorOBS(WS_OBS),escenaPartido:USAR_PARTIDO?ESCENA_PARTIDO:null,log,
+ bloqueo:()=>FLUJO.activo?'Hay un VAR en curso: termínalo antes de cambiar lo que está al aire.':null,
  // Sin el director automático (equipo sin IA o reiniciándose) el corte se hace igual, directo en «Partido».
- cortar:async id=>{const c=ASIGNACIONES.lista().find(c=>c.id===id);if(hijos.has('director'))try{return await cortarCamara(id);}catch(e){if(!/fetch failed|timeout|aborted/i.test(e.message+' '+e.name))throw e;}
+ cortar:async id=>{const c=ASIGNACIONES.lista().find(c=>c.id===id),sale=USAR_PARTIDO&&c?await camaraEnPartido(pedirCli,ASIGNACIONES.lista().map(c=>c.escena)).catch(()=>null):null;return FUNDIDO.pasar(sale!==c?.escena?sale:null,async()=>{if(hijos.has('director'))try{return await cortarCamara(id);}catch(e){if(!/fetch failed|timeout|aborted/i.test(e.message+' '+e.name))throw e;}
   if(!c?.conectado||!(await CAMARAS.estado()).find(p=>p.puerto===c.puerto)?.conectado)throw Error('Sin cámara: revisa el iPhone y su cable USB.');
-  if(USAR_PARTIDO)await cortarEnPartido(pedirCli,c.escena,ASIGNACIONES.lista().map(c=>c.escena));return {ok:true,id,escena:c.escena};}});
+  if(USAR_PARTIDO)await cortarEnPartido(pedirCli,c.escena,ASIGNACIONES.lista().map(c=>c.escena));return {ok:true,id,escena:c.escena};});}});
 let ultimoPartidoVigente=null;
 async function vigilarPartido(){while(true){let t;KICK_TITULO.paso(partido);
  try{
@@ -280,7 +287,8 @@ async function vigilarPartido(){while(true){let t;KICK_TITULO.paso(partido);
  try{COMPLETOS.paso(t);}catch(e){log('Partido completo: '+e.message);}
  const d=PARTIDO.paso(t,Date.now(),{autoGrabar:auto.grabar,autoVar:auto.var});d.eventos.forEach(log);CIERRE.segundos=COMPLETOS.cierreSegundos(t?.fixture_id);d.grabar=CIERRE.paso(t,d.grabar,Date.now(),GRABACION.deseado()===true);
  const cerrado=t?.estado==='finalizado'?t:d.eventos.some(e=>e.startsWith('partido: detener'))?ultimoPartidoVigente:null;
- if(cerrado&&!finalesHighlight.has(cerrado.fixture_id)){finalesHighlight.add(cerrado.fixture_id);const p={...cerrado};if(String(liga.actual?.fixture_id)===String(p.fixture_id)){try{const planilla=await liga.plantel(p.fixture_id);const m=marcadorGoles(planilla.goles);p.goles_local=m.local;p.goles_visitante=m.visita;}catch(e){log('Marcador final: '+e.message);}}PRODUCCION.finalizar(p);}
+ if(cerrado&&!finalesHighlight.has(cerrado.fixture_id)){finalesHighlight.add(cerrado.fixture_id);const p={...cerrado};if(String(liga.actual?.fixture_id)===String(p.fixture_id)){try{const planilla=await liga.plantel(p.fixture_id);const m=marcadorGoles(planilla.goles);p.goles_local=m.local;p.goles_visitante=m.visita;}catch(e){log('Marcador final: '+e.message);}}PRODUCCION.finalizar(p);RESUMEN.terminado(p);}
+ RESUMEN.paso(t);
  if(t)ultimoPartidoVigente=t;
  if(auto.grabar||d.grabar===false){if(t?.estado==='entretiempo'&&GRABACION.estadoPartido!=='entretiempo'||t?.estado==='corriendo'&&GRABACION.estadoPartido==='entretiempo')CAMARAS.individuales.clear();GRABACION.partido(d.grabar,t?.estado);}
  await FLUJO.timer(t);
@@ -319,11 +327,14 @@ http.createServer(async (q,r)=>{
  if(await atenderKick(q,r,{kick:KICK,completos:COMPLETOS,abrir:abrirNavegador}))return;
  if(await atenderCompleto(q,r,{completos:COMPLETOS,oauth:YOUTUBE,abrir:abrirNavegador,editor:EDITOR_LINEA,vivo:YT_VIVO,obs:OBS_CLI.conectado?pedirCli:null}))return;
  if(q.method==='GET'&&/^\/fuentes\/[A-Za-z0-9_-]+\.woff2$/.test(q.url)){const f=new URL('.'+q.url,import.meta.url);if(!fs.existsSync(f)){r.writeHead(404);return r.end();}r.writeHead(200,{'Content-Type':'font/woff2','Cache-Control':'max-age=86400'});return r.end(fs.readFileSync(f));}
- if(q.method==='GET'&&['/gol-rapido.mjs','/ventana-var.mjs','/var-ventana.mjs','/estudio-vista.mjs','/estudio.css','/youtube-ventana.mjs','/ventana-youtube.mjs','/tiempo-planilla.mjs','/en-vivo-vista.mjs','/selector-fecha.mjs','/goles-linea.mjs','/highlight-auto.mjs','/goles.mjs','/importacion-vista.mjs','/linea-vista.mjs','/linea-modelo.mjs','/marcador-estado.mjs','/linea.css','/partes-modelo.mjs','/camaras-panel.mjs','/camara-videos-vista.mjs','/iphone-vista.mjs','/camara-ajustes-vista.mjs','/camaras-modelo.mjs','/completo-vista.mjs','/planilla-visual.css','/planilla-panel.css','/planilla-sitio.css','/preview-repeticion.mjs','/demo-api.mjs','/cabina.mjs','/angulos.mjs','/planilla-vista.mjs','/fuentes.css','/director.mjs','/director.css','/vista.mjs','/clips-vista.mjs','/editor-clips.mjs','/reproductor.mjs','/seguimiento.mjs','/var-vista.mjs'].includes(q.url)){r.writeHead(200,{'Content-Type':q.url.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return r.end(fs.readFileSync(new URL('.'+q.url,import.meta.url)));}
+ if(q.method==='GET'&&['/resumen-vista.mjs','/gol-rapido.mjs','/ventana-var.mjs','/var-ventana.mjs','/estudio-vista.mjs','/estudio.css','/youtube-ventana.mjs','/ventana-youtube.mjs','/tiempo-planilla.mjs','/en-vivo-vista.mjs','/selector-fecha.mjs','/goles-linea.mjs','/highlight-auto.mjs','/goles.mjs','/importacion-vista.mjs','/linea-vista.mjs','/linea-modelo.mjs','/marcador-estado.mjs','/linea.css','/partes-modelo.mjs','/camaras-panel.mjs','/camara-videos-vista.mjs','/iphone-vista.mjs','/camara-ajustes-vista.mjs','/camaras-modelo.mjs','/completo-vista.mjs','/planilla-visual.css','/planilla-panel.css','/planilla-sitio.css','/preview-repeticion.mjs','/demo-api.mjs','/cabina.mjs','/angulos.mjs','/planilla-vista.mjs','/fuentes.css','/director.mjs','/director.css','/vista.mjs','/clips-vista.mjs','/editor-clips.mjs','/reproductor.mjs','/seguimiento.mjs','/var-vista.mjs'].includes(q.url)){r.writeHead(200,{'Content-Type':q.url.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return r.end(fs.readFileSync(new URL('.'+q.url,import.meta.url)));}
  if(await VIVO.atender(q,r))return;
  if(await atenderEnVivo(q,r,{envivo:ENVIVO,servirVideo}))return;
  if(await atenderEstudio(q,r,{estudio:ESTUDIO}))return;
  if(await atenderVarAire(q,r,{aire:VAR_AIRE}))return;
+ if(await atenderMarcador(q,r,{marcador:MARCADOR_AIRE}))return;
+ if(await atenderResumen(q,r,{resumen:RESUMEN,servirVideo}))return;
+ if(atenderFundido(q,r,{fundido:FUNDIDO}))return;
  if(await atenderAuth(q,r,{google:GOOGLE,liga,abrir:abrirNavegador,flujo:FLUJO}))return;
  if(await atenderDirector(q,r,{cortarCamara,liga,escudos,iphones:CAMARAS,grabacion:GRABACION,flujo:FLUJO,aplicar:aplicarGrabacion,log,alCerrarSesion:()=>GOOGLE.cancelar(),alGol:async(d,r)=>{const par=Object.entries(liga.equipos).find(([lado,e])=>e.jugadores.some(j=>j.id===d.jugador_id));const j=par?{...par[1].jugadores.find(j=>j.id===d.jugador_id),lado:par[0],equipo:par[1].nombre}:null;await PRODUCCION.gol({...d,jugador:j},r);},alCompletarGol:(g,pl)=>PRODUCCION.completarGol(g,pl),alResetear:async()=>{Object.assign(PARTIDO,new Partido());finalesHighlight.delete(liga.actual.fixture_id);GRABACION.partido(false);await aplicarGrabacion();}}))return;
  if(await atenderVar(q,r,{flujo:FLUJO,config:configVar}))return;

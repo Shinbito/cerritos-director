@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {RepeticionOBS} from './obs-repeticion.mjs';
 test('OBS repetición: diseños A/B, restaura escena, reutiliza fuentes y termina automáticamente',async()=>{
  const calls=[],inputs=[],items=[],escenas=[{sceneName:'Cancha'}];let actual='Cancha';
- const obs=new RepeticionOBS({pedirFn:async(t,d={})=>{calls.push({t,d});
+ const obs=new RepeticionOBS({gracia:0,pedirFn:async(t,d={})=>{calls.push({t,d});
   if(t==='GetCurrentProgramScene')return {currentProgramSceneName:actual};if(t==='GetSceneList')return {scenes:escenas};if(t==='CreateScene')escenas.push({sceneName:d.sceneName});
   if(t==='GetInputList')return {inputs:[...inputs]};if(t==='CreateInput'){inputs.push({inputName:d.inputName,inputKind:d.inputKind});items.push({sourceName:d.inputName,sceneItemId:items.length+1});}
   if(t==='GetInputKindList')return {inputKinds:['text_gdiplus_v2']};if(t==='GetSceneItemList')return {sceneItems:items};if(t==='CreateSceneItem')items.push({sourceName:d.sourceName,sceneItemId:items.length+1});

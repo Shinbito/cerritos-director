@@ -8,8 +8,10 @@ export class ColaRepeticion {
   try{this.fase='escena';await this.a.mostrar(c,this.abort.signal);this.fase='reproduciendo';await this.a.esperar(c,this.abort.signal);interrumpido=this.abort.signal.aborted;}
   catch(e){interrumpido=this.abort.signal.aborted;if(!interrumpido)this.error=e.message;}
   finally{this.fase='vuelta';for(let intento=0;intento<3;intento++){try{await this.a.volver();break;}catch(e){this.error=e.message;if(intento<2)await this.a.pausa(500*(intento+1));}}this.actual=null;}
-  if(interrumpido)this.cola.unshift(c);
+  if(interrumpido&&!c.cancelada)this.cola.unshift(c);
  }this.fase='normal';}
  async interrumpir(){if(!this.actual)return;const activo=this.actual;this.abort.abort();while(this.actual===activo)await this.a.pausa(20);}
- resumen(){return {fase:this.fase,actual:this.actual?.id,pendientes:this.cola.length,error:this.error};}
+ // Cortar la repetición YA y volver al vivo: no se retoma y se vacía la cola.
+ async cancelar(){this.cola=[];if(this.actual)this.actual.cancelada=true;else return {ok:true};await this.interrumpir();return {ok:true};}
+ resumen(){return {titulo:this.actual?.rotulo||null,fase:this.fase,actual:this.actual?.id,pendientes:this.cola.length,error:this.error};}
 }

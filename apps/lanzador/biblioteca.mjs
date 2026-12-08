@@ -147,7 +147,7 @@ export class Biblioteca {
  }
  borrar(id){
   const c=this.clip(id);const nombres=new Set([c.archivo,c.original,c.miniatura,c.propuesta?.archivo,...(c.derivados||[]),...c.archivos.map(a=>a.archivo)].filter(Boolean));
-  for(const n of nombres)fs.rmSync(this.archivo(n),{force:true});
+  for(const n of nombres)fs.rmSync(this.archivo(n),{force:true});fs.rmSync(this.archivo(this.auxiliar('aire-'+id+'.mp4')),{force:true});
   this.indice.clips=this.indice.clips.filter(c=>c.id!==id);this.#cambio();this.#guardar();return {ok:true};
  }
  miniatura(id,nombre){this.clip(id).miniatura=nombre;this.#guardar();}

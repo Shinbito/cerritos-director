@@ -52,13 +52,13 @@ export function contenidoResumen(datos,{modo='entretiempo',estadisticas=null,mvp
 
 function fuentesLocales(){try{return fs.readFileSync(resolve(AQUI,'fuentes.css'),'utf8').replaceAll('url(/fuentes/','url('+pathToFileURL(resolve(AQUI,'fuentes')).href+'/');}catch{return '';}}
 // Página de la animación: window.pintar(t) deja el cuadro del segundo t (determinista, sin animaciones CSS).
-export function htmlResumen(c,{duracion=RESUMEN_S,logo=LOGO_LIGA}={}){
+export function htmlResumen(c,{duracion=RESUMEN_S,logo=LOGO_LIGA,web=false}={}){// web: servida por el Director (resumen al aire), no abierta como archivo
  const escudo=e=>e.logo?`<img class="esc" src="${esc(e.logo)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'esc ini',textContent:${esc(JSON.stringify((e.nombre||'?').trim()[0]||'?'))}}))">`:`<div class="esc ini">${esc((e.nombre||'?').trim()[0]||'?')}</div>`;
  const lineas=(e,lado)=>e.lineas.length?e.lineas.map((g,i)=>`<div class="gol a-sube" data-t0="${(2.0+i*.18).toFixed(2)}" data-d=".5"><em>${esc(g.min)}</em><span>${g.jugador?esc(g.jugador)+(g.autogol?' <i>(autogol)</i>':''):g.autogol?'Autogol':'Gol'}${g.asistencia?`<small>asist. ${esc(g.asistencia)}</small>`:''}</span></div>`).join(''):`<div class="gol vacio a-sube" data-t0="2.0" data-d=".5">Sin goles</div>`;
  const tarjetas=e=>e.tarjetas.map((t,i)=>`<div class="tj a-sube" data-t0="${(2.6+i*.15).toFixed(2)}" data-d=".5">${'<i></i>'.repeat(t.amarillas)}${t.roja?'<i class="ro"></i>':''}<span>${esc(t.jugador)}</span></div>`).join('');
  const est=c.estadisticas.length?`<div class="est a-sube" data-t0="2.4" data-d=".6"><div class="est-t">ESTADÍSTICAS${c.modo==='entretiempo'?' DEL 1ER TIEMPO':''}</div>${c.estadisticas.map((f,i)=>{const tot=f.local+f.visita||1,pl=f.local/tot*100;return `<div class="fila"><b>${f.local}${f.pct?'%':''}</b><div class="barra"><span class="bl a-barra" data-t0="${(2.7+i*.15).toFixed(2)}" data-d=".8" style="--w:${pl.toFixed(1)}%"></span><span class="bv a-barra" data-t0="${(2.7+i*.15).toFixed(2)}" data-d=".8" style="--w:${(100-pl).toFixed(1)}%"></span></div><b>${f.visita}${f.pct?'%':''}</b><label>${esc(f.nombre)}</label></div>`;}).join('')}</div>`:'';
  const mvp=c.mvp?`<div class="mvp a-sube" data-t0="2.2" data-d=".6"><span>FIGURA DEL PARTIDO</span><b>${esc(c.mvp)}</b></div>`:'';
- return `<!doctype html><html><head><meta charset="utf-8"><style>${fuentesLocales()}
+ return `<!doctype html><html><head><meta charset="utf-8">${web?'<link rel="stylesheet" href="/fuentes.css">':''}<style>${web?'':fuentesLocales()}
  :root{--amarillo:#F7B618;--negro:#141414}
  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000}
  #todo{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 38%,#1a1d24 0%,#0d1117 55%,#07090c 100%);font-family:Anton,Impact,sans-serif;color:#fff}
@@ -106,7 +106,7 @@ export function htmlResumen(c,{duracion=RESUMEN_S,logo=LOGO_LIGA}={}){
  .mvp b{font-size:40px;color:var(--amarillo);text-transform:uppercase}
  #pie{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:600 15px 'Space Mono',monospace;color:#6f6c65;letter-spacing:4px}
  </style></head><body><div id="todo">
- <img id="logo" class="a-logo" data-t0=".15" data-d=".9" src="${pathToFileURL(logo).href}" alt="">
+ <img id="logo" class="a-logo" data-t0=".15" data-d=".9" src="${web?'/var-aire/logo.png':pathToFileURL(logo).href}" alt="">
  <div id="linea" class="a-linea" data-t0=".7" data-d=".8"></div>
  <div id="tag" class="a-sube" data-t0=".9" data-d=".6"><b>${esc(c.titulo)}</b><small>${esc(c.subtitulo)}${c.etapa?' · '+esc(c.etapa):''}</small></div>
  <div id="marcador"><div class="eq l a-izq" data-t0="1.15" data-d=".7"><span class="n">${esc(c.local.nombre)}</span>${escudo(c.local)}</div>

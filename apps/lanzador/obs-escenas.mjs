@@ -18,7 +18,7 @@ async function buscarMarcador(pedir,inputs){
 }
 // camaras: [{escena,fuente}] (las de Asignar camaras). Crea/ordena "Partido" sin tocar el stream.
 // cambiarPrograma: si al aire hay una escena de camara suelta, pasa a "Partido" (misma imagen + marcador).
-export async function prepararPartido(pedir,camaras,{escena=ESCENA_PARTIDO,marcadorUrl=MARCADOR_URL,cambiarPrograma=true,alAire=null}={}){
+export async function prepararPartido(pedir,camaras,{escena=ESCENA_PARTIDO,marcadorPropio=null,marcadorUrl=marcadorPropio||MARCADOR_URL,cambiarPrograma=true,alAire=null}={}){
  const avisos=[];const escenasCam=[...new Set(camaras.map(c=>c.escena).filter(Boolean))].filter(n=>n!==escena);
  let {scenes,currentProgramSceneName:programa}=await pedir('GetSceneList');const existe=n=>scenes.some(s=>s.sceneName===n);
  if(!existe(escena)){await pedir('CreateScene',{sceneName:escena});({scenes}=await pedir('GetSceneList'));}
@@ -32,10 +32,12 @@ export async function prepararPartido(pedir,camaras,{escena=ESCENA_PARTIDO,marca
  const elegida=(alAire&&camItems.find(i=>i.sourceName===alAire))||camItems.find(i=>i.sceneItemEnabled)||camItems.find(i=>i.sourceName===programa)||camItems[0];
  if(elegida)await mostrarSolo(pedir,escena,camItems,elegida);
  // marcador encima de todo (reusa una fuente gol-obs.html existente)
- const {inputs}=await pedir('GetInputList');let marcador=await buscarMarcador(pedir,inputs);
+ const {inputs}=await pedir('GetInputList');// marcadorPropio: la página del Director; se usa siempre su fuente y las otras copias del marcador se ocultan (no se borran)
+ const ajeno=marcadorPropio?await buscarMarcador(pedir,inputs.filter(i=>i.inputName!==MARCADOR)):null;
+ let marcador=marcadorPropio?(inputs.some(i=>i.inputName===MARCADOR)?MARCADOR:null):await buscarMarcador(pedir,inputs);
  const ajustes={url:marcadorUrl,width:1920,height:1080,css:MARCADOR_CSS,shutdown:false,restart_when_active:false,reroute_audio:false};
  if(!marcador){marcador=MARCADOR;await pedir('CreateInput',{sceneName:escena,inputName:marcador,inputKind:'browser_source',inputSettings:ajustes,sceneItemEnabled:true});}
- else await pedir('SetInputSettings',{inputName:marcador,inputSettings:{shutdown:false,restart_when_active:false},overlay:true});
+ else await pedir('SetInputSettings',{inputName:marcador,inputSettings:marcadorPropio?ajustes:{shutdown:false,restart_when_active:false},overlay:true});
  items=(await pedir('GetSceneItemList',{sceneName:escena})).sceneItems;let m=items.find(i=>i.sourceName===marcador);
  if(!m){await pedir('CreateSceneItem',{sceneName:escena,sourceName:marcador,sceneItemEnabled:true});items=(await pedir('GetSceneItemList',{sceneName:escena})).sceneItems;m=items.find(i=>i.sourceName===marcador);}
  if(marcador===MARCADOR)await pedir('SetSceneItemTransform',{sceneName:escena,sceneItemId:m.sceneItemId,sceneItemTransform:transformLleno(W,H)});
@@ -43,7 +45,8 @@ export async function prepararPartido(pedir,camaras,{escena=ESCENA_PARTIDO,marca
  await pedir('SetSceneItemIndex',{sceneName:escena,sceneItemId:m.sceneItemId,sceneItemIndex:items.length-1});
  // el marcador dentro de las escenas de camara saldria doble en "Partido": se oculta ahi
  for(const n of escenasCam.filter(existe)){const its=(await pedir('GetSceneItemList',{sceneName:n})).sceneItems;
-  for(const i of its.filter(i=>i.sourceName===marcador&&i.sceneItemEnabled)){await pedir('SetSceneItemEnabled',{sceneName:n,sceneItemId:i.sceneItemId,sceneItemEnabled:false});avisos.push('Marcador oculto dentro de '+n+' (ahora va en '+escena+').');}}
+  for(const i of its.filter(i=>[marcador,ajeno].includes(i.sourceName)&&i.sceneItemEnabled)){await pedir('SetSceneItemEnabled',{sceneName:n,sceneItemId:i.sceneItemId,sceneItemEnabled:false});avisos.push('Marcador oculto dentro de '+n+' (ahora va en '+escena+').');}}
+ if(ajeno)for(const i of items.filter(i=>i.sourceName===ajeno&&i.sceneItemEnabled)){await pedir('SetSceneItemEnabled',{sceneName:escena,sceneItemId:i.sceneItemId,sceneItemEnabled:false});avisos.push('El marcador de '+escena+' ahora es «'+MARCADOR+'»; «'+ajeno+'» quedó oculto.');}
  let programaNuevo=programa;
  if(cambiarPrograma&&escenasCam.includes(programa)){await pedir('SetCurrentProgramScene',{sceneName:escena});programaNuevo=escena;}
  return {escena,marcador,camara:elegida?.sourceName||null,camaras:camItems.map(i=>i.sourceName),programa:programaNuevo,avisos};

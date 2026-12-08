@@ -2,7 +2,7 @@ import {obsPedir} from './var.mjs';
 const pedir=async(t,d)=>{const [r]=await obsPedir([[t,d]]);if(!r.ok)throw Error(r.error);return r.datos;};
 export class RepeticionOBS {
  // marcoUrl: página con los marcos «En vivo» y «Repetición» (repeticion-marco.html); sin ella va el rótulo simple de texto.
- constructor({pedirFn=pedir,fuenteVivo=()=>null,marcoUrl=null}={}){this.pedir=pedirFn;this.marcoUrl=marcoUrl;this.fuenteVivo=fuenteVivo;this.anterior=null;this.escena='Repeticion';}
+ constructor({pedirFn=pedir,fuenteVivo=()=>null,marcoUrl=null,gracia=4000}={}){this.gracia=gracia;this.pedir=pedirFn;this.marcoUrl=marcoUrl;this.fuenteVivo=fuenteVivo;this.anterior=null;this.escena='Repeticion';}
  async mostrar({archivo,rotulo,diseno='A',velocidad=1}){
   if(![0.5,1].includes(velocidad))throw Error('Velocidad de repetición inválida.');
   if(this.anterior)await this.volver();
@@ -29,8 +29,9 @@ export class RepeticionOBS {
   const tid=items.find(i=>i.sourceName===texto).sceneItemId;await this.pedir('SetSceneItemTransform',{sceneName,sceneItemId:tid,sceneItemTransform:this.marcoUrl?{alignment:5,boundsType:'OBS_BOUNDS_STRETCH',boundsWidth:W,boundsHeight:H,positionX:0,positionY:0}:{positionX:35,positionY:H-95}});await this.pedir('SetSceneItemIndex',{sceneName,sceneItemId:tid,sceneItemIndex:items.length-1});
   await this.pedir('SetCurrentProgramScene',{sceneName});await this.pedir('TriggerMediaInputAction',{inputName:media,mediaAction:'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART'});
  }
- async esperar(clip,signal){const fin=Date.now()+(((clip.duracion||15)+(clip.lenta?Math.min(5,clip.duracion||15):0))/(clip.velocidad===0.5?0.5:1)+4)*1000;
-  while(!signal.aborted&&Date.now()<fin){const d=await this.pedir('GetMediaInputStatus',{inputName:'Cerritos Repeticion'});if(d.mediaState==='OBS_MEDIA_STATE_ERROR')throw Error('OBS no pudo reproducir el clip. Sigue guardado para reintentar.');if(['OBS_MEDIA_STATE_ENDED','OBS_MEDIA_STATE_STOPPED'].includes(d.mediaState))return;await new Promise(r=>setTimeout(r,300));}
+ // OBS sigue informando «terminado» del clip anterior un instante después de partir: sólo vale cuando ya se vio correr (o a los 4 s).
+ async esperar(clip,signal){const desde=Date.now();let corrio=false;const fin=desde+(((clip.duracion||15)+(clip.lenta?Math.min(5,clip.duracion||15):0))/(clip.velocidad===0.5?0.5:1)+4)*1000;
+  while(!signal.aborted&&Date.now()<fin){const d=await this.pedir('GetMediaInputStatus',{inputName:'Cerritos Repeticion'});if(d.mediaState==='OBS_MEDIA_STATE_ERROR')throw Error('OBS no pudo reproducir el clip. Sigue guardado para reintentar.');if(d.mediaState==='OBS_MEDIA_STATE_PLAYING')corrio=true;else if(['OBS_MEDIA_STATE_ENDED','OBS_MEDIA_STATE_STOPPED'].includes(d.mediaState)&&(corrio||Date.now()-desde>this.gracia))return;await new Promise(r=>{const t=setTimeout(fin,200);function fin(){clearTimeout(t);signal.removeEventListener('abort',fin);r();}signal.addEventListener('abort',fin);});}
  }
  async volver(){if(this.anterior){await this.pedir('SetCurrentProgramScene',{sceneName:this.anterior});this.anterior=null;}}
 }

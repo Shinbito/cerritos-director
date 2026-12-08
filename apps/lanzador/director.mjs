@@ -13,6 +13,7 @@ import {iniciarVentanaYoutube} from '/ventana-youtube.mjs';
 import {crearVentanaVar} from '/ventana-var.mjs';
 import {iniciarEstudio} from '/estudio-vista.mjs';
 import {iniciarGol} from '/gol-rapido.mjs';
+import {iniciarResumen} from '/resumen-vista.mjs';
 import {iniciarEnVivo} from '/en-vivo-vista.mjs';
 import {normalizarSeguimiento, camaraSeguimiento, demoSeguimiento} from '/seguimiento.mjs';
 
@@ -181,6 +182,7 @@ addEventListener('keydown', e => {
   if (tecla === 'g') $('grabar').click();
   if (tecla === 'p') $('pausar').click();
   if (tecla === 't') $('sacarAlAire').click();
+  if (tecla === 'escape') estudio.cortarRepeticion();
   if (/^[1-9]$/.test(tecla) && ultimo.flujo?.fase === 'normal') {
     const tarjeta = conectadas()[+tecla - 1];
     if (tarjeta && controlDisponible && !estadoCabina(ultimo).aire) estudio.directo(tarjeta).catch(error);
@@ -380,6 +382,7 @@ const biblioteca=iniciarBiblioteca({api, error, puedeEmitir:()=>controlDisponibl
   preparar: (c, o) => estudio.prepararClip(c, o), alClips: l => estudio?.clips(l)});
 estudio = iniciarEstudio({api, error, boton, demo, visible: () => !$('panelVivo').hidden && !document.body.classList.contains('planilla-sola'),
   irAlDirector: () => {if ($('panelVivo').hidden) cambiarPestana('vivo');}, alCambiar: refrescarYa});
+iniciarResumen({api, error, boton: $('resumenAire'), demo});
 iniciarPlanilla({api, error, boton, alPartido: p => datosPartido = {...datosPartido, ...p}});
 const completo=iniciarCompleto({api,error});
 if(demo)document.querySelector('[data-yt-ventana]').hidden=true;else iniciarVentanaYoutube({panel:$('panelYoutube'),completo,error});

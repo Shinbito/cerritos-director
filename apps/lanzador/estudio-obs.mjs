@@ -10,7 +10,7 @@ const numero=(v,a,b,que)=>{const n=Number(v);if(v===null||v===''||!Number.isFini
 export class EstudioOBS{
  // bloqueo(): texto si ahora no se puede cambiar lo que está al aire (VAR, repetición o highlight en curso).
  // cortar(id): corte de cámara del Director; devuelve {escena}. escenaPartido: escena que contiene las cámaras y el marcador.
- constructor({pedir,conectado=()=>true,bloqueo=()=>null,cortar,escenaPartido=null,medidor=null,log=()=>{},ahora=Date.now,cada=120}){Object.assign(this,{pedir,conectado,bloqueo,cortar,escenaPartido,medidor,log,ahora,cada});this.fotos=new Map();this.sinAudio=new Set();this.niveles=new Map();this.turno=Promise.resolve();}
+ constructor({pedir,conectado=()=>true,bloqueo=()=>null,despejar=async()=>{},extra=()=>({}),cortar,escenaPartido=null,medidor=null,log=()=>{},ahora=Date.now,cada=120}){Object.assign(this,{despejar,extra,pedir,conectado,bloqueo,cortar,escenaPartido,medidor,log,ahora,cada});this.fotos=new Map();this.sinAudio=new Set();this.niveles=new Map();this.turno=Promise.resolve();}
  exigir(){if(!this.conectado())throw Error('OBS no está conectado. Pulsa «Abrir OBS».');}
  // Escenas que se están viendo: la de programa y las anidadas visibles (p. ej. «Partido» → «Cámara 1»).
  async visibles(programa){const vistas=new Set();const ir=async n=>{if(!n||vistas.has(n)||vistas.size>30)return;vistas.add(n);const {sceneItems}=await this.pedir('GetSceneItemList',{sceneName:n});for(const i of sceneItems)if(i.sceneItemEnabled&&i.sourceType==='OBS_SOURCE_TYPE_SCENE'&&!i.isGroup)await ir(i.sourceName);};await ir(programa);return [...vistas];}
@@ -23,11 +23,11 @@ export class EstudioOBS{
   const l=await this.pedir('GetSceneList'),programa=l.currentProgramSceneName,escenas=[...l.scenes].sort((a,b)=>b.sceneIndex-a.sceneIndex).map(s=>s.sceneName);
   const [s,t,alAire,audio]=await Promise.all([this.pedir('GetStreamStatus'),this.pedir('GetSceneTransitionList').catch(()=>null),this.visibles(programa),this.audio()]);
   let fuentes=null;if(escena&&escenas.includes(escena))fuentes=[...(await this.pedir('GetSceneItemList',{sceneName:escena})).sceneItems].sort((a,b)=>b.sceneItemIndex-a.sceneItemIndex).map(i=>({id:i.sceneItemId,nombre:i.sourceName,visible:!!i.sceneItemEnabled}));
-  return {conectado:true,programa,escenas,alAire,fuentes,audio,bloqueo:this.bloqueo()||null,
+  return {conectado:true,programa,escenas,alAire,fuentes,audio,bloqueo:this.bloqueo()||null,...this.extra(),
    transicion:t?{actual:t.currentSceneTransitionName,lista:t.transitions.map(x=>x.transitionName),duracion:t.transitions.find(x=>x.transitionName===t.currentSceneTransitionName)?.transitionFixed?null:await this.pedir('GetCurrentSceneTransition').then(x=>x.transitionDuration??null,()=>null)}:null,
    transmision:{activa:!!s.outputActive,reconectando:!!s.outputReconnecting,tiempo:String(s.outputTimecode||'').split('.')[0]||null,perdidos:s.outputSkippedFrames||0,total:s.outputTotalFrames||0}};}
  // Foto de una escena (sin nombre: la que está al aire). Varias ventanas comparten la misma foto y nunca hay dos a la vez.
- async imagen(escena=null,ancho=800){this.exigir();const nombre=escena||(await this.pedir('GetCurrentProgramScene')).currentProgramSceneName,k=nombre+'|'+ancho,f=this.fotos.get(k);
+ async imagen(escena=null,ancho=800){this.exigir();const nombre=escena||(await this.pedir('GetCurrentProgramScene')).currentProgramSceneName;if(!escena)this.enFoto=nombre;const k=nombre+'|'+ancho,f=this.fotos.get(k);
   if(f&&(f.pendiente||this.ahora()-f.t<this.cada))return f.promesa;
   const n={t:this.ahora(),pendiente:true};n.promesa=this.pedir('GetSourceScreenshot',{sourceName:nombre,imageFormat:'jpg',imageWidth:ancho,imageCompressionQuality:65}).then(r=>Buffer.from(r.imageData.split(',').pop(),'base64')).finally(()=>{n.pendiente=false;n.t=this.ahora();});
   this.fotos.set(k,n);if(this.fotos.size>12)this.fotos.delete(this.fotos.keys().next().value);return n.promesa;}
@@ -40,10 +40,13 @@ export class EstudioOBS{
  aire({camara=null,escena=null,cambios=[]}={}){return this.enTurno(async()=>{this.exigir();const b=this.bloqueo();if(b)throw Error(b);
   let destino=escena;if(camara)escena=(await this.cortar(camara)).escena;else if(!escena)throw Error('Elige qué sacar al aire.');
   if(cambios.length)await this.aplicar(escena,cambios);
+  await this.despejar();// una repetición, el highlight o el resumen dejan el aire al instante
   // La cámara se corta DENTRO de «Partido»: si al aire había otra escena, hay que volver a «Partido» para que se vea.
   if(camara)destino=this.escenaPartido||escena;
   const {currentProgramSceneName:antes}=await this.pedir('GetCurrentProgramScene');if(antes!==destino)await this.pedir('SetCurrentProgramScene',{sceneName:destino});
   this.log('Al aire: '+(camara?escena+(destino!==escena?' (en '+destino+')':''):destino));return {ok:true,antes,programa:destino};});}
+ // Cortar lo que esté tapando el partido y mostrar lo que pasa ahora.
+ volver(){return this.enTurno(async()=>{this.exigir();await this.despejar();this.log('Vuelta al vivo desde el Director.');return {ok:true};});}
  // Mostrar u ocultar una fuente de una escena que se está preparando. Si esa escena se ve al aire, se rechaza: va con «Sacar al aire».
  fuente({escena,id,visible}={}){return this.enTurno(async()=>{this.exigir();const {currentProgramSceneName:p}=await this.pedir('GetCurrentProgramScene');if((await this.visibles(p)).includes(escena))throw Error('«'+escena+'» está al aire: el cambio se aplica con «Sacar al aire».');await this.aplicar(escena,[{id,visible}]);return {ok:true};});}
  async sonido({nombre,mudo,db}={}){this.exigir();if(typeof nombre!=='string'||!nombre)throw Error('Falta la fuente de audio.');if(mudo!==undefined)await this.pedir('SetInputMute',{inputName:nombre,inputMuted:!!mudo});if(db!==undefined)await this.pedir('SetInputVolume',{inputName:nombre,inputVolumeDb:numero(db,-60,0,'Volumen')<=-60?-100:Number(db)});return {ok:true};}
@@ -68,10 +71,10 @@ export function abrirOBS({plataforma=process.platform,ejecutar=execFile,lanzar=s
 export async function atenderEstudio(q,r,{estudio,abrir=abrirOBS}){const u=new URL(q.url,'http://127.0.0.1');if(!u.pathname.startsWith('/estudio/'))return false;const ruta=u.pathname.slice(9),json=(d,c=200)=>{r.writeHead(c,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});r.end(JSON.stringify(d));};
  try{if(q.method==='GET'){const escena=u.searchParams.get('escena')||null;
    if(ruta==='estado')json(await estudio.estado(escena));else if(ruta==='niveles')json(estudio.medir());
-   else if(ruta==='imagen'){const b=await estudio.imagen(escena);r.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':b.length,'Cache-Control':'no-store'});r.end(b);}
+   else if(ruta==='imagen'){const b=await estudio.imagen(escena);r.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':b.length,'Cache-Control':'no-store',...(escena?{}:{'X-Escena':encodeURIComponent(estudio.enFoto||'')})});r.end(b);}
    else json({error:'Ruta desconocida.'},404);return true;}
   if(q.method!=='POST'||q.headers['x-cerritos']!=='1')return json({error:'Orden local no autorizada.'},403),true;
   let raw='';for await(const b of q){raw+=b;if(raw.length>20000)throw Error('Solicitud demasiado grande.');}const d=raw?JSON.parse(raw):{};
-  const f={aire:()=>estudio.aire(d),fuente:()=>estudio.fuente(d),sonido:()=>estudio.sonido(d),transicion:()=>estudio.transicion(d),transmitir:()=>estudio.transmitir(d),'abrir-obs':()=>abrir()};
+  const f={aire:()=>estudio.aire(d),volver:()=>estudio.volver(),fuente:()=>estudio.fuente(d),sonido:()=>estudio.sonido(d),transicion:()=>estudio.transicion(d),transmitir:()=>estudio.transmitir(d),'abrir-obs':()=>abrir()};
   if(Object.hasOwn(f,ruta))json(await f[ruta]());else json({error:'Ruta desconocida.'},404);
  }catch(e){json({error:e.message},400);}return true;}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Resumen del partido</title><link rel="stylesheet" href="/fuentes.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#07090c;color:#fff;font-family:'Anton',Impact,sans-serif;text-transform:uppercase}
+body{background:radial-gradient(ellipse 80% 70% at 50% 40%,#1a1d24,#0d1117 55%,#07090c)}
+/* Video arriba y franja debajo: la franja nunca tapa la jugada. */
+#caja{position:fixed;left:50%;top:2vh;width:82vw;height:82vh;transform:translateX(-50%);box-sizing:border-box;border:.3vw solid #F7B618;background:#000;overflow:hidden}
+body.sin-prox #caja{top:0;width:100vw;height:100vh;border-width:.42vw}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .3s}video.no{opacity:0}
+.tag{position:absolute;left:1.4vw;top:2.4vh;display:flex;align-items:center;gap:.7vw;padding:.5vw 1.3vw .5vw .6vw;background:#141414;border-left:.5vw solid #F7B618;font-size:2vw;line-height:1}
+.tag img{width:3.4vw;height:3.4vw;object-fit:contain}.tag b{color:#F7B618;font-weight:400}
+#rotulo{position:absolute;left:1.4vw;bottom:3vh;max-width:70%;padding:.5vw 1.1vw;background:#F7B618;color:#141414;font-size:1.7vw;line-height:1.15}#rotulo:empty{display:none}
+#prox{position:fixed;left:0;right:0;bottom:0;height:14vh;display:flex;align-items:center;justify-content:center;gap:2vw;background:#141414;border-top:.3vw solid #F7B618}
+body.sin-prox #prox{display:none}
+#prox .t{background:#F7B618;color:#141414;padding:.7vw 1.3vw;font-size:1.8vw;line-height:1}#prox .e{display:flex;align-items:center;gap:1vw;font-size:2.7vw;line-height:1;white-space:nowrap}
+#prox .e span{max-width:24vw;overflow:hidden;text-overflow:ellipsis;padding:.1em 0}
+#prox .e img,#prox .e i{width:5vw;height:5vw;object-fit:contain}#prox .e i{display:grid;place-items:center;border:.2vw solid #F7B618;border-radius:50%;color:#F7B618;font-style:normal;box-sizing:border-box}#prox .vs{color:#F7B618;font-size:2vw}
+iframe{position:fixed;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;visibility:hidden;background:#000}iframe.si{visibility:visible}
+</style></head><body class="sin-prox">
+<div id="caja"><video playsinline class="no"></video><div class="tag"><img src="/var-aire/logo.png" alt=""><span><b>Resumen</b> · <span id="titulo"></span></span></div><div id="rotulo"></div></div>
+<div id="prox"></div><iframe title="Estadísticas"></iframe>
+<script>
+const $=s=>document.querySelector(s),v=$('video'),f=$('iframe'),espera=ms=>new Promise(r=>setTimeout(r,ms));
+const nodo=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
+function escudo(logo,n){const ini=()=>nodo('i','',(n||'?').trim()[0]);if(!logo)return ini();const i=new Image();i.alt='';i.onerror=()=>i.replaceWith(ini());i.src=logo;return i;}
+// Una jugada completa. Si el video falla o se queda pegado, se sigue con la otra.
+function jugada(x){return new Promise(ok=>{let t,listo=false;const fin=bien=>{if(listo)return;listo=true;clearTimeout(t);v.onended=v.onerror=v.ontimeupdate=v.onloadedmetadata=null;v.classList.add('no');setTimeout(()=>{v.pause();ok(bien);},300);},viva=()=>{clearTimeout(t);t=setTimeout(()=>fin(false),8000);};
+ viva();v.onerror=()=>fin(false);v.onended=()=>fin(true);v.ontimeupdate=()=>{viva();if(x.duracion&&v.currentTime>=x.inicio+x.duracion-.05)fin(true);};
+ v.onloadedmetadata=async()=>{if(x.inicio)v.currentTime=x.inicio;$('#rotulo').textContent=x.rotulo;v.classList.remove('no');try{await v.play();}catch{v.muted=true;v.play().catch(()=>fin(false));}};v.src=x.url;});}
+async function estadisticas(s){const w=f.contentWindow;if(!w?.pintar){await espera(s*1000);return;}w.pintar(0);f.classList.add('si');const t0=performance.now();
+ await new Promise(ok=>{const paso=()=>{const t=(performance.now()-t0)/1000;w.pintar(Math.min(t,s));if(t<s)requestAnimationFrame(paso);else ok();};paso();});f.classList.remove('si');}
+(async()=>{let d=null;while(!d){try{d=await (await fetch('/resumen-aire/datos')).json();}catch{}if(!d)await espera(1000);}
+ $('#titulo').textContent=d.local.nombre+' '+d.marcador+' '+d.visita.nombre;
+ if(d.prox){const e=(n,l,inv)=>{const c=nodo('div','e');c.append(...(inv?[escudo(l,n),nodo('span','',n)]:[nodo('span','',n),escudo(l,n)]));return c;};$('#prox').append(nodo('div','t','A continuación'),e(d.prox.local,d.prox.logo_local),nodo('div','vs','vs'),e(d.prox.visita,d.prox.logo_visita,true));document.body.className='';}
+ const medir=()=>f.style.transform='scale('+innerWidth/1920+')';medir();addEventListener('resize',medir);f.src='/resumen-aire/estadisticas';
+ for(;;){for(const x of d.videos)await jugada(x);await estadisticas(d.segundos);}
+})();
+</script></body></html>
