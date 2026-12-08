@@ -23,19 +23,24 @@ export const protagonistaDe=p=>PROTAGONISTAS.includes(p)?p:null;
 // Campos de edición de un clip ya saneados; se omiten en su valor por defecto para no ensuciar la línea guardada.
 export function extrasClip(it){const r={};const vel=velocidadDe(it?.velocidad);if(vel!==1)r.velocidad=Math.round(vel*1000)/1000;
  const db=volumenDbDe(it?.volumen_db);if(db!==0)r.volumen_db=Math.round(db*10)/10;const pr=protagonistaDe(it?.protagonista);if(pr)r.protagonista=pr;return r;}
+// Solo velocidad/volumen (sin protagonista): lo que un clip nuevo hereda del video al agregarlo a la línea.
+export function velVolDe(m){const r={},v=velocidadDe(m?.velocidad);if(v!==1)r.velocidad=Math.round(v*1000)/1000;const db=volumenDbDe(m?.volumen_db);if(db!==0)r.volumen_db=Math.round(db*10)/10;return r;}
 let serie=0;
 export const nuevoId=()=>Date.now().toString(36)+'-'+(serie++).toString(36)+'-'+Math.random().toString(36).slice(2,6);
 const r3=n=>Math.round(n*1000)/1000;
-export const duracionItem=it=>Math.max(0,(+it.fin||0)-(+it.inicio||0));
+// Velocidad efectiva de un item (solo los clips la usan; 1 = normal). Acelerar (>1) acorta y ralentizar (<1) alarga.
+export const velItem=it=>it?.tipo==='clip'?velocidadDe(it.velocidad):1;
+// Duración del item EN LA LÍNEA (lo que dura al reproducirse): el tramo del video dividido por la velocidad.
+export const duracionItem=it=>Math.max(0,((+it.fin||0)-(+it.inicio||0))/velItem(it));
 export const duracionTotal=items=>r3(items.reduce((s,it)=>s+duracionItem(it),0));
 // Inicio y fin de cada item dentro de la línea.
 export function posiciones(items){let t=0;return items.map(it=>{const t0=t;t=r3(t+duracionItem(it));return {...it,t0,t1:t};});}
 // Item bajo el instante t de la línea (el último si t está al final) y el segundo correspondiente del medio.
 export function itemEn(items,t){const p=posiciones(items);if(!p.length)return null;t=Math.max(0,Math.min(+t||0,p.at(-1).t1));
- let i=p.findIndex(x=>t>=x.t0&&t<x.t1);if(i<0)i=p.length-1;const x=p[i];return {indice:i,item:items[i],t0:x.t0,t1:x.t1,local:r3(x.inicio+(t-x.t0))};}
+ let i=p.findIndex(x=>t>=x.t0&&t<x.t1);if(i<0)i=p.length-1;const x=p[i];return {indice:i,item:items[i],t0:x.t0,t1:x.t1,local:r3(x.inicio+(t-x.t0)*velItem(x))};}
 export function crearClip(medio,{inicio=0,fin=medio.duracion,nombre=medio.nombre,periodo=medio.periodo}={}){
  if(!medio?.id||!(medio.duracion>0))throw Error('Video sin duración: no se puede agregar.');
- return {id:nuevoId(),tipo:'clip',medio:medio.id,nombre:nombre||'Clip',inicio:r3(Math.max(0,inicio)),fin:r3(Math.min(medio.duracion,fin)),max:r3(medio.duracion),...(periodo?{periodo}:{})};
+ return {id:nuevoId(),tipo:'clip',medio:medio.id,nombre:nombre||'Clip',inicio:r3(Math.max(0,inicio)),fin:r3(Math.min(medio.duracion,fin)),max:r3(medio.duracion),...(periodo?{periodo}:{}),...velVolDe(medio)};
 }
 export function crearAnimacion(animacion,duracion,extra={}){
  if(!ANIMACIONES.includes(animacion))throw Error('Animación desconocida.');if(!(duracion>0))throw Error('Animación sin duración.');

@@ -14,7 +14,7 @@ export function crearEditor({api,error,alGuardar,alConfirmar=null,partes=false})
   rango.oninput=()=>cambiar(i,+rango.value);numero.onchange=()=>cambiar(i,+numero.value);
  }
  campos.append(duracion);
- // Controles de volumen (dB) y velocidad: se hornean en el video final. Solo en el editor de clips (no en el de partes del partido).
+ // Controles de volumen (dB) y velocidad: se guardan como atributos del clip y se aplican al compilar (no se hornean). Solo en el editor de clips (no en el de partes del partido).
  const avanzado=document.createElement('div');avanzado.className='edicion-avanzada';
  const volNum=document.createElement('input'),volRango=document.createElement('input'),velNum=document.createElement('input');
  if(!partes){
@@ -29,7 +29,7 @@ export function crearEditor({api,error,alGuardar,alConfirmar=null,partes=false})
   const presets=document.createElement('div');presets.className='velocidad-presets';
   for(const v of [0.25,0.5,1,1.5,2]){const b=document.createElement('button');b.type='button';b.textContent=v+'×';b.onclick=()=>{velNum.value=v;};presets.append(b);}
   velLabel.append(velNum,presets);
-  const velAyuda=document.createElement('p');velAyuda.className='suave';velAyuda.textContent='1 = velocidad normal. Menos de 1 = cámara lenta; más de 1 = acelerado. El volumen y la velocidad se aplican al video final.';
+  const velAyuda=document.createElement('p');velAyuda.className='suave';velAyuda.textContent='1 = velocidad normal. Menos de 1 = cámara lenta; más de 1 = acelerado. El volumen y la velocidad se aplican al armar el highlight (no cambian el recorte guardado).';
   avanzado.append(volLabel,velLabel,velAyuda);
  }
  const extras=document.createElement('div');let quitar=[];const listaCortes=document.createElement('div');
@@ -70,7 +70,7 @@ export function crearEditor({api,error,alGuardar,alConfirmar=null,partes=false})
   player.video.ontimeupdate=()=>{if(limite!==null){const q=quitar.find(q=>player.video.currentTime>=q.inicio&&player.video.currentTime<q.fin);if(q)player.video.currentTime=q.fin;if(player.video.currentTime>=limite){player.video.pause();player.video.currentTime=limite;limite=null;}}};
   for(let i=0;i<2;i++){rangos[i].max=numeros[i].max=c.duracion;rangos[i].step=numeros[i].step=1/(c.fps||60);rangos[i].value=i?c.duracion:0;}
   cambiar(0,Number.isFinite(c.edicion?.inicio)?c.edicion.inicio:0);if(Number.isFinite(c.edicion?.fin))cambiar(1,c.edicion.fin);
-  if(!partes){const vel=c.edicion?.velocidad,db=c.edicion?.volumen_db;velNum.value=Number.isFinite(vel)&&vel>0?vel:1;volNum.value=Number.isFinite(db)?db:0;volRango.value=Math.max(-20,Math.min(20,+volNum.value||0));}
+  if(!partes){const vel=c.velocidad,db=c.volumen_db;velNum.value=Number.isFinite(vel)&&vel>0?vel:1;volNum.value=Number.isFinite(db)?db:0;volRango.value=Math.max(-20,Math.min(20,+volNum.value||0));}
   modal.showModal();dibujarMiniaturas(++generacion);
  }};
 }

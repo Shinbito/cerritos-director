@@ -3,11 +3,16 @@
 ## Editor, Highlight y protagonista por equipo — 08-12-2026
 
 Ronda pedida por el dueño (coordinada con subagentes). Resumen:
-- **Editor «Editar recorte»** (editor-clips.mjs + media.mjs): volumen en dB y velocidad por clip, horneados al confirmar
-  el recorte (`argsRecorte` con `filtrosEdicion`: video `setpts=PTS/vel`, audio cadena `atempo` + `volume=XdB`;
-  `cadenaAtempo` encadena fuera de 0.5–2). `biblioteca.confirmar` guarda la duración real = (fin−inicio)/velocidad. Llega
-  al highlight de la LÍNEA DE TIEMPO (usa c.archivo+c.duracion); NO al `armarHighlight` viejo ni Instagram (re-cortan del
-  original — pendiente opcional).
+- **Editor «Editar recorte»** (editor-clips.mjs): volumen en dB y velocidad por clip. Modelo **SIN HORNEAR** (reescrito el
+  08-12, antes se horneaba): se guardan como ATRIBUTOS del clip (`c.velocidad`/`c.volumen_db`, saneados con
+  `velocidadDe`/`volumenDbDe` en `biblioteca.proponer/confirmar`; `c.duracion` vuelve a ser la de la fuente) y se aplican
+  EN CADA COMPILADO, no en el archivo. `argsRecorte` es recorte simple otra vez (mudo, trim). Los filtros los dan
+  `filtrosEdicion({velocidad,volumen_db})`→{vf:`setpts=PTS/vel`, af:cadena `atempo`+`volume=XdB`} y `cadenaAtempo` (encadena
+  fuera de 0.5–2). Se aplican en: (1) línea de tiempo del highlight (`linea-media.compilarLinea` rama highlight, por clip,
+  `-t (fin−inicio)/vel`); (2) highlight horizontal (`media.argsPreparar`←prepararAngulos←armarHighlight); (3) Instagram
+  (`instagram.mjs`←argsPreparar). `mediosHighlight` expone velocidad/volumen del clip y `crearClip` los hereda (`velVolDe`),
+  así `duracionItem`/`itemEn` del modelo ya cuentan la velocidad. Nota: si cambias la velocidad de un clip que YA está en
+  la línea, re-agrégalo (el item no se refresca solo).
 - **Highlight (clips-vista.mjs)**: calendario por fecha con `crearSelectorFecha` (`/liga/partidos`,`/liga/escudos`) para
   elegir partido pasado y borrar clips malos.
 - **Línea de tiempo (linea-vista.mjs + linea-modelo.mjs + linea-editor.mjs)**:
@@ -21,8 +26,8 @@ Ronda pedida por el dueño (coordinada con subagentes). Resumen:
   - Protagonista por clip editable en el Highlight; botones «Armar highlight de [equipo]»
     (`compilarHighlightEquipo`, ruta `/partido-completo/linea/compilar-equipo`, helper puro `filtrarPorEquipo`,
     'ambos' entra en los dos) → «Highlight <Equipo>.mp4» sin pisar el completo (`compilar()` generalizado con `extra`).
-- **382/382 node:test.** Falta compilar/probar en el Mac. Pendiente opcional (T7): volumen/velocidad también en
-  `armarHighlight`/Instagram.
+- **385/385 node:test.** Falta compilar/probar en el Mac. (T7 ya hecho: el volumen/velocidad llega a TODOS los
+  compilados gracias al modelo sin hornear de arriba.)
 
 ## Seguridad integrada al final — 06-12-2026
 

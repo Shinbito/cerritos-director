@@ -22,8 +22,9 @@ export function cadenaAtempo(velocidad){
  if(Math.abs(v-1)>1e-9)f.push(Math.round(v*1e6)/1e6);
  return f;
 }
-// Función PURA (sin ffmpeg): arma los filtros para hornear velocidad y volumen en un recorte.
-// Devuelve {vf,af,cadenaAtempo,vel,db}. vf/af son null cuando no cambian nada (velocidad 1 y 0 dB => copia).
+// Función PURA (sin ffmpeg): arma los filtros de velocidad y volumen de un clip. YA NO se hornean en el recorte:
+// se aplican EN CADA COMPILADO (línea de tiempo, highlight horizontal e Instagram), igual en todos los paths.
+// Devuelve {vf,af,cadenaAtempo,vel,db}. vf/af son null cuando no cambian nada (velocidad 1 y 0 dB => sin filtro).
 //  - vf: video, setpts=PTS/velocidad (acelera o ralentiza).
 //  - af: audio, cadena de atempo (velocidad) + volume=<db>dB (sube/baja el volumen).
 export function filtrosEdicion({velocidad=1,volumen_db=0}={}){
@@ -34,16 +35,11 @@ export function filtrosEdicion({velocidad=1,volumen_db=0}={}){
  const af=partesAf.length?partesAf.join(','):null;
  return {vf,af,cadenaAtempo:cadena,vel,db};
 }
-export function argsRecorte(entrada,salida,inicio,fin,edicion={}){
+// Recorte SIMPLE (sin hornear): corte mudo y exacto por recodificación, como siempre. La velocidad y el volumen
+// NO se aplican aquí (son atributos del clip que se aplican en cada compilado); se ignora cualquier `edicion`.
+export function argsRecorte(entrada,salida,inicio,fin){
  if(!Number.isFinite(inicio)||!Number.isFinite(fin)||inicio<0||fin<=inicio)throw Error('Recorte inválido.');
- const {vf,af}=filtrosEdicion(edicion),dur=fin-inicio;
- // Sin cambios de velocidad ni volumen: mismo comportamiento de siempre (recorte mudo, corte exacto por recodificación).
- if(!vf&&!af)return ['-i',entrada,'-ss',String(inicio),'-t',String(dur),'-an','-fps_mode','passthrough',...codec(),'-pix_fmt','yuv420p','-video_track_timescale','60000','-movflags','+faststart',salida];
- // Hornea velocidad y/o volumen: el recorte (trim en el filtro, exacto) se hace antes de escalar los tiempos.
- // Se recodifica video (libx264/videotoolbox) y audio (aac). La duración de salida = (fin-inicio)/velocidad.
- const vfull=`trim=start=${inicio}:duration=${dur},setpts=PTS-STARTPTS${vf?','+vf:''}`;
- const afull=`atrim=start=${inicio}:duration=${dur},asetpts=PTS-STARTPTS,${af}`;
- return ['-i',entrada,'-vf',vfull,'-af',afull,'-fps_mode','passthrough',...codec(),'-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-ar','48000','-ac','2','-video_track_timescale','60000','-movflags','+faststart',salida];
+ return ['-i',entrada,'-ss',String(inicio),'-t',String(fin-inicio),'-an','-fps_mode','passthrough',...codec(),'-pix_fmt','yuv420p','-video_track_timescale','60000','-movflags','+faststart',salida];
 }
 // En TS la busqueda rapida salta fotogramas clave. Decodificar antes de -ss evita perder la jugada.
 // sobra: segundos del final que se descartan (VAR: lo grabado después del instante del pedido, var.mjs sobraCorte).
@@ -55,30 +51,40 @@ export function argsUltimos(entrada,salida,segundos,duracion,sobra=0){
 }
 function fuente(){const f=[resolve(process.env.WINDIR||'C:/Windows','Fonts/arial.ttf'),'/System/Library/Fonts/Supplemental/Arial.ttf','/System/Library/Fonts/Helvetica.ttc','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'].find(f=>fs.existsSync(f));return f?"fontfile='"+f.replaceAll('\\','/').replaceAll(':','\\:')+"':":'';}
 const texto=f=>`drawtext=${fuente()}textfile='${f}':fontcolor=white:fontsize=48:x=50:y=h-120:box=1:boxcolor=black@0.65:boxborderw=16`;
-export function argsPreparar(entrada,salida,{duracion,inicio=0,lenta=false,fps=60,rotulo=null,barra=null,encuadre=null,calidad={},audio=false}={}){
+// velocidad/volumen_db: atributos del clip de biblioteca (editor). Se aplican AQUÍ (no horneados): el video lleva
+// setpts (dividido por la velocidad, además del remate `lenta` que ya existía) y el audio lleva la cadena de atempo
+// + volume=<db>dB. Con velocidad 1 y 0 dB el filtro queda idéntico al de siempre. La duración de salida se escala
+// por 1/velocidad (un clip a 0.5× dura el doble).
+export function argsPreparar(entrada,salida,{duracion,inicio=0,lenta=false,fps=60,rotulo=null,barra=null,encuadre=null,calidad={},audio=false,velocidad=1,volumen_db=0}={}){
  if(!Number.isFinite(duracion)||duracion<=0)throw Error('Duración inválida.');const cola=Math.min(5,duracion),normal=duracion-cola;let filtro;
- if(lenta&&normal>.01)filtro=`[0:v]split[a][b];[a]trim=duration=${normal},setpts=PTS-STARTPTS[n];[b]trim=start=${normal},setpts=2*(PTS-STARTPTS)[s];[n][s]concat=n=2:v=1:a=0[v]`;
- else filtro=`[0:v]setpts=${lenta?2:1}*(PTS-STARTPTS)[v]`;
+ const vel=velocidadDe(velocidad),db=volumenDbDe(volumen_db),r6=n=>Math.round(n*1e6)/1e6,m=k=>r6(k/vel);
+ // setpts de la parte normal: cuando la velocidad es 1 se deja la forma de siempre (sin «1*»).
+ const spN=vel===1?'PTS-STARTPTS':`${m(1)}*(PTS-STARTPTS)`;
+ // audio del clip: atempo (velocidad) + volume (dB). Prefijo listo para anteponer a apad.
+ const af=[...cadenaAtempo(vel).map(x=>`atempo=${x}`),...(db!==0?[`volume=${db}dB`]:[])],afPre=af.length?af.join(',')+',':'',extra=af.length>0;
+ if(lenta&&normal>.01)filtro=`[0:v]split[a][b];[a]trim=duration=${normal},setpts=${spN}[n];[b]trim=start=${normal},setpts=${m(2)}*(PTS-STARTPTS)[s];[n][s]concat=n=2:v=1:a=0[v]`;
+ else filtro=`[0:v]setpts=${m(lenta?2:1)}*(PTS-STARTPTS)[v]`;
  filtro=`[0:v]trim=start=${inicio}:duration=${duracion},setpts=PTS-STARTPTS[src];`+filtro.replace('[0:v]','[src]');
  const W=calidad.width||1920,H=calidad.height||1080;
- const largo=duracion+(lenta?cola:0);filtro+=`;[v]${encuadre||`scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2`},setsar=1${rotulo&&!barra?','+(encuadre?texto(rotulo).replace('fontsize=48','fontsize=36').replace('x=50:y=h-120','x=40:y=h-300'):texto(rotulo)):''},fade=t=in:st=0:d=0.15,fade=t=out:st=${Math.max(0,largo-.15)}:d=0.15[${barra?'base':'out'}]`;if(barra)filtro+=';[1:v]scale='+W+':'+H+'[barra];[base][barra]overlay=0:0:eof_action=pass:shortest=0[out]';
- if(audio){if(audio==='silencio')filtro+=`;[${barra?2:1}:a]atrim=duration=${largo},asetpts=PTS-STARTPTS[outa]`;else{filtro+=`;[0:a]atrim=start=${inicio}:duration=${duracion},asetpts=PTS-STARTPTS[asrc]`;if(lenta&&normal>.01)filtro+=`;[asrc]asplit[an][as];[an]atrim=duration=${normal},asetpts=PTS-STARTPTS[anormal];[as]atrim=start=${normal},asetpts=PTS-STARTPTS,atempo=0.5[alenta];[anormal][alenta]concat=n=2:v=0:a=1[outa]`;else filtro+=`;[asrc]${lenta?'atempo=0.5,':''}apad,atrim=duration=${largo}[outa]`;}}
+ const largo=r6((duracion+(lenta?cola:0))/vel);filtro+=`;[v]${encuadre||`scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2`},setsar=1${rotulo&&!barra?','+(encuadre?texto(rotulo).replace('fontsize=48','fontsize=36').replace('x=50:y=h-120','x=40:y=h-300'):texto(rotulo)):''},fade=t=in:st=0:d=0.15,fade=t=out:st=${Math.max(0,largo-.15)}:d=0.15[${barra?'base':'out'}]`;if(barra)filtro+=';[1:v]scale='+W+':'+H+'[barra];[base][barra]overlay=0:0:eof_action=pass:shortest=0[out]';
+ if(audio){if(audio==='silencio')filtro+=`;[${barra?2:1}:a]atrim=duration=${largo},asetpts=PTS-STARTPTS[outa]`;else{filtro+=`;[0:a]atrim=start=${inicio}:duration=${duracion},asetpts=PTS-STARTPTS[asrc]`;if(lenta&&normal>.01)filtro+=`;[asrc]asplit[an][as];[an]atrim=duration=${normal},asetpts=PTS-STARTPTS[anormal];[as]atrim=start=${normal},asetpts=PTS-STARTPTS,atempo=0.5[alenta];[anormal][alenta]concat=n=2:v=0:a=1`+(extra?`[amid];[amid]${afPre}apad,atrim=duration=${largo}[outa]`:`[outa]`);else filtro+=`;[asrc]${afPre}apad,atrim=duration=${largo}[outa]`;}}
  return ['-i',entrada,...(barra?['-framerate',String(fps),'-i',barra]:[]),...(audio==='silencio'?['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']:[]),'-filter_complex',filtro,'-map','[out]',...(audio?['-map','[outa]','-c:a','aac','-b:a','256k','-ar','48000','-ac','2']:['-an']),'-r',String(fps),...exportar(calidad),'-pix_fmt',calidad.pix_fmt||'yuv420p',...colorOriginal(calidad),'-video_track_timescale','60000','-movflags','+faststart',salida];
 }
 export async function prepararAngulos(b,c,salida,{correr=ejecutar,...opciones}={}) {
  const fuentes=opciones.fuentes||fuentesClip(c),dir=dirname(salida),nombres=[],fps=opciones.fps||(fuentes.some(f=>f.fps>=50)?60:30);
+ const vel=velocidadDe(c.velocidad);
  try {
  for(const [i,f] of fuentes.entries()) {
   const nombre=fuentes.length===1?salida:resolve(dir,`angulo-${c.id}-${i}.mp4`);
   nombres.push(nombre);
-  await correr(argsPreparar(f.ruta||b.archivo(f.archivo),nombre,{...opciones,...(f.camara==='Al aire'?{barra:null}:{}),audio:opciones.conAudio?(f.info?.streams.some(s=>s.codec_type==='audio')?'original':'silencio'):false,inicio:f.inicio,duracion:f.duracion,lenta:c.lenta,fps}),opciones);
+  await correr(argsPreparar(f.ruta||b.archivo(f.archivo),nombre,{...opciones,...(f.camara==='Al aire'?{barra:null}:{}),audio:opciones.conAudio?(f.info?.streams.some(s=>s.codec_type==='audio')?'original':'silencio'):false,inicio:f.inicio,duracion:f.duracion,lenta:c.lenta,fps,velocidad:c.velocidad,volumen_db:c.volumen_db}),opciones);
  }
  if(nombres.length>1) {
   const lista=resolve(dir,'angulos-'+c.id+'.txt');
   fs.writeFileSync(lista,nombres.map(n=>`file '${n.replaceAll('\\','/').replaceAll("'","'\\''")}'`).join('\n'));
   await correr(['-f','concat','-safe','0','-i',lista,'-c','copy','-movflags','+faststart',salida],opciones);
  }
- return {duracion:fuentes.reduce((s,f)=>s+f.duracion+(c.lenta?Math.min(5,f.duracion):0),0)};
+ return {duracion:fuentes.reduce((s,f)=>s+f.duracion+(c.lenta?Math.min(5,f.duracion):0),0)/vel};
  } finally {if(fuentes.length>1){fs.rmSync(resolve(dir,'angulos-'+c.id+'.txt'),{force:true});for(const n of nombres)fs.rmSync(n,{force:true});}}
 }
 // El VAR nunca va en un highlight, aunque se haya marcado «Incluir».

@@ -1,4 +1,5 @@
 import fs from 'node:fs';import {resolve} from 'node:path';import {argsPreparar,ejecutar,sondear} from './media.mjs';import {fuentesClip} from './angulos.mjs';
+import {velocidadDe} from './linea-modelo.mjs';
 import {fuentesExportacion,avisoRespaldo} from './originales-clips.mjs';
 import {sondearCompleto} from './partido-media.mjs';
 import {tasa,medirCalidad} from './calidad.mjs';
@@ -13,13 +14,13 @@ export async function exportarInstagram(b,{formato='vertical',correr=ejecutar,so
  const dir=resolve(b.dir,'.cerritos/instagram-'+formato);fs.mkdirSync(dir,{recursive:true});let restante=90;const archivos=[];const revis=b.lista().revision;
  const fuentes=new Map(plan.map(c=>[c.id,resolverFuentes(b,c)])),origenes=[...fuentes.values()].flat();for(const f of origenes)f.info||=await sonda(f.ruta||b.archivo(f.archivo));const videos=origenes.map(f=>f.info.streams.find(s=>s.codec_type==='video'));const calidad=videos.find(v=>v.codec_name==='hevc')||videos[0],fps=Math.max(60,...videos.map(v=>tasa(v.r_frame_rate)||60));
  let datos={};const detecciones=resolve(b.dir,'.cerritos/pelota.json');if(fs.existsSync(detecciones))datos=JSON.parse(fs.readFileSync(detecciones,'utf8'));
- try{for(const c of plan){for(const f of fuentes.get(c.id)){if(restante<.1)break;signal?.throwIfAborted();const duracion=Math.min(f.duracion,restante/(c.lenta?2:1)),largo=duracion+(c.lenta?Math.min(5,duracion):0),n=archivos.length,rotulo=`rotulo-${n}.txt`,out=resolve(dir,`clip-${n}.mp4`);
+ try{for(const c of plan){for(const f of fuentes.get(c.id)){if(restante<.1)break;signal?.throwIfAborted();const vel=velocidadDe(c.velocidad),duracion=Math.min(f.duracion,restante*vel/(c.lenta?2:1)),largo=(duracion+(c.lenta?Math.min(5,duracion):0))/vel,n=archivos.length,rotulo=`rotulo-${n}.txt`,out=resolve(dir,`clip-${n}.mp4`);
    // Datos normalizados por clip/cámara; seg se mide desde el inicio del archivo original.
    const posiciones=f.pelota||c.pelota||datos[c.id]?.[f.camara]||datos[c.id]||[];
    const normal=Math.max(0,duracion-Math.min(5,duracion));
    const puntos=(Array.isArray(posiciones)?posiciones:[]).map(p=>{const seg=p.seg-(c.recorte?.inicio||0);return {...p,seg:c.lenta&&seg>normal?normal+2*(seg-normal):seg};});
    const palabras=String(c.rotulo||'Jugada').split(/\s+/),lineas=[];let linea='';for(const p of palabras){if((linea+' '+p).trim().length>35&&linea){lineas.push(linea);linea=p;}else linea=(linea+' '+p).trim();}if(linea)lineas.push(linea);fs.writeFileSync(resolve(dir,rotulo),lineas.slice(0,3).join('\n'));
-   archivos.push(out);await correr(argsPreparar(f.ruta||b.archivo(f.archivo),out,{inicio:f.inicio,duracion,lenta:c.lenta,fps,calidad,audio:f.info.streams.some(s=>s.codec_type==='audio')?'original':'silencio',rotulo,encuadre:encuadreInstagram(formato,puntos)}),{cwd:dir,signal});restante-=largo;
+   archivos.push(out);await correr(argsPreparar(f.ruta||b.archivo(f.archivo),out,{inicio:f.inicio,duracion,lenta:c.lenta,fps,calidad,audio:f.info.streams.some(s=>s.codec_type==='audio')?'original':'silencio',rotulo,encuadre:encuadreInstagram(formato,puntos),velocidad:c.velocidad,volumen_db:c.volumen_db}),{cwd:dir,signal});restante-=largo;
   }if(restante<.1)break;}
   const lista=resolve(dir,'concat.txt'),nombre=formato==='vertical'?'Instagram Reel.mp4':'Instagram Cuadrado.mp4',salida=resolve(b.dir,nombre),tmp=resolve(dir,'exportando.mp4');
   fs.writeFileSync(lista,archivos.map(f=>`file '${f.replaceAll('\\','/').replaceAll("'","'\\''")}'`).join('\n'));

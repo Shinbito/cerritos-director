@@ -15,7 +15,7 @@ import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
 import {highlightDeGoles,traerDeOriginales,filtrarPorEquipo} from './highlight-auto.mjs';
 import {deducirPendientes,aplicarPendientes,listaPendientes,noPermite,motivoRechazo} from './goles-pendientes.mjs';
-import {validarLinea,periodos,periodosPorMedio,gruposReloj,ajusteValido,velocidadSubida,TRANSICIONES,crearAnimacion,nuevoId} from './linea-modelo.mjs';
+import {validarLinea,periodos,periodosPorMedio,gruposReloj,ajusteValido,velocidadSubida,TRANSICIONES,crearAnimacion,nuevoId,velVolDe} from './linea-modelo.mjs';
 import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso,crearVertical,formaOnda} from './linea-media.mjs';
 import {contenidoResumen,generarResumen,buscarEstadisticas,golesObs,firmaResumen,RESUMEN_S} from './animacion-resumen.mjs';
 import {claveAnon} from './oauth.mjs';
@@ -136,7 +136,9 @@ export class EditorLinea{
  // itemsRef: los items que van a referenciar los medios (por defecto los guardados del highlight). Se usa al armar
  // «Traer highlight» para validar contra los videos ORIGINALES que esos items nuevos van a usar (sin mutar la línea).
  mediosHighlight(j,itemsRef=null){const cm=this.compilado(j);
-  const base=[...(cm?[cm]:[]),...j.b.lista().clips.filter(c=>c.tipo!=='var'&&c.archivo&&fs.existsSync(j.b.archivo(c.archivo))).map(c=>({id:'clip-'+c.id,clip:c.id,ruta:j.b.archivo(c.archivo),nombre:c.rotulo||basename(c.archivo,extname(c.archivo)),duracion:Number(c.duracion)||0,tipo:c.tipo,incluir:!!c.incluir,orden:c.orden??0,periodo:c.periodo||1,origen:'clip'})).filter(m=>m.duracion>0)];
+  // velVolDe(c): expone velocidad/volumen_db del clip de biblioteca en el medio, para que crearClip los herede al
+  // agregarlo a la línea del highlight (y el compilado los aplique). Se omiten cuando están en su valor por defecto.
+  const base=[...(cm?[cm]:[]),...j.b.lista().clips.filter(c=>c.tipo!=='var'&&c.archivo&&fs.existsSync(j.b.archivo(c.archivo))).map(c=>({id:'clip-'+c.id,clip:c.id,ruta:j.b.archivo(c.archivo),nombre:c.rotulo||basename(c.archivo,extname(c.archivo)),duracion:Number(c.duracion)||0,tipo:c.tipo,incluir:!!c.incluir,orden:c.orden??0,periodo:c.periodo||1,origen:'clip',...velVolDe(c)})).filter(m=>m.duracion>0)];
   // Videos ORIGINALES del partido traídos con «Traer highlight»: los clips de la línea del highlight que apuntan a un
   // video del partido lo incluyen aquí (origen 'partido'), para cortarlos al compilar el highlight. No entran al armado
   // automático (highlight-auto.elegibles los excluye por su origen).
