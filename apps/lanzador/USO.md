@@ -294,3 +294,19 @@ Sin el plugin, la cabina muestra **⚠ SIN Source Record**: graba el programa y 
 - **Grabación del programa** (sin el plugin): se quitan las repeticiones/VAR con el concat de ffmpeg (`listaConcat`, por copia, 2 s de margen por corte).
 - **iPhone + marcador**: sin grabación de OBS, cada parte del iPhone se recomprime con el marcador y el reloj nativos (`quemarMarcador`). El marcador es obligatorio, así que pide la planilla (goles). El reloj sale del registro del timer (`.cerritos/timer.json`). Sin ese registro se estima desde el inicio del recorte y la unión lo avisa. Lo quemado queda en `.cerritos/marcador/`, se reusa si no cambia nada y se borra al terminar la subida.
 - En el highlight, el ángulo "Al aire" (Replay Buffer de OBS) se exporta desde ese clip: no necesita original del iPhone.
+
+## Kick: título y categoría automáticos (una vez por PC/Mac)
+
+OBS sigue transmitiendo a Kick con su clave, como siempre. El Director sólo cambia el **título** y la **categoría**
+del directo con la API de Kick:
+
+1. En kick.com → Configuración → Desarrollador, crea una app con permisos de canal (lectura y escritura) y la URL de
+   redirección `http://localhost:8099/kick/callback` (la app la muestra exacta en Partido completo → Kick).
+2. En el Director: Partido completo → Kick → «App de Kick», pega el Client ID y el Client Secret y pulsa
+   «Guardar app». Se guardan sólo en la carpeta local del Mac/PC.
+3. «Conectar Kick» abre el navegador; autoriza el canal.
+
+Desde ahí, cuando OBS empieza a transmitir, el Director pone el título del **partido siguiente** de la liga
+(«Local vs Visita | Jornada | Liga Cerritos N») y la categoría de deporte (la primera que exista entre «Sports»,
+«Soccer» y «Football»; se puede fijar otra con `CERRITOS_KICK_CATEGORIA`, id o nombre exacto). También está el botón
+«Poner título en Kick ahora» para dejarlo listo antes de salir al aire.

@@ -1,7 +1,7 @@
 // OAuth 2.0 de escritorio (loopback + PKCE) y transmisión en vivo con la API de YouTube, contra un Google FALSO
 // (servidor HTTP local). Ningún test usa credenciales reales ni sale a internet.
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import http from 'node:http';import {resolve} from 'node:path';import {createHash} from 'node:crypto';
-import {YoutubeOAuth,PERMISO_VIVO} from './youtube.mjs';import {TransmisionYoutube} from './youtube-vivo.mjs';import {atenderCompleto} from './completo-api.mjs';
+import {YoutubeOAuth,PERMISO_VIVO} from './youtube.mjs';import {TransmisionYoutube,siguientePartido} from './youtube-vivo.mjs';import {atenderCompleto} from './completo-api.mjs';
 
 const temporal=t=>{const d=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-yt-'));t.after(()=>fs.rmSync(d,{recursive:true,force:true}));return d;};
 const escuchar=(t,fn)=>new Promise(ok=>{const s=http.createServer(fn).listen(0,'127.0.0.1',()=>{t.after(()=>new Promise(c=>{s.closeAllConnections?.();s.close(c);}));ok('http://127.0.0.1:'+s.address().port);});});
@@ -25,6 +25,7 @@ async function googleFalso(t,{scope='https://www.googleapis.com/auth/youtube.upl
    if(q.method==='POST'&&ruta==='liveBroadcasts')return json({id:'emision1',status:{privacyStatus:JSON.parse(body).status.privacyStatus}});
    if(q.method==='POST'&&ruta==='liveStreams')return json({id:'stream1',cdn:{ingestionInfo:{ingestionAddress:'rtmp://a.rtmp.youtube.com/live2',streamName:'clave-rtmp-secreta'}}});
    if(q.method==='GET'&&ruta==='liveStreams')return json({items:[{id:'stream1',cdn:{ingestionInfo:{ingestionAddress:'rtmp://a.rtmp.youtube.com/live2',streamName:'clave-rtmp-secreta'}}}]});
+   if(q.method==='PUT'&&ruta==='videos')return g.categoriaFalla?json({error:{message:'sin permiso'}},403):json({id:JSON.parse(body).id,snippet:JSON.parse(body).snippet});
    if(q.method==='POST'&&ruta==='liveBroadcasts/bind')return json({id:'emision1'});
    if(q.method==='POST'&&ruta==='liveBroadcasts/transition')return json({id:'emision1',status:{lifeCycleStatus:'complete'}});
    return json({error:{message:'ruta falsa desconocida'}},404);}
@@ -32,9 +33,9 @@ async function googleFalso(t,{scope='https://www.googleapis.com/auth/youtube.upl
  return g;
 }
 // Cerritos mínimo: sólo las rutas de YouTube de completo-api, con el callback loopback en su propio puerto.
-async function cerritos(t,dir,g,{env={},obs}={}){
+async function cerritos(t,dir,g,{env={},obs,liga}={}){
  const c={dir};const partido={fixture_id:'f9',equipo_local:'Cuervos',equipo_visitante:'3 Leches',etapa:'Jornada 4',edicion:9};
- c.base=await escuchar(t,(q,r)=>atenderCompleto(q,r,{completos:{abrir:()=>({d:{partido,config:{privacidad:'unlisted'}}})},oauth:c.oauth,abrir:async url=>{const x=await fetch(url);c.vuelta=await x.text();},vivo:c.vivo,obs}));
+ c.base=await escuchar(t,(q,r)=>atenderCompleto(q,r,{completos:{liga,abrir:()=>({d:{partido,config:{privacidad:'unlisted'}}})},oauth:c.oauth,abrir:async url=>{const x=await fetch(url);c.vuelta=await x.text();},vivo:c.vivo,obs}));
  c.oauth=new YoutubeOAuth({dir,env,callback:c.base+'/youtube/callback',authURL:g.base+'/auth',tokenURL:g.base+'/token'});
  c.vivo=new TransmisionYoutube({oauth:c.oauth,apiURL:g.base+'/youtube/v3/'});
  c.post=async(ruta,d={})=>{const r=await fetch(c.base+ruta,{method:'POST',headers:{'X-Cerritos':'1','Content-Type':'application/json'},body:JSON.stringify(d)});return {status:r.status,d:await r.json()};};
@@ -66,6 +67,7 @@ test('YouTube: client_id en la configuración → loopback + PKCE → transmisi�
  assert.equal(pre.d.url,'https://youtu.be/emision1');assert.equal(pre.d.obsListo,true);assert.ok(!JSON.stringify(pre.d).includes('clave-rtmp-secreta'));
  assert.deepEqual(obs,[{tipo:'SetStreamServiceSettings',datos:{streamServiceType:'rtmp_custom',streamServiceSettings:{server:'rtmp://a.rtmp.youtube.com/live2',key:'clave-rtmp-secreta',use_auth:false}}}]);
  const ins=g.api.find(x=>x.ruta==='liveBroadcasts');assert.match(ins.body.snippet.title,/^Cuervos vs 3 Leches \| Jornada 4 .*En vivo$/);assert.equal(ins.body.status.privacyStatus,'unlisted');assert.equal(ins.body.contentDetails.enableAutoStart,true);assert.equal(ins.body.status.selfDeclaredMadeForKids,false);
+ const cat=g.api.find(x=>x.metodo==='PUT'&&x.ruta==='videos');assert.equal(cat.body.id,'emision1');assert.equal(cat.body.snippet.categoryId,'17');assert.equal(cat.body.snippet.title,ins.body.snippet.title);assert.equal(cat.query.get('part'),'snippet');assert.equal(pre.d.categoria,'17');assert.equal(pre.d.aviso,null);
  const bind=g.api.find(x=>x.ruta==='liveBroadcasts/bind');assert.equal(bind.query.get('id'),'emision1');assert.equal(bind.query.get('streamId'),'stream1');
  assert.ok(!fs.readFileSync(resolve(dir,'youtube-vivo.json'),'utf8').includes('clave-rtmp-secreta'));
  assert.equal(c.vivo.urlEnVivo('f9'),'https://youtu.be/emision1');assert.equal(c.vivo.urlEnVivo('otro'),null);
@@ -106,4 +108,31 @@ test('YouTube: cliente por variable de entorno, JSON de Google, cliente web rech
  fs.writeFileSync(resolve(dir,'youtube-token.json'),JSON.stringify({refresh_token:'r'}));o.guardarCliente({client_id:CLIENTE,client_secret:'GOCSPX-a'});assert.equal(o.estado().conectado,true,'mismo client_id conserva la sesión');
  o.guardarCliente({client_id:'otro-'+CLIENTE});assert.equal(o.estado().conectado,false,'otro client_id obliga a reconectar');
  assert.equal(o.borrarCliente().configurado,false);
+});
+
+test('YouTube en vivo: siguientePartido elige el en vivo, si no el próximo por jugar (hora de Chile)',()=>{
+ const ahora=Date.parse('2026-12-07T15:00:00-03:00');// 15:00 en Chile (verano, UTC−3)
+ const lista=[{id:1,fecha_hora:'2026-12-07T13:00:00',estado_partido:'finalizado'},{id:2,fecha_hora:'2026-12-07T14:45:00',estado_partido:'no_jugado'},{id:3,fecha_hora:'2026-12-07T16:00:00',estado_partido:'no_jugado'},{id:4,fecha_hora:'2026-12-08T10:00:00'}];
+ assert.equal(siguientePartido(lista,ahora).fixture_id,2);// empezó hace 15 min: sigue siendo el de ahora
+ assert.equal(siguientePartido(lista,Date.parse('2026-12-07T15:40:00-03:00')).fixture_id,3);// 15:40: ya toca el de las 16:00
+ assert.equal(siguientePartido([...lista,{id:5,fecha_hora:'2026-12-07T20:00:00',estado_partido:'en_vivo'}],ahora).fixture_id,5);
+ assert.equal(siguientePartido([{id:6,fecha_hora:'2026-12-07T21:00:00Z'},{id:7,fecha_hora:'2026-12-07T18:30:00'}],ahora).fixture_id,6);// 21:00Z = 18:00 Chile
+ assert.equal(siguientePartido([{id:8,fecha:'2026-12-07'}],ahora).fixture_id,8);// sólo día: cuenta hoy
+ assert.equal(siguientePartido([{id:9,fecha_hora:'2026-12-01T10:00:00'},{id:10,estado_partido:'finalizado'}],ahora),null);
+ assert.equal(siguientePartido(null,ahora),null);
+});
+
+test('YouTube en vivo: el título sale solo del partido siguiente de la liga, con categoría Deportes',async t=>{
+ const g=await googleFalso(t),dir=temporal(t),obs=[];
+ const manana=new Date(Date.now()+86400000).toLocaleDateString('sv-SE',{timeZone:'America/Santiago'});
+ const liga={partidos:async()=>[{id:'f1',equipo_local:'Viejos',equipo_visitante:'Otros',estado_partido:'finalizado',fecha_hora:'2026-01-01T10:00:00'},{id:'f22',equipo_local:'Halcones',equipo_visitante:'Cóndores',etapa:'Jornada 5',edicion:9,fecha_hora:manana+'T11:00:00',estado_partido:'no_jugado'}]};
+ const c=await cerritos(t,dir,g,{obs:async(tipo,datos)=>{obs.push({tipo,datos});return {};},liga});
+ const sig=await c.get('/youtube/en-vivo/siguiente');assert.equal(sig.fixture_id,'f22');assert.equal(sig.origen,'liga');assert.equal(sig.categoria,'Deportes');assert.match(sig.titulo,/^Halcones vs Cóndores \| Jornada 5 \| Liga Cerritos 9 \| En vivo$/);
+ await c.post('/youtube/cliente',{client_id:CLIENTE});await c.post('/youtube/conectar',{envivo:true});
+ const pre=await c.post('/youtube/en-vivo/preparar',{});assert.equal(pre.status,200,JSON.stringify(pre.d));assert.equal(pre.d.fixture_id,'f22');assert.equal(pre.d.titulo,sig.titulo);assert.equal(pre.d.categoria,'17');
+ assert.equal(g.api.find(x=>x.ruta==='liveBroadcasts').body.snippet.title,sig.titulo);assert.equal(g.api.find(x=>x.ruta==='videos').body.snippet.categoryId,'17');
+ // Sin sesión en la liga: vuelve al partido elegido en «Partido completo», como antes.
+ const c2=await cerritos(t,temporal(t),g,{liga:{partidos:async()=>{throw Error('Inicia sesión.');}}});const s2=await c2.get('/youtube/en-vivo/siguiente');assert.equal(s2.fixture_id,'f9');assert.equal(s2.origen,'elegido');
+ // Si YouTube rechaza la categoría, la emisión igual queda lista y se avisa.
+ g.categoriaFalla=true;fs.rmSync(resolve(dir,'youtube-vivo.json'));const pre2=await c.post('/youtube/en-vivo/preparar',{});assert.equal(pre2.status,200);assert.equal(pre2.d.categoria,null);assert.match(pre2.d.aviso,/categoría Deportes/);assert.equal(pre2.d.obsListo,true);
 });
