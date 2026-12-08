@@ -3,6 +3,7 @@ import {fuentesClip} from './angulos.mjs';
 import {abrirCarpeta} from './var.mjs';
 import {grabacionesOriginales} from './originales-clips.mjs';
 import {Transferencias} from './transferencias.mjs';
+import {velocidadDe,volumenDbDe} from './linea-modelo.mjs';
 // Range tambien acepta sufijos, para controles nativos y saltos en el video.
 export function servirVideo(q,r,p){
  let size;try{size=fs.statSync(p).size;}catch{r.writeHead(404);r.end();return;}
@@ -30,7 +31,7 @@ export async function atenderClips(q,r,a){const u=new URL(q.url,'http://127.0.0.
   }
   else if(ruta==='guardar')resultado=await a.guardar('jugada');
   else if(ruta==='aire'){const clip=b.clip(d.id);if(!['A','B'].includes(d.diseno||a.config.diseno))throw Error('Diseño inválido.');if(d.velocidad!==undefined&&![0.5,1].includes(d.velocidad))throw Error('Velocidad inválida.');fuentesClip(clip,d.angulo||clip.angulo);resultado=a.repeticion.pedir({...structuredClone(clip),angulo:d.angulo||clip.angulo,biblioteca:b,diseno:d.diseno||a.config.diseno,velocidad:d.velocidad??1});}
-  else if(ruta==='editar'){const c=b.clip(d.id),inicio=Number(d.inicio),fin=Number(d.fin);if(fin>c.duracion||inicio<0)throw Error('Recorte fuera del clip.');const archivo=b.auxiliar('recortes/'+randomUUID()+'.mp4');ocupados.set(b,true);try{await (a.correr||ejecutar)(argsRecorte(b.archivo(c.archivo),b.archivo(archivo),inicio,fin));resultado=b.proponer(d.id,{archivo,inicio,fin});}catch(e){fs.rmSync(b.archivo(archivo),{force:true});throw e;}finally{ocupados.delete(b);}}
+  else if(ruta==='editar'){const c=b.clip(d.id),inicio=Number(d.inicio),fin=Number(d.fin);if(fin>c.duracion||inicio<0)throw Error('Recorte fuera del clip.');const velocidad=velocidadDe(d.velocidad),volumen_db=volumenDbDe(d.volumen_db);const archivo=b.auxiliar('recortes/'+randomUUID()+'.mp4');ocupados.set(b,true);try{await (a.correr||ejecutar)(argsRecorte(b.archivo(c.archivo),b.archivo(archivo),inicio,fin,{velocidad,volumen_db}));resultado=b.proponer(d.id,{archivo,inicio,fin,velocidad,volumen_db});}catch(e){fs.rmSync(b.archivo(archivo),{force:true});throw e;}finally{ocupados.delete(b);}}
   else if(ruta==='cancelar')resultado=b.cancelar(d.id);
   else if(ruta==='confirmar')resultado=b.confirmar(d.id);
   else if(ruta==='borrarGol'){if(d.confirmado!==true)throw Error('Confirma el borrado del clip del gol.');const afectados=b.lista().clips.filter(c=>String(c.gol_id)===String(d.gol_id));if(afectados.some(c=>a.repeticion.actual?.id===c.id))throw Error('Espera a que termine la emisión del gol.');a.anularGol(d.gol_id);for(const c of b.lista().clips.filter(c=>String(c.gol_id)===String(d.gol_id)))b.borrar(c.id);resultado={ok:true};}

@@ -8,6 +8,21 @@ export const MINIMO=0.1;
 // resumenPartido = animación con el resumen y las estadísticas del partido (animacion-resumen.mjs), antes de «final».
 export const ANIMACIONES=['inicio','entretiempo','final','resumen1T','resumenFinal','resumenPartido'];
 export const TRANSICIONES=5;
+// Edición opcional por clip (se aplican al compilar con ffmpeg; se guardan sólo si no están en su valor por defecto):
+//  - velocidad: 1 = normal, <1 cámara lenta, >1 acelerado (setpts en video, atempo en audio);
+//  - volumen_db: 0 = sin cambio, + sube, − baja el volumen (filtro volume en dB);
+//  - protagonista: equipo protagonista del clip, para armar un highlight por equipo ('ambos' = sirve a los dos).
+export const VELOCIDAD_MIN=0.25,VELOCIDAD_MAX=4;
+export const VOLUMEN_MIN_DB=-60,VOLUMEN_MAX_DB=30;
+export const PROTAGONISTAS=['local','visita','ambos'];
+const limitar=(x,min,max)=>Math.max(min,Math.min(max,x));
+// Normalizan un valor venga como venga (texto, fuera de rango, nulo). Valor por defecto si no es válido.
+export function velocidadDe(v){const n=+v;return Number.isFinite(n)&&n>0?limitar(n,VELOCIDAD_MIN,VELOCIDAD_MAX):1;}
+export function volumenDbDe(v){const n=+v;return Number.isFinite(n)?limitar(n,VOLUMEN_MIN_DB,VOLUMEN_MAX_DB):0;}
+export const protagonistaDe=p=>PROTAGONISTAS.includes(p)?p:null;
+// Campos de edición de un clip ya saneados; se omiten en su valor por defecto para no ensuciar la línea guardada.
+export function extrasClip(it){const r={};const vel=velocidadDe(it?.velocidad);if(vel!==1)r.velocidad=Math.round(vel*1000)/1000;
+ const db=volumenDbDe(it?.volumen_db);if(db!==0)r.volumen_db=Math.round(db*10)/10;const pr=protagonistaDe(it?.protagonista);if(pr)r.protagonista=pr;return r;}
 let serie=0;
 export const nuevoId=()=>Date.now().toString(36)+'-'+(serie++).toString(36)+'-'+Math.random().toString(36).slice(2,6);
 const r3=n=>Math.round(n*1000)/1000;
@@ -127,7 +142,7 @@ export function validarLinea(items,medios=[]){
   if(it.tipo==='transicion'&&!(it.numero>=1&&it.numero<=TRANSICIONES))throw Error('Transición inválida.');
  }
  if(items.filter(it=>it.animacion==='entretiempo').length>1)throw Error('Hay más de una animación de entretiempo.');
- return items.map(it=>({id:it.id,tipo:it.tipo,nombre:String(it.nombre||'').slice(0,200),inicio:r3(+it.inicio),fin:r3(+it.fin),max:r3(+it.max||+it.fin),...(it.tipo==='clip'?{medio:it.medio,...(it.periodo?{periodo:+it.periodo}:{}),...([1,2].includes(+it.periodoManual)?{periodoManual:+it.periodoManual}:{}),...(ajusteValido(it.reloj)?{reloj:{video_s:Math.round(+it.reloj.video_s*10)/10,reloj_s:Math.round(+it.reloj.reloj_s)}}:{})}:{}),...(it.animacion?{animacion:it.animacion}:{}),...(it.numero?{numero:+it.numero}:{}),...(it.clip?{clip:String(it.clip)}:{})}));
+ return items.map(it=>({id:it.id,tipo:it.tipo,nombre:String(it.nombre||'').slice(0,200),inicio:r3(+it.inicio),fin:r3(+it.fin),max:r3(+it.max||+it.fin),...(it.tipo==='clip'?{medio:it.medio,...(it.periodo?{periodo:+it.periodo}:{}),...([1,2].includes(+it.periodoManual)?{periodoManual:+it.periodoManual}:{}),...(ajusteValido(it.reloj)?{reloj:{video_s:Math.round(+it.reloj.video_s*10)/10,reloj_s:Math.round(+it.reloj.reloj_s)}}:{}),...extrasClip(it)}:{}),...(it.animacion?{animacion:it.animacion}:{}),...(it.numero?{numero:+it.numero}:{}),...(it.clip?{clip:String(it.clip)}:{})}));
 }
 // Deshacer / rehacer: guarda copias de la lista completa (son pocas decenas de items).
 export class Historial{

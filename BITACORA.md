@@ -6,6 +6,20 @@ Para retomar en un chat nuevo: leer `ESTADO.md` (foto general), `pipeline/CONTRA
 ---
 
 ## EN CURSO (actualizar al empezar/terminar algo)
+- 08-12 Claude (.claude-tati, coordinador + 6 subagentes), director-camara-pro-0612, SIN COMMIT: ronda de editor /
+  Highlight / YouTube pedida por el dueño. (1) EDITOR: volumen (dB) y velocidad por clip en «Editar recorte»,
+  horneados al compilar (media.mjs `filtrosEdicion`/`cadenaAtempo`; biblioteca ajusta la duración); llega al highlight
+  de la LÍNEA DE TIEMPO (no al botón viejo «Armar highlight horizontal» ni Instagram, que re-cortan del original —
+  pendiente opcional). (2) HIGHLIGHT: calendario por fecha (reusa `crearSelectorFecha`) para elegir partido y borrar
+  clips mal grabados; botón «Traer highlight» trae un clip por cada gol + cada marca, cortado por los segundos
+  antes/después, SIN compilar (`linea-editor.traerHighlight`, ruta `/partido-completo/linea/traer-highlight`; referencia
+  los videos originales, `mediosHighlight` origen 'partido'); interruptor «Transiciones con el logo». (3) YOUTUBE/línea:
+  botones «Pegar animación de inicio/cierre»; botón «⭐ Marcar highlight» con protagonista (Local/Visita/Ambos) ->
+  `d.linea.marcasHighlight` (ruta `/partido-completo/linea/marcas`). (4) PROTAGONISTA: campo por clip
+  (`linea-modelo.mjs` validarLinea/`extrasClip`), editable en el Highlight, y botones «Armar highlight de [equipo]» que
+  compilan sólo los clips del equipo ('ambos' entra en los dos) a «Highlight <Equipo>.mp4» sin pisar el completo
+  (`compilar()` generalizado con `extra`). **382/382 node:test** (antes 366). Siguiente paso: compilar en el Mac y
+  probar en la app real; opcional T7 (volumen/velocidad en el highlight viejo e Instagram).
 - 07-12 Claude (.claude-tati), director-camara-pro-0612, SIN COMMIT: la transmisión es por **Kick** (OBS ya tiene la clave de Kick; el video sigue por OBS). El Director pone solo el título del **partido siguiente** de la liga + categoría de deporte directo con la API de Kick, al empezar a transmitir OBS y con el botón «Poner título en Kick ahora». Lo mismo para YouTube en vivo (categoría 17). 366/366 node:test. Detalle en «2026-12-07 Kick» más abajo.
 - 07-12 Claude (.claude2), revisión de lo de Kick: 366/366 otra vez; API de Kick igual a docs.kick.com; entra sola al
   empaquetado del Mac. El dueño pidió mandarlo al Mac para compilar y probar: commit y push a `director`

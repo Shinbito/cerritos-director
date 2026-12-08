@@ -18,3 +18,16 @@ test('clips HTTP: recortar sin sustituir, confirmar, ordenar, emitir y borrar co
   await post('borrar',{id:c.id},400);await post('borrar',{id:c.id,confirmado:true});assert.equal(b.lista().clips.length,1);
  }finally{await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});}
 });
+test('clips HTTP: editar con volumen y velocidad los hornea y ajusta la duración',async()=>{
+ const dir=fs.mkdtempSync(join(os.tmpdir(),'cerritos-clips-vel-')),b=new Biblioteca({raiz:dir});b.abrir({fixture_id:5});const src=join(dir,'src.mp4');fs.writeFileSync(src,'0123456789');
+ const c=b.guardar([{ruta:src,camara:'1'}],{tipo:'jugada',duracion:20});let args=null;
+ const a={biblioteca:()=>b,config:{diseno:'A'},repeticion:{resumen:()=>({fase:'normal'}),actual:null},correr:async x=>{args=x;fs.writeFileSync(x.at(-1),'recortado');}};
+ const server=http.createServer((q,r)=>atenderClips(q,r,a));await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+ const post=async(ruta,d={})=>{const r=await fetch(base+'/clips/'+ruta,{method:'POST',headers:{'X-Cerritos':'1'},body:JSON.stringify(d)});assert.equal(r.status,200);return r.json();};
+ try{
+  // velocidad fuera de rango (99) se limita a 4; volumen 6 dB se hornea. Duración: 8 s a 4× => 2 s.
+  await post('editar',{id:c.id,inicio:2,fin:10,velocidad:99,volumen_db:6});
+  const linea=args.join(' ');assert.ok(linea.includes('setpts=PTS/4')&&linea.includes('atempo=2,atempo=2')&&linea.includes('volume=6dB'));
+  await post('confirmar',{id:c.id});assert.equal(b.clip(c.id).duracion,2);
+ }finally{await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});}
+});

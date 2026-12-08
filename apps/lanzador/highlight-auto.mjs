@@ -9,8 +9,9 @@ import {crearClip,conTransiciones,duracionTotal} from './linea-modelo.mjs';
 export const ANTES_DEL_FIN=4,MIN_ANTES=3,MIN_DESPUES=1.5;
 const r2=n=>Math.round(n*100)/100;
 export function marcaDe(m){const d=+m.duracion||0;if(Number.isFinite(+m.marca_gol)&&m.marca_gol!==null&&m.marca_gol!=='')return Math.min(d,Math.max(0,+m.marca_gol));return Math.max(0,d-Math.min(ANTES_DEL_FIN,d/3));}
-// El partido compilado (origen 'compilado', para «Exportar highlight») no es un clip de gol ni una jugada: no entra al armado automático.
-export function elegibles(medios,{jugadas=true,soloIncluidos=true}={}){let l=(medios||[]).filter(m=>m.tipo!=='var'&&m.origen!=='compilado'&&(+m.duracion||0)>0);
+// El partido compilado (origen 'compilado', para «Exportar highlight») y los videos originales traídos con «Traer
+// highlight» (origen 'partido') no son clips de gol ni jugadas: no entran al armado automático «Armar con goles y jugadas».
+export function elegibles(medios,{jugadas=true,soloIncluidos=true}={}){let l=(medios||[]).filter(m=>m.tipo!=='var'&&m.origen!=='compilado'&&m.origen!=='partido'&&(+m.duracion||0)>0);
  if(soloIncluidos&&l.some(m=>m.incluir))l=l.filter(m=>m.incluir);if(!jugadas)l=l.filter(m=>m.tipo==='gol');
  return [...l].sort((a,b)=>(a.orden??0)-(b.orden??0)||String(a.nombre).localeCompare(String(b.nombre)));}
 // Ventana de un clip con factor k (1 = lo pedido): [inicio, fin] dentro del archivo.
@@ -74,3 +75,47 @@ export function highlightDeGoles({goles=[],clips=[],marcas=[],medio,antes=10,des
  const sueltos=validas.map(v=>({...crearClip(medio,{inicio:r2(v.inicio),fin:r2(v.fin),nombre:v.goles.map(g=>g.nombre).join(' + ').slice(0,190)})}));
  const items=conTransiciones(sueltos,transicion);
  return {items,clips:sueltos.length,goles:validas.flatMap(v=>v.goles),omitidos,total:r2(duracionTotal(items)),antes,despues};}
+
+// ---------- «Traer highlight» desde los videos ORIGINALES de la línea del partido ----------
+// A diferencia de «Exportar highlight» (que corta del video YA compilado), «Traer highlight» NO necesita compilar el
+// partido: toma los GOLES de la planilla (de marcadorPrevia: {medio, tv = segundo del video original, lado}) y las
+// MARCAS manuales (d.linea.marcasHighlight: {medio, tv, protagonista}) y arma una ventana [tv-antes, tv+despues] en
+// cada video original (acotada a 0..duración). Cada clip queda con su `protagonista` (gol = lado que anotó; marca = el
+// elegido por el usuario), para armar después el highlight por equipo (fase B). Orden cronológico = el orden del video
+// original en la línea y, dentro del video, el segundo tv (los goles de la planilla pueden venir con el id de un «grupo
+// de reloj» <medio>~n: se resuelve al video original quitando el sufijo ~n, que comparte ruta y duración).
+export const MIN_VENTANA=1;
+export function ventanasTraidas({goles=[],marcas=[],medios=[],antes=8,despues=4}={}){
+ antes=Math.min(60,Math.max(1,+antes||8));despues=Math.min(30,Math.max(0,Number.isFinite(+despues)?+despues:4));
+ const porId=new Map((medios||[]).map(m=>[m.id,m])),baseId=id=>{const s=String(id||''),i=s.indexOf('~');return i<0?s:s.slice(0,i);};
+ const resolver=id=>porId.get(id)||porId.get(baseId(id))||null,indice=id=>{const i=(medios||[]).findIndex(m=>m.id===baseId(id));return i<0?(medios||[]).length:i;};
+ const omitidos=[],ventanas=[];
+ const agregar=(fuente,{id,medio:medioId,tv,protagonista,nombre})=>{
+  const m=resolver(medioId);
+  if(!m||!(+m.duracion>0)){omitidos.push({id,nombre,motivo:'no encuentro el video original de esa jugada'});return;}
+  if(tv==null||tv===''||!Number.isFinite(+tv)){omitidos.push({id,nombre,motivo:'no tiene el segundo del video'});return;}
+  const dur=+m.duracion,inicio=Math.max(0,+tv-antes),fin=Math.min(dur,+tv+despues);
+  if(fin-inicio<MIN_VENTANA){omitidos.push({id,nombre,motivo:'ese momento queda pegado al borde del video: no alcanza para un clip'});return;}
+  ventanas.push({fuente,medio:m.id,inicio:r2(inicio),fin:r2(fin),protagonista,nombre,orden:indice(medioId)*1e7+(+tv)});};
+ for(const g of goles)agregar('gol',{id:g.id,medio:g.medio,tv:g.tv,protagonista:g.lado,nombre:g.nombre});
+ for(const mk of marcas)agregar('marca',{id:mk.id,medio:mk.medio,tv:mk.tv,protagonista:mk.protagonista,nombre:mk.nombre});
+ ventanas.sort((a,b)=>a.orden-b.orden||a.inicio-b.inicio);
+ return {ventanas,omitidos,antes,despues};}
+// Arma los items de la línea del highlight (un clip por ventana, con su protagonista) y las transiciones. Función pura
+// (sin ffmpeg): el corte real lo hace la compilación del highlight sobre los videos originales. `medios` = los videos
+// originales de la línea del partido ({id, duracion, nombre}).
+export function traerDeOriginales({goles=[],marcas=[],medios=[],antes=8,despues=4,transicion=1}={}){
+ const {ventanas,omitidos,antes:a,despues:z}=ventanasTraidas({goles,marcas,medios,antes,despues}),porId=new Map((medios||[]).map(m=>[m.id,m]));
+ const sueltos=ventanas.map(v=>{const c=crearClip(porId.get(v.medio),{inicio:v.inicio,fin:v.fin,nombre:(v.nombre||'Clip').slice(0,190)});if(v.protagonista)c.protagonista=v.protagonista;return c;});
+ const items=conTransiciones(sueltos,transicion);
+ return {items,clips:sueltos.length,goles:goles.length,marcas:marcas.length,omitidos,total:r2(duracionTotal(items)),antes:a,despues:z};}
+
+// ---------- Highlight por equipo (fase B) ----------
+// De una línea de highlight YA armada (clips con su `protagonista`), deja SÓLO los clips de un equipo: los de ese equipo
+// ('local' o 'visita') y los que sirven a los dos ('ambos'). Quita las transiciones viejas y vuelve a poner una entre
+// cada par de clips que quedan (conTransiciones). Función PURA (no corta video): la compilación del highlight corta de
+// los mismos videos. `transicion` = duración de cada transición (número o función n => segundos). Mantiene el orden.
+export function filtrarPorEquipo(items,equipo,transicion=1){
+ if(equipo!=='local'&&equipo!=='visita')throw Error('Equipo inválido: usa «local» o «visita».');
+ const clips=(items||[]).filter(it=>it?.tipo==='clip'&&(it.protagonista===equipo||it.protagonista==='ambos'));
+ return conTransiciones(clips,transicion);}

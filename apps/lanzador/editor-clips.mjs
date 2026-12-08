@@ -14,6 +14,24 @@ export function crearEditor({api,error,alGuardar,alConfirmar=null,partes=false})
   rango.oninput=()=>cambiar(i,+rango.value);numero.onchange=()=>cambiar(i,+numero.value);
  }
  campos.append(duracion);
+ // Controles de volumen (dB) y velocidad: se hornean en el video final. Solo en el editor de clips (no en el de partes del partido).
+ const avanzado=document.createElement('div');avanzado.className='edicion-avanzada';
+ const volNum=document.createElement('input'),volRango=document.createElement('input'),velNum=document.createElement('input');
+ if(!partes){
+  const volLabel=document.createElement('label');volLabel.textContent='Volumen (dB) ';
+  volRango.type='range';volRango.min=-20;volRango.max=20;volRango.step=1;volRango.value=0;volRango.setAttribute('aria-label','Volumen en decibeles');
+  volNum.type='number';volNum.min=-60;volNum.max=30;volNum.step=1;volNum.value=0;volNum.setAttribute('aria-label','Volumen en decibeles');
+  volRango.oninput=()=>{volNum.value=volRango.value;};volNum.oninput=()=>{const v=Math.max(-20,Math.min(20,+volNum.value||0));volRango.value=v;};
+  const volAyuda=document.createElement('span');volAyuda.className='suave';volAyuda.textContent=' 0 = sin cambio';
+  volLabel.append(volRango,volNum,volAyuda);
+  const velLabel=document.createElement('label');velLabel.textContent='Velocidad ';
+  velNum.type='number';velNum.min=0.25;velNum.max=4;velNum.step=0.05;velNum.value=1;velNum.setAttribute('aria-label','Velocidad del video');
+  const presets=document.createElement('div');presets.className='velocidad-presets';
+  for(const v of [0.25,0.5,1,1.5,2]){const b=document.createElement('button');b.type='button';b.textContent=v+'×';b.onclick=()=>{velNum.value=v;};presets.append(b);}
+  velLabel.append(velNum,presets);
+  const velAyuda=document.createElement('p');velAyuda.className='suave';velAyuda.textContent='1 = velocidad normal. Menos de 1 = cámara lenta; más de 1 = acelerado. El volumen y la velocidad se aplican al video final.';
+  avanzado.append(volLabel,velLabel,velAyuda);
+ }
  const extras=document.createElement('div');let quitar=[];const listaCortes=document.createElement('div');
  const exacto=document.createElement('input');exacto.type='checkbox';
  if(partes){const l=document.createElement('label');l.append(exacto,' Corte exacto: recomprimir solo los bordes');const aviso=document.createElement('p');aviso.className='suave';aviso.textContent='Por defecto se copian los originales: los cortes se ajustan hacia fuera a fotogramas clave. La vista previa unida muestra los tiempos efectivos.';
@@ -26,10 +44,10 @@ export function crearEditor({api,error,alGuardar,alConfirmar=null,partes=false})
  boton('Probar recorte',()=>{player.video.currentTime=+rangos[0].value;limite=+rangos[1].value;return player.video.play();});
  const guardar=boton('Guardar',async()=>{
   acciones.inert=true;estado.textContent='Guardando recorte…';
-  try{const d={id:clip.id,inicio:+rangos[0].value,fin:+rangos[1].value,...(partes?{quitar,exacto:exacto.checked}:{})};if(alConfirmar)await alConfirmar(clip,d);else{await api('/clips/editar',d);await api('/clips/confirmar',{id:clip.id});}modal.close();await alGuardar();}finally{acciones.inert=false;}
+  try{const d={id:clip.id,inicio:+rangos[0].value,fin:+rangos[1].value,...(partes?{quitar,exacto:exacto.checked}:{velocidad:+velNum.value||1,volumen_db:+volNum.value||0})};if(alConfirmar)await alConfirmar(clip,d);else{await api('/clips/editar',d);await api('/clips/confirmar',{id:clip.id});}modal.close();await alGuardar();}finally{acciones.inert=false;}
  });guardar.className='principal';
  boton('Cancelar',async()=>{if(!partes&&!alConfirmar)await api('/clips/cancelar',{id:clip.id});modal.close();});
- modal.append(titulo,nombre,visor,timeline,campos,extras,acciones,estado);
+ modal.append(titulo,nombre,visor,timeline,campos,avanzado,extras,acciones,estado);
  modal.onclose=()=>{generacion++;player?.video.pause();};addEventListener('keydown',e=>{if(modal.open)player?.teclado(e);});
  function cambiar(i,valor){
   const paso=1/(clip.fps||60),otro=+rangos[1-i].value;
@@ -51,6 +69,8 @@ export function crearEditor({api,error,alGuardar,alConfirmar=null,partes=false})
   clip=c;quitar=structuredClone(c.edicion?.quitar||[]);exacto.checked=!!c.edicion?.exacto;pintarCortes();titulo.textContent=partes?'Recortar parte del partido':'Recortar jugada';nombre.textContent=c.archivo;estado.textContent='Arrastra las manijas amarillas para elegir el inicio y el fin.';miniaturas.replaceChildren();player?.video.pause();player=crearReproductor({src:c.url||'/clips/archivo/'+encodeURIComponent(c.archivo),fps:c.fps});visor.replaceChildren(player.elemento);
   player.video.ontimeupdate=()=>{if(limite!==null){const q=quitar.find(q=>player.video.currentTime>=q.inicio&&player.video.currentTime<q.fin);if(q)player.video.currentTime=q.fin;if(player.video.currentTime>=limite){player.video.pause();player.video.currentTime=limite;limite=null;}}};
   for(let i=0;i<2;i++){rangos[i].max=numeros[i].max=c.duracion;rangos[i].step=numeros[i].step=1/(c.fps||60);rangos[i].value=i?c.duracion:0;}
-  cambiar(0,c.edicion?.inicio||0);if(c.edicion)cambiar(1,c.edicion.fin);modal.showModal();dibujarMiniaturas(++generacion);
+  cambiar(0,Number.isFinite(c.edicion?.inicio)?c.edicion.inicio:0);if(Number.isFinite(c.edicion?.fin))cambiar(1,c.edicion.fin);
+  if(!partes){const vel=c.edicion?.velocidad,db=c.edicion?.volumen_db;velNum.value=Number.isFinite(vel)&&vel>0?vel:1;volNum.value=Number.isFinite(db)?db:0;volRango.value=Math.max(-20,Math.min(20,+volNum.value||0));}
+  modal.showModal();dibujarMiniaturas(++generacion);
  }};
 }

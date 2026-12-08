@@ -13,9 +13,9 @@ import {golesEnLinea,relojEnLinea,cambioGol} from './goles-linea.mjs';
 import {sondear} from './media.mjs';
 import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
-import {highlightDeGoles} from './highlight-auto.mjs';
+import {highlightDeGoles,traerDeOriginales,filtrarPorEquipo} from './highlight-auto.mjs';
 import {deducirPendientes,aplicarPendientes,listaPendientes,noPermite,motivoRechazo} from './goles-pendientes.mjs';
-import {validarLinea,periodos,periodosPorMedio,gruposReloj,ajusteValido,velocidadSubida,TRANSICIONES,crearAnimacion} from './linea-modelo.mjs';
+import {validarLinea,periodos,periodosPorMedio,gruposReloj,ajusteValido,velocidadSubida,TRANSICIONES,crearAnimacion,nuevoId} from './linea-modelo.mjs';
 import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso,crearVertical,formaOnda} from './linea-media.mjs';
 import {contenidoResumen,generarResumen,buscarEstadisticas,golesObs,firmaResumen,RESUMEN_S} from './animacion-resumen.mjs';
 import {claveAnon} from './oauth.mjs';
@@ -41,6 +41,21 @@ const VIDEO=/\.(mov|mp4|m4v|mkv|mpg|mpeg|ts|mts|m2ts|avi|wmv|vob|webm)$/i;
 const ENTRETIEMPO_S=8,TRANSICION_S=1;
 // El video del partido va con el marcador en la imagen por defecto (se puede desmarcar).
 const opcionesBase={inicio:true,final:true,resumen:true,entretiempo:true,exacto:false,marcador:true};
+// Marcas para el highlight (pestaña YouTube): cada una apunta a un punto de un video original (medio + segundo tv) con
+// su protagonista (local, visita o ambos). No son items de la línea; se guardan aparte en d.linea.marcasHighlight.
+// Devuelve una lista limpia o lanza un error claro (en español). Máximo 200 marcas.
+const PROTAGONISTAS=['local','visita','ambos'];
+export function validarMarcas(marcas){
+ if(!Array.isArray(marcas))throw Error('Las marcas deben ser una lista.');
+ if(marcas.length>200)throw Error('Demasiadas marcas: el máximo es 200.');
+ return marcas.map(m=>{
+  const protagonista=String(m?.protagonista||'');
+  if(!PROTAGONISTAS.includes(protagonista))throw Error('Protagonista de la marca inválido: usa local, visita o ambos.');
+  const medio=String(m?.medio||'').trim();if(!medio)throw Error('A la marca le falta el video (medio).');
+  const tv=Number(m?.tv);if(!Number.isFinite(tv)||tv<0)throw Error('El tiempo (tv) de la marca es inválido.');
+  const marca={id:String(m?.id||'').trim()||nuevoId(),medio,tv:Math.round(tv*10)/10,protagonista};
+  if(m?.nombre!=null){const n=String(m.nombre).trim();if(n)marca.nombre=n.slice(0,80);}
+  return marca;});}
 export class EditorLinea{
  constructor({completos,log=()=>{},sonda=sondearCompleto,compilarFn=compilarLinea,proxy=crearProxy,foto=miniatura,renderizar=renderOficial,generarResumenFn=generarResumen,obsFn=golesObs,archivoCola=completos?.dir?resolve(completos.dir,'cola-compilacion.json'):null}){Object.assign(this,{completos,log,sonda,compilarFn,proxy,foto,renderizar,generarResumenFn,obsFn,archivoCola});this.duraciones=new Map();this.fotos=Promise.resolve();this.enCola=0;this.restaurarCola();
   this.mesa=new MesaTrabajo({archivo:completos?.dir?resolve(completos.dir,'mesa-trabajo.json'):null,log});
@@ -107,7 +122,7 @@ export class EditorLinea{
   this.datos(j).animacionesResumen=out;this.completos.guardar(j);return out;}
  resumenGenerado(j,modo){const f=j.d.animacionesResumen?.[modo];return f&&fs.existsSync(f)?f:null;}
  trabajo(fixture){const c=this.completos;if(fixture!=null&&fixture!==''){const j=c.trabajos.get(String(fixture));if(!j)throw Error('Partido desconocido: vuelve a cargarlo.');return j;}return c.abrir();}
- datos(j){const d=j.d;d.linea||={medios:[],items:[],opciones:{...opcionesBase}};d.linea.opciones={...opcionesBase,...d.linea.opciones};d.lineaHighlight||={items:[],opciones:{}};return d;}
+ datos(j){const d=j.d;d.linea||={medios:[],items:[],opciones:{...opcionesBase}};d.linea.opciones={...opcionesBase,...d.linea.opciones};d.linea.marcasHighlight||=[];d.lineaHighlight||={items:[],opciones:{}};return d;}
  // Videos del partido: los del PC (en su lugar) y las partes ya copiadas con "Importar videos del partido".
  medios(j){const d=this.datos(j);const partes=j.t.lista().filter(a=>a.completo&&a.duracion>0).map(a=>({id:'parte-'+a.id.slice(0,16),ruta:j.t.ruta(a),nombre:a.nombre,duracion:a.duracion,periodo:a.periodo,origen:'parte',calidad:a.calidad||null,bytes:a.bytes}));
   return [...d.linea.medios.filter(m=>!partes.some(p=>p.ruta===m.ruta)),...partes];}
@@ -118,7 +133,16 @@ export class EditorLinea{
  compilado(j){const u=j.d.unido;if(!u?.archivo||u.fuente?.tipo!=='linea'||!(u.duracion>0)||!fs.existsSync(u.archivo))return null;
   const id='partido-'+createHash('sha1').update(String(u.archivo).toLowerCase()+'|'+(u.creado||'')+'|'+(u.firma||'')).digest('hex').slice(0,12),g=j.d.lineaHighlight?.goles;
   return {id,ruta:u.archivo,nombre:'Partido compilado',duracion:Number(u.duracion),origen:'compilado',orden:-1,periodo:1,incluir:false,goles:g?.medio===id?g.lista||[]:[]};}
- mediosHighlight(j){const cm=this.compilado(j);return [...(cm?[cm]:[]),...j.b.lista().clips.filter(c=>c.tipo!=='var'&&c.archivo&&fs.existsSync(j.b.archivo(c.archivo))).map(c=>({id:'clip-'+c.id,clip:c.id,ruta:j.b.archivo(c.archivo),nombre:c.rotulo||basename(c.archivo,extname(c.archivo)),duracion:Number(c.duracion)||0,tipo:c.tipo,incluir:!!c.incluir,orden:c.orden??0,periodo:c.periodo||1,origen:'clip'})).filter(m=>m.duracion>0)];}
+ // itemsRef: los items que van a referenciar los medios (por defecto los guardados del highlight). Se usa al armar
+ // «Traer highlight» para validar contra los videos ORIGINALES que esos items nuevos van a usar (sin mutar la línea).
+ mediosHighlight(j,itemsRef=null){const cm=this.compilado(j);
+  const base=[...(cm?[cm]:[]),...j.b.lista().clips.filter(c=>c.tipo!=='var'&&c.archivo&&fs.existsSync(j.b.archivo(c.archivo))).map(c=>({id:'clip-'+c.id,clip:c.id,ruta:j.b.archivo(c.archivo),nombre:c.rotulo||basename(c.archivo,extname(c.archivo)),duracion:Number(c.duracion)||0,tipo:c.tipo,incluir:!!c.incluir,orden:c.orden??0,periodo:c.periodo||1,origen:'clip'})).filter(m=>m.duracion>0)];
+  // Videos ORIGINALES del partido traídos con «Traer highlight»: los clips de la línea del highlight que apuntan a un
+  // video del partido lo incluyen aquí (origen 'partido'), para cortarlos al compilar el highlight. No entran al armado
+  // automático (highlight-auto.elegibles los excluye por su origen).
+  const items=itemsRef||j.d.lineaHighlight?.items||[],refs=new Set(items.filter(it=>it.tipo==='clip').map(it=>it.medio)),hay=new Set(base.map(m=>m.id));
+  const traidos=refs.size?this.medios(j).filter(m=>refs.has(m.id)&&!hay.has(m.id)&&fs.existsSync(m.ruta)).map(m=>({id:m.id,ruta:m.ruta,nombre:m.nombre,duracion:Number(m.duracion)||0,periodo:m.periodo||1,origen:'partido',incluir:false})).filter(m=>m.duracion>0):[];
+  return [...base,...traidos];}
  async duracion(ruta){if(!ruta)return null;const st=fs.statSync(ruta),k=ruta+':'+st.mtimeMs;if(!this.duraciones.has(k)){const d=await this.sonda(ruta);this.duraciones.set(k,Number(d.format?.duration)||0);}return this.duraciones.get(k);}
  async piezas(j){const dir=j.d.config.animaciones||carpetaAnimaciones(),p=piezasDisponibles(dir),r={carpeta:dir,logo:!!LOGO};
   for(const k of ['inicio','final','entretiempo'])r[k]=p[k]?{duracion:await this.duracion(p[k]).catch(()=>null),archivo:basename(p[k])}:k==='entretiempo'?{duracion:ENTRETIEMPO_S,archivo:null}:null;
@@ -132,7 +156,7 @@ export class EditorLinea{
  resumenes(j){const h=j.b.lista().highlight;return {resumen1T:j.d.highlight1T?.archivo||null,resumenFinal:h?.estado==='listo'&&h.ruta?h.ruta:null};}
  async estado(fixture){const j=this.trabajo(fixture),d=this.datos(j);
   return {fixture_id:d.partido.fixture_id,partido:d.partido,medios:this.medios(j).map(({ruta,...m})=>({...m,carpeta:ruta.replace(/[\\/][^\\/]*$/,'')})),mediosHighlight:this.mediosHighlight(j).map(({ruta,...m})=>m),piezas:await this.piezas(j),
-   linea:{items:d.linea.items,opciones:d.linea.opciones,huecos:d.linea.huecos||[],faltan:d.linea.faltan||[],automatica:d.linea.automatica||null},lineaHighlight:{items:d.lineaHighlight.items,opciones:d.lineaHighlight.opciones,alcance:d.lineaHighlight.alcance||'final',revision:d.lineaHighlight.revision||0,exportado:d.lineaHighlight.exportado||null},highlight1T:d.highlight1T?{archivo:basename(d.highlight1T.archivo),creado:d.highlight1T.creado,duracion:d.highlight1T.duracion}:null,
+   linea:{items:d.linea.items,opciones:d.linea.opciones,huecos:d.linea.huecos||[],faltan:d.linea.faltan||[],automatica:d.linea.automatica||null,marcasHighlight:d.linea.marcasHighlight||[]},lineaHighlight:{items:d.lineaHighlight.items,opciones:d.lineaHighlight.opciones,alcance:d.lineaHighlight.alcance||'final',revision:d.lineaHighlight.revision||0,exportado:d.lineaHighlight.exportado||null},highlight1T:d.highlight1T?{archivo:basename(d.highlight1T.archivo),creado:d.highlight1T.creado,duracion:d.highlight1T.duracion}:null,
    compilacion:j.compilacion||d.ultimaCompilacion||null,subida:j.progreso||null,subidaHighlight:j.progresoHighlight||null,estado:d.estado,error:d.error||null,
    unido:d.unido?{nombre:basename(d.unido.archivo),duracion:d.unido.duracion,creado:d.unido.creado,linea:d.unido.fuente?.tipo==='linea',marcas:d.unido.marcas||[],cambiado:!!d.unido.firma&&d.unido.firma!==firmaLinea(d.linea)}:null,cola:j.cola||null,mesa:this.mesaEstado(j),mesaActiva:this.mesa.estado(),otraCompilacion:(()=>{const o=this.completos.actual;if(!o||o===j||o.compilacion?.estado!=='trabajando')return null;const p=o.d?.partido||{};return {partido:(p.equipo_local||'')+' vs '+(p.equipo_visitante||''),porcentaje:o.compilacion.porcentaje,detalle:o.compilacion.detalle,restante:o.compilacion.restante};})(),
    highlight:j.b.lista().highlight||null,youtube:d.youtube.video||null,highlightYoutube:d.highlightYoutube.video||null,oauth:this.completos.oauth.estado(),gpu:gpuOcupada()};}
@@ -184,13 +208,21 @@ export class EditorLinea{
  // Se puede guardar mientras compila: la compilación usa la foto de la línea que tomó al empezar.
  guardar(fixture,{tipo='partido',items,opciones={}}){const j=this.trabajo(fixture),d=this.datos(j),compilando=j.compilacion?.estado==='trabajando';
   const highlight=tipo==='highlight',medios=highlight?this.mediosHighlight(j):this.medios(j),limpia=validarLinea(items,medios),dest=highlight?d.lineaHighlight:d.linea;
-  const ops={};for(const k of ['inicio','final','resumen','entretiempo','exacto','marcador','jugadas','vertical'])if(k in opciones)ops[k]=!!opciones[k];
+  const ops={};for(const k of ['inicio','final','resumen','entretiempo','exacto','marcador','jugadas','vertical','transiciones'])if(k in opciones)ops[k]=!!opciones[k];
   // highlight automático: segundos antes/después del gol y duración objetivo (0 = libre)
   for(const [k,min,max] of [['antes',1,60],['despues',0,30],['objetivo',0,1800]])if(k in opciones){const n=Number(opciones[k]);if(Number.isFinite(n))ops[k]=Math.min(max,Math.max(min,Math.round(n*10)/10));}
   const antes=JSON.stringify([dest.items,dest.opciones]);dest.items=limpia;dest.opciones={...dest.opciones,...ops};
   if(!highlight&&!compilando&&antes!==JSON.stringify([dest.items,dest.opciones])&&d.unido?.fuente?.tipo==='linea'){if(d.youtube.video)throw Error('Este partido ya se subió a YouTube: no se cambia la versión publicada.');d.unido=null;d.pedidos={};}
   this.completos.guardar(j);return {ok:true,items:limpia.length};}
- async compilar(fixture,tipo='partido'){const c=this.completos,j=this.trabajo(fixture),d=this.datos(j),highlight=tipo==='highlight';
+ // Marcas para armar el highlight por equipo (pestaña YouTube): se guardan aparte de los items, en d.linea.marcasHighlight.
+ // Recibe la lista completa {marcasHighlight:[...]} (crear o borrar = guardar la lista nueva). Valida y guarda.
+ guardarMarcas(fixture,{marcasHighlight=[]}={}){const j=this.trabajo(fixture),d=this.datos(j);
+  d.linea.marcasHighlight=validarMarcas(marcasHighlight);this.completos.guardar(j);return {ok:true,marcasHighlight:d.linea.marcasHighlight};}
+ // extra (opcional, sólo para «Armar highlight de <equipo>»): {equipo:'local'|'visita', items:[...], salida:'Highlight <Equipo>.mp4'}.
+ // Con extra se compila ESE subconjunto de clips a un archivo propio, sin tocar Highlight.mp4 ni el estado del highlight
+ // completo (no marca j.b.highlight, no exporta a la carpeta de la fecha, no hace la versión vertical). Reusa la misma
+ // infraestructura (c.ocupado, progreso en j.compilacion, compilarLinea).
+ async compilar(fixture,tipo='partido',extra=null){const c=this.completos,j=this.trabajo(fixture),d=this.datos(j),highlight=tipo==='highlight',porEquipo=extra?.equipo||null;
   // Ya compila este partido: se encola UNA compilación más, que toma la línea como esté cuando le toque.
   if(j.compilacion?.estado==='trabajando'){j.cola=tipo;this.guardarCola();this.log('Compilación encolada ('+tipo+').');return {...j.compilacion,encolado:true};}
   // Otro trabajo en curso (la compilación de OTRO partido, una unión o una subida): queda en cola y parte sola.
@@ -202,7 +234,7 @@ export class EditorLinea{
   {const fx=String(d.partido.fixture_id??fixture);if(this.colaGlobal?.some(x=>x.fixture===fx))this.colaGlobal=this.colaGlobal.filter(x=>x.fixture!==fx);}
   if(!highlight)c.editable(j);
   // FOTO de la línea en este momento: se puede seguir editando y guardando mientras compila.
-  const lineaViva=highlight?d.lineaHighlight:d.linea,linea=JSON.parse(JSON.stringify(lineaViva)),firma=firmaLinea(lineaViva);let medios=highlight?this.mediosHighlight(j):this.medios(j);let items=validarLinea(linea.items,medios);
+  const lineaViva=highlight?d.lineaHighlight:d.linea,linea=JSON.parse(JSON.stringify(lineaViva)),firma=firmaLinea(lineaViva);let medios=highlight?this.mediosHighlight(j):this.medios(j);let items=validarLinea(porEquipo?extra.items:linea.items,medios);
   // Partido: reloj y tiempo por CLIP (gruposReloj): cada grupo de clips de un archivo lleva su propio marcador quemado.
   if(!highlight){const g=gruposReloj(items,medios);items=g.items;medios=g.medios;}if(!items.some(it=>it.tipo==='clip'))throw Error('Agrega al menos un clip a la línea de tiempo.');
   // Líneas guardadas antes del bloque «Resumen del partido» (o armadas solas): se agrega antes de la animación final.
@@ -215,27 +247,30 @@ export class EditorLinea{
   try{if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items,{...(linea.ajustesReloj||{})},medios);}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}
    j.control.signal.throwIfAborted();}
   catch(e){const cancelado=j.control?.signal.aborted;j.cola=null;c.ocupado=false;c.actual=null;j.control=null;j.compilacion=cancelado?{tipo,estado:'cancelado',mensaje:'Compilación cancelada.'}:null;this.guardarCola();if(cancelado)return j.compilacion;throw e;}
-  const alcance1T=highlight&&linea.alcance==='1T';
-  const salida=highlight?resolve(j.b.dir,alcance1T?'Highlight 1T.mp4':'Highlight.mp4'):resolve(j.b.dir,nombreSeguro(basename(j.b.dir)+' - Partido completo')+'.mp4');
+  const alcance1T=highlight&&!porEquipo&&linea.alcance==='1T';
+  const salida=porEquipo?resolve(j.b.dir,extra.salida):highlight?resolve(j.b.dir,alcance1T?'Highlight 1T.mp4':'Highlight.mp4'):resolve(j.b.dir,nombreSeguro(basename(j.b.dir)+' - Partido completo')+'.mp4');
   if(!highlight){d.unido=null;d.pedidos={};}d.estado=highlight?d.estado:'Compilando la línea de tiempo';c.guardar(j);
   const trabajo=(async()=>{try{
     if(!highlight)j.compilacion={...j.compilacion,detalle:'Preparando las placas oficiales (resumen del 1T y del partido)'};
     const placas=highlight?{}:await this.placas(j,j.control.signal);
     const r=await this.compilarFn({items,medios,salida,modo:highlight?'highlight':'partido',exacto:!!linea.opciones.exacto,quemar,animaciones:d.config.animaciones||carpetaAnimaciones(),signal:j.control.signal,periodos:periodos(items),resumenes:this.resumenes(j),placas,alProgreso:p=>{j.compilacion={...j.compilacion,...p};}});
     if(alcance1T){d.highlight1T={archivo:salida,creado:new Date().toISOString(),duracion:r.duracion,clips:items.filter(it=>it.tipo==='clip').length};}
-    else if(highlight){j.b.highlight({estado:'listo',archivo:basename(salida),ruta:salida,creado:new Date().toISOString(),clips:items.filter(it=>it.tipo==='clip').length,fps:60,diseno:'linea de tiempo',obsoleto:false,aviso:null,fuentes:['linea']});}
+    else if(highlight&&!porEquipo){j.b.highlight({estado:'listo',archivo:basename(salida),ruta:salida,creado:new Date().toISOString(),clips:items.filter(it=>it.tipo==='clip').length,fps:60,diseno:'linea de tiempo',obsoleto:false,aviso:null,fuentes:['linea']});}
     // Versión vertical 9:16 para redes (Instagram/TikTok): la misma edición, fondo desenfocado y la cancha entera al centro.
-    if(highlight&&linea.opciones?.vertical){const sv=salida.replace(/\.mp4$/i,' vertical 9x16.mp4');j.compilacion={...j.compilacion,porcentaje:99,etapa:'codificando',detalle:'Versión vertical 9:16 para redes',restante:null};
+    if(highlight&&!porEquipo&&linea.opciones?.vertical){const sv=salida.replace(/\.mp4$/i,' vertical 9x16.mp4');j.compilacion={...j.compilacion,porcentaje:99,etapa:'codificando',detalle:'Versión vertical 9:16 para redes',restante:null};
      await crearVertical(salida,sv,{signal:j.control.signal,duracion:r.duracion,alAvance:f=>{j.compilacion={...j.compilacion,detalle:`Versión vertical 9:16 para redes · ${Math.round(f*100)} %`};}});r.vertical=sv;}
     // Sólo el PARTIDO deja su video como «unido». (Antes este else colgaba del if de la versión vertical: compilar un
     // highlight sin «vertical» reemplazaba el video del partido por Highlight.mp4 y lo dejaba «listo para subir».)
     else if(!highlight){d.unido={archivo:salida,metodo:'linea de tiempo',duracion:r.duracion,duraciones:r.duraciones,calidad:r.calidad,marcas:r.marcas,creado:new Date().toISOString(),fuente:{tipo:'linea',texto:'Línea de tiempo del editor'+(linea.opciones.marcador?' con marcador':'')},recortes:[],avisos:[],firma};d.estado='Partido unido, listo para subir';d.error=null;}
     // También en la carpeta común de la fecha (compilados.mjs): «Edición 9 / Fecha 6 / Liga Cerritos 9°edición ｜ Fecha 6° ｜
     // A vs B.mp4» y «Highlight A vs B.mp4». Enlace duro: no ocupa espacio; el video sigue en la carpeta del partido.
-    const tipoEx=highlight?(alcance1T?'highlight1T':'highlight'):'partido',pEx=partidoDe(j);
-    const ex=await exportarTrabajo({raiz:j.b.raiz,partido:pEx,archivo:salida,tipo:tipoEx,log:this.log});
-    const exV=r.vertical?await exportarTrabajo({raiz:j.b.raiz,partido:pEx,archivo:r.vertical,tipo:tipoEx,vertical:true,log:this.log}):null;
-    if(!highlight&&d.unido&&ex.exportado)d.unido.exportado=ex.exportado.relativa;
+    // El highlight por equipo NO va a la carpeta común de la fecha (no pisa «Highlight A vs B.mp4»): queda sólo en la
+    // carpeta del partido. El resto (partido y highlight completo) sí se exporta como siempre.
+    let ex={},exV=null;
+    if(!porEquipo){const tipoEx=highlight?(alcance1T?'highlight1T':'highlight'):'partido',pEx=partidoDe(j);
+     ex=await exportarTrabajo({raiz:j.b.raiz,partido:pEx,archivo:salida,tipo:tipoEx,log:this.log});
+     exV=r.vertical?await exportarTrabajo({raiz:j.b.raiz,partido:pEx,archivo:r.vertical,tipo:tipoEx,vertical:true,log:this.log}):null;
+     if(!highlight&&d.unido&&ex.exportado)d.unido.exportado=ex.exportado.relativa;}
     j.compilacion={...j.compilacion,estado:'listo',porcentaje:100,restante:0,archivo:basename(salida),...(r.vertical?{vertical:basename(r.vertical)}:{}),...(ex.exportado?{exportado:ex.exportado.relativa}:{}),duracion:r.duracion,fin:new Date().toISOString(),avisos:[avisoMarcador,highlight?null:this.avisoMarcador,highlight||placas.final?null:'Sin placas oficiales (resumen 1T y del partido): revisa Chrome/Edge y la conexión',ex.aviso,exV?.aviso].filter(Boolean)};
    }catch(e){const cancelado=j.control?.signal.aborted;j.compilacion={...j.compilacion,estado:cancelado?'cancelado':'error',mensaje:cancelado?'Compilación cancelada.':e.message};if(!highlight)d.estado=cancelado?'Compilación cancelada':'Requiere atención';if(!cancelado)this.log('Compilar línea: '+e.message);}
    finally{d.ultimaCompilacion=j.compilacion;c.ocupado=false;c.actual=null;j.control=null;c.guardar(j);this.guardarCola();
@@ -414,6 +449,46 @@ export class EditorLinea{
   this.completos.guardar(j);this.log(`Highlight desde el partido: ${r.clips} clip(s), ${r.goles.length} gol(es), ${r.total} s`+(avisos.length?' · sin '+avisos.join('; '):''));
   let compilacion=null;if(compilar)compilacion=await this.compilar(fixture,'highlight');
   return {ok:true,...resumen,compilacion};}
+ // «Traer highlight» (fase A): arma la línea del highlight con un clip por GOL de la planilla y por MARCA manual,
+ // cortado de los VIDEOS ORIGINALES de la línea del partido (NO hace falta compilar antes). `antes`/`despues` = segundos
+ // antes y después de cada gol/marca. Cada clip lleva su `protagonista` (gol = lado que anotó; marca = el elegido). Sólo
+ // ARMA la línea del highlight (orden cronológico, con transiciones); la compilación la hace el botón «Compilar
+ // highlight». Sin `confirmado`, si ya hay un highlight armado devuelve {confirmar} para preguntar.
+ async traerHighlight(fixture,{antes=8,despues=4,confirmado=false}={}){const j=this.trabajo(fixture),d=this.datos(j);
+  if(j.compilacion?.estado==='trabajando'||j.compilacion?.estado==='en_cola')throw Error(j.compilacion.tipo==='highlight'?'El highlight ya se está compilando.':'Espera a que termine de compilar el video del partido.');
+  const prev=await this.marcadorPrevia(fixture);if(!prev.ok)throw Error(prev.mensaje);
+  const marcas=d.linea.marcasHighlight||[];
+  if(!prev.goles.length&&!marcas.length)throw Error('La planilla no tiene goles y no hay marcas de highlight: no hay nada que traer.');
+  const rot=g=>`Gol ${g.minuto??'?'}'${g.jugador?' '+g.jugador:''}${g.equipo?' ('+g.equipo+')':''}`;
+  const goles=prev.goles.map(g=>({id:g.id,medio:g.medio,tv:g.tv,lado:g.lado,nombre:rot(g)}));
+  const mk=marcas.map(m=>({id:m.id,medio:m.medio,tv:m.tv,protagonista:m.protagonista,nombre:m.nombre||('Jugada marcada ('+m.protagonista+')')}));
+  const p=await this.piezas(j),r=traerDeOriginales({goles,marcas:mk,medios:this.medios(j),antes,despues,transicion:n=>p.transiciones?.[n-1]?.duracion||1});
+  const avisos=r.omitidos.map(o=>`${o.nombre||'Una jugada'}: ${o.motivo}`);
+  if(!r.clips)throw Error('No se pudo traer ningún clip de los goles ni de las marcas. '+avisos.join('; '));
+  const resumen={clips:r.clips,goles:prev.goles.length,marcas:marcas.length,omitidos:r.omitidos,avisos,total:r.total,antes:r.antes,despues:r.despues};
+  if(d.lineaHighlight.items.some(it=>it.tipo==='clip')&&!confirmado)return {ok:false,confirmar:true,...resumen,mensaje:`Ya hay un highlight armado (${d.lineaHighlight.items.filter(it=>it.tipo==='clip').length} clips). ¿Reemplazarlo por ${r.clips} clip${r.clips===1?'':'s'} traído${r.clips===1?'':'s'} de los goles y marcas (${r.antes} s antes y ${r.despues} s después)?`};
+  // valida contra los medios del highlight CON los videos originales que los items nuevos van a usar (sin mutar la línea)
+  d.lineaHighlight.items=validarLinea(r.items,this.mediosHighlight(j,r.items));
+  d.lineaHighlight.opciones={...d.lineaHighlight.opciones,antes:r.antes,despues:r.despues};
+  delete d.lineaHighlight.alcance;delete d.lineaHighlight.goles;
+  d.lineaHighlight.revision=(d.lineaHighlight.revision||0)+1;d.lineaHighlight.exportado={creado:new Date().toISOString(),origen:'traido',...resumen};
+  this.completos.guardar(j);this.log(`Traer highlight: ${r.clips} clip(s) de ${prev.goles.length} gol(es) y ${marcas.length} marca(s), ${r.total} s`+(avisos.length?' · sin '+avisos.join('; '):''));
+  return {ok:true,...resumen};}
+ // «Armar highlight de <equipo>» (fase B): compila DIRECTO un video con sólo los clips de un equipo del highlight ya
+ // armado (protagonista === equipo || 'ambos'). Toma d.lineaHighlight.items, los filtra con filtrarPorEquipo, y compila
+ // ese subconjunto por el MISMO camino que «Compilar highlight» (compilar modo highlight) a un archivo propio
+ // «Highlight <Equipo>.mp4». NO sobrescribe Highlight.mp4 ni cambia d.lineaHighlight (el subconjunto va por `extra`, no
+ // se guarda). Si no queda ningún clip de ese equipo, error claro.
+ async compilarHighlightEquipo(fixture,{equipo}={}){const j=this.trabajo(fixture),d=this.datos(j);
+  if(equipo!=='local'&&equipo!=='visita')throw Error('Elige el equipo del highlight (local o visita).');
+  if(j.compilacion?.estado==='trabajando'||j.compilacion?.estado==='en_cola')throw Error(j.compilacion.tipo==='highlight'?'El highlight ya se está compilando.':'Espera a que termine de compilar el video del partido.');
+  if(this.completos.ocupado)throw Error('Espera a que termine el trabajo actual.');
+  const nombre=equipo==='visita'?(d.partido.equipo_visitante||'Visita'):(d.partido.equipo_local||'Local');
+  const p=await this.piezas(j),items=filtrarPorEquipo(d.lineaHighlight.items||[],equipo,n=>p.transiciones?.[n-1]?.duracion||1);
+  if(!items.some(it=>it.tipo==='clip'))throw Error('No hay clips de '+nombre+' en el highlight.');
+  const salida='Highlight '+nombreSeguro(nombre)+'.mp4';
+  this.log(`Armar highlight de ${nombre}: ${items.filter(it=>it.tipo==='clip').length} clip(s) -> ${salida}`);
+  return this.compilar(fixture,'highlight',{equipo,items,salida,nombre});}
  // Highlight a YouTube (el partido usa la acción «subir» de siempre). Progreso con MB, velocidad y enlace final.
  subirHighlight(fixture,{privacidad}={}){const c=this.completos,j=this.trabajo(fixture),d=this.datos(j),h=j.b.lista().highlight;
   if(c.ocupado)throw Error('Espera a que termine el trabajo actual.');if(!h?.ruta||h.estado!=='listo'||!fs.existsSync(h.ruta))throw Error('Primero compila el highlight.');
@@ -464,7 +539,9 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   else if(ruta==='mesa/renombrar')json(editor.mesa.renombrarMesa(d.clave,d.nombre));
   else if(ruta==='mesa/borrar-guardada')json(editor.mesa.borrarMesa(d.clave));
   else if(ruta==='guardar')json(editor.guardar(fx,d));
+  else if(ruta==='marcas')json(editor.guardarMarcas(fx,d));
   else if(ruta==='compilar')json(await editor.compilar(fx,d.tipo));
+  else if(ruta==='compilar-equipo')json(await editor.compilarHighlightEquipo(fx,d));
   else if(ruta==='cancelar')json(editor.cancelar(fx));
   else if(ruta==='proxy')json(editor.pedirProxy(fx,d.id));
   else if(ruta==='ajuste-reloj')json(editor.ajustarReloj(fx,d));
@@ -472,6 +549,7 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   else if(ruta==='goles-pendientes')json(await editor.enviarGolesPendientes(fx,d));
   else if(ruta==='animaciones')json(editor.prepararAnimaciones(fx));
   else if(ruta==='exportar-highlight')json(await editor.exportarHighlight(fx,d));
+  else if(ruta==='traer-highlight')json(await editor.traerHighlight(fx,d));
   else if(ruta==='subir-highlight')json(editor.subirHighlight(fx,d));
   else if(ruta==='carpeta'){abrirCarpeta(editor.trabajo(fx).b.dir);json({ok:true});}
   else json({error:'Ruta desconocida.'},404);

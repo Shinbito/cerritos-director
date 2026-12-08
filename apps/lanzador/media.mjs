@@ -6,13 +6,45 @@ import {codecMaximo,colorOriginal,medirCalidad,tasa} from './calidad.mjs';
 import {fuentesExportacion,avisoRespaldo} from './originales-clips.mjs';
 import {sondearCompleto} from './partido-media.mjs';
 import {registrar} from './procesos.mjs';
+import {velocidadDe,volumenDbDe} from './linea-modelo.mjs';
 export function sondear(archivo){const exe=FFMPEG==='ffmpeg'?'ffprobe':resolve(dirname(FFMPEG),process.platform==='win32'?'ffprobe.exe':'ffprobe');return new Promise((ok,fallo)=>{try{execFile(exe,['-v','error','-select_streams','v:0','-show_entries','stream=avg_frame_rate:format=duration','-of','json',archivo],{windowsHide:true,timeout:5000},(e,s)=>{if(e)return fallo(e);try{const d=JSON.parse(s),[n,q]=d.streams[0].avg_frame_rate.split('/').map(Number);ok({fps:q?n/q:0,duracion:Number(d.format.duration)});}catch(e){fallo(e);}});}catch(e){fallo(e);}});}
 // Vivo (VAR, repetir jugada, recortes de la biblioteca): debe estar listo en segundos. Las exportaciones usan codecMaximo.
 export const codec=(mac=process.platform==='darwin')=>mac?['-c:v','h264_videotoolbox','-b:v','20M','-allow_sw','1']:['-c:v','libx264','-preset','ultrafast','-crf','18','-threads','2'];
 // Exportaciones largas (highlight, Reel): en Mac el motor de medios de Apple (no la GPU de la deteccion) con bitrate >= original.
 const exportar=v=>codecMaximo(v,{mac:process.platform==='darwin'});
 export function ejecutar(args,{cwd,signal}={}){return new Promise((ok,fallo)=>{const p=registrar(spawn(FFMPEG,['-hide_banner','-loglevel','error','-y',...args],{cwd,signal,windowsHide:true,stdio:['ignore','ignore','pipe']}));try{os.setPriority(p.pid,os.constants.priority.PRIORITY_BELOW_NORMAL);}catch{}let e='';p.stderr.on('data',b=>e=(e+b).slice(-1800));p.on('error',fallo);p.on('exit',c=>c?fallo(Error(e.trim()||'ffmpeg '+c)):ok());});}
-export function argsRecorte(entrada,salida,inicio,fin){if(!Number.isFinite(inicio)||!Number.isFinite(fin)||inicio<0||fin<=inicio)throw Error('Recorte inválido.');return ['-i',entrada,'-ss',String(inicio),'-t',String(fin-inicio),'-an','-fps_mode','passthrough',...codec(),'-pix_fmt','yuv420p','-video_track_timescale','60000','-movflags','+faststart',salida];}
+// Cadena de atempo para cambiar la velocidad del audio. atempo solo acepta 0.5–2.0, así que se encadena:
+// 4× = [2,2]; 0.25× = [0.5,0.5]; 1× = [] (no hace falta). El producto de la cadena es la velocidad pedida.
+export function cadenaAtempo(velocidad){
+ let v=Number(velocidad);if(!(v>0))v=1;const f=[];
+ while(v>2+1e-9){f.push(2);v/=2;}
+ while(v<0.5-1e-9){f.push(0.5);v*=2;}
+ if(Math.abs(v-1)>1e-9)f.push(Math.round(v*1e6)/1e6);
+ return f;
+}
+// Función PURA (sin ffmpeg): arma los filtros para hornear velocidad y volumen en un recorte.
+// Devuelve {vf,af,cadenaAtempo,vel,db}. vf/af son null cuando no cambian nada (velocidad 1 y 0 dB => copia).
+//  - vf: video, setpts=PTS/velocidad (acelera o ralentiza).
+//  - af: audio, cadena de atempo (velocidad) + volume=<db>dB (sube/baja el volumen).
+export function filtrosEdicion({velocidad=1,volumen_db=0}={}){
+ const vel=velocidadDe(velocidad),db=volumenDbDe(volumen_db);
+ const cadena=cadenaAtempo(vel);
+ const vf=vel!==1?`setpts=PTS/${vel}`:null;
+ const partesAf=[...cadena.map(x=>`atempo=${x}`),...(db!==0?[`volume=${db}dB`]:[])];
+ const af=partesAf.length?partesAf.join(','):null;
+ return {vf,af,cadenaAtempo:cadena,vel,db};
+}
+export function argsRecorte(entrada,salida,inicio,fin,edicion={}){
+ if(!Number.isFinite(inicio)||!Number.isFinite(fin)||inicio<0||fin<=inicio)throw Error('Recorte inválido.');
+ const {vf,af}=filtrosEdicion(edicion),dur=fin-inicio;
+ // Sin cambios de velocidad ni volumen: mismo comportamiento de siempre (recorte mudo, corte exacto por recodificación).
+ if(!vf&&!af)return ['-i',entrada,'-ss',String(inicio),'-t',String(dur),'-an','-fps_mode','passthrough',...codec(),'-pix_fmt','yuv420p','-video_track_timescale','60000','-movflags','+faststart',salida];
+ // Hornea velocidad y/o volumen: el recorte (trim en el filtro, exacto) se hace antes de escalar los tiempos.
+ // Se recodifica video (libx264/videotoolbox) y audio (aac). La duración de salida = (fin-inicio)/velocidad.
+ const vfull=`trim=start=${inicio}:duration=${dur},setpts=PTS-STARTPTS${vf?','+vf:''}`;
+ const afull=`atrim=start=${inicio}:duration=${dur},asetpts=PTS-STARTPTS,${af}`;
+ return ['-i',entrada,'-vf',vfull,'-af',afull,'-fps_mode','passthrough',...codec(),'-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-ar','48000','-ac','2','-video_track_timescale','60000','-movflags','+faststart',salida];
+}
 // En TS la busqueda rapida salta fotogramas clave. Decodificar antes de -ss evita perder la jugada.
 // sobra: segundos del final que se descartan (VAR: lo grabado después del instante del pedido, var.mjs sobraCorte).
 export function argsUltimos(entrada,salida,segundos,duracion,sobra=0){

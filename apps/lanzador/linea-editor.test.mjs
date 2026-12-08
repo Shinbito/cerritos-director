@@ -1,5 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import {resolve} from 'node:path';import {execFileSync} from 'node:child_process';
-import {EditorLinea} from './linea-editor.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import {resolve,basename} from 'node:path';import {execFileSync} from 'node:child_process';
+import {EditorLinea,validarMarcas} from './linea-editor.mjs';
 import {crearClip,conTransiciones} from './linea-modelo.mjs';
 let ffmpeg=true;try{execFileSync('ffmpeg',['-version'],{stdio:'ignore'});}catch{ffmpeg=false;}
 const pausa=ms=>new Promise(r=>setTimeout(r,ms));
@@ -41,6 +41,55 @@ test('editor: rutas del PC, errores claros, cancelar y videos que no existen',{s
   await ed.compilar(7,'partido');assert.equal((await ed.compilar(7,'partido')).encolado,true,'la segunda se encola');assert.equal(j.cola,'partido');await ed.cancelar(7);await ed.ultimo;assert.ok(['cancelado','listo'].includes(j.compilacion.estado));
   fs.renameSync(m.ruta,m.ruta+'.movido');await ed.compilar(7,'partido');await ed.ultimo;assert.equal(j.compilacion.estado,'error');assert.match(j.compilacion.mensaje,/No encuentro el video/);
   assert.equal(completos.ocupado,false);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('marcas highlight: validarMarcas limpia, pone id y rechaza lo inválido',()=>{
+ const r=validarMarcas([{medio:'pc-1',tv:12.34,protagonista:'local'},{medio:'pc-1',tv:30,protagonista:'ambos',nombre:'  Golazo  '},{id:'fija',medio:'pc-2',tv:0,protagonista:'visita'}]);
+ assert.equal(r.length,3);assert.ok(r[0].id,'genera id si falta');assert.equal(r[0].tv,12.3,'redondea tv a un decimal');assert.equal(r[1].nombre,'Golazo','recorta el nombre');assert.equal(r[2].id,'fija','conserva el id dado');
+ assert.throws(()=>validarMarcas([{medio:'pc-1',tv:1,protagonista:'arbitro'}]),/protagonista/i);
+ assert.throws(()=>validarMarcas([{medio:'pc-1',tv:-1,protagonista:'local'}]),/tiempo|tv/i);
+ assert.throws(()=>validarMarcas([{medio:'',tv:1,protagonista:'local'}]),/video|medio/i);
+ assert.throws(()=>validarMarcas('x'),/lista/i);
+ assert.throws(()=>validarMarcas(Array.from({length:201},()=>({medio:'pc-1',tv:1,protagonista:'local'}))),/máximo|200/i);
+});
+test('editor: guardarMarcas guarda en d.linea.marcasHighlight y estado las devuelve',async()=>{
+ const j={b:{dir:'',lista:()=>({highlight:null,clips:[]})},d:{partido:{fixture_id:9,equipo_local:'A',equipo_visitante:'B'},config:{},linea:{medios:[],items:[],opciones:{}},lineaHighlight:{items:[],opciones:{}},youtube:{},highlightYoutube:{}},t:{lista:()=>[]}};
+ let guardados=0;const ed=new EditorLinea({completos:{trabajos:new Map([['9',j]]),abrir:()=>j,guardar(){guardados++;},actual:null,ocupado:false,oauth:{estado:()=>({configurado:false,conectado:false})}}});
+ const r=ed.guardarMarcas(9,{marcasHighlight:[{medio:'pc-1',tv:12,protagonista:'local'},{medio:'pc-1',tv:40,protagonista:'ambos'}]});
+ assert.equal(r.ok,true);assert.equal(r.marcasHighlight.length,2);assert.ok(guardados>0,'persiste con completos.guardar');
+ assert.equal(j.d.linea.marcasHighlight.length,2,'quedan en d.linea.marcasHighlight');
+ const e=await ed.estado(9);assert.equal(e.linea.marcasHighlight.length,2,'estado incluye las marcas');
+ assert.equal(ed.guardarMarcas(9,{marcasHighlight:[]}).marcasHighlight.length,0,'borrar todas = guardar lista vacía');
+ assert.deepEqual((await ed.estado(9)).linea.marcasHighlight,[]);
+});
+test('editor: «Armar highlight de <equipo>» compila sólo los clips del equipo (y «ambos») a un archivo propio, sin tocar el highlight completo',async()=>{
+ const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-equipo-'));
+ try{for(const f of ['a.mp4','b.mp4','c.mp4'])fs.writeFileSync(resolve(dir,f),'x');
+  // Línea del highlight ya armada: 3 clips con protagonista (a=local, b=visita, c=ambos) y transiciones.
+  const mk=(id,prot)=>{const cl=crearClip({id:'clip-'+id,duracion:30,nombre:id});cl.protagonista=prot;return cl;};
+  const hitems=conTransiciones([mk('a','local'),mk('b','visita'),mk('c','ambos')],1);const hitemsCopia=JSON.parse(JSON.stringify(hitems));
+  let hl=null;const b={dir,archivo:n=>resolve(dir,n),highlight:h=>{hl=h;},lista:()=>({highlight:hl,clips:[
+   {id:'a',tipo:'gol',archivo:'a.mp4',duracion:30,incluir:true,orden:0,rotulo:'A'},
+   {id:'b',tipo:'gol',archivo:'b.mp4',duracion:30,incluir:true,orden:1,rotulo:'B'},
+   {id:'c',tipo:'jugada',archivo:'c.mp4',duracion:30,incluir:true,orden:2,rotulo:'C'}]})};
+  const j={b,d:{partido:{fixture_id:7,equipo_local:'Cuervos',equipo_visitante:'3 Leches'},config:{animaciones:resolve(dir,'sin-anim')},
+   linea:{medios:[],items:[],opciones:{}},lineaHighlight:{items:hitems,opciones:{}},youtube:{},highlightYoutube:{},pedidos:{}},t:{lista:()=>[]}};
+  const captura=[];const compilarFn=async({items,salida,modo})=>{captura.push({modo,salida:basename(salida),clips:items.filter(i=>i.tipo==='clip').map(i=>i.medio)});return {duracion:5,duraciones:[],marcas:[],calidad:null};};
+  const ed=new EditorLinea({completos:{trabajos:new Map([['7',j]]),abrir:()=>j,guardar(){},editable(){},ocupado:false,actual:null,oauth:{estado:()=>({configurado:false,conectado:false})}},compilarFn});
+  await ed.compilarHighlightEquipo(7,{equipo:'local'});await ed.ultimo;
+  assert.equal(j.compilacion.estado,'listo',j.compilacion.mensaje);assert.equal(captura.length,1);
+  assert.equal(captura[0].modo,'highlight');assert.deepEqual(captura[0].clips,['clip-a','clip-c'],'local = su clip + el de «ambos»');
+  assert.equal(captura[0].salida,'Highlight Cuervos.mp4');assert.equal(j.compilacion.archivo,'Highlight Cuervos.mp4');
+  assert.equal(hl,null,'no marca el highlight completo (j.b.highlight)');
+  assert.deepEqual(j.d.lineaHighlight.items,hitemsCopia,'no cambia d.lineaHighlight guardado');
+  // Visita: su clip + el de «ambos», a otro archivo.
+  await ed.compilarHighlightEquipo(7,{equipo:'visita'});await ed.ultimo;
+  assert.deepEqual(captura[1].clips,['clip-b','clip-c']);assert.equal(captura[1].salida,'Highlight 3 Leches.mp4');
+  // Sin clips del equipo: error claro (y no compila).
+  j.d.lineaHighlight.items=conTransiciones([mk('a','local')],1);
+  await assert.rejects(ed.compilarHighlightEquipo(7,{equipo:'visita'}),/No hay clips de 3 Leches/);
+  await assert.rejects(ed.compilarHighlightEquipo(7,{equipo:'ambos'}),/local o visita|local.*visita/i);
+  assert.equal(captura.length,2,'los casos de error no llaman a compilar');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('editor: importar por bloques valida el total y no pisa otro video con el mismo nombre',async()=>{

@@ -125,9 +125,10 @@ export class Biblioteca {
   }
   this.#cambio();this.#guardar();return {ok:true};
  }
- proponer(id,{archivo,inicio,fin}){
+ // velocidad y volumen_db ya vienen horneados en el archivo del recorte; se guardan para mostrarlos si se reabre.
+ proponer(id,{archivo,inicio,fin,velocidad=1,volumen_db=0}){
   const c=this.clip(id);this.archivo(archivo);if(!Number.isFinite(inicio)||!Number.isFinite(fin)||inicio<0||fin<=inicio||fin>c.duracion)throw Error('Recorte inválido.');
-  this.cancelar(id);c.propuesta={archivo,inicio,fin};this.#guardar();return structuredClone(c);
+  this.cancelar(id);c.propuesta={archivo,inicio,fin,velocidad,volumen_db};this.#guardar();return structuredClone(c);
  }
  cancelar(id){const c=this.clip(id);if(c.propuesta){fs.rmSync(this.archivo(c.propuesta.archivo),{force:true});c.propuesta=null;this.#guardar();}return {ok:true};}
  confirmar(id){
@@ -137,7 +138,9 @@ export class Biblioteca {
   const respaldo=this.auxiliar('respaldo/'+c.id+'-'+randomUUID()+'.mp4');this.#mover(archivo,respaldo);
   try{this.#mover(propuesta.archivo,archivo);}catch(e){this.#mover(respaldo,archivo);throw e;}
   c.derivados=[...(c.derivados||[]),respaldo];if(!c.recorte)c.original=respaldo;
-  c.recorte={inicio:base+propuesta.inicio,fin:base+propuesta.fin};c.duracion=propuesta.fin-propuesta.inicio;c.propuesta=null;this.#cambio();this.#guardar();return structuredClone(c);
+  // Al cambiar la velocidad cambia la duración real del clip = (fin-inicio)/velocidad (así highlight, Instagram y «Ver clip» usan el largo correcto).
+  const velocidad=propuesta.velocidad>0?propuesta.velocidad:1;
+  c.recorte={inicio:base+propuesta.inicio,fin:base+propuesta.fin};c.duracion=Math.round((propuesta.fin-propuesta.inicio)/velocidad*1000)/1000;c.propuesta=null;this.#cambio();this.#guardar();return structuredClone(c);
  }
  borrar(id){
   const c=this.clip(id);const nombres=new Set([c.archivo,c.original,c.miniatura,c.propuesta?.archivo,...(c.derivados||[]),...c.archivos.map(a=>a.archivo)].filter(Boolean));

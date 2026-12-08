@@ -1,5 +1,29 @@
 # Director de escena Cerritos
 
+## Editor, Highlight y protagonista por equipo — 08-12-2026
+
+Ronda pedida por el dueño (coordinada con subagentes). Resumen:
+- **Editor «Editar recorte»** (editor-clips.mjs + media.mjs): volumen en dB y velocidad por clip, horneados al confirmar
+  el recorte (`argsRecorte` con `filtrosEdicion`: video `setpts=PTS/vel`, audio cadena `atempo` + `volume=XdB`;
+  `cadenaAtempo` encadena fuera de 0.5–2). `biblioteca.confirmar` guarda la duración real = (fin−inicio)/velocidad. Llega
+  al highlight de la LÍNEA DE TIEMPO (usa c.archivo+c.duracion); NO al `armarHighlight` viejo ni Instagram (re-cortan del
+  original — pendiente opcional).
+- **Highlight (clips-vista.mjs)**: calendario por fecha con `crearSelectorFecha` (`/liga/partidos`,`/liga/escudos`) para
+  elegir partido pasado y borrar clips malos.
+- **Línea de tiempo (linea-vista.mjs + linea-modelo.mjs + linea-editor.mjs)**:
+  - clips aceptan `velocidad`/`volumen_db`/`protagonista` (validarLinea los preserva vía `extrasClip`).
+  - Highlight: interruptor `ops.transiciones` («Transiciones con el logo»); backend lo persiste (whitelist de opciones).
+  - Partido: botones «Pegar animación de inicio/cierre»; «⭐ Marcar highlight» crea marcas con protagonista en
+    `d.linea.marcasHighlight` (ruta `/partido-completo/linea/marcas`, `validarMarcas`/`guardarMarcas`).
+  - «Traer highlight» (`traerHighlight`, ruta `/partido-completo/linea/traer-highlight`): un clip por gol
+    (`marcadorPrevia`) + por marca, ventana antes/después sobre los videos ORIGINALES (sin compilar); `mediosHighlight`
+    los expone con origen 'partido' (excluidos del auto-armado en `elegibles`). Protagonista: gol=lado, marca=su valor.
+  - Protagonista por clip editable en el Highlight; botones «Armar highlight de [equipo]»
+    (`compilarHighlightEquipo`, ruta `/partido-completo/linea/compilar-equipo`, helper puro `filtrarPorEquipo`,
+    'ambos' entra en los dos) → «Highlight <Equipo>.mp4» sin pisar el completo (`compilar()` generalizado con `extra`).
+- **382/382 node:test.** Falta compilar/probar en el Mac. Pendiente opcional (T7): volumen/velocidad también en
+  `armarHighlight`/Instagram.
+
 ## Seguridad integrada al final — 06-12-2026
 
 La rama seguridad-director (3436e59) quedó dentro de director-camara-pro-0612. Toda llamada del Director a 8095/8096/8767
