@@ -321,17 +321,20 @@ export class EditorLinea{
   return golesEnLinea(items,porMedio,planilla?.goles||[],{largo1t:LARGO_1T,nombres}).map(({gol,...x})=>({...x,equipo:nombreEquipo(x.autor),suma:nombreEquipo(x.lado)}));}
  // Tarjetas sobre la línea, igual que los goles. Sin hora conocida: t null (se ubican con «Fue aquí»).
  tarjetasLinea(j,items,porMedio,planilla){const l=tarjetasPartido(j.d.partido,planilla),pos=golesEnLinea(items,porMedio,l,{largo1t:LARGO_1T});
-  return l.map((x,i)=>({...x,t:x.minuto==null?null:pos[i].t,movida:!!j.d.tarjetasTiempo?.[String(x.id)],...(x.minuto==null?{motivo:'sin minuto en la planilla'}:pos[i].t==null?{motivo:pos[i].motivo}:{})}));}
+  return l.map((x,i)=>({...x,t:x.minuto==null?null:pos[i].t,movida:!!j.d.tarjetasTiempo?.[String(x.id)],enLiga:!!j.d.tarjetasTiempo?.[String(x.id)]?.enLiga,...(x.minuto==null?{motivo:'sin minuto en la planilla'}:pos[i].t==null?{motivo:pos[i].motivo}:{})}));}
  // Reloj del partido en el instante t de la línea (para mover goles y tarjetas).
  async relojLinea(fixture,t,que){if(!Number.isFinite(t))throw Error('Tiempo inválido.');const j=this.trabajo(fixture),prev=await this.marcadorPrevia(fixture);if(!prev.ok)throw Error(prev.mensaje);const v=relojEnLinea(gruposReloj(this.datos(j).linea.items,this.medios(j)).items,prev.porMedio,t,{largo1t:LARGO_1T});
   if(!v)throw Error('Pon el cabezal sobre un video del partido (no en una animación).');if(!v.corre)throw Error('En ese punto el reloj del partido está detenido (pausa, VAR o antes del saque): elige el momento '+que+' con el reloj corriendo.');return {periodo:v.periodo,minuto:v.minuto,segundo:v.segundo};}
- // Nuevo tiempo de una tarjeta desde el instante t de la línea. Sólo en el proyecto (la liga no permite cambiarlo).
- async moverTarjeta(fixture,{tarjeta_id,t}={}){const j=this.trabajo(fixture),d=this.datos(j),planilla=await this.completos.planillaDe(j).catch(()=>null);
+ // Nuevo tiempo de una tarjeta desde el instante t de la línea. Como los goles: sin confirmado devuelve el cambio; confirmado lo
+ // guarda en la liga y en el proyecto. Si la liga no lo acepta (o no hay sesión) queda en el proyecto y se dice el motivo.
+ async moverTarjeta(fixture,{tarjeta_id,t,confirmado=false}={}){const j=this.trabajo(fixture),d=this.datos(j),planilla=await this.completos.planillaDe(j).catch(()=>null);
   const x=(planilla?.tarjetas||[]).find(x=>String(x.id)===String(tarjeta_id));if(!x)throw Error('Esa tarjeta ya no está en la planilla: recarga el partido.');
   if(d.youtube?.video)throw Error('Este partido ya se subió a YouTube: el video publicado no cambia.');
   const nuevo=await this.relojLinea(fixture,t==null?NaN:+t,'de la tarjeta');
-  (d.tarjetasTiempo||={})[String(x.id)]=nuevo;d.planilla=aplicarTarjetas(planilla,d.tarjetasTiempo);if(d.unido?.fuente?.tipo==='linea'){d.unido=null;d.pedidos={};}
-  this.completos.guardar(j);return {ok:true,nuevo};}
+  const cambio={antes:{minuto:x.minuto??null,segundo:x.segundo??null,periodo:x.periodo??null},nuevo};if(!confirmado)return {confirmar:true,cambio};
+  let motivo=null;try{if(!this.completos.liga?.tiempoTarjeta)throw Error('la liga no está disponible');await this.completos.liga.tiempoTarjeta({fixture_id:d.partido.fixture_id,id:x.id,tipo:x.tipo,...nuevo});}catch(e){motivo=String(e.message||e).slice(0,200);this.log('Tarjeta '+x.id+': queda sólo en el proyecto ('+motivo+').');}
+  (d.tarjetasTiempo||={})[String(x.id)]={...nuevo,...(motivo?{}:{enLiga:true})};d.planilla={...planilla,tarjetas:planilla.tarjetas.map(y=>y===x?{...y,...nuevo,movida:true}:y)};if(d.unido?.fuente?.tipo==='linea'){d.unido=null;d.pedidos={};}
+  this.completos.guardar(j);return {ok:true,nuevo,solo_local:!!motivo,motivo};}
  // «El gol fue aquí»: nuevo tiempo del gol desde el instante t de la línea (o minuto/segundo/periodo directos).
  // Sin confirmado devuelve el cambio (valor anterior y nuevo) para preguntar; con confirmado:true lo escribe en la
  // planilla de la liga (Liga.tiempoGol) y actualiza la copia del partido (marcador quemado, resúmenes y highlight).

@@ -2,7 +2,7 @@ import {tiempoPlanilla} from './tiempo-planilla.mjs';
 // Contrato: tareas/API_LIGA_VPS.md. PRUEBA comparte la base REAL: mock por defecto.
 // TODO(VPS): primera prueba autorizada con admin; aun no existe rol planillero.
 // TODO(VPS): validar escrituras autorizadas en los fixtures PRUEBA APP 855/856/857.
-import {sumaGol} from './goles.mjs';
+import {sumaGol} from './goles.mjs';import {claveAnon} from './oauth.mjs';
 import {randomUUID} from 'node:crypto';
 import fs from 'node:fs';
 import {guardarJSON} from './transferencias.mjs';
@@ -106,6 +106,20 @@ export class Liga {
   if(!Number.isInteger(minuto)||!Number.isInteger(segundo)||segundo<0||segundo>59)throw Error('Minuto o segundo inválido.');if(![1,2].includes(periodo))throw Error('Período inválido.');
   if(!this.mock){const d=await this.#http('gol/'+encodeURIComponent(id),'PATCH',{fixture_id:Number(fixture_id),minuto,segundo,periodo});const g=this.goles.find(g=>String(g.id)===String(id));if(g&&String(this.actual.fixture_id)===String(fixture_id))Object.assign(g,{minuto,segundo,periodo});return {ok:true,gol:d?.gol||{id,minuto,segundo,periodo}};}
   this.#fixture(fixture_id);const g=this.goles.find(g=>String(g.id)===String(id));if(!g)throw Error('Gol no encontrado en la planilla.');Object.assign(g,{minuto,segundo,periodo});return {ok:true,gol:structuredClone(g)};
+ }
+ // Minuto de una tarjeta: igual que la página del partido (partido-detalle.html), que actualiza tarjetas_eventos con la
+ // sesión del administrador. /api/app no tiene esa ruta. Se exige fixture y tipo para no tocar otra fila si el id no calza.
+ async tiempoTarjeta({fixture_id,id,tipo,minuto,segundo,periodo},{anon=claveAnon()}={}){
+  this.#escritura();if(id==null||id==='')throw Error('Falta la tarjeta.');this.#tiempo(minuto,periodo);
+  if(!Number.isInteger(minuto)||!Number.isInteger(segundo)||segundo<0||segundo>59)throw Error('Minuto o segundo inválido.');if(![1,2].includes(periodo))throw Error('Período inválido.');
+  const local=()=>{const t=this.tarjetas.find(t=>String(t.id)===String(id));if(t)Object.assign(t,{minuto,segundo,periodo});return t;};
+  if(this.mock){this.#fixture(fixture_id);if(!local())throw Error('Tarjeta no encontrada en la planilla.');return {ok:true};}
+  if(!anon)throw Error('falta la clave pública de la liga (supabase_anon.txt) en este computador');if(!/^\d+$/.test(String(id))||!['amarilla','roja'].includes(tipo))throw Error('Tarjeta inválida.');
+  if(this.#sesion.vence-this.ahora()<300000)await this.#renovar();
+  const u=new URL('https://vbaatmyggrsytncseslz.supabase.co/rest/v1/tarjetas_eventos');u.search=new URLSearchParams({id:'eq.'+id,fixture_id:'eq.'+Number(fixture_id),tipo:'eq.'+tipo,select:'id'});
+  const r=await this.fetch(u.href,{method:'PATCH',headers:{apikey:anon,Authorization:'Bearer '+this.#sesion.access,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({minuto,segundo,periodo}),redirect:'error',signal:AbortSignal.timeout(8000)});
+  const d=await r.json().catch(()=>null);if(!r.ok)throw Error(d?.message||'la liga respondió HTTP '+r.status);if(!Array.isArray(d)||d.length!==1)throw Error('la liga no encontró esa tarjeta o tu cuenta no puede editarla');
+  if(String(this.actual?.fixture_id)===String(fixture_id))local();return {ok:true};
  }
  async datosLocales({fixture_id,accion,jugador_id,numero,jugo,lado,estado,local,visita}){
   this.#escritura();this.#fixture(fixture_id);const e=this.extras[String(fixture_id)]||{jugadores:{},arqueros:{}};

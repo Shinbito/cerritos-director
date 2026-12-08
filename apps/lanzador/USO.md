@@ -28,7 +28,7 @@ Esto reemplaza lo que más abajo se diga de **Unir partido**, **Vista previa fin
 
 1. **Partido**: pulsa la jornada y después el partido (o el día en **Calendario**).
 2. **Mesa de trabajo**: **Importar videos** los deja en la mesa. Pásalos a la línea con **+ A la línea** o arrastrándolos.
-3. **Línea**: goles y tarjetas se arrastran a su momento real. El tiempo de una tarjeta cambia sólo en este video, no en la liga. Los resúmenes se rehacen
+3. **Línea**: goles y tarjetas se arrastran a su momento real. Con tu confirmación, el nuevo minuto también se guarda en la liga. Los resúmenes se rehacen
    solos; **Rehacer resúmenes** además vuelve a leer la liga.
 4. **Exportar**: **Compilar video** primero; después **Highlight del partido** o el de cada equipo.
 5. **YouTube**: **Iniciar sesión**, **Subir video**, **Subir todos los videos de la fecha**.

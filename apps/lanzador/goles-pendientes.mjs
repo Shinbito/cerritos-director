@@ -35,7 +35,7 @@ export function listaPendientes(registro,planilla,{local='Local',visita='Visita'
 // Motivo legible de un rechazo de la liga.
 export const noPermite=e=>/ya tiene autor|TODO VPS|HTTP (404|405|409)|\b(404|405|409)\b/i.test(String(e?.message||e));
 export const motivoRechazo=e=>noPermite(e)?'la liga todavía no permite cambiar el minuto de un gol con autor ('+String(e?.message||e).slice(0,120)+')':String(e?.message||e).slice(0,200);
-// Tarjetas movidas en el editor: la liga no tiene una ruta para cambiar su minuto, así que el tiempo vive sólo en el proyecto
-// (d.tarjetasTiempo = {[id]: {minuto, segundo, periodo}}) y se vuelve a poner cada vez que se lee la planilla.
+// Tarjetas movidas en el editor: d.tarjetasTiempo = {[id]: {minuto, segundo, periodo, enLiga}}; se vuelve a poner cada vez que
+// se lee la planilla. enLiga = la liga aceptó el cambio: desde ahí manda el minuto que traiga la liga (si lo trae).
 export function aplicarTarjetas(planilla,registro){if(!planilla?.tarjetas||!registro||!Object.keys(registro).length)return planilla;
- return {...planilla,tarjetas:planilla.tarjetas.map(t=>{const p=registro[String(t.id)];return p?{...t,minuto:p.minuto,segundo:p.segundo,periodo:p.periodo,movida:true}:t;})};}
+ return {...planilla,tarjetas:planilla.tarjetas.map(t=>{const p=registro[String(t.id)];return p&&!(p.enLiga&&(+t.minuto||0)*60+(+t.segundo||0)>0)?{...t,minuto:p.minuto,segundo:p.segundo,periodo:p.periodo,movida:true}:t;})};}

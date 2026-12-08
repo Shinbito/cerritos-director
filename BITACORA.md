@@ -11,8 +11,8 @@ Para retomar en un chat nuevo: leer `ESTADO.md` (foto general), `pipeline/CONTRA
   clics, la lista se trae sola) → Mesa de trabajo (único «Importar videos»; ya NO van a la línea) → línea → Exportar (Compilar video, Highlight del
   partido, Highlight de cada equipo; incluyen las marcas ⭐) → YouTube (Iniciar sesión, Subir video, Subir todos los videos de la fecha). Se quitaron
   «Unir partido», «Vista previa final», «Ver orden de montaje» y la segunda importación; en vivo, Kick, privacidad, cliente de Google y pedir videos al
-  iPhone quedan en «Otras opciones». **Tarjetas** movibles como los goles (`d.tarjetasTiempo`, sólo en el proyecto: la liga no tiene ruta para cambiar
-  su minuto) y con su barra en el video. **Rehacer resúmenes**: relee la liga, resultado nunca menor que los goles anotados (salía 0-0), cambia la URL
+  iPhone quedan en «Otras opciones». **Tarjetas** movibles como los goles (`d.tarjetasTiempo`; con confirmación se guarda en la liga como lo hace partido-detalle.html,
+  `Liga.tiempoTarjeta`, y si no se puede queda sólo en el proyecto; sin probar contra la liga real) y con su barra en el video. **Rehacer resúmenes**: relee la liga, resultado nunca menor que los goles anotados (salía 0-0), cambia la URL
   del video, se repite si llega otro pedido, se rehace solo al mover goles/tarjetas, muestra avance y error, y genera los dos a la vez (15,5 → 9,5 s).
   Probado con Electron y servidor aislado (datos simulados); 432/432. `obs-grabacion.test.mjs` («Source Record») es intermitente, sin relación.
   Pendiente: probar con un partido real, con sesión de YouTube y con dos pantallas.

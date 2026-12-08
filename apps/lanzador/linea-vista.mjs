@@ -209,9 +209,9 @@ export function crearLinea({cont,api,error,modo='partido'}){
    el('button',{text:'Ver',disabled:g.t==null,title:`Ir ${ANTES_S} s antes del gol y reproducir`,onclick:()=>verGol(g)}),
    el('button',{text:'El gol fue aquí',title:'Usa la posición del cabezal como el momento real del gol (se guarda en la planilla, con confirmación)',onclick:()=>avisar(()=>corregirGol(g,t))}))),
    ...(ts.length?[el('div',{class:'el-gol-cab'},el('strong',{text:`Tarjetas de la planilla (${ts.length})`})),...ts.map(g=>el('div',{class:'el-gol-fila el-fila-'+g.clase+(golSel===g.clave?' sel':'')},
-    el('span',{class:'el-gol-txt',text:`${ICONO[g.clase]} ${g.etiqueta}${g.t==null?' — '+(g.motivo||'no está en la línea'):' · en la línea '+reloj(g.t)}${g.movida?' · movida aquí':''}`}),
+    el('span',{class:'el-gol-txt',text:`${ICONO[g.clase]} ${g.etiqueta}${g.t==null?' — '+(g.motivo||'no está en la línea'):' · en la línea '+reloj(g.t)}${g.movida&&!g.enLiga?' · movida aquí, falta en la liga':''}`}),
     el('button',{text:'Ver',disabled:g.t==null,onclick:()=>verGol(g)}),
-    el('button',{text:'La tarjeta fue aquí',title:'Usa la posición del cabezal como el momento de la tarjeta (sólo en este video: la liga no permite cambiarlo)',onclick:()=>avisar(()=>corregirTarjeta(g,t))})))]:[]));}
+    el('button',{text:'La tarjeta fue aquí',title:'Usa la posición del cabezal como el momento real de la tarjeta (se guarda en la liga, con confirmación)',onclick:()=>avisar(()=>corregirTarjeta(g,t))})))]:[]));}
  // Lista + confirmación (o sólo «Cerrar» para el resultado). Devuelve true si se aceptó.
  function dialogoLista(titulo,intro,lineas,boton=null){let d=raiz.querySelector('dialog.el-dialogo-lista');if(!d){d=el('dialog',{class:'el-reloj el-dialogo-lista'});raiz.append(d);}
   d.innerHTML='<form method="dialog"><h3></h3><p class="dl-intro"></p><ul class="dl-lista"></ul><menu></menu></form>';d.querySelector('h3').textContent=titulo;d.querySelector('.dl-intro').textContent=intro;
@@ -226,14 +226,15 @@ export function crearLinea({cont,api,error,modo='partido'}){
  function verGol(g){golSel=g.clave;if(reproduciendo)parar();vista(Math.max(0,g.t-ANTES_S),{tocar:true});seguirCabezal();pintarGoles();play();}
  // Diálogo de confirmación con el valor anterior y el nuevo (la escritura va a la planilla de la liga).
  function dialogoGol(g,c){let d=raiz.querySelector('dialog.el-dialogo-gol');if(!d){d=el('dialog',{class:'el-reloj el-dialogo-gol'});raiz.append(d);}
-  const f=x=>`${x.periodo}T ${textoMinuto(x)}`;d.innerHTML=`<form method="dialog"><h3>Corregir el tiempo del gol</h3><p class="dg-quien"></p><table class="dg-tabla"><tr><th>Antes (planilla)</th><td class="dg-antes"></td></tr><tr><th>Nuevo</th><td class="dg-nuevo"></td></tr></table><p class="suave">Se guarda en la planilla de la liga. El marcador quemado, los resúmenes y el highlight usan el nuevo tiempo al volver a compilar.</p><menu><button value="cancelar" type="submit">Cancelar</button><button value="guardar" type="submit" class="el-grande principal">Guardar en la planilla</button></menu></form>`;
-  d.querySelector('.dg-quien').textContent=`⚽ ${g.jugador||'Autor sin anotar'} · ${g.equipo||''}`;d.querySelector('.dg-antes').textContent=f(c.antes);d.querySelector('.dg-nuevo').textContent=f(c.nuevo);
+  const esGol=g.clase==='gol',f=x=>x.minuto==null?'Sin minuto':`${x.periodo?x.periodo+'T ':''}${textoMinuto(x)}`;d.innerHTML=`<form method="dialog"><h3>Corregir el tiempo ${esGol?'del gol':'de la tarjeta'}</h3><p class="dg-quien"></p><table class="dg-tabla"><tr><th>Antes (planilla)</th><td class="dg-antes"></td></tr><tr><th>Nuevo</th><td class="dg-nuevo"></td></tr></table><p class="suave">Se guarda en la planilla de la liga. El marcador quemado, los resúmenes y el highlight usan el nuevo tiempo al volver a compilar.</p><menu><button value="cancelar" type="submit">Cancelar</button><button value="guardar" type="submit" class="el-grande principal">Guardar en la planilla</button></menu></form>`;
+  d.querySelector('.dg-quien').textContent=`${ICONO[g.clase]} ${g.jugador||'Autor sin anotar'} · ${g.equipo||''}`;d.querySelector('.dg-antes').textContent=f(c.antes);d.querySelector('.dg-nuevo').textContent=f(c.nuevo);
   return new Promise(ok=>{d.onclose=()=>ok(d.returnValue==='guardar');d.returnValue='';d.showModal();});}
  // Tras mover un gol o una tarjeta los resúmenes se rehacen solos.
  const rehacerResumenes=(releer=false)=>api('/partido-completo/linea/animaciones',{fixture_id:fixture,releer}).then(cargar);
  async function corregirTarjeta(g,tLinea){if(highlight)return;if(reproduciendo)parar();clearTimeout(guardarTimer);await guardar();
-  const r=await api('/partido-completo/linea/tarjeta-tiempo',{fixture_id:fixture,tarjeta_id:g.id,t:tLinea});golSel=g.clave;await cargarMarcador();
-  await rehacerResumenes();$('.el-resumen').textContent=`Tarjeta de ${g.jugador} movida a ${r.nuevo.periodo}T ${textoMinuto(r.nuevo)} (sólo en este video; la planilla de la liga no cambia).`;}
+  const cuerpo={fixture_id:fixture,tarjeta_id:g.id,t:tLinea},q=await api('/partido-completo/linea/tarjeta-tiempo',cuerpo);if(!await dialogoGol(g,q.cambio)){pintarGoles();return;}
+  const r=await api('/partido-completo/linea/tarjeta-tiempo',{...cuerpo,confirmado:true});golSel=g.clave;await cargarMarcador();
+  await rehacerResumenes();$('.el-resumen').textContent=`Tarjeta de ${g.jugador} movida a ${r.nuevo.periodo}T ${textoMinuto(r.nuevo)} ${r.solo_local?'sólo en este video. En la liga no se guardó: '+r.motivo:'en la liga y en este video'}.`;}
  async function corregirGol(g,tLinea){if(highlight)return;if(fixture==null)throw Error('Carga primero el partido.');if(reproduciendo)parar();clearTimeout(guardarTimer);await guardar();
   const r=await api('/partido-completo/linea/gol-tiempo',{fixture_id:fixture,gol_id:g.id,t:tLinea});if(!r.confirmar){$('.el-resumen').textContent='El gol ya tenía ese tiempo en la planilla.';return;}
   if(!await dialogoGol(g,r.cambio)){pintarGoles();return;}
