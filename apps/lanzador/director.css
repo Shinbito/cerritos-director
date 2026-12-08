@@ -136,6 +136,13 @@ dialog > .barra { padding-top: 0; }
 .tiempos-recorte label { flex: 1; }
 .tiempos-recorte input { width: 100%; font-size: 26px; }
 .duracion-recorte { font-size: 26px; color: var(--oro); white-space: nowrap; }
+.edicion-avanzada { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 12px 0; }
+.edicion-avanzada label { display: flex; align-items: center; gap: 8px; }
+.edicion-avanzada input[type=number] { width: 80px; }
+.edicion-avanzada input[type=range] { width: 160px; }
+.edicion-avanzada .velocidad-presets { display: inline-flex; gap: 6px; }
+.edicion-avanzada .velocidad-presets button { min-width: 52px; min-height: 40px; }
+.edicion-avanzada > .suave { flex-basis: 100%; margin: 0; }
 .editor-clip > h1 { margin-bottom: 6px; }
 .editor-clip > .suave { margin-bottom: 16px; }
 .editor-clip .reproductor video { height: 43vh; }

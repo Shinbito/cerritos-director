@@ -9,6 +9,22 @@ Para retomar en un chat nuevo: leer `ESTADO.md` (foto general), `pipeline/CONTRA
 - 08-12 Claude (Mac, con el dueño), rama `director-camara-pro-0612-nativa` (repo cerritos-director) + `camara-pro-marcador` (repo cerritos-camera-ios). **Esta rama es la que está instalada en el Mac** (Kick + cámara nativa unidos, `6f38228`, más lo de abajo). Detalle y PENDIENTES para la otra cuenta: sección «2026-12-08 Mac» más abajo. El dueño pidió NO correr pruebas (pocos tokens): **nada de lo del 08-12 pasó por `node --test`**; correrlas es el primer pendiente.
 - 06-12 Claude, director-camara-pro-0612-nativa: botón «Ignorar esta cámara» en la pestaña Cámaras (la Continuidad ofrecía el iPhone de Mati sin imagen y el puente reintentaba); lista en local/camaras-ignoradas.json. Probado en demo; siguiente: probar con el iPhone real.
 - 06-12 Claude, director-camara-pro-0612-nativa: pestaña «iPhone» para la cámara nativa, como la app iPhoneCam: Grabar (vista, reloj, fps, sonido) y Videos (lista, reproductor, separador), copia por cable a VLC › Cerritos (iphonecam-push) y copia automática. Probado: ayudante lista el iPhone real (30,9 GB libres); 5 pruebas nuevas. Siguiente: probar una grabación real y su copia.
+- 08-12 Claude (.claude-tati, coordinador + 7 subagentes), director-camara-pro-0612, commit f24666a (ronda) + 2º commit
+  (T7): ronda de editor / Highlight / YouTube pedida por el dueño. (1) EDITOR: volumen (dB) y velocidad por clip en
+  «Editar recorte». Modelo **SIN HORNEAR** (T7, aprobado por el dueño): se guardan como ATRIBUTOS del clip y se aplican
+  EN CADA COMPILADO — línea de tiempo del highlight (`linea-media.compilarLinea` rama highlight), highlight horizontal
+  viejo (`media.argsPreparar`←armarHighlight) e Instagram — no en el archivo. `argsRecorte` vuelve a ser recorte simple;
+  filtros vía `filtrosEdicion`/`cadenaAtempo`; `mediosHighlight` expone velocidad/volumen y `crearClip` los hereda
+  (`velVolDe`), con `duracionItem`/`itemEn` velocidad-aware. (2) HIGHLIGHT: calendario por fecha (reusa `crearSelectorFecha`) para elegir partido y borrar
+  clips mal grabados; botón «Traer highlight» trae un clip por cada gol + cada marca, cortado por los segundos
+  antes/después, SIN compilar (`linea-editor.traerHighlight`, ruta `/partido-completo/linea/traer-highlight`; referencia
+  los videos originales, `mediosHighlight` origen 'partido'); interruptor «Transiciones con el logo». (3) YOUTUBE/línea:
+  botones «Pegar animación de inicio/cierre»; botón «⭐ Marcar highlight» con protagonista (Local/Visita/Ambos) ->
+  `d.linea.marcasHighlight` (ruta `/partido-completo/linea/marcas`). (4) PROTAGONISTA: campo por clip
+  (`linea-modelo.mjs` validarLinea/`extrasClip`), editable en el Highlight, y botones «Armar highlight de [equipo]» que
+  compilan sólo los clips del equipo ('ambos' entra en los dos) a «Highlight <Equipo>.mp4» sin pisar el completo
+  (`compilar()` generalizado con `extra`). **385/385 node:test** (antes 366; T7 sumó 2 pruebas). T7 (volumen/velocidad
+  en todos los compilados) HECHO. Siguiente paso: compilar en el Mac y probar en la app real.
 - 07-12 Claude (.claude-tati), director-camara-pro-0612, SIN COMMIT: la transmisión es por **Kick** (OBS ya tiene la clave de Kick; el video sigue por OBS). El Director pone solo el título del **partido siguiente** de la liga + categoría de deporte directo con la API de Kick, al empezar a transmitir OBS y con el botón «Poner título en Kick ahora». Lo mismo para YouTube en vivo (categoría 17). 366/366 node:test. Detalle en «2026-12-07 Kick» más abajo.
 - 07-12 Claude (.claude2), revisión de lo de Kick: 366/366 otra vez; API de Kick igual a docs.kick.com; entra sola al
   empaquetado del Mac. El dueño pidió mandarlo al Mac para compilar y probar: commit y push a `director`

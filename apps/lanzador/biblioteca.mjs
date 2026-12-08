@@ -6,6 +6,7 @@ import {randomUUID} from 'node:crypto';
 import {fuentesClip} from './angulos.mjs';
 import {vincularOriginal} from './originales-clips.mjs';
 import {limpiarNombre} from './partes-modelo.mjs';
+import {velocidadDe,volumenDbDe} from './linea-modelo.mjs';
 export const RAIZ_CLIPS=process.env.CERRITOS_CLIPS_DIR||resolve(os.homedir(),process.platform==='darwin'?'Movies':'Videos','Cerritos');
 export function nombreSeguro(s){
  return String(s??'').normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'').slice(0,110)||'Sin nombre';
@@ -125,9 +126,11 @@ export class Biblioteca {
   }
   this.#cambio();this.#guardar();return {ok:true};
  }
- proponer(id,{archivo,inicio,fin}){
+ // velocidad y volumen_db NO se hornean: se guardan como atributos del clip (se aplican en cada compilado). Aquí
+ // viajan en la propuesta (saneados) para que al confirmar queden en el clip y se muestren si se reabre el editor.
+ proponer(id,{archivo,inicio,fin,velocidad=1,volumen_db=0}){
   const c=this.clip(id);this.archivo(archivo);if(!Number.isFinite(inicio)||!Number.isFinite(fin)||inicio<0||fin<=inicio||fin>c.duracion)throw Error('Recorte inválido.');
-  this.cancelar(id);c.propuesta={archivo,inicio,fin};this.#guardar();return structuredClone(c);
+  this.cancelar(id);c.propuesta={archivo,inicio,fin,velocidad:velocidadDe(velocidad),volumen_db:volumenDbDe(volumen_db)};this.#guardar();return structuredClone(c);
  }
  cancelar(id){const c=this.clip(id);if(c.propuesta){fs.rmSync(this.archivo(c.propuesta.archivo),{force:true});c.propuesta=null;this.#guardar();}return {ok:true};}
  confirmar(id){
@@ -137,7 +140,10 @@ export class Biblioteca {
   const respaldo=this.auxiliar('respaldo/'+c.id+'-'+randomUUID()+'.mp4');this.#mover(archivo,respaldo);
   try{this.#mover(propuesta.archivo,archivo);}catch(e){this.#mover(respaldo,archivo);throw e;}
   c.derivados=[...(c.derivados||[]),respaldo];if(!c.recorte)c.original=respaldo;
-  c.recorte={inicio:base+propuesta.inicio,fin:base+propuesta.fin};c.duracion=propuesta.fin-propuesta.inicio;c.propuesta=null;this.#cambio();this.#guardar();return structuredClone(c);
+  // Sin hornear: la duración del clip vuelve a ser la de la FUENTE (fin-inicio). La velocidad y el volumen quedan como
+  // atributos del clip y se aplican en cada compilado (línea de tiempo, highlight horizontal e Instagram).
+  c.recorte={inicio:base+propuesta.inicio,fin:base+propuesta.fin};c.duracion=Math.round((propuesta.fin-propuesta.inicio)*1000)/1000;
+  c.velocidad=velocidadDe(propuesta.velocidad);c.volumen_db=volumenDbDe(propuesta.volumen_db);c.propuesta=null;this.#cambio();this.#guardar();return structuredClone(c);
  }
  borrar(id){
   const c=this.clip(id);const nombres=new Set([c.archivo,c.original,c.miniatura,c.propuesta?.archivo,...(c.derivados||[]),...c.archivos.map(a=>a.archivo)].filter(Boolean));

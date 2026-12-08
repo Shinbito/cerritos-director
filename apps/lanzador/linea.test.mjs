@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import {resolve} from 'node:path';import {execFileSync} from 'node:child_process';
-import {posiciones,duracionTotal,itemEn,crearClip,mover,moverVarios,recortar,dividir,borrar,conAnimaciones,insertarEntretiempo,periodos,conTransiciones,validarLinea,Historial,Progreso,velocidadSubida,limite2T,reloj} from './linea-modelo.mjs';
+import {posiciones,duracionTotal,duracionItem,itemEn,crearClip,mover,moverVarios,recortar,dividir,borrar,conAnimaciones,insertarEntretiempo,periodos,conTransiciones,validarLinea,Historial,Progreso,velocidadSubida,limite2T,reloj} from './linea-modelo.mjs';
 import {planHighlight} from './media.mjs';
 const A={id:'a',nombre:'IMG_1720 - 1T.MOV',duracion:1500,periodo:1},B={id:'b',nombre:'IMG_1721 - 2T.MOV',duracion:1400,periodo:2},C={id:'c',nombre:'IMG_1722.MOV',duracion:60};
 const base=()=>[crearClip(A),crearClip(B)];
@@ -15,6 +15,20 @@ test('entretiempo: entre 1T y 2T si se detectan; si no, en el cabezal (dividiend
  const conFinal=conAnimaciones(sinPeriodo,{inicio:{duracion:2},final:{duracion:2}});const f=insertarEntretiempo(conFinal,999,4);assert.equal(f.at(-1).animacion,'final');assert.equal(f.at(-2).animacion,'entretiempo');});
 test('highlight: transición entre cada clip alternando 1,2,3,4,5,1',()=>{const clips=Array.from({length:7},(_,i)=>crearClip({id:'m'+i,nombre:'J'+i,duracion:10}));let l=conTransiciones(clips,1);const t=l.filter(x=>x.tipo==='transicion');assert.equal(t.length,6);assert.deepEqual(t.map(x=>x.numero),[1,2,3,4,5,1]);assert.equal(l[1].tipo,'transicion');l=conTransiciones(mover(l,0,8),n=>n);assert.equal(l.filter(x=>x.tipo==='transicion').length,6);assert.equal(l.find(x=>x.numero===3).fin,3);assert.equal(conTransiciones([clips[0]],1).length,1);});
 test('validar: rechaza medios ausentes, recortes fuera y dos entretiempos',()=>{const l=base();assert.equal(validarLinea(l,[A,B]).length,2);assert.throws(()=>validarLinea(l,[A]),/Falta el video/);assert.throws(()=>validarLinea([{...l[0],fin:1600}],[A]),/pasa del final/);const e=insertarEntretiempo(l,0,4);assert.throws(()=>validarLinea([...e,{...e[1],id:'x'}],[A,B]),/más de una/);assert.throws(()=>validarLinea([{...l[0]},{...l[0]}],[A]),/inválido/);});
+test('validar: preserva y limita velocidad, volumen_db y protagonista por clip',()=>{const base={...crearClip(A)};
+ const v=validarLinea([{...base,velocidad:0.5,volumen_db:-6,protagonista:'local'}],[A])[0];
+ assert.equal(v.velocidad,0.5);assert.equal(v.volumen_db,-6);assert.equal(v.protagonista,'local');
+ const def=validarLinea([{...base,velocidad:1,volumen_db:0,protagonista:'nadie'}],[A])[0];
+ assert.ok(!('velocidad' in def)&&!('volumen_db' in def)&&!('protagonista' in def),'los valores por defecto se omiten');
+ const lim=validarLinea([{...base,velocidad:99,volumen_db:999,protagonista:'ambos'}],[A])[0];
+ assert.equal(lim.velocidad,4);assert.equal(lim.volumen_db,30);assert.equal(lim.protagonista,'ambos');
+ assert.equal(validarLinea([{...base,velocidad:0.01}],[A])[0].velocidad,0.25);});
+test('velocidad: la duración en la línea y itemEn escalan con la velocidad del clip',()=>{
+ assert.equal(duracionItem(crearClip(C)),60);
+ assert.equal(duracionItem({...crearClip(C),velocidad:0.5}),120);
+ assert.equal(duracionItem({...crearClip(C),velocidad:2}),30);
+ const l=[{...crearClip(C),velocidad:2}];assert.equal(duracionTotal(l),30);
+ assert.equal(itemEn(l,15).local,30);});
 test('deshacer / rehacer',()=>{const h=new Historial([]);const l1=base(),l2=dividir(l1,10);h.hacer(l1);h.hacer(l2);assert.equal(h.actual,l2);assert.equal(h.deshacer(),l1);assert.equal(h.deshacer().length,0);assert.equal(h.deshacer(),null);assert.equal(h.rehacer(),l1);assert.ok(h.puedeRehacer);h.hacer(base());assert.ok(!h.puedeRehacer);assert.equal(h.hacer(h.actual),false);});
 test('progreso: porcentaje por pesos, etapa y tiempo restante',()=>{let ahora=0;const p=new Progreso([{etapa:'preparando',nombre:'a',peso:1},{etapa:'uniendo',nombre:'b',peso:3},{etapa:'animaciones',nombre:'c',peso:6}],{ahora:()=>ahora});let e=p.avance(0,1);assert.equal(e.porcentaje,10);ahora=10000;e=p.avance(1,.5);assert.equal(e.porcentaje,25);assert.equal(e.etapa,'uniendo');assert.equal(e.restante,30);e=p.avance(0,0);assert.equal(e.porcentaje,25,'no retrocede');e=p.avance(2,1);assert.equal(e.porcentaje,100);assert.equal(e.paso,3);});
 test('subida: MB, velocidad y tiempo restante',()=>{const M=1048576;const v=velocidadSubida([{bytes:0,t:0},{bytes:10*M,t:5000},{bytes:20*M,t:10000}],100*M);assert.equal(v.mb,20);assert.equal(v.total_mb,100);assert.equal(v.mb_s,2);assert.equal(v.restante,40);assert.equal(v.porcentaje,20);assert.equal(velocidadSubida([],5).restante,null);assert.equal(reloj(3725),'1:02:05');});
@@ -47,6 +61,17 @@ test('highlight: clips del iPhone con color bt470bg y transiciones se unen (erro
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 
+test('highlight: un clip con velocidad 2× dura la mitad (duracionItem = fuente/2) al compilar la línea',{skip:!ffmpeg&&'sin ffmpeg',timeout:180000},async()=>{
+ const {compilarLinea}=await import('./linea-media.mjs');const {sondear}=await import('./media.mjs');const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-vel-comp-'));
+ try{execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','testsrc2=s=320x180:r=30:d=4','-f','lavfi','-i','sine=f=440:d=4','-c:v','libx264','-preset','ultrafast','-g','15','-c:a','aac','-shortest',resolve(dir,'v.mp4')]);
+  // El medio del highlight expone velocidad=2 (como mediosHighlight con un clip de biblioteca editado): crearClip la hereda.
+  const medios=[{id:'v',ruta:resolve(dir,'v.mp4'),nombre:'Jugada',duracion:4,velocidad:2}];
+  const it=crearClip(medios[0],{inicio:0,fin:4});assert.equal(it.velocidad,2);assert.equal(duracionItem(it),2);
+  const r=await compilarLinea({items:[it],medios,salida:resolve(dir,'h.mp4'),modo:'highlight',animaciones:resolve(dir,'anim')});
+  assert.ok(Math.abs(r.duracion-2)<.25,'duración acelerada '+r.duracion);
+  const d=await sondear(resolve(dir,'h.mp4'));assert.ok(Math.abs(d.duracion-2)<.25,'sondear '+d.duracion);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
 test('selección múltiple: arrastrar mueve todos los seleccionados como un bloque, sin huecos ni solapes',()=>{
  const M=n=>({id:'m'+n,nombre:'V'+n,duracion:10+n}),l=[0,1,2,3,4].map(n=>({...crearClip(M(n)),id:'c'+n})),orden=x=>x.map(it=>it.id);
  // Selección no contigua (c1 y c3) llevada al inicio, al final y entre medio: conservan su orden.

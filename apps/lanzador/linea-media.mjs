@@ -11,6 +11,7 @@ import {argsSalida,paramsColor,normalizarPieza,codificadorDe,buscarAnimacion,car
 import {Progreso,posiciones,duracionItem,validarLinea,TRANSICIONES} from './linea-modelo.mjs';
 import {LOGO_LIGA} from './animacion-resumen.mjs';
 import {filtroVertical} from './highlight-auto.mjs';
+import {filtrosEdicion} from './media.mjs';
 import {registrar} from './procesos.mjs';
 const AQUI=dirname(fileURLToPath(import.meta.url));
 export const LOGO_CERRITOS=[resolve(AQUI,'escudo-cerritos-pro.png'),resolve(AQUI,'../escritorio/build/icon.png')].find(f=>fs.existsSync(f))||null;
@@ -148,7 +149,11 @@ export async function compilarLinea({items,medios,salida,modo='partido',exacto=f
      // clave anterior al corte): con eso «Exportar highlight» ubica cada gol dentro del video compilado.
      if(r.archivo!==rutas.get(it.medio))aux.push(r.archivo);archivos.push({archivo:r.archivo,item:it,desde:(Number.isFinite(+r.tramos?.[0]?.inicio)?+r.tramos[0].inicio:inicio)+off});}
     else{const out=resolve(dir,`${archivos.length}-clip.mp4`);aux.push(out);const tieneAudio=info.get(it.medio).streams.some(s=>s.codec_type==='audio');
-     await correrPaso(dur)(['-ss',String(it.inicio),'-i',rutas.get(it.medio),...(tieneAudio?[]:['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']),'-t',String(dur),'-map','0:v:0','-map',tieneAudio?'0:a:0':'1:a:0','-vf','scale=1920:1080:force_original_aspect_ratio=decrease:out_color_matrix=bt709:out_range=tv,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=60,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv','-af','aresample=48000,asetpts=PTS-STARTPTS,apad','-c:v','libx264','-preset','faster','-crf','18','-threads','4','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-video_track_timescale','60000','-movflags','+faststart',out]);
+     // velocidad/volumen_db del clip (editor, SIN hornear): setpts en el video (antes de fps=60, para que el remuestreo
+     // a 60 c/s rellene la cámara lenta) y atempo+volume en el audio. Se lee el tramo [inicio,fin] del original (acotado
+     // con -t) y la salida dura duracionItem = (fin-inicio)/velocidad. Clip sin estos valores => sin filtro (igual que antes).
+     const {vf,af}=filtrosEdicion(it),leer=it.fin-it.inicio;
+     await correrPaso(dur)(['-ss',String(it.inicio),'-t',String(leer),'-i',rutas.get(it.medio),...(tieneAudio?[]:['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']),'-t',String(dur),'-map','0:v:0','-map',tieneAudio?'0:a:0':'1:a:0','-vf',`scale=1920:1080:force_original_aspect_ratio=decrease:out_color_matrix=bt709:out_range=tv,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1${vf?','+vf:''},fps=60,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv`,'-af',`aresample=48000${af?','+af:''},asetpts=PTS-STARTPTS,apad`,'-c:v','libx264','-preset','faster','-crf','18','-threads','4','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-video_track_timescale','60000','-movflags','+faststart',out]);
      archivos.push({archivo:out,item:it,desde:it.inicio});}
    }else{
     const placa=conPlaca(it),clave=placa?'placa:'+it.id:it.tipo+':'+(it.animacion||it.numero)+':'+dur;
