@@ -131,6 +131,10 @@ test('YouTube en vivo: el título sale solo del partido siguiente de la liga, co
  await c.post('/youtube/cliente',{client_id:CLIENTE});await c.post('/youtube/conectar',{envivo:true});
  const pre=await c.post('/youtube/en-vivo/preparar',{});assert.equal(pre.status,200,JSON.stringify(pre.d));assert.equal(pre.d.fixture_id,'f22');assert.equal(pre.d.titulo,sig.titulo);assert.equal(pre.d.categoria,'17');
  assert.equal(g.api.find(x=>x.ruta==='liveBroadcasts').body.snippet.title,sig.titulo);assert.equal(g.api.find(x=>x.ruta==='videos').body.snippet.categoryId,'17');
+ // Misma prioridad que Kick: el elegido de HOY va antes que el horario; uno elegido de otra fecha, no.
+ const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'}),conHoy=[{id:40,equipo_local:'Atrasados',equipo_visitante:'Otros',fecha_hora:hoy+'T00:00:00',estado_partido:'no_jugado'},...await liga.partidos(),{id:41,equipo_local:'Antiguos',equipo_visitante:'Otros',fecha_hora:'2026-01-01T10:00:00',estado_partido:'no_jugado'}];
+ const c3=await cerritos(t,temporal(t),g,{liga:{fixtureElegido:40,partidos:async()=>conHoy}});const s3=await c3.get('/youtube/en-vivo/siguiente');assert.equal(s3.fixture_id,40);assert.equal(s3.origen,'elegido');
+ const c4=await cerritos(t,temporal(t),g,{liga:{fixtureElegido:41,partidos:async()=>conHoy.slice(1)}});assert.equal((await c4.get('/youtube/en-vivo/siguiente')).fixture_id,'f22');
  // Sin sesión en la liga: vuelve al partido elegido en «Partido completo», como antes.
  const c2=await cerritos(t,temporal(t),g,{liga:{partidos:async()=>{throw Error('Inicia sesión.');}}});const s2=await c2.get('/youtube/en-vivo/siguiente');assert.equal(s2.fixture_id,'f9');assert.equal(s2.origen,'elegido');
  // Si YouTube rechaza la categoría, la emisión igual queda lista y se avisa.

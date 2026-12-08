@@ -19,6 +19,7 @@ const valido=(v,nombre)=>{if(typeof v!=='string'||!/^[\w.-]{3,200}$/.test(v))thr
 export class KickCanal {
  constructor({dir=resolve('apps/lanzador/.local'),callback='http://localhost:8099/kick/callback',fetchFn=fetch,ahora=Date.now,authURL='https://id.kick.com/oauth/authorize',tokenURL='https://id.kick.com/oauth/token',apiURL='https://api.kick.com/public/',env=process.env}={}){
   Object.assign(this,{dir,callback,fetch:fetchFn,ahora,authURL,tokenURL,apiURL,env});this.pendiente=null;this.access=null;this.renovando=null;this.ocupado=null;
+  this.puesto=null;// partido del último título puesto mientras el Director está abierto (a mano o solo)
  }
  ruta(n){return resolve(this.dir,'kick-'+n+'.json');}
  leer(n){try{return JSON.parse(fs.readFileSync(this.ruta(n),'utf8'));}catch{return null;}}
@@ -61,10 +62,16 @@ export class KickCanal {
    const c=(d.data||[]).find(x=>String(x.name).toLowerCase()===n.toLowerCase());if(c)return this.#guardarCategoria(c);}
   throw Error('No encontré la categoría de deportes en Kick ('+nombres.join(', ')+'). Fíjala con CERRITOS_KICK_CATEGORIA.');}
  #guardarCategoria(c){const v={id:Number(c.id),name:String(c.name)};guardarJSON(this.ruta('categoria'),v);return v;}
- // Pone el título del partido y la categoría de deporte en el canal. Devuelve {titulo, categoria, fixture_id}.
- ponerTitulo(partido){if(this.ocupado)return this.ocupado;this.ocupado=this.#poner(partido).finally(()=>this.ocupado=null);return this.ocupado;}
+ // Pone el título del partido y la categoría de deporte en el canal. Devuelve {titulo, categoria, fixture_id, aviso}.
+ // Dos pedidos del mismo partido a la vez son uno solo; si es otro partido, espera su turno.
+ ponerTitulo(partido){const id=String(partido?.fixture_id),antes=this.ocupado;if(antes?.id===id)return antes.promesa;
+  const yo={id};yo.promesa=(antes?antes.promesa.catch(()=>{}):Promise.resolve()).then(()=>this.#poner(partido)).finally(()=>{if(this.ocupado===yo)this.ocupado=null;});this.ocupado=yo;return yo.promesa;}
  async #poner(partido){if(!partido?.fixture_id)throw Error('No hay partido siguiente en la liga ni partido elegido.');
-  const titulo=tituloKick(partido),categoria=await this.categoria();
-  await this.api('PATCH','v1/channels',{cuerpo:{stream_title:titulo,category_id:categoria.id}});
-  const ultimo={fixture_id:String(partido.fixture_id),titulo,categoria:categoria.name,cuando:new Date(this.ahora()).toISOString()};guardarJSON(this.ruta('ultimo'),ultimo);return ultimo;}
+  // El título no depende de la categoría: si no se encuentra (o Kick ya no la acepta) va sólo el título y se avisa.
+  const titulo=tituloKick(partido),poner=c=>this.api('PATCH','v1/channels',{cuerpo:{stream_title:titulo,...(c?{category_id:c.id}:{})}});let categoria=null,motivo='';
+  try{categoria=await this.categoria();}catch(e){motivo=e.message;}
+  try{await poner(categoria);}catch(e){if(!categoria||![400,404,422].includes(e.status))throw e;
+   await poner(null);motivo='Kick no aceptó la categoría '+categoria.name+' ('+e.message+').';categoria=null;fs.rmSync(this.ruta('categoria'),{force:true});}
+  const ultimo={fixture_id:String(partido.fixture_id),titulo,categoria:categoria?.name||null,aviso:categoria?null:'Falta la categoría: el título quedó puesto, pero el canal sigue con la categoría que tenía. '+motivo,cuando:new Date(this.ahora()).toISOString()};
+  this.puesto=ultimo.fixture_id;guardarJSON(this.ruta('ultimo'),ultimo);return ultimo;}
 }

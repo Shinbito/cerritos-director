@@ -1,7 +1,8 @@
-"""CCAM v2: validacion antes de reservar y decodificacion CPU sin cola de cuadros."""
+"""CCAM v2: validacion antes de reservar y decodificacion sin cola de cuadros (Mac: chip de video; si no, CPU)."""
 import json
 import os
 import struct
+import sys
 from fractions import Fraction
 
 MAX_PAYLOAD = 8 << 20
@@ -38,17 +39,30 @@ def extension(datos):
 
 
 class VideoDecoder:
-    def __init__(self, quality=95):
+    def __init__(self, quality=95, chip=None):
         import av  # opcional: MJPEG v1 funciona sin paquetes externos
         self.av = av
         self.quality = quality
+        # Mac: VideoToolbox decodifica en menos de la mitad del tiempo que la CPU. CERRITOS_VIDEO_CPU=1 lo apaga.
+        self.chip = (sys.platform == "darwin" and os.environ.get("CERRITOS_VIDEO_CPU") != "1") if chip is None else chip
         self.codec = None
         self.context = None
         self.dimensions = None
         self.jpeg_encoder = None
         self.jpeg_dimensions = None
         self.output_sequence = 0
+        self.espera_clave = False  # solo tras pasar del chip a la CPU a mitad de camino
         self.retenidos = 0  # paquetes que no dieron exactamente un cuadro (diagnostico)
+
+    def _abrir(self, codec):
+        self.espera_clave = False
+        if self.chip:
+            try:
+                from av.codec.hwaccel import HWAccel
+                return self.av.CodecContext.create(codec, "r", hwaccel=HWAccel("videotoolbox", allow_software_fallback=True))
+            except Exception:  # PyAV viejo o sin VideoToolbox
+                self.chip = False
+        return self.av.CodecContext.create(codec, "r")
 
     def decode(self, payload, meta):
         """Paquete Annex B -> JPEG (o None si el decodificador no entrego cuadro). Igual que las dos etapas juntas."""
@@ -62,15 +76,27 @@ class VideoDecoder:
         dims = (meta["width"], meta["height"])
         if self.codec != meta["codec"] or self.dimensions != dims:
             if not meta["key"]:
+                if self.espera_clave:
+                    return None
                 raise ValueError("el video debe empezar con un cuadro clave")
-            self.context = self.av.CodecContext.create(meta["codec"], "r")
+            self.context = self._abrir(meta["codec"])
             self.context.thread_count = 2
             self.context.thread_type = "SLICE"  # paralelismo dentro del cuadro, sin cola FRAME
             # Sin B-frames el decodificador no debe retener cuadros; low_delay lo fuerza aunque el SPS de
             # VideoToolbox no declare max_num_reorder_frames.
             self.context.flags |= self.av.codec.context.Flags.low_delay
             self.codec, self.dimensions = meta["codec"], dims
-        frames = self.context.decode(self.av.Packet(payload))
+        try:
+            frames = self.context.decode(self.av.Packet(payload))
+        except self.av.FFmpegError:
+            if not self.chip:
+                raise
+            # El chip fallo: seguir por CPU desde el proximo cuadro clave (llega en 0,5 s o menos), sin cortar el enlace.
+            self.chip, self.codec = False, None
+            if not meta["key"]:
+                self.espera_clave = True
+                return None
+            return self.decodificar(payload, meta)
         self.retenidos += len(frames) != 1
         if not frames:
             return None  # se ACKea igual; no se corta el enlace por un cuadro retenido

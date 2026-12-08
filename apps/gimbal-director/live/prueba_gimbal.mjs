@@ -3,6 +3,7 @@
 // Ademas trae el panel de GRABACION de los iPhones (cada uno graba su copia 1080p 60 fps en Fotos).
 // Uso: node prueba_gimbal.mjs [--fuente http://127.0.0.1:8090] [--camaras 8090,8091] [--puerto 8095]
 //      y abrir http://127.0.0.1:8095/   (Windows y Mac)
+import {alCerrar} from './cierre.mjs';
 import {crearSeguridadLocal,cabecerasControl,saludoControl} from '../../seguridad-local.mjs';
 import fs from 'node:fs/promises';import http from 'node:http';import net from 'node:net';import {resolve,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
 import {BallTracker} from './engine.mjs';
@@ -50,6 +51,8 @@ setInterval(()=>{if(!latencias.length)return;const s=[...latencias].sort((a,b)=>
 let puente=null,puenteListo=false,intentoPuente=-9,seguirAuto=false,manual={pan:0,tilt:0,t:-9};
 function conectarPuente(){if(puente||now()-intentoPuente<2)return;intentoPuente=now();puente=net.createConnection({host:'127.0.0.1',port:8766});
  puente.on('connect',()=>{puente.write(saludoControl());puenteListo=true;});puente.on('error',()=>{});puente.on('close',()=>{puenteListo=false;puente=null;});}
+// Al cerrar, el gimbal queda quieto
+alCerrar(matarse=>{seguirAuto=false;manual.t=-9;if(puenteListo)puente.write(JSON.stringify({pan:0,tilt:0})+'\n');setTimeout(matarse,150);});
 async function estadoGimbal(){try{return await (await fetch('http://127.0.0.1:8767/estado',{headers:cabecerasControl(),signal:AbortSignal.timeout(800)})).json();}
  catch{return {bluetooth:puenteListo?'conectado al control (Mac/TOKQI)':'control del gimbal apagado',listo:puenteListo};}}
 // el giro se calcula 20 veces por segundo, igual que con el gimbal real

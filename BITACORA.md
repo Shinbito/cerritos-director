@@ -80,6 +80,30 @@ Para retomar en un chat nuevo: leer `ESTADO.md` (foto general), `pipeline/CONTRA
   dataset/ + lote_01 y entrenar RF-DETR en local (OJO: pulpos_vs_cuervos esta en el lote: no sirve para medir).
 
 
+## 2026-12-08 Mac (madrugada): audio por USB, recuperación de la cámara, 60 c/s, Kick y disco lleno
+Trabajo SIN COMMIT en `~/cerritos-build/fases/director` (sobre `b080301`) y `~/cerritos-build/fases/camara` (sobre `61dc017`). Instalado en el Mac y en dos iPhone 12. OBS (mezclador) y Kick reales sin probar.
+
+HECHO
+- **Disco lleno**: cada arranque del director automático dejaba una copia del modelo de ~330 MB en la carpeta temporal (36 GB en una noche). `temporales_coreml.mjs` borra la propia al terminar de cargar o al cerrarse, y las de procesos muertos al arrancar. Probado: carga, detecta y quedan 0.
+- **Reinicios del director** (82 en 48 min): un iPhone en «automático» con la app cerrada iba y volvía entre «app» y «pantalla por cable». `resolverIphones` recuerda la nativa (`previas`) y sólo pasa a la app si está abierta. 2 pruebas nuevas.
+- **Procesos del director que no morían** (~90 % de un núcleo cada uno): SIGTERM recién cargado el modelo y sin manejador de JS. `cierre.mjs` en `main.mjs` y `prueba_gimbal.mjs`, y `parar()` mata a los 10 s. Reproducido antes, corregido después.
+- **Gimbal**: si falta `rfdetr-medium-448.onnx` usa el `rfdetr-medium.onnx` original (142-165 ms por inferencia en el M1, con el Mac cargado).
+- **Audio por USB** (CCAM-AUDIO.md): iPhone -> receptor -> fuente de OBS con `/?audio=1` y `reroute_audio`. Probado con iPhone simulado.
+- **60 c/s**: la app comprime hasta 2 cuadros a la vez y mide el ritmo con la hora de captura; en el Mac el receptor decodifica con VideoToolbox (sintético: 4-5 veces más rápido que la CPU, mismo color; `CERRITOS_VIDEO_CPU=1` lo apaga). Los c/s reales están sin medir.
+- **Cámara sin imagen**: `CameraVigilante.swift` reintenta sola si pasan 3 s sin cuadros; la grabación queda abierta. La causa original sigue siendo hipótesis.
+- **Kick**: título aunque falte la categoría; manda el partido en juego, después el elegido de hoy, después el horario; cambia al empezar otro partido (`kick-vivo.mjs`).
+- **Puente nativo**: al cerrarse detiene la captura y suelta el iPhone. **ffmpeg**: la app prefiere `ffmpeg-full` (ya instalado en este Mac). La app instalada el 08-12 se compiló antes del arreglo de `var.mjs`: lo toma por los accesos en `~/cerritos/bin`.
+
+- **«No grabar en este iPhone»** (pestaña Cámaras, `local/camaras-sin-grabar.json`, `POST /camaras/sin-grabar`): ese iPhone sólo transmite, para teléfonos sin espacio. El partido completo de esa cámara no se guarda en ningún lado (sólo el búfer del VAR en el Mac).
+- **iPhone real (iPhone 12, app por USB)**: 60 c/s estables en H.264 y audio «recibiendo» (antes 37-45 c/s). La pantalla por cable no da cuadros si el teléfono está bloqueado; con el Director abierto macOS la deja de listar por ratos (causa sin encontrar): `previas` vale también para el modo «nativa».
+
+- **«No grabar», casilla**: desmarcarla pide confirmación y un `/estado` atrasado ya no la devuelve a como estaba (el 08-12 a las 2:58 grabó 3 s en el iPhone de David con la casilla desmarcada en el servidor). No bloquea el botón de grabar del teléfono.
+- **YouTube en otra ventana** (`/youtube-ventana`, `ventana-youtube.mjs`): botón en la pestaña; se abre en la segunda pantalla si hay. Mientras está abierta, la pestaña queda bloqueada (Web Locks) para que los dos editores no se pisen; al cerrarla se vuelve a leer. Falta probar con dos pantallas reales.
+
+Pruebas: lanzador 408/408 con `ffmpeg-full`, live 195, receptor 32/32, seguridad del gimbal 6/6.
+
+PENDIENTE: probar con iPhone real (recuperación tras Continuidad, audio y sincronía, c/s, pantalla por cable al cerrar), OBS real (mezclador, dos iPhones), Kick real. Sin portar del 08-11: «cámara fija», apagar el BLE a la tablet, `coreml-gpu` por defecto y `v4_nano` de 2 clases. El VAR y los clips siguen sin audio.
+
 ## 2026-12-08 Mac: sesión con el dueño (Kick + nativa unidos, VAR, «iPhones conectados», pantalla del iPhone)
 Rama `director-camara-pro-0612-nativa`. Para compilar en el Mac: `cd ~/cerritos-build/cerritos-director-0612 && git pull && bash apps/camara-nativa/compilar.sh && cd apps/escritorio && npm ci && CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --arm64 --publish never` (el .dmg sale en `dist/`). `mac/compilar_apps_mac.sh` sigue apuntando a `director-camara-pro-0612` (sin cámara nativa): usar `RAMA_DIRECTOR=director-camara-pro-0612-nativa`.
 

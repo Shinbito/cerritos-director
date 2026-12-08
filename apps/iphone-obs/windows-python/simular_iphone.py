@@ -13,11 +13,12 @@ ACK esta llena la captura se descarta y NO se avanza el video (como la app: nunc
 Por paquete registra secuencia, hora de captura (time.time, mismo reloj que el medidor) y fin de codificacion.
 
   python simular_iphone.py --puerto 23450 --segundos 20 --log sim.json
-Lo usa medir_latencia_simulada.py.
+Lo usa medir_latencia_simulada.py. Con --audio ofrece tambien el microfono (CCAM-AUDIO.md): un tono de 440 Hz.
 """
 import argparse
 import io
 import json
+import math
 import queue
 import socket
 import struct
@@ -28,7 +29,8 @@ from fractions import Fraction
 import av
 from PIL import Image
 
-ORDENES = {0xC0DE0001: 0, 0xC0DE0002: 0, 0xC0DE0003: 8, 0xC0DE0004: 4, 0xC0DE0005: 4, 0xC0DE0006: 4, 0xC0DE0007: 4}
+ORDENES = {0xC0DE0001: 0, 0xC0DE0002: 0, 0xC0DE0003: 8, 0xC0DE0004: 4, 0xC0DE0005: 4, 0xC0DE0006: 4, 0xC0DE0007: 4,
+           0xC0DE000B: 4}
 VENTANA = 3
 GOP = 30
 
@@ -86,6 +88,12 @@ def anunciado(jpeg, metricas):
     return b"\xff\xd8\xff\xef" + struct.pack(">H", len(datos) + 7) + b"CCAM2" + datos + jpeg[2:]
 
 
+def bloque_audio(n, muestras=960):
+    """Bloque n (20 ms) de un tono de 440 Hz en PCM s16le 48 kHz mono, continuo entre bloques."""
+    return struct.pack(f"<{muestras}h", *(round(8000 * math.sin(2 * math.pi * 440 * (n * muestras + i) / 48000))
+                                          for i in range(muestras)))
+
+
 class Enlace(threading.Thread):
     """Cable USB: escribe los paquetes en orden al ritmo maximo dado (bytes/s)."""
     def __init__(self, sock, bps):
@@ -123,7 +131,7 @@ def servir(a, jpegs, videos):
     enlace = Enlace(conn, a.usb_MBps * 1_000_000)
     enlace.start()
     lock = threading.Lock()
-    esperando, registro, estado = [], {}, {"codec": 0, "cambio": False, "fin": False}
+    esperando, registro, estado = [], {}, {"codec": 0, "cambio": False, "fin": False, "audio": False}
 
     def lector():
         try:
@@ -144,6 +152,8 @@ def servir(a, jpegs, videos):
                         if codec <= 2:
                             with lock:
                                 estado["codec"], estado["cambio"] = codec, True
+                    elif valor == 0xC0DE000B:
+                        estado["audio"] = struct.unpack(">I", extra)[0] == 1
                     continue
                 with lock:
                     if not esperando or esperando[0] != valor:
@@ -155,7 +165,19 @@ def servir(a, jpegs, videos):
                 estado["error_lector"] = str(e)
             estado["fin"] = True
 
+    def microfono():  # sin ACK y por el mismo cable que el video; nada hasta que el receptor lo pida
+        n, proximo = 0, time.perf_counter()
+        while not estado["fin"]:
+            if estado["audio"]:
+                pcm = bloque_audio(n)
+                enlace.cola.put(struct.pack(">4sBBHIIQ", b"CCAU", 1, 0, 24, len(pcm), n, int(time.time() * 1e9)) + pcm)
+                n += 1
+            proximo += 0.02
+            time.sleep(max(0, proximo - time.perf_counter()))
+
     threading.Thread(target=lector, daemon=True).start()
+    if a.audio:
+        threading.Thread(target=microfono, daemon=True).start()
     codec, secuencia, cuadro, video_i = 0, 0, 0, 0
     inicio = time.perf_counter()
     proximo = inicio
@@ -190,7 +212,7 @@ def servir(a, jpegs, videos):
             nombre = "h264" if codec == 1 else "hevc"
         else:
             time.sleep(a.ms_jpeg / 1000)  # CoreImage JPEG en el iPhone: demora sin CPU
-            payload = anunciado(jpegs[cuadro % len(jpegs)], {"codecs": sorted(n for n, k in (("h264", 1), ("hevc", 2)) if k in videos),
+            payload = anunciado(jpegs[cuadro % len(jpegs)], {**({"audio": ["pcm_s16le_48k_mono"]} if a.audio else {}), "codecs": sorted(n for n, k in (("h264", 1), ("hevc", 2)) if k in videos),
                                 "termico": 0, "calidad": a.calidad / 100, "captura_fps": 60, "envio_fps": 60, "usb_MB_s": 0, "ack_ms": 0})
             paquete = struct.pack(">4sBBHIIQ", b"CCAM", 1, 0, 24, len(payload), secuencia, int(t_captura * 1e9)) + payload
             nombre = "mjpeg"
@@ -220,6 +242,7 @@ def main():
     p.add_argument("--ms-jpeg", type=float, default=8.0, help="supuesto: JPEG 1080p por CoreImage en el iPhone")
     p.add_argument("--ms-video", type=float, default=6.0, help="supuesto: VideoToolbox 1080p RealTime en el iPhone")
     p.add_argument("--usb-MBps", type=float, default=35.0)
+    p.add_argument("--audio", action="store_true", help="ofrecer el microfono (tono de 440 Hz)")
     p.add_argument("--log", required=True)
     a = p.parse_args()
     cuadros = cargar(a.video, a.cuadros)

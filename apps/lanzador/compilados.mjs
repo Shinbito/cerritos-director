@@ -29,9 +29,10 @@ export function datosCompilado(p){
   equipos:`${local} vs ${visita}`};
 }
 // tipo: 'partido' | 'highlight' | 'highlight1T'; vertical: la versión 9:16 del highlight.
-export function nombreCompilado(p,{tipo='partido',vertical=false}={}){
+export function nombreCompilado(p,{tipo='partido',vertical=false,equipo=null}={}){
  const d=datosCompilado(p);if(!d)return null;const v=vertical?' vertical 9x16':'';
  if(tipo==='partido')return d.titulo+v+'.mp4';
+ if(equipo)return `Highlight ${limpiarNombre(equipo)} (${d.equipos})${v}.mp4`;
  return `Highlight${tipo==='highlight1T'?' 1T':''} ${d.equipos}${v}.mp4`;
 }
 export function carpetaCompilados(raiz,p){const d=datosCompilado(p);return raiz&&d?resolve(raiz,...d.carpetas):null;}
@@ -43,10 +44,10 @@ export function mismoArchivo(a,b){try{const x=fs.statSync(a,{bigint:true}),y=fs.
 const ENLACE_NO=new Set(['EXDEV','EPERM','ENOTSUP','EOPNOTSUPP','EMLINK','EACCES','EINVAL','ENOSYS']);
 // Deja `origen` en la carpeta común. Devuelve {ruta, metodo:'enlace'|'copia'|'ya estaba', relativa} o null si el partido
 // no tiene edición/equipos (o no hay raíz: partidos de prueba). Lanza si no se pudo (el que llama decide si avisa).
-export async function exportarCompilado(origen,p,{raiz,tipo='partido',vertical=false,ahora=()=>new Date().toISOString()}={}){
+export async function exportarCompilado(origen,p,{raiz,tipo='partido',vertical=false,equipo=null,ahora=()=>new Date().toISOString()}={}){
  if(!raiz||!origen)return null;const dir=carpetaCompilados(raiz,p);if(!dir)return null;
  if(!fs.existsSync(origen))throw Error('No existe el video para la carpeta de la fecha: '+origen);
- const registro=leerRegistro(raiz),clave=claveDe(p,tipo,vertical),anterior=registro.exportados[clave]?.ruta||null,nombre=nombreCompilado(p,{tipo,vertical});
+ const registro=leerRegistro(raiz),clave=claveDe(p,tipo,vertical),anterior=registro.exportados[clave]?.ruta||null,nombre=nombreCompilado(p,{tipo,vertical,equipo});
  fs.mkdirSync(dir,{recursive:true});let destino=resolve(dir,nombre),metodo='enlace';
  const relativa=()=>relative(resolve(raiz),destino).split(sep).join(' / ');
  // Lo que el Director exportó antes para este mismo video (según el registro); nunca fuera de la raíz.
@@ -72,9 +73,9 @@ export function partidoDe(j){
  for(const k of ['edicion','etapa','fase'])if((p[k]==null||p[k]==='')&&base[k])p[k]=base[k];return p;
 }
 // Para los que compilan (línea de tiempo, Unir partido, highlight de clips): nunca lanza. Devuelve {exportado, aviso}.
-export async function exportarTrabajo({raiz,partido,archivo,tipo='partido',vertical=false,log=()=>{}}){
+export async function exportarTrabajo({raiz,partido,archivo,tipo='partido',vertical=false,equipo=null,log=()=>{}}){
  if(!raiz)return {exportado:null,aviso:null};
- try{const x=await exportarCompilado(archivo,partido,{raiz,tipo,vertical});
+ try{const x=await exportarCompilado(archivo,partido,{raiz,tipo,vertical,equipo});
   if(!x)return {exportado:null,aviso:'Sin edición o sin fecha de la liga: el video quedó solo en la carpeta del partido (carga el partido desde el fixture).'};
   if(x.metodo!=='ya estaba')log('Carpeta de la fecha: '+x.relativa+(x.metodo==='copia'?' (copia)':''));
   return {exportado:x,aviso:null};}

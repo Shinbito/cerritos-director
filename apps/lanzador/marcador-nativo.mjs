@@ -140,7 +140,7 @@ export async function quemarMarcador(entrada,salida,cfg,{correr,sonda,conectar=n
  if(cfg.golesPlanilla&&!cfg.goles)cfg={...cfg,goles:golesAlVideo(cfg.golesPlanilla,cfg,{largo1t:Number(datos?.largo_1t)||23*60}).filter(g=>Number.isFinite(g.t)&&g.t>=0).map(g=>({lado:g.lado,t:g.t}))};
  const dir=fs.mkdtempSync(resolve(os.tmpdir(),'cerritos-marcador-'));const t0=Date.now();
  try{const info=sonda?await sonda(entrada):{};const c=codec||await elegirCodificador({correr});
-  let barras=[];if(conectar&&datos&&cfg.golesPlanilla)try{barras=await renderBarras({datos,goles:golesAlVideo(cfg.golesPlanilla,cfg,{largo1t:Number(datos.largo_1t)||23*60}),cfg,dir,conectar});}catch(e){log('Barras de gol: '+e.message+' (sigue sin barras).');}
+  let barras=[];const conBarra=[...(cfg.golesPlanilla||[]),...(cfg.tarjetasPlanilla||[])];if(conectar&&datos&&conBarra.length)try{barras=await renderBarras({datos,goles:golesAlVideo(conBarra,cfg,{largo1t:Number(datos.largo_1t)||23*60}),cfg,dir,conectar});}catch(e){log('Barras de gol: '+e.message+' (sigue sin barras).');}
   const bitrate=info.bitrate||await bitrateDe(entrada);await correr(argsMarcador(entrada,salida,{...cfg,barras},{dir,codec:c,bitrate}));
   const seg=(Date.now()-t0)/1000;return {codec:c,bitrate,segundos:seg,segundosPorMinuto:info.duracion?seg/(info.duracion/60):null,barras:barras.length};}
  finally{fs.rmSync(dir,{recursive:true,force:true});}

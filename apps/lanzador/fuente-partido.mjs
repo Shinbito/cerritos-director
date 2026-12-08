@@ -77,9 +77,15 @@ export function golesParte(goles,cfg,{duracion,largo1t=LARGO_1T}={}){
   if(s<(cfg.base||0))previos[lado]++;else if(s<=fin+1)enParte.push({g,lado,s,t:videoDeReloj(s,cfg)});}
  return {previos,goles:enParte.map(x=>({lado:x.lado,t:x.t})),planilla:enParte.map(x=>({...x.g,lado:x.lado,equipo:x.lado,en_contra:false,autogol:false,periodo:x.g.periodo||cfg.periodo}))};
 }
+// Tarjetas de la planilla, una por una. Sin hora conocida (0:00 y sin mover en el editor) minuto = null: no sale barra en el video.
+export function tarjetasPartido(p,planilla){const cuenta=new Map();
+ return (planilla?.tarjetas||[]).map(t=>{let lado=['local','visita'].includes(t.lado)?t.lado:['local','visita'].includes(t.equipo)?t.equipo:null,jug=null;
+  for(const l of lado?[lado]:['local','visita']){const x=(planilla.equipos?.[l]?.jugadores||[]).find(x=>String(x.id)===String(t.jugador_id));if(x){jug=x;lado=l;break;}}
+  const tipo=t.tipo==='roja'?'roja':'amarilla',k=lado+'|'+t.jugador_id,n=tipo==='amarilla'?(cuenta.get(k)||0)+1:0;if(n)cuenta.set(k,n);const hay=t.minuto!=null&&(t.movida||(+t.minuto||0)*60+(+t.segundo||0)>0);
+  return {id:t.id,tipo,lado:lado||'local',equipo:lado==='visita'?p.equipo_visitante:p.equipo_local,jugador:jug?.nombre||'Jugador',minuto:hay?+t.minuto:null,segundo:hay?+t.segundo||0:null,periodo:[1,2].includes(+t.periodo)?+t.periodo:(+t.minuto||0)>=LARGO_1T/60?2:1,...(n?{numero_amarilla:n}:{})};});}
 // datos para la página oficial de las barras de gol (gol-obs.html cargarDatos)
 export function datosBarras(p,planilla){const eq=planilla?.equipos||{},nombre=l=>l==='visita'?p.equipo_visitante:p.equipo_local,jugador=(id,l)=>(eq[l]?.jugadores||[]).find(j=>String(j.id)===String(id))?.nombre||null;
- return {ok:true,fixture_id:p.fixture_id,local:p.equipo_local,visitante:p.equipo_visitante,goles_local:p.goles_local||0,goles_visitante:p.goles_visitante||0,etapa:p.etapa||'',fase:p.fase||'',largo_1t:LARGO_1T,tarjetas:[],tarjetas_eventos:[],jugadas:[],
+ return {ok:true,fixture_id:p.fixture_id,local:p.equipo_local,visitante:p.equipo_visitante,goles_local:p.goles_local||0,goles_visitante:p.goles_visitante||0,etapa:p.etapa||'',fase:p.fase||'',largo_1t:LARGO_1T,tarjetas:[],tarjetas_eventos:tarjetasPartido(p,planilla),jugadas:[],
   goles:(planilla?.goles||[]).map(g=>{const l=sumaGol(g),autor=autorGol(g);return {id:g.id,equipo:nombre(l),equipo_jugador:nombre(autor),jugador:jugador(g.jugador_id,autor),asistencia:jugador(g.asistencia_id,autor),autogol:!!g.en_contra,minuto:g.minuto||0,segundo:g.segundo||0,periodo:g.periodo||1};})};}
 // ajuste (opcional, del editor): {video_s, reloj_s} = "en el segundo video_s de este video el reloj marca reloj_s".
 // Sirve cuando el video viene cortado y el reloj calculado queda corrido: manda sobre el timer y lo estimado.
@@ -98,7 +104,8 @@ export function configMarcador(a,{partido,planilla,eventos,previas,largo1t=LARGO
  else if(reloj.estimado&&continuar&&Number.isFinite(+continuar.base))reloj={...reloj,saque:Math.max(0,+continuar.saque||0),base:Math.max(0,+continuar.base)};
  if(reloj.estimado&&huecos.length)reloj={...reloj,pausas:[...(reloj.pausas||[]),...huecos.filter(h=>h.hasta>reloj.saque).map(h=>({desde:Math.max(h.desde,reloj.saque),hasta:h.hasta,tipo:'corte'}))]};
  const g=golesParte(planilla?.goles,reloj,{duracion:Number(a.duracion)||0,largo1t});
- return {local:partido.equipo_local||'Local',visita:partido.equipo_visitante||'Visita',...reloj,goles:g.goles,previos:g.previos,...(g.planilla.length?{golesPlanilla:g.planilla}:{})};
+ const tj=golesParte(tarjetasPartido(partido,planilla).filter(t=>t.minuto!=null).map(t=>({...t,equipo:t.lado})),reloj,{duracion:Number(a.duracion)||0,largo1t}).planilla;
+ return {local:partido.equipo_local||'Local',visita:partido.equipo_visitante||'Visita',...reloj,goles:g.goles,previos:g.previos,...(g.planilla.length?{golesPlanilla:g.planilla}:{}),...(tj.length?{tarjetasPlanilla:tj}:{})};
 }
 // 'color709-1' (16-11): versión del quemado. Antes un origen HDR del iPhone (10 bits HLG/BT.2020) salía con los colores
 // cambiados (cancha azul, etiqueta de matriz «gbr»); al cambiar la versión no se reutilizan esos videos guardados.

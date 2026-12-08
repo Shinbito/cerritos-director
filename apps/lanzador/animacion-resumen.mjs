@@ -130,6 +130,8 @@ export function htmlResumen(c,{duracion=RESUMEN_S,logo=LOGO_LIGA}={}){
   // entra y sale desde negro (como inicio.mp4 y las transiciones)
   document.getElementById('todo').style.opacity=Math.min(suave(t/.45),suave((T-t)/.55));
  };
+ // Entre el fin de las entradas y la salida a negro la imagen no cambia: esos cuadros no se vuelven a fotografiar.
+ window.quieto=[Math.max(.45,...els.map(x=>x.t0+x.d)),T-.55];
  window.listo=(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(im=>im.complete?0:new Promise(r=>{im.onload=r;im.onerror=r;})));pintar(0);return true;})();
  </script></body></html>`;
 }
@@ -142,8 +144,9 @@ export async function generarResumen(contenido,salida,{conectar,correr,duracion=
   const nav=await c.pedir('Page.navigate',{url:pathToFileURL(html).href});if(nav.errorText)throw Error(nav.errorText);
   let ok=false;for(let i=0;i<100&&!ok;i++){try{ok=await evaluar("document.readyState==='complete'&&typeof window.pintar==='function'");}catch(e){if(signal?.aborted)throw e;}if(!ok)await new Promise(r=>setTimeout(r,100));}if(!ok)throw Error('La animación de resumen no cargó.');
   await evaluar('Promise.race([window.listo,new Promise(r=>setTimeout(r,8000))])');
-  const n=Math.round(duracion*FPS);
-  for(let k=0;k<n;k++){await evaluar(`pintar(${(k/FPS).toFixed(4)})`);const f=await c.pedir('Page.captureScreenshot',{format:'jpeg',quality:94,captureBeyondViewport:false});fs.writeFileSync(resolve(dir,`f${String(k).padStart(4,'0')}.jpg`),Buffer.from(f.data,'base64'));alAvance(.8*(k+1)/n);}
+  const n=Math.round(duracion*FPS),quieto=await evaluar('window.quieto')||[Infinity,0],cuadro=k=>resolve(dir,`f${String(k).padStart(4,'0')}.jpg`);
+  for(let k=0;k<n;k++){if(k&&(k-1)/FPS>=quieto[0]&&k/FPS<=quieto[1]){signal?.throwIfAborted();fs.copyFileSync(cuadro(k-1),cuadro(k));alAvance(.8*(k+1)/n);continue;}
+   await evaluar(`pintar(${(k/FPS).toFixed(4)})`);const f=await c.pedir('Page.captureScreenshot',{format:'jpeg',quality:94,captureBeyondViewport:false});fs.writeFileSync(resolve(dir,`f${String(k).padStart(4,'0')}.jpg`),Buffer.from(f.data,'base64'));alAvance(.8*(k+1)/n);}
   c.cerrar();c=null;
   fs.mkdirSync(dirname(salida),{recursive:true});const tmp=salida+'.parcial.mp4';
   try{await correr(['-y','-framerate',String(FPS),'-i',resolve(dir,'f%04d.jpg'),'-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-map','0:v','-map','1:a','-t',String(duracion),'-vf','scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv','-color_range','tv','-c:v','libx264','-preset','veryfast','-crf','16','-r',String(FPS),'-c:a','aac','-b:a','192k','-movflags','+faststart',tmp],{signal});fs.renameSync(tmp,salida);}finally{fs.rmSync(tmp,{force:true});}

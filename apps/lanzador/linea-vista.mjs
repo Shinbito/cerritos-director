@@ -414,5 +414,5 @@ export function crearLinea({cont,api,error,modo='partido'}){
  setInterval(()=>{if(document.hidden)return;const rapido=raiz.classList.contains('trabajando')||raiz.classList.contains('subiendo');if(rapido||Date.now()%3000<1100)sondeo();},1000);
 const sinPartido=e=>{$('.el-resumen').textContent=/Elige un partido/.test(e.message)?'Carga primero el partido del fixture (paso 1) para editar su video.':e.message;};
  cargar().catch(sinPartido);
- return {recargar:()=>{fixture=null;return cargar().catch(sinPartido);},get items(){return items;}};
+ return {guardarYa:async()=>{clearTimeout(guardarTimer);if(fixture!=null)await guardar();},recargar:()=>{fixture=null;return cargar().catch(sinPartido);},get items(){return items;}};
 }

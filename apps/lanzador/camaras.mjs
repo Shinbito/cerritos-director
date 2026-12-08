@@ -16,9 +16,11 @@ export async function mismaCamara(item,puerto,pedir){
  if(!['browser_source','ffmpeg_source'].includes(item.inputKind))return false;
  try{const {inputSettings:s={}}=await pedir('GetInputSettings',{inputName:item.sourceName});return new RegExp('//(127\\.0\\.0\\.1|localhost):'+puerto+'(/|$)').test(String(s.url||s.input||''));}catch{return false;}
 }
+// c.audio (receptor de la app Cerritos Cámara): esta fuente trae el micrófono del iPhone al mezclador de OBS. Sólo suena la
+// página con ?audio=1, así otra fuente o vista del mismo puerto no lo duplica. La cámara nativa queda igual que siempre.
 export async function prepararCamara(c,pedir=pedirOBS,fuentes=[]){
  const {scenes}=await pedir('GetSceneList');if(!scenes.some(s=>s.sceneName===c.escena))await pedir('CreateScene',{sceneName:c.escena});
- const {inputs}=await pedir('GetInputList');const input=inputs.find(i=>i.inputName===c.fuente),inputSettings={url:`http://127.0.0.1:${c.puerto}/`,width:1920,height:1080,shutdown:false,restart_when_active:false};
+ const {inputs}=await pedir('GetInputList');const input=inputs.find(i=>i.inputName===c.fuente),inputSettings={url:`http://127.0.0.1:${c.puerto}/${c.audio?'?audio=1':''}`,width:1920,height:1080,shutdown:false,restart_when_active:false,...(c.audio?{reroute_audio:true}:{})};
  if(!input)await pedir('CreateInput',{sceneName:c.escena,inputName:c.fuente,inputKind:'browser_source',inputSettings,sceneItemEnabled:true});
  else if(input.inputKind==='browser_source')await pedir('SetInputSettings',{inputName:c.fuente,inputSettings,overlay:true});
  const {sceneItems}=await pedir('GetSceneItemList',{sceneName:c.escena});let id=sceneItems.find(i=>i.sourceName===c.fuente)?.sceneItemId;

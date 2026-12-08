@@ -306,10 +306,26 @@ del directo con la API de Kick:
    «Guardar app». Se guardan sólo en la carpeta local del Mac/PC.
 3. «Conectar Kick» abre el navegador; autoriza el canal.
 
-Desde ahí, cuando OBS empieza a transmitir, el Director pone el título del **partido siguiente** de la liga
-(«Local vs Visita | Jornada | Liga Cerritos N») y la categoría de deporte (la primera que exista entre «Sports»,
-«Soccer» y «Football»; se puede fijar otra con `CERRITOS_KICK_CATEGORIA`, id o nombre exacto). También está el botón
-«Poner título en Kick ahora» para dejarlo listo antes de salir al aire.
+Desde ahí, cuando OBS empieza a transmitir, el Director pone el título («Local vs Visita | Jornada | Liga Cerritos N»)
+y la categoría de deporte (la primera que exista entre «Sports», «Soccer» y «Football»; se puede fijar otra con
+`CERRITOS_KICK_CATEGORIA`, id o nombre exacto). También está el botón «Poner título en Kick ahora» para dejarlo listo
+antes de salir al aire.
+
+**Qué partido pone** (lo mismo para Kick y para YouTube en vivo), en este orden:
+
+1. El partido **en vivo**: el del cronómetro en juego o el que la liga marca en vivo.
+2. El que **elegiste en el Director** (primero el de la planilla, después el de Partido completo), sólo si es de hoy y no
+   ha terminado. Si van atrasados, elige el partido y ese manda. Una elección que quedó de otra fecha no cuenta.
+3. El **horario** de la liga: el primero por jugar, con hasta 30 min de atraso.
+
+**Varios partidos sin cortar OBS:** el título de Kick cambia solo cuando el cronómetro del partido siguiente empieza a
+correr, una vez por partido. Hay que usar el cronómetro de la liga; si elegiste un partido en la planilla, elige el
+siguiente (o «Usar el partido al aire») para que el Director lo vea empezar. Mirar la planilla de otro partido no cambia el
+título. YouTube en vivo no cambia solo: usa «Preparar» para cada partido.
+
+**Si algo falla:** sin categoría, el título se pone igual y se avisa («Falta la categoría»). Si Kick no responde, se
+reintenta a los 15 s, 1 min y 3 min y después se deja; queda el aviso en el registro y el botón para ponerlo a mano. La
+transmisión, la grabación y la planilla siguen igual.
 
 ## Sesiones guardadas y subida de toda la fecha (08-12-2026)
 

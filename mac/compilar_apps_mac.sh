@@ -79,7 +79,9 @@ fi
 
 echo "== 4/4 Cerritos Director para este Mac ($RAMA_DIRECTOR)"
 command -v node >/dev/null   || { brew install node@22 && brew link --overwrite node@22 2>/dev/null || true; }
-command -v ffmpeg >/dev/null || brew install ffmpeg      # el Director lo usa para compilar partidos, VAR y repeticiones
+# El Director usa ffmpeg para compilar partidos, VAR y repeticiones. El normal de Homebrew no trae drawtext (textos):
+# hace falta ffmpeg-full, que convive con el otro (la app lo busca primero).
+[ -x "$(brew --prefix)/opt/ffmpeg-full/bin/ffmpeg" ] || brew install ffmpeg-full
 cd "$BASE/director/apps/gimbal-director/live" && npm ci
 cd "$BASE/director/apps/escritorio" && npm ci
 bash "$BASE/director/apps/camara-nativa/compilar.sh"   # puente de la cámara nativa (Continuidad), va dentro de la app

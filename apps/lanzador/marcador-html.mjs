@@ -46,7 +46,7 @@ export async function abrirMarcador(c,{url=URL_MARCADOR,fixture,local,visita,dat
  // Los mismos datos que usa OBS (goles_obs del VPS, con escudos y nombres cortos), pedidos desde la página.
  let datos=datosFijos;if(!datos&&fixture!=null&&/^\d+$/.test(String(fixture)))try{datos=await evaluar(`(async()=>{try{const q=new URLSearchParams({apikey:KEY,p_fixture:${JSON.stringify(String(fixture))}});const r=await fetch(URL_API+'?'+q,{cache:'no-store'});return r.ok?await r.json():null;}catch{return null;}})()`);}catch{}
  const mismo=d=>d?.ok&&norm(d.local)===norm(local)&&norm(d.visitante)===norm(visita);
- if(!mismo(datos))datos=datosRespaldo;
+ datos=mismo(datos)?unirDatos(datos,datosRespaldo):datosRespaldo;
  await evaluar('window.cargarDatos('+JSON.stringify(datos)+');'+SCRIPT_PAGINA);
  const fuentes=async()=>evaluar("(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(im=>im.complete?Promise.resolve():new Promise(r=>{im.onload=r;im.onerror=r})));})()");
  await fuentes();
@@ -133,7 +133,7 @@ export async function quemarMarcadorHtml(entrada,salida,cfg,{correr,sonda,conect
   finally{c?.cerrar();for(const x of extras)x.cerrar();}
   // Ojo: el largo del 1T es el del reloj del Director (datosBarras, 23 min, igual que window.cuadro de la página), no
   // el largo_1t real de goles_obs: si no, la barra de un gol del 2T queda corrida y vacía.
-  const t1=Date.now();let barras=[];if(cfg.golesPlanilla&&capa.datos)try{barras=barrasEnRango(await renderBarras({datos:capa.datos,goles:golesAlVideo(cfg.golesPlanilla,cfg,{largo1t:Number(datos?.largo_1t)||23*60}).filter(g=>!recortar||(Number.isFinite(g.t)&&g.t<ini+duracion&&g.t+DURA_BARRA>ini)),cfg,dir,conectar,url}),ini,duracion);}catch(e){log('Barras de gol: '+e.message+' (sigue sin barras).');}
+  const t1=Date.now();let barras=[];const conBarra=[...(cfg.golesPlanilla||[]),...(cfg.tarjetasPlanilla||[])];if(conBarra.length&&capa.datos)try{barras=barrasEnRango(await renderBarras({datos:capa.datos,goles:golesAlVideo(conBarra,cfg,{largo1t:Number(datos?.largo_1t)||23*60}).filter(g=>!recortar||(Number.isFinite(g.t)&&g.t<ini+duracion&&g.t+DURA_BARRA>ini)),cfg,dir,conectar,url}),ini,duracion);}catch(e){log('Barras de gol: '+e.message+' (sigue sin barras).');}
   const cod=codec||await elegirCodificador({correr}),bitrate=info.bitrate||await bitrateDe(entrada);
   const script=resolve(dir,'filtro.txt'),t2=Date.now();let usado=cod,a=argsMarcadorHtml(entrada,salida,{lista:capa.lista,pulso:capa.pulso,barras,duracion,codec:cod,bitrate,decodificar:decodificar||null,inicio:ini,recortar,claves});fs.writeFileSync(script,a.filtro);
   // Intentos: tarjeta + decodificación por tarjeta -> tarjeta sola -> (Mac) h264_videotoolbox -> CPU (último recurso, avisado).

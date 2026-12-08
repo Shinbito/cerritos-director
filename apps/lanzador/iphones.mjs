@@ -9,7 +9,7 @@ export function partidoContexto({sesion,partido,actual}){
  if(!p?.fixture_id||(!sesion.simulado&&p.fixture_id==='demo-cerritos'))return null;return p;
 }
 export class Iphones {
- constructor(puertos,{fetchFn=fetch,esperar=ms=>new Promise(r=>setTimeout(r,ms)),intentos=20,contexto=null,alAviso=()=>{},identidad=()=>null,ahora=Date.now}={}){this.puertos=puertos;this.identidad=identidad;this.fetch=fetchFn;this.esperar=esperar;this.intentos=intentos;this.contexto=contexto;this.contextos=new Map();this.contextosEnviados=new Map();this.contextoEstado=new Map();this.ahora=ahora;this.alAviso=alAviso;this.cola=Promise.resolve();this.estados=[];this.individuales=new Map();this.ultimoDeseado=null;}
+ constructor(puertos,{fetchFn=fetch,esperar=ms=>new Promise(r=>setTimeout(r,ms)),intentos=20,contexto=null,alAviso=()=>{},identidad=()=>null,noGrabar=()=>false,ahora=Date.now}={}){this.puertos=puertos;this.noGrabar=noGrabar;this.identidad=identidad;this.fetch=fetchFn;this.esperar=esperar;this.intentos=intentos;this.contexto=contexto;this.contextos=new Map();this.contextosEnviados=new Map();this.contextoEstado=new Map();this.ahora=ahora;this.alAviso=alAviso;this.cola=Promise.resolve();this.estados=[];this.individuales=new Map();this.ultimoDeseado=null;}
  // iPhone desconectado (sin respuesta, conectado:false o su puerto ya no está en la lista): se olvida el contexto enviado
  // para mandárselo de nuevo cuando vuelva (puede ser otro iPhone o la app reiniciada). this.contextos (tramo en curso) no se toca.
  olvidarContexto(p){this.contextosEnviados.delete(p);this.contextoEstado.delete(p);}
@@ -70,11 +70,13 @@ export class Iphones {
   const p=this.cola.then(tarea);this.cola=p.catch(()=>{});return p;
  }
  aplicar(deseado,puerto=null){
+  // noGrabar(puerto): iPhone sin espacio, sólo transmite. Nunca recibe /grabar; si estaba grabando, se le pide detener.
   const tarea=async()=>{const q=deseado();if(q===null)return;
+   if(puerto&&q&&this.noGrabar(puerto))throw Error('Esta cámara está marcada como «No grabar en este iPhone». Cámbialo en la pestaña Cámaras.');
    if(puerto)this.individuales.set(puerto,q);else if(q!==this.ultimoDeseado){this.individuales.clear();this.ultimoDeseado=q;}
-   const quiere=p=>puerto?q:(this.individuales.get(p)??q);
+   const quiere=p=>this.noGrabar(p)?false:puerto?q:(this.individuales.get(p)??q);
    const es=(await this.estado()).filter(e=>(!puerto||e.puerto===puerto)&&e.conectado);
-   await Promise.all(es.map(e=>this.enviarContexto(e,quiere(e.puerto))));
+   await Promise.all(es.filter(e=>e.grabando||!this.noGrabar(e.puerto)).map(e=>this.enviarContexto(e,quiere(e.puerto))));
    await Promise.all(es.filter(e=>e.grabando!==quiere(e.puerto)).map(async e=>{
     const r=await this.fetch(`http://127.0.0.1:${e.puerto}/${quiere(e.puerto)?'grabar':'detener'}`,{method:'POST',headers:{...cabecerasControl(),'X-Cerritos':'1'},signal:AbortSignal.timeout(2000)});
     if(!r.ok)throw Error(e.nombre+': no se pudo enviar la orden.');

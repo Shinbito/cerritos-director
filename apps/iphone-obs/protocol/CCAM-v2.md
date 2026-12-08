@@ -1,6 +1,6 @@
 # CCAM v2: calidad USB y video (02-11-2026)
 
-Mismo TCP USB/usbmux, puerto iPhone 2345, loopback y ACK BE que v1. No hay audio.
+Mismo TCP USB/usbmux, puerto iPhone 2345, loopback y ACK BE que v1. Audio opcional: CCAM-AUDIO.md.
 No cambia la grabacion local HEVC a Fotos, independiente del envio USB.
 
 ## Negociacion y respaldo

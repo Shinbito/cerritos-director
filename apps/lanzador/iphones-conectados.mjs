@@ -14,14 +14,19 @@ export class ModosIphone{
 }
 // usb: [udid]; nombres: {udid:nombre}; nativas: [{udid,nombre,nativa:true}]; appAbierta: {udid:bool}.
 // Devuelve las filas de la lista y qué conectar de verdad ({app:[udid], nativas:[{…}]}).
-export function resolverIphones({usb=[],nombres={},nativas=[],modos,appAbierta={}}){
+// previas: {udid: cámara nativa} que se venía usando en «automático» o «cámara nativa»; la actualiza esta función. macOS deja de listar la
+// pantalla por ratos: sin esta memoria se iba y volvía entre «app» y «pantalla», y cada vuelta reiniciaba el gimbal y el
+// director (82 veces en 48 min, 08-12). Ahora sólo se pasa a la app si está abierta; el puente espera y reabre solo.
+export function resolverIphones({usb=[],nombres={},nativas=[],modos,appAbierta={},previas={}}){
+ for(const k of Object.keys(previas))if(!usb.includes(k))delete previas[k];
  const esP=n=>/^pantalla de/i.test(n.nombre),libres=[...nativas.filter(n=>!esP(n)),...nativas.filter(esP)],filas=[],usar={app:[],nativas:[]};
  for(const udid of usb){
-  const nombre=nombres[udid]||'',i=nombre?libres.findIndex(n=>limpio(n.nombre)===limpio(nombre)):-1,nat=i>=0?libres.splice(i,1)[0]:null;
-  const modo=modos.de(udid,'auto'),abierta=!!appAbierta[udid];
+  const modo=modos.de(udid,'auto'),abierta=!!appAbierta[udid];if(!(modo==='nativa'||modo==='auto'&&!abierta))delete previas[udid];
+  const previa=previas[udid],j=previa?libres.findIndex(n=>n.udid===previa.udid):-1;
+  const nombre=nombres[udid]||'',i=j>=0?j:previa?-1:nombre?libres.findIndex(n=>limpio(n.nombre)===limpio(nombre)):-1,vista=i>=0?libres.splice(i,1)[0]:null,nat=vista||previa||null;
   const usando=modo==='no'?null:modo==='app'?'app':modo==='nativa'?(nat?'nativa':null):(abierta||!nat?'app':'nativa');
-  if(usando==='app')usar.app.push(udid);if(usando==='nativa')usar.nativas.push(nat);
-  filas.push({clave:udid,nombre:nombre||'iPhone por cable',cable:true,nativaDisponible:!!nat,pantalla:!!nat&&/^pantalla de/i.test(nat.nombre),appAbierta:abierta,modo,usando});
+  if(usando==='app')usar.app.push(udid);if(usando==='nativa'){usar.nativas.push(nat);previas[udid]=nat;}
+  filas.push({clave:udid,nombre:nombre||'iPhone por cable',cable:true,nativaDisponible:!!vista,pantalla:!!nat&&/^pantalla de/i.test(nat.nombre),appAbierta:abierta,modo,usando});
  }
  // Sin cable (o sin poder leer su nombre): sólo sirven como cámara nativa y hay que pedirlo (por defecto no se usan).
  const emparejados=new Set(filas.map(f=>limpio(f.nombre)));

@@ -60,7 +60,7 @@ Corriendo desde el repo (`npm start`) no se usa `local/`: todo queda como con `n
 ## Dependencias externas (no incluidas)
 
 - **ffmpeg/ffprobe**: orden de búsqueda: `CERRITOS_FFMPEG`, `resources/ffmpeg/` del paquete, `~/cerritos/bin/`,
-  y después el sistema (PATH; en Mac `/opt/homebrew/bin` y `/usr/local/bin`, que la app agrega al PATH porque una app
+  y después el sistema (PATH; en Mac `ffmpeg-full` de Homebrew, `/opt/homebrew/bin` y `/usr/local/bin`, que la app agrega al PATH porque una app
   del Finder no hereda el de la terminal). Sin ffmpeg el VAR queda apagado.
   **Empaquetarlo (opcional)**: antes de compilar, copiar `ffmpeg` y `ffprobe` (`.exe` en Windows) en
   `build/ffmpeg/<mac|win>-<arch>/` (p. ej. `build/ffmpeg/mac-x64/`, `build/ffmpeg/mac-arm64/`, `build/ffmpeg/win-x64/`).

@@ -1,3 +1,4 @@
+import {alCerrar} from './cierre.mjs';
 import {crearSeguridadLocal,saludoControl} from '../../seguridad-local.mjs';
 import fs from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
@@ -86,7 +87,7 @@ const stats={det:[],edad:[],prep:[],cola:[],inferencia:[],kind:{},porCamara:{}};
 function sendTarget(pan,tilt){if(bridgeReady)bridge.write(JSON.stringify({pan,tilt})+'\n');}
 function connectBridge(){if(!gimbalEnabled||bridge||now()-lastBridgeAttempt<2)return;lastBridgeAttempt=now();bridge=net.createConnection({host:'127.0.0.1',port:cfg.puentePuerto||8766});bridge.on('connect',()=>{bridge.write(saludoControl());bridgeReady=true;});bridge.on('error',()=>{});bridge.on('close',()=>{bridgeReady=false;bridge=null;});}
 function stop(){if(stopped)return;stopped=true;barrido.detener('Director detenido');sendTarget(0,0);seguidor.registrar?.(0,0,now());bridge?.end();for(const c of cameras)c.fuente?.cerrar();publicador.cerrar();panel.close();obs.ws.close();}
-process.on('SIGINT',stop);process.on('SIGTERM',stop);
+alCerrar(stop);
 // MJPEG no se vuelve a comprimir ni se hashea. OBS queda como respaldo si no hay URL.
 async function captura(c){
  if(c.fuente){const f=await c.fuente.siguiente(c.visto,1500);c.visto=f.n;if(c===gimbalCam)zoomReceptor?.actualizar(f);return {image:f.jpeg,time:f.t,epoch:f.epoch,n:f.n,zoom:f.zoom,zoomNormal:f.zoomNormal,frozen:false};}
@@ -245,4 +246,4 @@ const panel=http.createServer((q,r)=>{
 }).listen(cfg.panelPuerto||8096,'127.0.0.1');
 console.log('Página del director: http://127.0.0.1:'+(cfg.panelPuerto||8096)+'/');
 console.log('TOKQI vivo: '+(auto?'cambios de OBS habilitados':'solo observación')+'; gimbal '+(gimbalEnabled?`habilitado (cámara "${gimbalCam?.id}") si lo activas en TOKQI`:'deshabilitado'));
-try{await Promise.all([...cameras.map(captureLoop),sceneLoop(),gimbalLoop(),inferenceLoop(),reportLoop()]);}catch(e){console.error(e.message);stop();process.exitCode=1;}finally{stop();process.off('SIGINT',stop);process.off('SIGTERM',stop);await det.session.release();}
+try{await Promise.all([...cameras.map(captureLoop),sceneLoop(),gimbalLoop(),inferenceLoop(),reportLoop()]);}catch(e){console.error(e.message);stop();process.exitCode=1;}finally{stop();await det.session.release();}

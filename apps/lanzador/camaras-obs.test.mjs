@@ -21,3 +21,10 @@ test('mismaCamara: sólo navegador/multimedia con ese puerto local',async()=>{
  assert.equal(await mismaCamara({sourceName:'a',inputKind:'browser_source'},8091,pedir),false);
  assert.equal(await mismaCamara({sourceName:'a',inputKind:'macos-avcapture'},8090,pedir),false);
 });
+test('audio del iPhone: la fuente preparada pide ?audio=1 y va al mezclador; la cámara nativa no cambia',async()=>{
+ const ajustes=async(c,fuente)=>{const o=obsFalso([],{});await prepararCamara({escena:'Cámara 2',fuente,puerto:8091,...c},o.pedir,[]);return o.calls.find(([t])=>t===(fuente==='IPhone Nativo'?'SetInputSettings':'CreateInput'))[1].inputSettings;};
+ for(const fuente of ['IPhone Nativo','Nueva']){ // fuente que ya existe y fuente que se crea
+  const a=await ajustes({audio:true},fuente);assert.equal(a.url,'http://127.0.0.1:8091/?audio=1');assert.equal(a.reroute_audio,true);
+  const n=await ajustes({audio:false},fuente);assert.equal(n.url,'http://127.0.0.1:8091/');assert.ok(!('reroute_audio' in n));}
+ assert.equal(await mismaCamara({sourceName:'a',inputKind:'browser_source'},8091,async()=>({inputSettings:{url:'http://127.0.0.1:8091/?audio=1'}})),true);
+});

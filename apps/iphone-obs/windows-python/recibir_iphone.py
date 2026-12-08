@@ -13,6 +13,9 @@ poniendo http://127.0.0.1:8090/stream.mjpg). Ver tambien http://127.0.0.1:8090/f
 Varios iPhones: una copia del programa por iPhone, cada una con su --udid y otro --puerto.
 Grabacion en el iPhone desde el PC (lo usa el panel del gimbal): POST /grabar y /detener con el encabezado
 "X-Cerritos: 1"; GET /estado -> {"conectado", "grabando", "fps", "estado"}.
+Audio (protocol/CCAM-AUDIO.md): si la app lo ofrece se pide el microfono (PCM 48 kHz mono). Crudo en /audio.pcm (s16le,
+48000 Hz, 1 canal). En OBS suena solo la fuente con URL http://127.0.0.1:8090/?audio=1 (la pone el Director) y con
+"Controlar audio mediante OBS" marcado; "/" a secas es solo imagen, asi dos fuentes no suenan dobles. --sin-audio no lo pide.
 Gimbal via iPhone (protocol/CCAM-GIMBAL.md): con --gimbal este receptor reemplaza a gimbal_ble.py / la app TOKQI:
 escucha las ordenes del Director en 127.0.0.1:8766 y las manda al iPhone por el MISMO cable USB; el iPhone las
 reenvia al gimbal por su Bluetooth. Estado en http://127.0.0.1:8767/estado (y /gimbal/estado en --puerto).
@@ -28,6 +31,8 @@ USBMUX = ("127.0.0.1", 27015)          # Windows (Apple Devices / iTunes)
 USBMUX_MAC = "/var/run/usbmuxd"         # macOS
 PUERTO_APP = 2345
 MAX_JPEG = 8 << 20
+MAGIA_AUDIO, ORDEN_AUDIO = b"CCAU", 0xC0DE000B  # protocol/CCAM-AUDIO.md
+FORMATO_AUDIO, MAX_AUDIO = "pcm_s16le_48k_mono", 64 * 1024
 
 
 def _recibir(s, n):
@@ -104,6 +109,24 @@ class Ultimo:
         self.fallo_video = None  # ultimo error al decodificar video v2 (el receptor vuelve a MJPEG)
         self.gimbal = None  # ccam_gimbal.PuenteGimbal con --gimbal (ordenes del gimbal por este mismo cable)
         self.abrir_archivos = None  # opcional: tunel aparte al 2346 (pruebas); no intercala bytes en CCAM/video
+        # Microfono: ultimos bloques PCM. Condicion propia: el audio (~50 bloques/s) no despierta a los clientes de video.
+        self.audio_activo, self.audio_ofrecido = True, False
+        self.audio_cond, self.audio_bloques = threading.Condition(), deque(maxlen=100)
+        self.audio_n, self.audio_hora = 0, None
+
+    def poner_audio(self, pcm):
+        with self.audio_cond:
+            self.audio_n += 1
+            self.audio_bloques.append((self.audio_n, pcm))
+            self.audio_hora = time.monotonic()
+            self.audio_cond.notify_all()
+
+    def estado_audio(self):
+        if not self.audio_activo:
+            return "apagado"
+        if self.audio_hora is not None and time.monotonic() - self.audio_hora <= VIEJO_S:
+            return "recibiendo"
+        return "esperando" if self.audio_ofrecido else "la app no envia audio"
 
     def metricas_usb(self, size, codec, meta):
         with self.cond:
@@ -135,7 +158,7 @@ class Ultimo:
                         bytes_usb=self.bytes_usb, cuadros_usb=self.cuadros_usb,
                         procesado_p50_ms=samples[len(samples)//2] if samples else None,
                         procesado_p95_ms=samples[min(len(samples)-1, int(len(samples)*.95))] if samples else None,
-                        latencia_extremo_ms=None)
+                        latencia_extremo_ms=None, audio=self.estado_audio())
 
     def poner(self, jpeg, grabando, zoom=1.0, zoom_normal=1.0, secuencia=None):
         with self.cond:
@@ -251,6 +274,7 @@ def recibir_cuadros(s, ultimo):
     if ultimo.gimbal:
         ultimo.gimbal.adjuntar(s, candado)
     ultimo.capacidades = []
+    ultimo.audio_ofrecido = audio_pedido = False  # cada conexion empieza sin audio
     ultimo.telemetria = {}
     ultimo._bytes_ventana = ultimo._cuadros_ventana = 0
     ultimo._usb_seg = time.monotonic()
@@ -263,6 +287,11 @@ def recibir_cuadros(s, ultimo):
                     (magia, version, flags, largo_cab, largo, secuencia, _reloj), lambda n: _recibir(s, n))
                 if ultimo.gimbal:
                     ultimo.gimbal.estado_iphone(seq_eco, datos)
+                continue
+            if magia == MAGIA_AUDIO:  # microfono del iPhone: no es cuadro, no lleva ACK
+                if not audio_pedido or (version, largo_cab) != (1, 24) or not 2 <= largo <= MAX_AUDIO or largo % 2:
+                    raise ValueError("audio CCAM invalido o sin pedir")
+                ultimo.poner_audio(_recibir(s, largo))
                 continue
             if magia != b"CCAM" or (version, largo_cab) not in ((1, 24), (2, 48)) or not 0 < largo <= MAX_JPEG or (not flags & 2 and flags >> 2):
                 raise ValueError("cabecera CCAM invalida")
@@ -281,6 +310,8 @@ def recibir_cuadros(s, ultimo):
                 decoder = None
                 if meta:
                     ultimo.capacidades = [c for c in meta["codecs"] if c in ("h264", "hevc")]
+                    formatos = meta.get("audio")
+                    ultimo.audio_ofrecido = isinstance(formatos, list) and FORMATO_AUDIO in formatos
                     if ultimo.gimbal:
                         ultimo.gimbal.anunciado(meta)
                 if conversor:  # tras volver de video: no dejar que un cuadro viejo pise este JPEG
@@ -312,6 +343,9 @@ def recibir_cuadros(s, ultimo):
                 negociado = True
                 if ultimo.preferido in ultimo.capacidades and ultimo.preferido in codecs_disponibles():
                     ultimo.video_orden = ultimo.preferido
+            if ultimo.audio_ofrecido and ultimo.audio_activo and not audio_pedido:
+                audio_pedido = True
+                enviar(struct.pack(">II", ORDEN_AUDIO, 1))
             with ultimo.cond:
                 orden, ultimo.orden = ultimo.orden, None
                 zoom, ultimo.zoom_orden = ultimo.zoom_orden, None
@@ -341,7 +375,38 @@ def recibir_cuadros(s, ultimo):
 
 PAGINA = b"""<!doctype html><html><body style="margin:0;background:#000;overflow:hidden">
 <img id="v" src="/stream.mjpg" style="width:100vw;height:100vh;object-fit:contain">
-<script>const v=document.getElementById('v');v.onerror=()=>setTimeout(()=>v.src='/stream.mjpg?t='+Date.now(),300);</script></body></html>"""
+<script>const v=document.getElementById('v');v.onerror=()=>setTimeout(()=>v.src='/stream.mjpg?t='+Date.now(),300);
+// Microfono del iPhone (PCM 48 kHz mono). Suena solo en OBS y solo con /?audio=1 (la fuente que prepara el Director):
+// otra fuente o vista del mismo receptor queda muda. En un navegador normal hay que hacer clic en la imagen.
+// Colchon de ~60 ms; si se atrasa mas de 300 ms bota lo pendiente y salta al presente.
+let ctx=null,t=0,puestos=[];
+function tocar(b,n){
+ const dv=new DataView(b.buffer,b.byteOffset,n*2),buf=ctx.createBuffer(1,n,48000),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=dv.getInt16(i*2,true)/32768;
+ const ahora=ctx.currentTime;
+ if(t>ahora+0.3){for(const f of puestos)f.stop();puestos=[];t=0;}
+ if(t<ahora+0.005)t=ahora+0.06;
+ const f=ctx.createBufferSource();f.buffer=buf;f.connect(ctx.destination);f.start(t);t+=buf.duration;
+ puestos.push(f);f.onended=()=>{puestos=puestos.filter(x=>x!==f);};
+}
+async function audio(){
+ try{
+  ctx=ctx||new AudioContext({sampleRate:48000,latencyHint:'interactive'});
+  const r=await fetch('/audio.pcm',{cache:'no-store'});if(!r.ok)throw Error(r.status);
+  const rd=r.body.getReader();let resto=new Uint8Array(0);
+  for(;;){
+   const {value,done}=await rd.read();if(done)break;
+   const b=new Uint8Array(resto.length+value.length);b.set(resto);b.set(value,resto.length);
+   const n=b.length>>1;resto=b.slice(n*2);
+   if(ctx.state!=='running'){ctx.resume();continue;}
+   if(n)tocar(b,n);
+  }
+ }catch(e){}
+ setTimeout(audio,1000);
+}
+if(window.obsstudio){if(new URLSearchParams(location.search).get('audio')==='1')audio();}
+else document.addEventListener('click',()=>audio(),{once:true});
+</script></body></html>"""
 
 
 def crear_servidor(ultimo, puerto, abrir_archivos=None):
@@ -455,6 +520,33 @@ def crear_servidor(ultimo, puerto, abrir_archivos=None):
                     return
                 self.send_response(200); self.send_header("Content-Type", "image/jpeg"); self.end_headers()
                 self.wfile.write(jpeg)
+            elif self.path.startswith("/audio.pcm"):
+                if not ultimo.audio_activo:
+                    self.send_error(503, "audio apagado")
+                    return
+                with ultimo.audio_cond:
+                    visto = ultimo.audio_n  # desde el presente: sin audio viejo
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("X-Formato-Audio", "s16le; rate=48000; channels=1")
+                self.send_header("Cache-Control", "no-store"); self.end_headers()
+                try:
+                    self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 16 * 1024)
+                    self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                except OSError:
+                    pass
+                try:
+                    self.connection.settimeout(espera_cliente(self.path))  # igual que el video: atrasado = se corta
+                    while True:
+                        with ultimo.audio_cond:
+                            # Sin audio por 5 s se cierra (la pagina reconecta): no quedan hilos de clientes que ya se fueron.
+                            if not ultimo.audio_cond.wait_for(lambda: ultimo.audio_n != visto, timeout=5):
+                                break
+                            pcm = b"".join(b for n, b in ultimo.audio_bloques if n > visto)
+                            visto = ultimo.audio_n
+                        self.wfile.write(pcm)
+                except (ConnectionError, OSError):
+                    pass  # OBS cerro la fuente o se atraso
             elif self.path.startswith("/stream.mjpg"):
                 self.send_response(200)
                 self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=cuadro")
@@ -554,12 +646,14 @@ def main():
                    help="sin usbmux: conectar por TCP a un iPhone simulado (simular_iphone.py)")
     p.add_argument("--archivos-directo", type=int, default=23461,
                    help="puerto de archivos del iPhone simulado, solo con --directo")
+    p.add_argument("--sin-audio", action="store_true", help="no pedir el microfono del iPhone (CCAM-AUDIO.md)")
     p.add_argument("--gimbal", action="store_true",
                    help="este iPhone lleva el gimbal: ordenes de 127.0.0.1:8766 -> USB -> iPhone -> Bluetooth (CCAM-GIMBAL.md)")
     p.add_argument("--gimbal-nombre", default="M0X", help="prefijo Bluetooth del gimbal que busca el iPhone")
     p.add_argument("--gimbal-puertos", default="8766,8767", help="ordenes,estado (los de gimbal_ble.py)")
     a = p.parse_args()
     ultimo = Ultimo()
+    ultimo.audio_activo = not a.sin_audio
     if a.gimbal:
         po, pe = (int(x) for x in a.gimbal_puertos.split(","))
         ultimo.gimbal = ccam_gimbal.PuenteGimbal(a.gimbal_nombre)

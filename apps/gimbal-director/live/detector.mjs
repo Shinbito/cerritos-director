@@ -9,7 +9,7 @@
 //   arquero_a/b; v4 junta los equipos (jugador/arquero) y cambia los indices.
 import fs from 'node:fs';import {resolve,dirname,join,isAbsolute} from 'node:path';
 import sharp from 'sharp';import * as ort from 'onnxruntime-node';
-import {sesionEnHilo} from './sesion_hilo.mjs';
+import {sesionEnHilo} from './sesion_hilo.mjs';import {borrarAbandonadas,borrarPropias} from './temporales_coreml.mjs';
 
 // Banderas del proveedor CoreML de onnxruntime (coreml_provider_factory.h). En onnxruntime-node SOLO se configuran asi.
 export const COREML={SOLO_CPU:0x001,SUBGRAFOS:0x002,SOLO_CON_ANE:0x004,FORMA_FIJA:0x008,MLPROGRAM:0x010,CPU_Y_GPU:0x020};
@@ -25,6 +25,7 @@ export const proveedorPorDefecto=()=>process.platform==='darwin'?'coreml':proces
 
 // Carpetas donde buscar models/<version>/ (los .onnx estan fuera de git)
 export function carpetasModelos(here){return [process.env.CERRITOS_MODELOS,resolve(here,'../models'),'D:/futbol-bot/apps/gimbal-director/models'].filter(Boolean);}
+// Si falta la exportacion pedida pero esta el original del mismo modelo, se usa ese (mas lento) y se avisa.
 // "v3" + 448 -> .../models/v3/rfdetr-medium-448.onnx ; sin resolucion o 576 sin exportar -> rfdetr-medium.onnx (original)
 export function rutaModelo(here,{modelo,resolucion,fp16,porDefecto}={}){
  if(modelo&&(modelo.endsWith('.onnx')||isAbsolute(modelo)))return resolve(here,modelo);
@@ -32,6 +33,7 @@ export function rutaModelo(here,{modelo,resolucion,fp16,porDefecto}={}){
  const variante=modelo.endsWith('_small')?'small':modelo.endsWith('_nano')?'nano':'medium';
  const nombres=[];if(resolucion)nombres.push(`rfdetr-${variante}-${resolucion}${fp16?'-fp16':''}.onnx`);if(!resolucion||+resolucion===576)nombres.push(`rfdetr-${variante}.onnx`);
  for(const c of carpetasModelos(here))for(const n of nombres){const p=join(c,modelo,n);if(fs.existsSync(p))return p;}
+ if(resolucion)for(const c of carpetasModelos(here)){const p=join(c,modelo,`rfdetr-${variante}.onnx`);if(fs.existsSync(p)){console.error(`Falta ${nombres[0]} de ${modelo}: uso el original (mas lento): ${p}`);return p;}}
  throw Error(`No encuentro el modelo ${modelo} ${resolucion||''}${fp16?' fp16':''} (busque ${nombres.join(', ')} en ${carpetasModelos(here).join(' ; ')}). Exportarlo con Scripts/exportar_onnx.py`);
 }
 // Sin nombres no se puede adivinar la version: exigir nombres o indices explicitos.
@@ -44,7 +46,9 @@ export function clasesDe(nombres,override){
 const sig=v=>1/(1+Math.exp(-Math.max(-88,Math.min(88,v))));
 function iou(a,b){const w=Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0])),h=Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));const n=w*h;return n/((a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-n||1);}
 
-export async function crearSesion(ruta,{proveedor,hilos=6,log}={}){
+export async function crearSesion(ruta,opciones={}){if(process.platform!=='darwin')return abrirSesion(ruta,opciones);
+ borrarAbandonadas();try{return await abrirSesion(ruta,opciones);}finally{borrarPropias();}}
+async function abrirSesion(ruta,{proveedor,hilos=6,log}={}){
  const nombre=proveedor||proveedorPorDefecto();const lista=VARIANTES[nombre]||[nombre,'cpu'];
  const opciones={executionProviders:lista,intraOpNumThreads:hilos,graphOptimizationLevel:'all'};if(log!=null)opciones.logSeverityLevel=log;
  try{return {session:await ort.InferenceSession.create(ruta,opciones),proveedor:nombre};}

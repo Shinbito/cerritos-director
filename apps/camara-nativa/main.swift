@@ -463,6 +463,7 @@ let GRABACIONES = Grabaciones(carpeta: CARPETA)
 
 // MARK: - Cámara
 
+var cerrando = false   // el programa se está cerrando: no volver a abrir la cámara
 final class Camara: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate {
     let sesion = AVCaptureSession()
     let cola = DispatchQueue(label: "captura", qos: .userInteractive)
@@ -507,7 +508,7 @@ final class Camara: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
     }
 
     func conectar() {
-        guard dispositivo == nil, let d = AVCaptureDevice(uniqueID: ID) else { return }
+        guard !cerrando, dispositivo == nil, let d = AVCaptureDevice(uniqueID: ID) else { return }
         sesion.beginConfiguration()
         do {
             let vi = try AVCaptureDeviceInput(device: d)
@@ -539,6 +540,20 @@ final class Camara: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
         dispositivo = nil
         CUADROS.estado = "esperando iPhone (se desconectó)"
         log("se desconectó la cámara")
+    }
+
+    /// Cierre del programa: detiene la captura y suelta el iPhone. Si el proceso termina con la captura abierta, macOS
+    /// puede dejar de ofrecer la pantalla del iPhone hasta reconectar el cable. `listo` en la cola principal.
+    func soltar(_ listo: @escaping () -> Void) {
+        cola.async {   // misma cola que startRunning: nunca se cruzan
+            if self.sesion.isRunning { self.sesion.stopRunning() }
+            DispatchQueue.main.async {
+                self.sesion.beginConfiguration()
+                for i in self.sesion.inputs { self.sesion.removeInput(i) }
+                self.sesion.commitConfiguration()
+                listo()
+            }
+        }
     }
 
     private func soporta(_ f: AVCaptureDevice.Format, _ fps: Int) -> Bool {
@@ -854,16 +869,17 @@ servidor.start(queue: DispatchQueue(label: "http"))
 
 // MARK: - Arranque, permisos y cierre ordenado
 
-var cerrando = false
 func terminar() {
     if cerrando { return }; cerrando = true
-    guard CAMARA.grabador.grabando else { exit(0) }
+    // Pase lo que pase se sale: 8 s si hay que terminar de guardar, 2 s si sólo hay que soltar la cámara.
+    let grabando = CAMARA.grabador.grabando
+    DispatchQueue.global().asyncAfter(deadline: .now() + (grabando ? 8 : 2)) { exit(0) }
+    guard grabando else { CAMARA.soltar { exit(0) }; return }
     log("cerrando: se termina de guardar la grabación")
     CAMARA.grabador.detener { url, _, ini, fin in
         if let url { GRABACIONES.cerrado(url, inicio: ini, fin: fin) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { exit(0) }
+        CAMARA.soltar { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { exit(0) } }
     }
-    DispatchQueue.main.asyncAfter(deadline: .now() + 8) { exit(0) }
 }
 for s in [SIGTERM, SIGINT] {
     signal(s, SIG_IGN)

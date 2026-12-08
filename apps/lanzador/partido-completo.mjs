@@ -15,7 +15,7 @@ import {quemarMarcadorHtml} from './marcador-html.mjs';
 import {ejecutar,sondear} from './media.mjs';
 import {velocidadSubida} from './linea-modelo.mjs';
 import {abrirCDP,navegadorInstalado} from './diseno.mjs';
-import {deducirPendientes,aplicarPendientes} from './goles-pendientes.mjs';
+import {deducirPendientes,aplicarPendientes,aplicarTarjetas} from './goles-pendientes.mjs';
 // Recomprimir con el marcador puede acortar el video en un cuadro: el recorte guardado no debe quedar fuera.
 const ajustarEdicion=(e,dur)=>!Number.isFinite(dur)||!(e.fin>dur)?e:{...e,fin:dur,quitar:(e.quitar||[]).map(q=>({...q,fin:Math.min(q.fin,dur)})).filter(q=>q.fin>q.inicio)};
 export class PartidosCompletos {
@@ -48,7 +48,15 @@ export class PartidosCompletos {
   if(planilla?.goles){const viejo=deducir&&!d.golesDeducidos&&!!d.planilla;d.golesPendientes=deducirPendientes(d.planilla?.goles,planilla.goles,d.golesPendientes||{},{deducir:viejo});if(deducir||!d.planilla)d.golesDeducidos=true;
    if(viejo&&Object.keys(d.golesPendientes).length)this.log('Goles corregidos en este proyecto que la liga no tiene: '+Object.keys(d.golesPendientes).join(', ')+' (se conservan; quedan pendientes de enviar).');
    planilla=aplicarPendientes(planilla,d.golesPendientes);}
+  planilla=aplicarTarjetas(planilla,d.tarjetasTiempo);
   d.planilla=planilla;return planilla;}
+ // Vuelve a leer el partido en la liga (goles, tarjetas, figura, resultado). Devuelve null o el motivo si no se pudo.
+ async releerPlanilla(j){const d=j.d,id=d.partido.fixture_id,liga=this.liga;if(!liga?.consultarPartido)return 'la liga no está disponible';
+  if(liga.mock)return String(liga.actual?.fixture_id)===String(id)?(this.ponerPlanilla(j,(await liga.consultarPartido(id)).planilla),null):'el Director está en modo simulación';
+  let t;try{const r=await Promise.race([liga.consultarPartido(id),new Promise((_,no)=>{t=setTimeout(()=>no(Error('la liga no respondió en 12 s')),12000);})]);
+   const antes=d.planilla;for(const [k,v] of Object.entries(r.partido||{}))if(v!=null&&!['estado','periodo'].includes(k))d.partido[k]=v;
+   this.ponerPlanilla(j,{...r.planilla,marcador_manual:r.planilla.marcador_manual??antes?.marcador_manual??null});this.guardar(j);return null;}
+  catch(e){return e.message;}finally{clearTimeout(t);}}
  async planillaDe(j){const d=j.d;if(!d.planilla&&String(this.liga.actual?.fixture_id)===String(d.partido.fixture_id))this.ponerPlanilla(j,await this.liga.plantel(d.partido.fixture_id));return d.planilla||null;}
  // Marcador quemado en una parte cruda del iPhone (se guarda en .cerritos/marcador y se reusa si no cambió nada).
  async conMarcador(j,a,cfg){const dir=resolve(j.b.dir,'.cerritos/marcador'),clave=a.id.slice(0,16);fs.mkdirSync(dir,{recursive:true});const salida=resolve(dir,clave+'-'+firmaMarcador(a,cfg)+'-kick.mp4');
@@ -60,7 +68,7 @@ export class PartidosCompletos {
  // Trabajo que se pierde si se cierra la app AHORA (lo usa el aviso al cerrar de la app de escritorio). Se mira lo que
  // corre en memoria, no el texto guardado: un «Compilando…» que quedó en disco tras un cierre forzado no es trabajo vivo.
  trabajoActivo(j){const c=j.compilacion,h=j.progresoHighlight;
-  if(c?.estado==='trabajando')return (c.tipo==='highlight'?'compilando el highlight':'compilando el partido')+(Number.isFinite(c.porcentaje)?' ('+Math.round(c.porcentaje)+' %)':'');
+  if(c?.estado==='trabajando')return (/^highlight/.test(c.tipo)?'compilando el highlight':'compilando el partido')+(Number.isFinite(c.porcentaje)?' ('+Math.round(c.porcentaje)+' %)':'');
   if(c?.estado==='en_cola')return 'compilación en cola (se retoma sola al volver a abrir)';if(h?.activo)return 'subiendo el highlight a YouTube';
   if(this.actual===j)return String(j.d.estado||'trabajando').toLowerCase();return null;}
  seguro(j){return {fixture_id:j.d.partido.fixture_id,partido:j.d.partido,config:j.d.config,estado:j.d.estado,trabajoActivo:this.trabajoActivo(j),error:j.d.error||null,archivos:j.t.lista().map(({info,...a})=>a),fuente:this.resumenFuente(j),unido:j.d.unido?{nombre:basename(j.d.unido.archivo),creado:j.d.unido.creado,metodo:j.d.unido.metodo,fuente:j.d.unido.fuente||null,duracion:j.d.unido.duracion,calidad:j.d.unido.calidad,recortes:j.d.unido.recortes,marcas:j.d.unido.marcas||[],avisos:j.d.unido.avisos||[]}:null,youtube:j.d.youtube.video||null,highlightYoutube:j.d.highlightYoutube.video||null,analisis:j.d.analisis||null,progreso:j.progreso||null};}

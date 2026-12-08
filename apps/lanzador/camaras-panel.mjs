@@ -19,7 +19,7 @@ export const tipoCamara=vivo=>vivo?.nativa?'Cámara nativa (sin app)':'App Cerri
 
 export function iniciarPanelCamaras({api,error,panel=document.getElementById('panelCamaras')}){
  const lista=panel.querySelector('[data-cam-lista]'),aviso=panel.querySelector('[data-cam-aviso]'),guardar=panel.querySelector('[data-cam-guardar]');
- let datos=[],sucio=false,vivos=[],ignoradas=[],abierta=false,firma=null;
+ let datos=[],sucio=false,vivos=[],ignoradas=[],sinGrabar=[],sinGrabarHasta=0,abierta=false,firma=null;
  const marcar=v=>{sucio=v;guardar.disabled=!v;aviso.textContent=v?'Hay cambios sin guardar.':'';};
 
  function tarjeta(c){
@@ -35,6 +35,7 @@ export function iniciarPanelCamaras({api,error,panel=document.getElementById('pa
      <label class="ajustes-check"><input type="radio" name="gimbal"> Esta cámara va en el gimbal</label>
     </div>
     <p class="suave cam-config-id"></p>
+    <label class="ajustes-check" data-sin-grabar><input type="checkbox" name="sinGrabar"> No grabar en este iPhone (sólo transmite; para teléfonos sin espacio)</label>
     <div class="cam-ignorar"><button type="button" data-cam-ignorar>Ignorar esta cámara</button></div>
     <details data-video><summary>Video y grabación</summary><div data-ajustes></div></details>
     <p class="suave" data-videos>Grabar, últimos videos y copia al iPhone: pestaña <a href="#iphone" data-ir-iphone>iPhone</a>.</p>
@@ -48,7 +49,7 @@ export function iniciarPanelCamaras({api,error,panel=document.getElementById('pa
   for(const k of ['nombre','escena','fuente'])$(`[name=${k}]`).value=c[k]||'';
   $('[name=gimbal]').checked=!!c.gimbal;
   $('.cam-config-id').textContent=(c.dispositivo||'iPhone')+' · puerto '+c.puerto+' · id '+c.udid;
-  a.addEventListener('input',e=>{if(e.target.name==='nombre')$('[data-titulo]').textContent=e.target.value;if(e.target.closest('[data-ajustes]'))return;marcar(true);});
+  a.addEventListener('input',e=>{if(e.target.name==='sinGrabar')return;if(e.target.name==='nombre')$('[data-titulo]').textContent=e.target.value;if(e.target.closest('[data-ajustes]'))return;marcar(true);});
   // radio de gimbal: uno solo en toda la lista
   $('[name=gimbal]').addEventListener('change',()=>{for(const r of lista.querySelectorAll('[name=gimbal]'))if(r!==$('[name=gimbal]'))r.checked=false;});
   let ajustes=null;
@@ -60,6 +61,11 @@ export function iniciarPanelCamaras({api,error,panel=document.getElementById('pa
   $('[data-cam-ignorar]').onclick=async()=>{const b=$('[data-cam-ignorar]'),ign=ignoradas.includes(c.udid);
    if(!ign&&!confirm('¿Ignorar «'+($('[name=nombre]').value||c.nombre)+'»?\nCerritos deja de conectarse a esta cámara hasta que pulses «Volver a usar».'))return;
    b.disabled=true;try{const r=await api('/camaras/ignorar',{udid:c.udid,ignorar:!ign});ignoradas=r.ignoradas||[];pintarEstados();}catch(e){error(e);}finally{b.disabled=false;}};
+  // Se guarda al marcarla, sin «Guardar».
+  $('[name=sinGrabar]').onchange=async()=>{const x=$('[name=sinGrabar]');
+   // Desmarcarla hace que el próximo «Grabar» llene el teléfono: se confirma.
+   if(!x.checked&&!confirm('¿Permitir que «'+($('[name=nombre]').value||c.nombre)+'» grabe en el iPhone?\nEl próximo «Grabar» o partido guardará video en ese teléfono.')){x.checked=true;return;}
+   x.disabled=true;sinGrabarHasta=Infinity;try{sinGrabar=(await api('/camaras/sin-grabar',{udid:c.udid,sinGrabar:x.checked})).sinGrabar||[];}catch(e){error(e);}finally{sinGrabarHasta=Date.now()+3000;x.disabled=false;pintarEstados();}};
   $('[data-ir-iphone]').onclick=e=>{e.preventDefault();document.getElementById('verIphone')?.click();};
   return a;
  }
@@ -67,10 +73,11 @@ export function iniciarPanelCamaras({api,error,panel=document.getElementById('pa
   for(const a of lista.querySelectorAll('.cam-config')){
    const c=datos.find(d=>d.udid===a.dataset.udid),v=vivos.find(x=>x.puerto===+a.dataset.puerto);
    const ign=ignoradas.includes(a.dataset.udid);a.classList.toggle('ignorada',ign);
-   a.querySelector('[data-estado]').textContent=estadoCamara(c||{},v,ign);
+   a.querySelector('[data-estado]').textContent=estadoCamara(c||{},v,ign)+(!ign&&!v?.nativa&&sinGrabar.includes(a.dataset.udid)?' · NO graba en el iPhone':'');
    const bi=a.querySelector('[data-cam-ignorar]');bi.textContent=ign?'Volver a usar esta cámara':'Ignorar esta cámara';
    bi.title=ign?'Cerritos vuelve a conectarse a esta cámara cuando el Mac la ofrezca':'Cerritos deja de conectarse a esta cámara (no la quita de macOS)';
-   a.querySelector('[data-cam-grabar]').hidden=ign;
+   const sg=!v?.nativa&&sinGrabar.includes(a.dataset.udid),cs=a.querySelector('[name=sinGrabar]');if(!cs.disabled)cs.checked=sinGrabar.includes(a.dataset.udid);a.querySelector('[data-sin-grabar]').hidden=!!v?.nativa;
+   a.querySelector('[data-cam-grabar]').hidden=ign||sg&&!v?.grabando;
    a.querySelector('[data-tipo]').textContent=tipoCamara(v);
    a.classList.toggle('sin-imagen',!v?.conectado);
    const g=!!v?.grabando,bg=a.querySelector('[data-cam-grabar]');if(bg.dataset.ocupado!=='1'){bg.textContent=g?'■ Detener grabación':'● Grabar';bg.classList.toggle('grabando',g);
@@ -100,6 +107,8 @@ export function iniciarPanelCamaras({api,error,panel=document.getElementById('pa
   // Se llama en cada vuelta del estado de la cabina.
   actualizar(ultimo){
    vivos=ultimo?.camaras||[];ignoradas=ultimo?.camarasIgnoradas||[];
+   // Un /estado pedido antes del clic trae la lista vieja: no debe devolver la casilla a como estaba.
+   if(Date.now()>sinGrabarHasta)sinGrabar=ultimo?.camarasSinGrabar||[];
    // Se vuelve a leer la lista sólo si cambiaron las cámaras conocidas (se conectó un iPhone nuevo), no en cada vuelta.
    const ahora=(ultimo?.asignaciones||[]).map(c=>c.udid).join(),cambio=firma!==null&&ahora!==firma;firma=ahora;
    if(!abierta)return;

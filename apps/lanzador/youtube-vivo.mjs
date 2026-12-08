@@ -15,16 +15,38 @@ function inicioDe(p){const s=String(p?.fecha_hora||'').trim();
  if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)){if(/(Z|[+-]\d{2}:?\d{2})$/i.test(s)){const t=Date.parse(s);if(Number.isFinite(t))return horaChile(t);}return s.slice(0,10)+' '+s.slice(11,16);}
  for(const v of [p?.fecha_hora,p?.fecha,p?.dia])if(/^\d{4}-\d{2}-\d{2}/.test(String(v||'')))return String(v).slice(0,10)+' 99:99';// sólo día: al final de ese día
  return null;}
-// El partido que se va a transmitir: el que la liga marca en vivo; si no, el primero por jugar que empieza desde hace
-// 30 min en adelante (se prepara antes del pitazo o con un poco de atraso); si no, el último ya empezado de hoy que no
-// terminó. Los partidos de la liga traen `id`; se devuelve con `fixture_id`. null si no hay ninguno.
-export function siguientePartido(lista,ahora=Date.now()){
- const ps=(Array.isArray(lista)?lista:[]).map(p=>({...p,fixture_id:p.fixture_id??p.id})).filter(p=>p.fixture_id!=null&&!TERMINADOS.includes(String(p.estado_partido||p.estado||'')));
- const vivo=ps.find(p=>p.transmision_en_vivo||EN_VIVO.includes(String(p.estado_partido||p.estado||'')));if(vivo)return vivo;
+const estadoDe=p=>String(p?.estado_partido||p?.estado||'');
+export const cerrado=p=>[p?.estado_partido,p?.estado].some(e=>TERMINADOS.includes(String(e)));
+// ¿El partido es de hoy? (o empezó hace menos de 6 h, si ya pasó la medianoche). null = no se sabe su fecha.
+export function vigente(p,ahora=Date.now()){const t=inicioDe(p),a=horaChile(ahora);if(!t)return null;return t.slice(0,10)===a.slice(0,10)||t<a&&t>=horaChile(ahora-6*3600000);}
+// ¿Quedó atrás? (de un día anterior).
+export const pasado=(p,ahora=Date.now())=>vigente(p,ahora)===false&&inicioDe(p)<horaChile(ahora);
+// El cronómetro en juego vale si se movió hace menos de 12 h: uno olvidado en pausa de otra fecha no es un partido en vivo.
+function enJuego(c,p,ahora){if(c?.fixture_id==null||!EN_VIVO.includes(String(c.estado)))return false;
+ const m=String(c.ultimo_cambio||c.updated_at||''),t=/^\d{4}-/.test(m)?Date.parse(m):NaN;return Number.isFinite(t)?ahora-t<12*3600000:vigente(p,ahora)!==false;}
+// El partido que se va a transmitir, en este orden (Kick y YouTube en vivo usan el mismo):
+//  1. «en_vivo»: el del cronómetro en juego; si no, el que la liga marca en vivo (entre varios: el elegido, el que está en
+//     juego y el que empezó último). De otra fecha no cuenta: suele ser uno que nadie cerró.
+//  2. «elegido»: el que la persona eligió en el Director (`elegidos`, en orden), sólo si es de HOY y no está terminado.
+//  3. «liga» (horario): el primero por jugar que empieza desde hace 30 min en adelante; si no, el último ya empezado de hoy.
+// `terminado(id)`: partidos que el Director ya vio terminar (la liga los cierra después, a mano). Los partidos de la liga
+// traen `id`; se devuelve con `fixture_id`. null si no hay ninguno.
+export function elegirPartido({lista,ahora=Date.now(),cronometro=null,elegidos=[],terminado=()=>false}={}){
+ const mismo=(a,b)=>String(a.fixture_id)===String(b.fixture_id);
+ const todos=(Array.isArray(lista)?lista:[]).map(p=>({...p,fixture_id:p.fixture_id??p.id})).filter(p=>p.fixture_id!=null);
+ const abierto=p=>!cerrado(p)&&!terminado(p.fixture_id),deLiga=p=>todos.find(x=>mismo(x,p))||p;
+ const ps=todos.filter(abierto),manos=elegidos.filter(p=>p?.fixture_id!=null).map(deLiga).filter(abierto);
+ const c=cronometro?.fixture_id!=null?deLiga(cronometro):null;
+ if(c&&abierto(c)&&enJuego(cronometro,c,ahora))return {partido:c===cronometro?{...c}:{...cronometro,...c},origen:'en_vivo'};
+ const peso=p=>[manos.some(e=>mismo(e,p))?1:0,EN_VIVO.includes(estadoDe(p))?1:0,inicioDe(p)||''].join(' ');
+ const vivo=ps.filter(p=>(p.transmision_en_vivo||EN_VIVO.includes(estadoDe(p)))&&vigente(p,ahora)!==false).sort((a,b)=>peso(a)===peso(b)?0:peso(a)<peso(b)?1:-1)[0];
+ if(vivo)return {partido:vivo,origen:'en_vivo'};
+ const mano=manos.find(p=>vigente(p,ahora)===true);if(mano)return {partido:mano,origen:'elegido'};
  const con=ps.map(p=>({p,t:inicioDe(p)})).filter(x=>x.t).sort((a,b)=>a.t.localeCompare(b.t));
  const desde=horaChile(ahora-30*60000),hoy=horaChile(ahora).slice(0,10);
- const prox=con.find(x=>x.t>=desde);if(prox)return prox.p;
- return con.filter(x=>x.t.startsWith(hoy)).at(-1)?.p||null;}
+ const prox=con.find(x=>x.t>=desde)||con.filter(x=>x.t.startsWith(hoy)).at(-1);return prox?{partido:prox.p,origen:'liga'}:null;}
+// Sólo con la lista de la liga (sin cronómetro ni elección).
+export const siguientePartido=(lista,ahora=Date.now())=>elegirPartido({lista,ahora})?.partido||null;
 export const tituloVivo=partido=>Array.from(metadatosYoutube(partido,null).snippet.title+' | En vivo').slice(0,100).join('');
 export class TransmisionYoutube {
  constructor({oauth,dir=oauth?.dir,fetchFn=fetch,apiURL='https://www.googleapis.com/youtube/v3/',ahora=Date.now}={}){

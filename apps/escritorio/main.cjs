@@ -72,7 +72,8 @@ function entorno(){
  const ff=[app.isPackaged&&path.join(process.resourcesPath||'','ffmpeg',exe),path.join(os.homedir(),'cerritos','bin',exe)].filter(Boolean).find(f=>fs.existsSync(f));
  if(!env.CERRITOS_FFMPEG&&ff)env.CERRITOS_FFMPEG=ff;
  // Mac: una app abierta desde el Finder no hereda el PATH de la terminal (python3, ffmpeg de Homebrew)
- if(MAC)env.PATH=['/opt/homebrew/bin','/usr/local/bin',path.join(os.homedir(),'cerritos','bin'),env.PATH||'/usr/bin:/bin'].join(':');
+ // ffmpeg-full primero: el ffmpeg normal de Homebrew no trae drawtext (textos de compilados y marcador de respaldo)
+ if(MAC)env.PATH=['/opt/homebrew/opt/ffmpeg-full/bin','/usr/local/opt/ffmpeg-full/bin','/opt/homebrew/bin','/usr/local/bin',path.join(os.homedir(),'cerritos','bin'),env.PATH||'/usr/bin:/bin'].join(':');
  return env;
 }
 
@@ -146,9 +147,12 @@ function leerEstado(){try{const s=JSON.parse(fs.readFileSync(ESTADO(),'utf8'));
 function guardarEstado(w){try{const b=w.getNormalBounds();fs.writeFileSync(ESTADO(),JSON.stringify({...b,maximized:w.isMaximized()}));}catch{}}
 function opcionesVentana(extra){return {title:'Cerritos Director',icon:ICONO,autoHideMenuBar:true,backgroundColor:'#0d1117',
  webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,spellcheck:false,preload:path.join(__dirname,'preload.cjs')},...extra};}
+// Ventana de YouTube: si hay otra pantalla se abre en ella, a todo su tamaño.
+function lugarVentana(url){const base={width:1280,height:860};try{if(new URL(url).pathname!=='/youtube-ventana'||!ventana||ventana.isDestroyed())return base;
+ const aqui=screen.getDisplayMatching(ventana.getBounds()).id,otra=screen.getAllDisplays().find(d=>d.id!==aqui);return otra?{...otra.workArea}:base;}catch{return base;}}
 function protegerContenido(wc){
  // ventanas que abre la interfaz (VAR, planilla "↗ Ventana", MP4): ventana de la app; lo externo, al navegador del sistema
- wc.setWindowOpenHandler(({url})=>{if(esLocal(url))return {action:'allow',overrideBrowserWindowOptions:opcionesVentana({width:1280,height:860})};
+ wc.setWindowOpenHandler(({url})=>{if(esLocal(url))return {action:'allow',overrideBrowserWindowOptions:opcionesVentana(lugarVentana(url))};
   if(/^(https?|mailto):/i.test(url))shell.openExternal(url).catch(()=>{});return {action:'deny'};});
  wc.on('will-navigate',(e,url)=>{if(!esLocal(url)){e.preventDefault();if(/^https?:/i.test(url))shell.openExternal(url).catch(()=>{});}});
 }

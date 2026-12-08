@@ -9,6 +9,7 @@ import {iniciarBiblioteca} from '/clips-vista.mjs';
 import {iniciarRevisionVar} from '/var-vista.mjs';
 import {iniciarPlanilla} from '/planilla-vista.mjs';
 import {iniciarCompleto} from '/completo-vista.mjs';
+import {iniciarVentanaYoutube} from '/ventana-youtube.mjs';
 import {iniciarEnVivo} from '/en-vivo-vista.mjs';
 import {normalizarSeguimiento, camaraSeguimiento, demoSeguimiento} from '/seguimiento.mjs';
 
@@ -317,6 +318,7 @@ if(new URLSearchParams(location.search).has('var'))visorVar.abrir().catch(error)
 $('reproducirVar').onclick = () => visorVar.abrir().catch(error);
 const biblioteca=iniciarBiblioteca({api, error, puedeEmitir:()=>controlDisponible&&!estadoCabina(ultimo).aire, reproducirVar: c => visorVar.abrir(typeof c === 'string' ? c : c?.id)});
 iniciarPlanilla({api, error, boton, alPartido: p => datosPartido = {...datosPartido, ...p}});
-iniciarCompleto({api,error});
+const completo=iniciarCompleto({api,error});
+if(demo)document.querySelector('[data-yt-ventana]').hidden=true;else iniciarVentanaYoutube({panel:$('panelYoutube'),completo,error});
 if(!demo)iniciarEnVivo({api,error,cambiarPestana});
 

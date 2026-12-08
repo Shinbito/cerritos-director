@@ -26,3 +26,9 @@ export const claveEstado=e=>[e.gl,e.gv,e.texto,e.quieto?1:0,e.var?1:0,e.gol].joi
 export const SCRIPT_PAGINA=`window.__estadoMarcador=function(e){const $=id=>document.getElementById(id);
  $('mini').hidden=false;$('m-gl').textContent=e.gl;$('m-gv').textContent=e.gv;$('m-txt').textContent=e.texto;
  const r=$('m-reloj');r.classList.toggle('quieto',!!e.quieto);r.classList.toggle('var',!!e.var);$('m-gol').style.opacity=e.gol||0;};`;
+// Datos del sitio (goles_obs: escudos, nombres cortos) + los del proyecto: goles y tarjetas salen SIEMPRE del proyecto (con
+// los tiempos corregidos en el editor, aunque la liga no los acepte). Lo usan la vista previa, el quemado y los resúmenes.
+export function unirDatos(sitio,propio){if(!sitio||!Array.isArray(propio?.goles))return sitio||propio;
+ const mezclar=(mios,suyos)=>{const m=new Map((suyos||[]).map(x=>[String(x.id),x]));return mios.map(x=>({...m.get(String(x.id)),...Object.fromEntries(Object.entries(x).filter(([k,v])=>v!=null||k==='minuto'))}));};
+ return {...sitio,goles:mezclar(propio.goles,sitio.goles),goles_local:propio.goles_local??sitio.goles_local,goles_visitante:propio.goles_visitante??sitio.goles_visitante,
+  ...(propio.tarjetas_eventos?.length?{tarjetas_eventos:mezclar(propio.tarjetas_eventos,sitio.tarjetas_eventos)}:{})};}
