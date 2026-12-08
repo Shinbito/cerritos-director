@@ -82,7 +82,7 @@ let stopped=false,bridge=null,bridgeReady=false,lastBridgeAttempt=-100,escena=nu
 // escena = camara visible dentro de "Partido" (sigue el juego aunque al aire haya Repeticion/VAR); programa = lo que sale al aire.
 const PARTIDO=cfg.escenaPartido||null,escenasCam=cfg.cameras.map(c=>c.scene);
 const req=(t,d)=>obs.request(t,d);
-async function ponerCamara(k){if(PARTIDO){try{await cortarEnPartido(req,k.scene,escenasCam,{escena:PARTIDO});return;}catch(e){console.error('Partido: '+e.message+' (corte por escena de programa)');}}await obs.request('SetCurrentProgramScene',{sceneName:k.scene});programa=k.scene;}
+async function ponerCamara(k){if(PARTIDO){try{await cortarEnPartido(req,k.scene,cfg.escenasCamaras||escenasCam,{escena:PARTIDO});return;}catch(e){console.error('Partido: '+e.message+' (corte por escena de programa)');}}await obs.request('SetCurrentProgramScene',{sceneName:k.scene});programa=k.scene;}
 const stats={det:[],edad:[],prep:[],cola:[],inferencia:[],kind:{},porCamara:{}};
 function sendTarget(pan,tilt){if(bridgeReady)bridge.write(JSON.stringify({pan,tilt})+'\n');}
 function connectBridge(){if(!gimbalEnabled||bridge||now()-lastBridgeAttempt<2)return;lastBridgeAttempt=now();bridge=net.createConnection({host:'127.0.0.1',port:cfg.puentePuerto||8766});bridge.on('connect',()=>{bridge.write(saludoControl());bridgeReady=true;});bridge.on('error',()=>{});bridge.on('close',()=>{bridgeReady=false;bridge=null;});}

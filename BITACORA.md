@@ -173,6 +173,12 @@ PENDIENTE (para la otra cuenta; el dueño lo descarga y compila en el Mac)
 - Repetición (`repeticion-marco.html`): marcos con logo y colores de la liga, «Repetición» y «En vivo», en los dos diseños.
 - Pruebas de rutas corregidas para Windows (camaras-fuente, videos-nativa). Suite 446/446 en el Mac. Todo probado con OBS FALSO: falta OBS real.
 
+- Segunda vuelta (pedidos del dueño): Grabar, Pausar, Repetir, VAR y **Gol** (equipo → jugador → asistencia, `gol-rapido.mjs`) sobre las dos pantallas; jugadas
+  guardadas en cuadros bajo las cámaras; sin paneles Escenas/Fuentes (eso queda en OBS). «Preparar cámara» muestra el video directo del iPhone, sin OBS.
+- **Cámara en negro en OBS**: la fuente quedaba con la página muerta hasta «Actualizar caché». Ahora el receptor cuenta los OBS que lo leen (`obs` en /estado)
+  y el Director recarga la fuente solo (`obs-fuentes.mjs`). Además, al cortar se apagan también las cámaras de iPhones desconectados.
+- Gimbal y modelo de detección ocultos por ahora; el seguimiento del gimbal no arranca (volver: CERRITOS_GIMBAL=1 y quitar `hidden` en director.html).
+
 PENDIENTE pedido por el dueño (Cerritos Cámara, iPhone): **ahorro de batería**
 - Cuando el Director manda a grabar, bajar el brillo de la pantalla y pasar a modo ahorro. Lo mismo en el iPhone que sólo se usa de cámara (no graba).
 - Hoy la app sólo evita que la pantalla se apague (`isIdleTimerDisabled`); no toca el brillo.

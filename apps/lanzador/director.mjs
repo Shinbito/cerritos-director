@@ -12,6 +12,7 @@ import {iniciarCompleto} from '/completo-vista.mjs';
 import {iniciarVentanaYoutube} from '/ventana-youtube.mjs';
 import {crearVentanaVar} from '/ventana-var.mjs';
 import {iniciarEstudio} from '/estudio-vista.mjs';
+import {iniciarGol} from '/gol-rapido.mjs';
 import {iniciarEnVivo} from '/en-vivo-vista.mjs';
 import {normalizarSeguimiento, camaraSeguimiento, demoSeguimiento} from '/seguimiento.mjs';
 
@@ -273,23 +274,22 @@ function pintarCamaras() {
     box.querySelector('.datos').textContent = (demo ? 'Vista simulada' : c.conectado
       ? c.grabando ? (c.nativa ? 'Grabando en el Mac' : c.contexto?.ok ? 'Grabando para el PC' : 'Grabando en Fotos') : c.puerto ? 'Lista · sin grabar' : 'Respaldo OBS · 640 px · máx. 2 fps' : 'Sin imagen')
       + (c.fps ? ' · flujo ' + c.fps + ' fps' : '')
-      + (demo ? '' : textoContexto(c))
-      + (k && !demo ? ' · puntaje ' + k.puntaje + ' · pelota ' + (k.pelota ? 'sí' : 'no') + ' · jugadores ' + k.jugadores + ' · datos de hace ' + k.edad + ' ms' : '');
-    pintarVideo(box, {puerto: c.puerto, id: k?.id, conectado: c.conectado, camara: k, gimbal, activa, seguimiento, demo});
+      + (demo ? '' : textoContexto(c));
+    pintarVideo(box, {puerto: c.puerto, id: k?.id, conectado: c.conectado, demo});
   }
-  for (const box of document.querySelectorAll('.cam')) if (!presentes.has(box.id)) box.remove();
+  for (const box of document.querySelectorAll('#camaras .cam')) if (!presentes.has(box.id)) box.remove();
 }
 
 if(!demo)conectarVivo(d => {
   if(document.hidden)return;
   ultimoSSE = Date.now(); director = d.director; gimbal = d.gimbal;
   if (!demo) seguimiento = normalizarSeguimiento(d);
-  for (const box of document.querySelectorAll('.cam')) {
+  for (const box of document.querySelectorAll('#camaras .cam')) {
     const puerto = Number(box.dataset.puerto) || null;
     const k = director?.camaras?.find(k => k.id === box.dataset.camara);
     const c = ultimo.camaras?.find(c => c.puerto === puerto);
     pintarVideo(box, {puerto, id: k?.id, conectado: c?.conectado || (!puerto && k?.edad != null),
-      camara: k, gimbal, activa: box.dataset.seguimiento === 'true', seguimiento, demo});
+      demo});
   }
 });
 // La demo anima solo la superposición. Los controles no se reconstruyen.
@@ -297,7 +297,7 @@ setInterval(() => {
   if (document.hidden) return;
   if (demo) {
     seguimiento = normalizarSeguimiento(demoSeguimiento(performance.now()));
-    for (const box of document.querySelectorAll('.cam')) pintarVideo(box,{demo:true,activa:box.dataset.seguimiento==='true',seguimiento});
+    for (const box of document.querySelectorAll('#camaras .cam')) pintarVideo(box,{demo:true});
   } else if (ultimoSSE && Date.now() - ultimoSSE > 1800) {
     ultimoSSE = 0; seguimiento = normalizarSeguimiento(); pintarCamaras();
   }
@@ -374,6 +374,7 @@ async function tick() {
 }
 tick();
 if(new URLSearchParams(location.search).has('var'))visorVar.abrir().catch(error);
+{const gol = iniciarGol({api, error, boton, alGuardar: refrescarYa}); $('anotarGol').onclick = () => gol().catch(error);}
 $('reproducirVar').onclick = () => revisarVar().catch(error);
 const biblioteca=iniciarBiblioteca({api, error, puedeEmitir:()=>controlDisponible&&!estadoCabina(ultimo).aire, reproducirVar: c => revisarVar(typeof c === 'string' ? c : c?.id),
   preparar: (c, o) => estudio.prepararClip(c, o), alClips: l => estudio?.clips(l)});

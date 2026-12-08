@@ -6,7 +6,7 @@ import {CierreGrabacion} from './cierre-grabacion.mjs';
 import {Asignaciones,prepararCamara,pedirOBS} from './camaras.mjs';
 import {crearEscudos} from './escudos.mjs';
 import {atenderVar} from './var-api.mjs';
-import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,cortarEnPartido,ESCENA_PARTIDO} from './obs-escenas.mjs';import {EstudioOBS,atenderEstudio,medidorOBS} from './estudio-obs.mjs';import {VarAire,atenderVarAire} from './var-aire.mjs';import {GrabacionOBS,configurarPerfil} from './obs-grabacion.mjs';import {RegistroTimer} from './marcador-nativo.mjs';import {ejecutar as ffmpegEjecutar} from './media.mjs';
+import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,cortarEnPartido,ESCENA_PARTIDO} from './obs-escenas.mjs';import {EstudioOBS,atenderEstudio,medidorOBS} from './estudio-obs.mjs';import {VarAire,atenderVarAire} from './var-aire.mjs';import {FuentesOBS} from './obs-fuentes.mjs';import {GIMBAL} from './opciones.mjs';import {GrabacionOBS,configurarPerfil} from './obs-grabacion.mjs';import {RegistroTimer} from './marcador-nativo.mjs';import {ejecutar as ffmpegEjecutar} from './media.mjs';
 // Cerritos: TODO en una ventana (Windows y Mac). Arranca y vigila:
 //   - un receptor por iPhone conectado por USB (recibir_iphone.py, puertos 8090, 8091, ...)
 //   - el control del gimbal por Bluetooth (solo Windows: gimbal_ble.py; en el Mac lo hace la app TOKQI)
@@ -140,7 +140,7 @@ async function vigilarIphones(){while(true){const ahora=await listar(),antes=JSO
  if(antes!==JSON.stringify(ASIGNACIONES.lista())){if(iphones.length)lanzarGimbal();if(obsListo){directorFallos=0;directorPausaHasta=0;await lanzarDirector();}}
  await sleep(5000);}}
 const puertosCam=()=>ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>c.puerto).join(',');
-function lanzarGimbal(){if(!iphones.length||!rutaModelo)return;const c=ASIGNACIONES.lista().find(c=>c.gimbal&&c.conectado);if(!c){parar('gimbal');return;}
+function lanzarGimbal(){if(!GIMBAL)return;if(!iphones.length||!rutaModelo)return;const c=ASIGNACIONES.lista().find(c=>c.gimbal&&c.conectado);if(!c){parar('gimbal');return;}
  const p=lanzar('gimbal',NODE,['prueba_gimbal.mjs',...argumentosModelo(modelo),'--modo',modoSeguimiento,'--fuente','http://127.0.0.1:'+c.puerto,'--camaras',puertosCam(),'--puerto','8095'],LIVE);
  (async()=>{for(let i=0;i<60&&hijos.get('gimbal')===p;i++){await sleep(500);try{const r=await fetch('http://127.0.0.1:8095/seguir?on=true',{method:'POST',headers:{'X-Cerritos':'1',...cabecerasControl()},signal:AbortSignal.timeout(600)});if(r.ok){log('Seguimiento automático activo; control manual en TOKQI.');return;}}catch{}}})().catch(e=>log(e.message));}
 let preparandoDirector=false;
@@ -149,6 +149,8 @@ async function lanzarDirector(){if(preparandoDirector)return;preparandoDirector=
  const cfg=JSON.parse(fs.readFileSync(resolve(LIVE,'config.dos.json'),'utf8'));
  cfg.model=resolve(LIVE,cfg.model);cfg.cameras=ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>({id:c.id,gimbal:c.gimbal,source:c.fuente,scene:c.escena,url:'http://127.0.0.1:'+c.puerto}));
  for(const c of ASIGNACIONES.lista().filter(c=>c.conectado))await prepararCamara({...c,audio:!nativas.has(c.udid)},pedirOBS,ASIGNACIONES.lista().map(c=>c.fuente));
+ // Todas las cámaras, también las desconectadas: si no, la que estaba al aire quedaba encendida debajo de la nueva.
+ cfg.escenasCamaras=ASIGNACIONES.lista().map(c=>c.escena);
  if(USAR_PARTIDO){cfg.escenaPartido=ESCENA_PARTIDO;await prepararEscenaPartido();}
  if(cfg.prediccion!==false)cfg.prediccion={...(cfg.prediccion||{}),modo:modoSeguimiento};
  fs.mkdirSync(LOCAL_DIR,{recursive:true});fs.writeFileSync(CONFIG_DIRECTOR,JSON.stringify(cfg,null,2));
@@ -317,7 +319,7 @@ http.createServer(async (q,r)=>{
  if(await atenderKick(q,r,{kick:KICK,completos:COMPLETOS,abrir:abrirNavegador}))return;
  if(await atenderCompleto(q,r,{completos:COMPLETOS,oauth:YOUTUBE,abrir:abrirNavegador,editor:EDITOR_LINEA,vivo:YT_VIVO,obs:OBS_CLI.conectado?pedirCli:null}))return;
  if(q.method==='GET'&&/^\/fuentes\/[A-Za-z0-9_-]+\.woff2$/.test(q.url)){const f=new URL('.'+q.url,import.meta.url);if(!fs.existsSync(f)){r.writeHead(404);return r.end();}r.writeHead(200,{'Content-Type':'font/woff2','Cache-Control':'max-age=86400'});return r.end(fs.readFileSync(f));}
- if(q.method==='GET'&&['/ventana-var.mjs','/var-ventana.mjs','/estudio-vista.mjs','/estudio.css','/youtube-ventana.mjs','/ventana-youtube.mjs','/tiempo-planilla.mjs','/en-vivo-vista.mjs','/selector-fecha.mjs','/goles-linea.mjs','/highlight-auto.mjs','/goles.mjs','/importacion-vista.mjs','/linea-vista.mjs','/linea-modelo.mjs','/marcador-estado.mjs','/linea.css','/partes-modelo.mjs','/camaras-panel.mjs','/camara-videos-vista.mjs','/iphone-vista.mjs','/camara-ajustes-vista.mjs','/camaras-modelo.mjs','/completo-vista.mjs','/planilla-visual.css','/planilla-panel.css','/planilla-sitio.css','/preview-repeticion.mjs','/demo-api.mjs','/cabina.mjs','/angulos.mjs','/planilla-vista.mjs','/fuentes.css','/director.mjs','/director.css','/vista.mjs','/clips-vista.mjs','/editor-clips.mjs','/reproductor.mjs','/seguimiento.mjs','/var-vista.mjs'].includes(q.url)){r.writeHead(200,{'Content-Type':q.url.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return r.end(fs.readFileSync(new URL('.'+q.url,import.meta.url)));}
+ if(q.method==='GET'&&['/gol-rapido.mjs','/ventana-var.mjs','/var-ventana.mjs','/estudio-vista.mjs','/estudio.css','/youtube-ventana.mjs','/ventana-youtube.mjs','/tiempo-planilla.mjs','/en-vivo-vista.mjs','/selector-fecha.mjs','/goles-linea.mjs','/highlight-auto.mjs','/goles.mjs','/importacion-vista.mjs','/linea-vista.mjs','/linea-modelo.mjs','/marcador-estado.mjs','/linea.css','/partes-modelo.mjs','/camaras-panel.mjs','/camara-videos-vista.mjs','/iphone-vista.mjs','/camara-ajustes-vista.mjs','/camaras-modelo.mjs','/completo-vista.mjs','/planilla-visual.css','/planilla-panel.css','/planilla-sitio.css','/preview-repeticion.mjs','/demo-api.mjs','/cabina.mjs','/angulos.mjs','/planilla-vista.mjs','/fuentes.css','/director.mjs','/director.css','/vista.mjs','/clips-vista.mjs','/editor-clips.mjs','/reproductor.mjs','/seguimiento.mjs','/var-vista.mjs'].includes(q.url)){r.writeHead(200,{'Content-Type':q.url.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return r.end(fs.readFileSync(new URL('.'+q.url,import.meta.url)));}
  if(await VIVO.atender(q,r))return;
  if(await atenderEnVivo(q,r,{envivo:ENVIVO,servirVideo}))return;
  if(await atenderEstudio(q,r,{estudio:ESTUDIO}))return;
@@ -416,7 +418,8 @@ let leyendoPelota=false;setInterval(async()=>{if(leyendoPelota||!hijos.has('dire
 // Estado de los iPhones cada 1 s; cada 2 s el contexto del partido en vivo (al elegirlo, al reconectar un iPhone o al cambiar
 // de tiempo) para que cada video quede con el nombre del partido. La cabina muestra camaras[].contexto.
 setInterval(()=>VIDEOS_NATIVA.vigilar((CAMARAS.estados||[]).filter(c=>c.nativa&&c.carpeta)).catch(()=>{}),30000);
-let vueltaCamaras=0;setInterval(()=>CAMARAS.estado().then(()=>{if(vueltaCamaras++%2===0)return CAMARAS.sincronizarContexto();}).catch(e=>log('Contexto de los iPhones: '+e.message)),1000);
+const FUENTES_OBS=new FuentesOBS({pedir:pedirCli,log});
+let vueltaCamaras=0;setInterval(()=>CAMARAS.estado().then(()=>{if(OBS_CLI.conectado)FUENTES_OBS.revisar(CAMARAS.estados||[]);if(vueltaCamaras++%2===0)return CAMARAS.sincronizarContexto();}).catch(e=>log('Contexto de los iPhones: '+e.message)),1000);
 for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{try{EDITOR_LINEA.cerrar();}catch{}COMPLETOS.cerrar();pararTodo();process.exit(0);});
 process.on('exit',pararTodo);
 if(process.argv.includes('--abrir')){await sleep(1500);abrirVentana(true);}

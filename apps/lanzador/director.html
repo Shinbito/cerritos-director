@@ -24,12 +24,12 @@
       <button id="verYoutube">YouTube</button>
       <button id="verHighlight">Highlight</button>
       <button id="verIphone" title="Como la app iPhoneCam: grabar con el iPhone como cámara del Mac, últimos videos y copia al iPhone">iPhone</button>
-      <button id="verCamaras" title="Todo lo de las cámaras: de dónde salen, nombres y escenas de OBS, gimbal, video de cada una y detección">Cámaras</button>
+      <button id="verCamaras" title="Todo lo de las cámaras: de dónde salen, nombres y escenas de OBS, y el video de cada una">Cámaras</button>
       <button id="verVar">Revisar VAR</button>
       <button id="verPlanilla" aria-pressed="true">Planilla</button>
       <button id="verAyuda" aria-label="Ayuda de teclado">Ayuda <kbd>?</kbd></button>
     </nav>
-    <button data-gimbal-detener class="discreto" title="Detiene el gimbal al instante (prioridad sobre el seguimiento) hasta reanudar">Detener gimbal</button>
+    <button data-gimbal-detener hidden class="discreto" title="Detiene el gimbal al instante (prioridad sobre el seguimiento) hasta reanudar">Detener gimbal</button>
     <button id="salir" class="discreto">Salir</button>
   </header>
   <div id="mensaje" role="alert" hidden></div>
@@ -47,10 +47,18 @@
         <div id="listaIphones"></div>
       </div>
       <div id="estudio">
+        <div class="controles-cabina es-acciones" aria-label="Acciones del partido">
+          <button id="grabar" class="grabar">● Grabar <kbd>G</kbd></button>
+          <button id="pausar">Ⅱ Pausar <kbd>P</kbd></button>
+          <button id="repetirJugada">↺ Repetir jugada <kbd>R</kbd></button>
+          <button id="pedirVar" class="principal">⏪ VAR <kbd>V</kbd></button>
+          <button id="anotarGol" title="Equipo, jugador y asistencia">⚽ Gol</button>
+          <p id="fase" class="suave" role="status"></p>
+        </div>
         <div class="es-pantallas">
           <article id="pantallaPreparar" class="es-pantalla" aria-label="Preparar">
             <header class="es-cab"><strong>Preparar</strong><span id="prepararTitulo"></span></header>
-            <div class="es-lienzo"><img alt="Lo que estás preparando" hidden><p id="prepararVacio" class="suave">Elige abajo una cámara, una escena o una repetición.<br>Aquí la revisas; no sale hasta que pulses «Sacar al aire».</p></div>
+            <div class="es-lienzo"><img alt="Lo que estás preparando" hidden><p id="prepararVacio" class="suave">Elige abajo una cámara o una jugada.<br>Aquí la revisas; no sale hasta que pulses «Sacar al aire».</p></div>
           </article>
           <div class="es-medio">
             <button id="sacarAlAire" class="principal" disabled>Sacar al aire</button><kbd>T</kbd>
@@ -67,22 +75,15 @@
           <p id="vacio" class="suave">Conecta un iPhone por USB y abre Cerritos Cámara; aparece aquí solo.</p>
           <div class="camaras" id="camaras"></div>
           <p id="info" class="suave"></p>
+          <div class="seccion-cabecera"><h3 id="tituloJugadas">Jugadas guardadas</h3></div>
+          <div class="camaras" id="clipsVivo"></div>
         </div>
         <div class="es-paneles">
-          <section class="es-panel"><h3>Escenas</h3><div id="listaEscenas" class="es-lista"></div></section>
-          <section class="es-panel"><h3>Fuentes</h3><div id="listaFuentes" class="es-lista"></div></section>
           <section class="es-panel"><h3>Mezclador de audio</h3><div id="mezclador" class="es-lista"></div><label class="es-todo"><input id="verTodoAudio" type="checkbox"> Mostrar también las que no suenan</label></section>
-          <section class="es-panel es-repeticion"><h3>Repeticiones y highlight</h3><div id="clipsVivo" class="es-clips"></div><button id="prepararHighlight" disabled>Preparar highlight</button><div id="repeticionVivo" class="repeticion-vivo"></div></section>
+          <section class="es-panel es-repeticion"><h3>Repeticiones y highlight</h3><button id="prepararHighlight" disabled>Preparar highlight</button><div id="repeticionVivo" class="repeticion-vivo"></div></section>
           <section class="es-panel es-controles"><h3>Controles</h3>
             <button id="transmitir" disabled>Iniciar transmisión</button>
-            <div class="controles-cabina">
-              <button id="grabar" class="grabar">● GRABAR <kbd>G</kbd></button>
-              <button id="pausar">Ⅱ PAUSAR <kbd>P</kbd></button>
-              <button id="pedirVar" class="principal">⏪ VAR <kbd>V</kbd></button>
-              <button id="repetirJugada">REPETIR JUGADA <kbd>R</kbd></button>
-            </div>
             <button id="reproducirVar" class="discreto">Revisar último VAR</button>
-            <p id="fase" class="suave" role="status"></p>
             <div class="fila es-transicion" title="Al cambiar de escena. Los cambios entre cámaras son siempre un corte directo."><label>Transición<select id="transicionNombre"></select></label><label>Tiempo (ms)<input id="transicionTiempo" type="number" min="50" max="5000" step="50"></label></div>
           </section>
         </div>
@@ -108,7 +109,7 @@
     <section id="panelCamaras" aria-label="Configuración de cámaras" hidden>
       <div class="caja">
         <div class="seccion-cabecera"><h2>Cámaras</h2><button data-cam-recargar title="Vuelve a leer las cámaras conectadas">↻ Volver a leer</button></div>
-        <p class="suave">Todo lo de las cámaras en un solo lugar: de dónde salen, cómo se llaman en OBS, cuál va en el gimbal, el video de cada una y la detección.</p>
+        <p class="suave">Todo lo de las cámaras en un solo lugar: de dónde salen, cómo se llaman en OBS y el video de cada una.</p>
       </div>
       <div class="caja" id="camarasFuenteCaja" hidden>
         <h3>iPhones conectados</h3>
@@ -119,15 +120,16 @@
           <button data-fuente-camaras="ambas" title="Las dos listas juntas (un mismo iPhone por cable puede aparecer dos veces)">Las dos</button>
         </div>
         <p id="camarasFuente" class="suave" role="status"></p>
-        <p class="suave"><b>App Cerritos Cámara:</b> el iPhone graba y manda el video por el cable; puede llevar el gimbal por USB. <b>Cámara nativa:</b> sin app en el iPhone (misma cuenta de Apple que el Mac); graba en este Mac.</p>
+        <p class="suave"><b>App Cerritos Cámara:</b> el iPhone graba y manda el video por el cable. <b>Cámara nativa:</b> sin app en el iPhone (misma cuenta de Apple que el Mac); graba en este Mac.</p>
       </div>
       <div class="caja">
         <h3>Cámaras conectadas</h3>
         <p data-cam-vacio class="suave" hidden>Todavía no hay cámaras. Conecta un iPhone por cable y desbloquéalo; aparece aquí solo.</p>
         <div data-cam-lista class="cam-config-lista"></div>
-        <div class="barra"><button data-cam-guardar class="on" disabled>Guardar nombres, escenas y gimbal</button><span data-cam-aviso class="rec" role="status"></span></div>
+        <div class="barra"><button data-cam-guardar class="on" disabled>Guardar nombres y escenas</button><span data-cam-aviso class="rec" role="status"></span></div>
       </div>
-      <div class="caja">
+      <!-- Guardado por ahora (pedido del dueño, 08-12-2026): gimbal y modelo de detección. -->
+      <div class="caja" hidden>
         <h3>Gimbal</h3>
         <div class="cam-fila"><span>Seguimiento</span><div class="modelos" aria-label="Modo del seguimiento del gimbal">
           <button data-seguimiento="preciso" title="Pelota siempre al centro, reacción rápida">◎ Preciso</button>
@@ -138,7 +140,7 @@
         <div class="cam-fila"><span>Emergencia</span><div class="modelos"><button data-gimbal-detener title="Detiene el gimbal al instante (prioridad sobre el seguimiento) hasta reanudar">Detener gimbal</button></div></div>
         <p id="gimbalSalida" class="suave" role="status"></p>
       </div>
-      <div class="caja">
+      <div class="caja" hidden>
         <h3>Detección de pelota y jugadores (IA)</h3>
         <div class="modelos" aria-label="Modelo de detección">
           <button data-modelo="v3">☀ Día</button>

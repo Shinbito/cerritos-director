@@ -7,3 +7,5 @@ export function opciones(args=process.argv.slice(2),env=process.env){
  return {puerto,sinDispositivos,buffer:sinDispositivos||puerto!==8099?'cerritos-var-prueba-'+puerto:'cerritos-var'};
 }
 export const OPCIONES=opciones();
+// Gimbal guardado por ahora (pedido del dueño, 08-12-2026): sin botones a la vista tampoco se mueve solo. CERRITOS_GIMBAL=1 lo vuelve a usar.
+export const GIMBAL=process.env.CERRITOS_GIMBAL==='1';

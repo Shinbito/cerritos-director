@@ -95,6 +95,7 @@ VIEJO_S = 2.0  # sin cuadros nuevos por mas de esto = camara cortada (no se sirv
 class Ultimo:
     """Ultimo JPEG recibido; los clientes HTTP esperan al siguiente con una condicion."""
     def __init__(self):
+        self.obs = 0  # OBS que estan leyendo /stream.mjpg
         self.jpeg, self.n, self.cond, self.estado, self.hora = None, 0, threading.Condition(), "esperando iPhone", 0.0
         self.grabando, self.orden, self.fps, self._cuenta, self._seg = False, None, 0, 0, time.monotonic()
         self.zoom, self.zoom_normal, self.zoom_orden, self.fps_orden = 1.0, 1.0, None, None
@@ -158,7 +159,7 @@ class Ultimo:
                         bytes_usb=self.bytes_usb, cuadros_usb=self.cuadros_usb,
                         procesado_p50_ms=samples[len(samples)//2] if samples else None,
                         procesado_p95_ms=samples[min(len(samples)-1, int(len(samples)*.95))] if samples else None,
-                        latencia_extremo_ms=None, audio=self.estado_audio())
+                        latencia_extremo_ms=None, audio=self.estado_audio(), obs=self.obs)
 
     def poner(self, jpeg, grabando, zoom=1.0, zoom_normal=1.0, secuencia=None):
         with self.cond:
@@ -552,6 +553,11 @@ def crear_servidor(ultimo, puerto, abrir_archivos=None):
                 self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=cuadro")
                 self.send_header("Cache-Control", "no-store"); self.end_headers()
                 visto = -1
+                # Cuantos OBS leen esta camara: si hay imagen y es 0, el Director recarga la fuente (obs-fuentes.mjs).
+                es_obs = "OBS/" in (self.headers.get("User-Agent") or "")
+                if es_obs:
+                    with ultimo.cond:
+                        ultimo.obs += 1
                 # Sin acumulacion: con el buffer de envio TCP por defecto (se autoajusta a varios MB) los cuadros se
                 # encolaban si el cliente (OBS/navegador/ffmpeg) leia mas lento y el retraso crecia todo el partido.
                 # Con un buffer chico el write se bloquea apenas el cliente se atrasa y al volver se manda el ULTIMO
@@ -578,6 +584,10 @@ def crear_servidor(ultimo, puerto, abrir_archivos=None):
                             break
                 except (ConnectionError, OSError):
                     pass  # OBS cerro la fuente
+                finally:
+                    if es_obs:
+                        with ultimo.cond:
+                            ultimo.obs -= 1
             else:
                 self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers()
                 self.wfile.write(PAGINA)

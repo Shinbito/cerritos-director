@@ -32,7 +32,7 @@ export function iniciarPanelCamaras({api,error,panel=document.getElementById('pa
      <label>Nombre en la cabina<input name="nombre"></label>
      <label>Escena de OBS<input name="escena"></label>
      <label>Fuente de OBS<input name="fuente"></label>
-     <label class="ajustes-check"><input type="radio" name="gimbal"> Esta cámara va en el gimbal</label>
+     <label class="ajustes-check" hidden><input type="radio" name="gimbal"> Esta cámara va en el gimbal</label>
     </div>
     <p class="suave cam-config-id"></p>
     <label class="ajustes-check" data-sin-grabar><input type="checkbox" name="sinGrabar"> No grabar en este iPhone (sólo transmite; para teléfonos sin espacio)</label>
