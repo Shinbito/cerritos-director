@@ -78,7 +78,7 @@ async function cambiarFuenteCamaras(f){fs.mkdirSync(LOCAL_DIR,{recursive:true});
 const ARCHIVO_SALIDA=resolve(LOCAL_DIR,'gimbal-salida.json');let salidaGimbal=leerSalida(ARCHIVO_SALIDA,process.env),estadoSalida=null;
 const GIMBAL_BLE=['-u',resolve(APPS,'gimbal-director/windows/gimbal_ble.py')];
 function aplicarSalidaGimbal(){if(OPCIONES.sinDispositivos||process.argv.includes('--sin-dispositivos'))return;
- if(usarBle(salidaGimbal,WIN)){if(!hijos.has('control gimbal (Bluetooth)'))lanzar('control gimbal (Bluetooth)',PY,GIMBAL_BLE,resolve(APPS,'gimbal-director/windows'));}else parar('control gimbal (Bluetooth)');
+ if(GIMBAL&&usarBle(salidaGimbal,WIN)){if(!hijos.has('control gimbal (Bluetooth)'))lanzar('control gimbal (Bluetooth)',PY,GIMBAL_BLE,resolve(APPS,'gimbal-director/windows'));}else parar('control gimbal (Bluetooth)');
  // los receptores con otros argumentos (con/sin --gimbal) se reinician en la proxima vuelta de vigilarIphones
  for(const c of ASIGNACIONES.lista()){const n='iPhone '+(c.puerto-8089);if(hijos.has(n)&&argsHijo.get(n)!==claveCamara(c))parar(n);}}
 async function cambiarSalidaGimbal(s){guardarSalida((fs.mkdirSync(LOCAL_DIR,{recursive:true}),ARCHIVO_SALIDA),s);salidaGimbal=s;log('gimbal: salida '+(s==='iphone'?'vía iPhone (USB)':'Bluetooth del PC'));aplicarSalidaGimbal();}
