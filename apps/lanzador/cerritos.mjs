@@ -54,7 +54,7 @@ const escudos=crearEscudos();
 const GOOGLE=new GooglePKCE(liga,{callback:`http://127.0.0.1:${PUERTO}/auth/callback`});
 // Datos locales (tokens, camaras, partidos): junto al programa, o donde diga CERRITOS_LOCAL_DIR (app de escritorio: carpeta del usuario).
 const LOCAL_DIR=resolve(process.env.CERRITOS_LOCAL_DIR||resolve(dirname(fileURLToPath(import.meta.url)),'.local'))+(OPCIONES.sinDispositivos?'-'+PUERTO:'');
-liga.archivoLocal=resolve(LOCAL_DIR,'planilla-extras.json');if(fs.existsSync(liga.archivoLocal))try{liga.extras=JSON.parse(fs.readFileSync(liga.archivoLocal,'utf8'));}catch{console.error('Planilla local dañada: se conserva el archivo. Revisa planilla-extras.json.');liga.archivoLocal=null;}
+liga.archivoSesion=resolve(LOCAL_DIR,'liga-sesion.json');liga.archivoLocal=resolve(LOCAL_DIR,'planilla-extras.json');if(fs.existsSync(liga.archivoLocal))try{liga.extras=JSON.parse(fs.readFileSync(liga.archivoLocal,'utf8'));}catch{console.error('Planilla local dañada: se conserva el archivo. Revisa planilla-extras.json.');liga.archivoLocal=null;}
 const PELOTA_CLIPS=new PelotaClips();
 const ASIGNACIONES=new Asignaciones(resolve(LOCAL_DIR,'camaras.json'));
 const IGNORADAS=new CamarasIgnoradas(resolve(LOCAL_DIR,'camaras-ignoradas.json'));
@@ -247,6 +247,9 @@ COMPLETOS.clipsPrioritarios=()=>CLIPS_CAMARA.prioridad;
 if(!OPCIONES.sinDispositivos)CLIPS_CAMARA.iniciar();
 const EDITOR_LINEA=new EditorLinea({completos:COMPLETOS,log});
 COMPLETOS.iniciar();
+// Sesión de la liga guardada: se retoma sola al abrir (un segundo intento por si el Mac aún no tenía red).
+const retomarLiga=intento=>liga.restaurarSesion().then(s=>{if(s.conectado)log('Liga: sesión retomada ('+(s.usuario||'cuenta guardada')+').');},e=>{log('Liga: no se pudo retomar la sesión guardada: '+e.message);if(intento<2&&fs.existsSync(liga.archivoSesion))setTimeout(()=>retomarLiga(intento+1),20000).unref();});
+if(!OPCIONES.sinDispositivos)retomarLiga(1);
 // FASE B: flujo en vivo automático (en-vivo-director.mjs). El corte de 7 min detiene y vuelve a grabar los dos iPhones.
 async function cortarGrabacion(){CAMARAS.individuales.clear();await CAMARAS.aplicar(()=>false);await CAMARAS.aplicar(()=>GRABACION.deseado());}
 const ENVIVO=new EnVivo({completos:COMPLETOS,editor:EDITOR_LINEA,dir:LOCAL_DIR,log,camaras:()=>rolesCamaras(ASIGNACIONES.lista(),CAMARAS.estados),

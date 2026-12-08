@@ -16,6 +16,13 @@ Para retomar en un chat nuevo: leer `ESTADO.md` (foto general), `pipeline/CONTRA
   SIN arreglar: (1) si no encuentra la categoría en Kick tampoco pone el título; (2) con más de 30 min de atraso toma
   el partido siguiente del horario, no el elegido en el Director; (3) un solo título por transmisión de OBS.
   Siguiente paso: compilar en el Mac, crear la app en kick.com y probar con el canal real.
+- 08-12 Claude (.claude2), pedido del dueño «sube solo los 5 partidos, y que suba con la estructura que definimos»:
+  (1) botón «Subir los partidos de la fecha» (`PartidosCompletos.pedirFecha`, `POST /partido-completo/subir-fecha`):
+  encola los partidos completos compilados de la misma edición y fecha, sin highlights; (2) título del partido subido
+  = «Liga Cerritos 9°edición | Fecha 6° | Local vs Visita» (`metadatosYoutube(...,{estructura:true})`; highlight, Kick
+  y vivo sin cambio); (3) sesión de la liga guardada en `.local/liga-sesion.json` y retomada al abrir
+  (`Liga.restaurarSesion`). Pruebas: 369/369 (`subida-fecha.test.mjs`, 3 nuevas). No probado contra YouTube ni la liga
+  real. Siguiente paso: compilar en el Mac y subir una fecha real.
 - 06-12 claude2, director-camara-pro-0612: «lo que no borraste, unelo todo a los programas finales»: seguridad/subida del Director (seguridad-director 3436e59) integrada sobre el final (VAR + Cámara pro); conflictos a favor del final + credencial en sus llamadas (también el acuse /copiado de transferencias.mjs, que la rama no cubría). 360/360 node:test (355+5), live 195, Python 28/28 + 6/6. Falta: compilar Swift/instaladores, configurar CERRITOS_SUBIDA_ORIGENES real y QA físico.
 - 06-12 claude2, director-camara-pro-0612: lado Director de la Cámara pro (d146109) llevado sobre arreglos-2211 (VAR 21-11); contrato con la cámara revisado campo por campo; GET /grabaciones?clips=1 (la Cámara pro con un Director viejo trababa la copia del partido), clip malo ya no frena los demás, {limpiar:true} sin partido. 355/355 node:test, puente 5/5. Compilación Mac apuntando a director-camara-pro-0612 + camara-pro-marcador (sin push ni flujos). Siguiente: la cámara oculta clips sin ?clips=1 (D:\_cerritos\AVISOS.md) y prueba con iPhone/OBS/liga reales (tareas/DIRECTOR_CAMARA_PRO_0612.md).
 - 06-12 Claude, camara-nativa: cámara nativa del Mac (Continuidad, sin app en el iPhone) como segunda fuente de cámaras en Cerritos, con el mismo HTTP que recibir_iphone.py (OBS/VAR/gimbal/Partido completo sin cambios). Puente Swift apps/camara-nativa, selector en la cabina. Probado: stream 1080p, 60 fps, grabar/tramos/SHA/descarga por rangos, endpoint y botones (8319). Falta: varios iPhones a la vez, partido real con OBS, bitrate con movimiento.

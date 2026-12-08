@@ -1698,9 +1698,9 @@
     "semantic_hash": ""
   },
   "BITACORA.md": {
-    "mtime": 1796531242.648392,
-    "seen": 1796531603.2376492,
-    "ast_hash": "47b1a940bfd2414813cac06e949535ea",
+    "mtime": 1796699901.0611396,
+    "seen": 1796700097.2981453,
+    "ast_hash": "f0a274bf62fe4611ff064fc9b0c1a192",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2520,9 +2520,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/cerritos.mjs": {
-    "mtime": 1796531188.1993866,
-    "seen": 1796531603.0091898,
-    "ast_hash": "907052111197a7afca589c53f3dee78a",
+    "mtime": 1796699612.8765948,
+    "seen": 1796700097.0922492,
+    "ast_hash": "9fede5d520cdb631cc9285df33551ed1",
     "semantic_hash": ""
   },
   "apps/lanzador/crear_app_mac.sh": {
@@ -2574,9 +2574,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/liga.mjs": {
-    "mtime": 1796531164.0265343,
-    "seen": 1796531603.025252,
-    "ast_hash": "368a30e577faac623aeb616fa16d4410",
+    "mtime": 1796699612.8755932,
+    "seen": 1796700097.1057582,
+    "ast_hash": "1557204aca58891a7d6fcacfb6dc597d",
     "semantic_hash": ""
   },
   "apps/lanzador/liga.test.mjs": {
@@ -2886,9 +2886,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/NOTAS.md": {
-    "mtime": 1796531242.648392,
-    "seen": 1796531603.246672,
-    "ast_hash": "26b1fb664896dca968dde8698445a641",
+    "mtime": 1796531620.0136375,
+    "seen": 1796700097.3086526,
+    "ast_hash": "6cf97dac2742824a77b5a34c875467e9",
     "semantic_hash": ""
   },
   "tareas/ENTREGA_GPT_DIRECTOR.md": {
@@ -3078,9 +3078,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/USO.md": {
-    "mtime": 1796526568.2866998,
-    "seen": 1796528509.4752212,
-    "ast_hash": "c7043e91af19caf9f081fd1745b44652",
+    "mtime": 1796699901.0415933,
+    "seen": 1796700097.3086526,
+    "ast_hash": "f0ec8d1be56cf5dbe329f660c992246a",
     "semantic_hash": ""
   },
   "tareas/DISENO_OBS_VPS.md": {
@@ -3414,15 +3414,15 @@
     "semantic_hash": ""
   },
   "apps/lanzador/completo-api.mjs": {
-    "mtime": 1796526568.761587,
-    "seen": 1796528509.473221,
-    "ast_hash": "1312c7636401439fc9021fc7c86d631d",
+    "mtime": 1796699590.0487683,
+    "seen": 1796700097.0942533,
+    "ast_hash": "f99c03077e5c7d5c45c9473832629412",
     "semantic_hash": ""
   },
   "apps/lanzador/completo-vista.mjs": {
-    "mtime": 1796526568.7705882,
-    "seen": 1796528509.473221,
-    "ast_hash": "37f3030788342d37c7c5626dbe07a84f",
+    "mtime": 1796699590.049769,
+    "seen": 1796700097.0942533,
+    "ast_hash": "f61052fe010f0822e2f237b64eebce9c",
     "semantic_hash": ""
   },
   "apps/lanzador/cronometro.mjs": {
@@ -3438,9 +3438,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/partido-completo.mjs": {
-    "mtime": 1796526618.1165636,
-    "seen": 1796528509.473221,
-    "ast_hash": "1822155ca619f8e2867d8a94b85c59bf",
+    "mtime": 1796699612.8645713,
+    "seen": 1796700097.1162674,
+    "ast_hash": "c9e07603c4808588bfcd90af6dd9ec7c",
     "semantic_hash": ""
   },
   "apps/lanzador/partido-media.mjs": {
@@ -3468,9 +3468,9 @@
     "semantic_hash": ""
   },
   "apps/lanzador/youtube.mjs": {
-    "mtime": 1796526571.078612,
-    "seen": 1796528509.474221,
-    "ast_hash": "2582647dd30f9406bdd47aa6fe637baa",
+    "mtime": 1796699590.025224,
+    "seen": 1796700097.1373084,
+    "ast_hash": "f2cd26203412c83884d6bafc592e975b",
     "semantic_hash": ""
   },
   "tareas/VALIDACION_PARTIDO_DIRECTOR6.json": {
@@ -3564,9 +3564,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/escritorio.yml": {
-    "mtime": 1796526564.7098267,
-    "seen": 1796528509.473221,
-    "ast_hash": "530e8559f9b98e834495d0b550a6755c",
+    "mtime": 1796571582.4505033,
+    "seen": 1796700097.0182238,
+    "ast_hash": "549bbcd91cc7660c31ae8b71da0773b0",
     "semantic_hash": ""
   },
   "QA_CAMARA_PRO/resultado.json": {
@@ -5112,15 +5112,15 @@
     "semantic_hash": ""
   },
   "apps/lanzador/youtube-oauth.test.mjs": {
-    "mtime": 1796526571.0727143,
-    "seen": 1796528509.474221,
-    "ast_hash": "c0f49fd10f63b85ea0a8e5fbb6b1ff0d",
+    "mtime": 1796694144.652294,
+    "seen": 1796700097.1373084,
+    "ast_hash": "709b3eb693feef0be6f9353aed3a3d11",
     "semantic_hash": ""
   },
   "apps/lanzador/youtube-vivo.mjs": {
-    "mtime": 1796526571.0776021,
-    "seen": 1796528509.474221,
-    "ast_hash": "fc6d5d73bce9064581cbebe7fc52edc7",
+    "mtime": 1796694095.545398,
+    "seen": 1796700097.1373084,
+    "ast_hash": "3279e142949d988fe35c5f120c2eb0bc",
     "semantic_hash": ""
   },
   "mac/compilar_apps_mac.sh": {
@@ -7539,6 +7539,36 @@
     "mtime": 1796531163.6039515,
     "seen": 1796531603.2376492,
     "ast_hash": "1717ed4382dd2c1b7aae243be07164d5",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/kick-api.mjs": {
+    "mtime": 1796696282.932114,
+    "seen": 1796700097.1047578,
+    "ast_hash": "3ecae07820e7351cb6861b224b797bb3",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/kick.mjs": {
+    "mtime": 1796696269.7845974,
+    "seen": 1796700097.1047578,
+    "ast_hash": "3534dcc12ee68f5b9cb9857ebe482d64",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/kick.test.mjs": {
+    "mtime": 1796696347.4181178,
+    "seen": 1796700097.1047578,
+    "ast_hash": "c8aab189d2fec2671264b40905da9484",
+    "semantic_hash": ""
+  },
+  "apps/lanzador/subida-fecha.test.mjs": {
+    "mtime": 1796699659.9086452,
+    "seen": 1796700097.132306,
+    "ast_hash": "529dbaf67743f5dc12583ae3ed90b1c9",
+    "semantic_hash": ""
+  },
+  "tareas/PROMPT_CLAUDE2_KICK.txt": {
+    "mtime": 1796696795.6635814,
+    "seen": 1796700097.3221781,
+    "ast_hash": "23e0279b1a18b28e94af5ca3e9864970",
     "semantic_hash": ""
   },
   "apps/escritorio/package-lock.json": {

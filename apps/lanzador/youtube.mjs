@@ -1,5 +1,6 @@
 // OAuth instalado + PKCE. Las credenciales y sesiones de subida quedan sólo en disco local.
 import fs from 'node:fs';
+import {datosCompilado,BARRA} from './compilados.mjs';
 import {marcadorGoles} from './goles.mjs';
 import {resolve} from 'node:path';
 import {createHash,randomBytes} from 'node:crypto';
@@ -40,11 +41,14 @@ export function validarCliente(c){const id=c?.client_id;
 // Google exige el client_secret de los clientes «App de escritorio» (no es secreto de verdad: va en la app); si el
 // usuario no lo tiene, el canje va solo con client_id + PKCE.
 const credenciales=c=>c.client_secret?{client_id:c.client_id,client_secret:c.client_secret}:{client_id:c.client_id};
-export function metadatosYoutube(partido,planilla,{privacidad='unlisted',highlight=false}={}){
+// estructura:true (partido completo que se sube): título «Liga Cerritos 9°edición | Fecha 6° | Local vs Visita», el mismo
+// del archivo compilado (compilados.mjs). Sin edición o equipos (partido de prueba) queda el título de siempre.
+export function metadatosYoutube(partido,planilla,{privacidad='unlisted',highlight=false,estructura=false}={}){
  if(!['unlisted','private','public'].includes(privacidad))throw Error('Privacidad inválida.');
  const local=partido.equipo_local||'Local',visita=partido.equipo_visitante||'Visita',goles=planilla?.goles||[];
  const nombre=id=>Object.values(planilla?.equipos||{}).flatMap(e=>e.jugadores).find(j=>j.id===id)?.nombre||'Autor desconocido';
- const titulo=`${local} vs ${visita} | ${partido.etapa||partido.fase||'Partido'} | Liga Cerritos ${partido.edicion||''}${highlight?' | Highlight':''}`;
+ const liga=estructura&&!highlight?datosCompilado(partido)?.titulo.replaceAll(BARRA,'|'):null;
+ const titulo=liga||`${local} vs ${visita} | ${partido.etapa||partido.fase||'Partido'} | Liga Cerritos ${partido.edicion||''}${highlight?' | Highlight':''}`;
  const contados=marcadorGoles(goles),marcador=planilla?.marcador_manual||{local:partido.goles_local??contados.local,visita:partido.goles_visitante??contados.visita};
  const descripcion=[`${local} ${marcador.local} - ${marcador.visita} ${visita}`,'Liga Cerritos',...goles.map(g=>`${g.periodo||1}T ${g.minuto??'?'}:${String(g.segundo??0).padStart(2,'0')} · ${nombre(g.jugador_id)}${g.en_contra?' (autogol)':''}${g.asistencia_id?' · Asistencia: '+nombre(g.asistencia_id):''}`)].join('\n');
  return {snippet:{title:Array.from(titulo).slice(0,100).join(''),description:Array.from(descripcion).slice(0,4900).join(''),categoryId:'17'},status:{privacyStatus:privacidad,selfDeclaredMadeForKids:false}};
