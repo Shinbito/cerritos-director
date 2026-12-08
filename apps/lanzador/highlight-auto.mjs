@@ -61,18 +61,20 @@ export function tiempoGolCompilado(g,clips,marcas){const mc=(marcas||[]).filter(
  if(desde==null)return {motivo:'el video se compiló con una versión anterior y ese corte no es exacto: vuelve a compilar el video'};
  const t=m.inicio+(+g.tv-desde);if(t<m.inicio-.05||t>m.inicio+m.duracion+.05)return {motivo:'ese momento quedó fuera del video compilado'};
  return {t:r2(Math.min(m.inicio+m.duracion,Math.max(m.inicio,t))),pieza:k,desde:m.inicio,hasta:m.inicio+m.duracion};}
-const rotuloGol=g=>`Gol ${g.minuto??'?'}'${g.jugador?' '+g.jugador:''}${g.equipo?' ('+g.equipo+')':''}`;
+const rotuloGol=g=>g.marca?g.nombre:`Gol ${g.minuto??'?'}'${g.jugador?' '+g.jugador:''}${g.equipo?' ('+g.equipo+')':''}`;
+// Protagonista del clip (para «Armar highlight de <equipo>»): el equipo de sus goles/marcas; si hay de los dos, 'ambos'.
+const protagonistaDe=gs=>{const l=[...new Set(gs.map(g=>g.lado).filter(Boolean))];return l.length?{protagonista:l.length>1?'ambos':l[0]}:{};};
 export function highlightDeGoles({goles=[],clips=[],marcas=[],medio,antes=10,despues=5,transicion=1}={}){
  if(!medio?.id||!(medio.duracion>0))throw Error('Falta el video compilado del partido.');
  antes=Math.min(60,Math.max(1,+antes||10));despues=Math.min(30,Math.max(0,Number.isFinite(+despues)?+despues:5));
  const omitidos=[],ventanas=[];
  for(const g of goles){const r=tiempoGolCompilado(g,clips,marcas);if(r.t==null){omitidos.push({id:g.id,nombre:rotuloGol(g),motivo:r.motivo});continue;}
-  const tope=Math.min(r.hasta,medio.duracion);ventanas.push({pieza:r.pieza,inicio:Math.max(r.desde,r.t-antes),fin:Math.min(tope,r.t+despues),goles:[{id:g.id,t:r.t,nombre:rotuloGol(g)}]});}
+  const tope=Math.min(r.hasta,medio.duracion);ventanas.push({pieza:r.pieza,inicio:Math.max(r.desde,r.t-antes),fin:Math.min(tope,r.t+despues),goles:[{id:g.id,t:r.t,nombre:rotuloGol(g),lado:g.lado,...(g.marca?{marca:true}:{})}]});}
  ventanas.sort((a,b)=>a.inicio-b.inicio||a.fin-b.fin);
  // goles cercanos de la misma pieza: una sola ventana
  const unidas=[];for(const v of ventanas){const u=unidas.at(-1);if(u&&u.pieza===v.pieza&&v.inicio<=u.fin+1e-6){u.fin=Math.max(u.fin,v.fin);u.goles.push(...v.goles);}else unidas.push({...v,goles:[...v.goles]});}
  const validas=[];for(const v of unidas){if(v.fin-v.inicio<MIN_CLIP_GOL){for(const g of v.goles)omitidos.push({id:g.id,nombre:g.nombre,motivo:'queda pegado a un corte: no alcanza para un clip'});continue;}validas.push(v);}
- const sueltos=validas.map(v=>({...crearClip(medio,{inicio:r2(v.inicio),fin:r2(v.fin),nombre:v.goles.map(g=>g.nombre).join(' + ').slice(0,190)})}));
+ const sueltos=validas.map(v=>({...crearClip(medio,{inicio:r2(v.inicio),fin:r2(v.fin),nombre:v.goles.map(g=>g.nombre).join(' + ').slice(0,190)}),...protagonistaDe(v.goles)}));
  const items=conTransiciones(sueltos,transicion);
  return {items,clips:sueltos.length,goles:validas.flatMap(v=>v.goles),omitidos,total:r2(duracionTotal(items)),antes,despues};}
 

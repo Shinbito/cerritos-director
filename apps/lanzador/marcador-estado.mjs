@@ -30,5 +30,5 @@ export const SCRIPT_PAGINA=`window.__estadoMarcador=function(e){const $=id=>docu
 // los tiempos corregidos en el editor, aunque la liga no los acepte). Lo usan la vista previa, el quemado y los resúmenes.
 export function unirDatos(sitio,propio){if(!sitio||!Array.isArray(propio?.goles))return sitio||propio;
  const mezclar=(mios,suyos)=>{const m=new Map((suyos||[]).map(x=>[String(x.id),x]));return mios.map(x=>({...m.get(String(x.id)),...Object.fromEntries(Object.entries(x).filter(([k,v])=>v!=null||k==='minuto'))}));};
- return {...sitio,goles:mezclar(propio.goles,sitio.goles),goles_local:propio.goles_local??sitio.goles_local,goles_visitante:propio.goles_visitante??sitio.goles_visitante,
+ return {...sitio,goles:mezclar(propio.goles,sitio.goles),goles_local:Math.max(propio.goles_local||0,sitio.goles_local||0),goles_visitante:Math.max(propio.goles_visitante||0,sitio.goles_visitante||0),
   ...(propio.tarjetas_eventos?.length?{tarjetas_eventos:mezclar(propio.tarjetas_eventos,sitio.tarjetas_eventos)}:{})};}

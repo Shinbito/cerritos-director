@@ -6,6 +6,16 @@ Para retomar en un chat nuevo: leer `ESTADO.md` (foto general), `pipeline/CONTRA
 ---
 
 ## EN CURSO (actualizar al empezar/terminar algo)
+- 08-12 (tarde) Claude (Mac, con el dueño), rama local `union-mac-windows-0812`: **une** lo del Mac con `director-camara-pro-0612` (d0cf4d1,
+  volumen/velocidad, Traer highlight, marcas, highlight por equipo) y **limpia la pestaña YouTube**: Partido (edición y jornada o calendario, dos
+  clics, la lista se trae sola) → Mesa de trabajo (único «Importar videos»; ya NO van a la línea) → línea → Exportar (Compilar video, Highlight del
+  partido, Highlight de cada equipo; incluyen las marcas ⭐) → YouTube (Iniciar sesión, Subir video, Subir todos los videos de la fecha). Se quitaron
+  «Unir partido», «Vista previa final», «Ver orden de montaje» y la segunda importación; en vivo, Kick, privacidad, cliente de Google y pedir videos al
+  iPhone quedan en «Otras opciones». **Tarjetas** movibles como los goles (`d.tarjetasTiempo`, sólo en el proyecto: la liga no tiene ruta para cambiar
+  su minuto) y con su barra en el video. **Rehacer resúmenes**: relee la liga, resultado nunca menor que los goles anotados (salía 0-0), cambia la URL
+  del video, se repite si llega otro pedido, se rehace solo al mover goles/tarjetas, muestra avance y error, y genera los dos a la vez (15,5 → 9,5 s).
+  Probado con Electron y servidor aislado (datos simulados); 432/432. `obs-grabacion.test.mjs` («Source Record») es intermitente, sin relación.
+  Pendiente: probar con un partido real, con sesión de YouTube y con dos pantallas.
 - 08-12 Claude (Mac, con el dueño), rama `director-camara-pro-0612-nativa` (repo cerritos-director) + `camara-pro-marcador` (repo cerritos-camera-ios). **Esta rama es la que está instalada en el Mac** (Kick + cámara nativa unidos, `6f38228`, más lo de abajo). Detalle y PENDIENTES para la otra cuenta: sección «2026-12-08 Mac» más abajo. El dueño pidió NO correr pruebas (pocos tokens): **nada de lo del 08-12 pasó por `node --test`**; correrlas es el primer pendiente.
 - 06-12 Claude, director-camara-pro-0612-nativa: botón «Ignorar esta cámara» en la pestaña Cámaras (la Continuidad ofrecía el iPhone de Mati sin imagen y el puente reintentaba); lista en local/camaras-ignoradas.json. Probado en demo; siguiente: probar con el iPhone real.
 - 06-12 Claude, director-camara-pro-0612-nativa: pestaña «iPhone» para la cámara nativa, como la app iPhoneCam: Grabar (vista, reloj, fps, sonido) y Videos (lista, reproductor, separador), copia por cable a VLC › Cerritos (iphonecam-push) y copia automática. Probado: ayudante lista el iPhone real (30,9 GB libres); 5 pruebas nuevas. Siguiente: probar una grabación real y su copia.

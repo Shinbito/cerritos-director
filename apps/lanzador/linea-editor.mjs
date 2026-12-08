@@ -8,20 +8,20 @@ import {MesaTrabajo} from './mesa-trabajo.mjs';import os from 'node:os';
 import {sondearCompleto} from './partido-media.mjs';
 import {medirCalidad} from './calidad.mjs';
 import {carpetaAnimaciones} from './partido-edicion.mjs';
-import {configMarcador,leerTimer,firmaMarcador,datosBarras,LARGO_1T} from './fuente-partido.mjs';
+import {configMarcador,leerTimer,firmaMarcador,datosBarras,tarjetasPartido,LARGO_1T} from './fuente-partido.mjs';
 import {golesEnLinea,relojEnLinea,cambioGol} from './goles-linea.mjs';
 import {sondear} from './media.mjs';
 import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
 import {highlightDeGoles,traerDeOriginales,filtrarPorEquipo} from './highlight-auto.mjs';
-import {deducirPendientes,aplicarPendientes,listaPendientes,noPermite,motivoRechazo} from './goles-pendientes.mjs';
+import {aplicarTarjetas,deducirPendientes,aplicarPendientes,listaPendientes,noPermite,motivoRechazo} from './goles-pendientes.mjs';
 import {validarLinea,periodos,periodosPorMedio,gruposReloj,ajusteValido,velocidadSubida,TRANSICIONES,crearAnimacion,nuevoId,velVolDe} from './linea-modelo.mjs';
 import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso,crearVertical,formaOnda} from './linea-media.mjs';
 import {contenidoResumen,generarResumen,buscarEstadisticas,golesObs,firmaResumen,RESUMEN_S} from './animacion-resumen.mjs';
 import {claveAnon} from './oauth.mjs';
 import {URL_MARCADOR,familiaCodec} from './marcador-html.mjs';
 import {elegirCodificador} from './marcador-nativo.mjs';
-import {SCRIPT_PAGINA,relojEn} from './marcador-estado.mjs';
+import {SCRIPT_PAGINA,relojEn,unirDatos} from './marcador-estado.mjs';
 const firmaLinea=l=>createHash('sha1').update(JSON.stringify([l.items,l.opciones,l.ajustesReloj||{}])).digest('hex').slice(0,12);
 // Tramos [inicio,fin] de un video que usa la línea (unidos y ordenados por tiempo del video).
 export function tramosUsados(items,medio){const l=items.filter(it=>it.tipo==='clip'&&it.medio===medio).map(it=>({inicio:+it.inicio,fin:+it.fin})).sort((a,b)=>a.inicio-b.inicio),out=[];
@@ -107,18 +107,21 @@ export class EditorLinea{
   let datos=obs||(planilla?{...datosBarras(p,planilla),tarjetas:this.tarjetasPlanilla(p,planilla)}:null);
   // 16-11: los GOLES del resumen salen de la planilla del proyecto (con las correcciones hechas en el editor, aunque la
   // liga aún no las acepte); del sitio se usa lo demás (cortos, tarjetas, estadísticas).
-  if(obs&&planilla){const b=datosBarras(p,planilla);datos={...obs,goles:b.goles,goles_local:b.goles_local??obs.goles_local,goles_visitante:b.goles_visitante??obs.goles_visitante};}
-  let mvp=null;if(planilla?.mvp!=null)for(const eq of Object.values(planilla.equipos||{})){const x=(eq.jugadores||[]).find(x=>String(x.id)===String(planilla.mvp));if(x)mvp=x.nombre;}
+  if(obs&&planilla)datos=unirDatos(obs,datosBarras(p,planilla));
+  // al leer el partido desde el fixture la figura viene en el podio (puesto 1), no en `mvp`
+  let mvp=null;const figura=planilla?.mvp??planilla?.podio?.find(x=>+x.puesto===1)?.jugador_id;if(figura!=null)for(const eq of Object.values(planilla.equipos||{})){const x=(eq.jugadores||[]).find(x=>String(x.id)===String(figura));if(x)mvp=x.nombre;}
   return {datos,mvp};}
- tarjetasPlanilla(p,planilla){const m=new Map();for(const t of planilla?.tarjetas||[]){const lado=t.lado||t.equipo;const eq=planilla.equipos?.[lado];const jug=(eq?.jugadores||[]).find(x=>String(x.id)===String(t.jugador_id));const k=lado+'|'+t.jugador_id;
-  const x=m.get(k)||{equipo:lado==='visita'?p.equipo_visitante:p.equipo_local,jugador:jug?.nombre||'Jugador',amarillas:0,roja:false};if(t.tipo==='roja')x.roja=true;else x.amarillas++;m.set(k,x);}return [...m.values()];}
+ tarjetasPlanilla(p,planilla){const m=new Map();for(const t of tarjetasPartido(p,planilla)){const k=t.lado+'|'+t.jugador;
+  const x=m.get(k)||{equipo:t.equipo,jugador:t.jugador,amarillas:0,roja:false};if(t.tipo==='roja')x.roja=true;else x.amarillas++;m.set(k,x);}return [...m.values()];}
  // Genera (o reusa) entretiempo y final en <partido>/.cerritos/animaciones/. Necesita Chrome/Edge (CPU, sin ventana).
  async animacionesResumen(j,{signal}={}){const nav=navegadorInstalado();if(!nav)throw Error('No hay Chrome/Edge para dibujar las animaciones de resumen.');
   const {datos,mvp}=await this.datosResumen(j);if(!datos)throw Error('Sin datos del partido (planilla o VPS) para el resumen.');
-  const out={};for(const modo of ['entretiempo','final']){signal?.throwIfAborted();const est=buscarEstadisticas(j.b.dir,modo);const c=contenidoResumen(datos,{modo,estadisticas:est?.datos,mvp:modo==='final'?mvp:null,partido:j.d.partido});
+  const out={};signal?.throwIfAborted();
+  // los dos a la vez (cada uno con su Chrome): la mitad de la espera. Si uno falla se espera al otro antes de avisar.
+  const r=await Promise.allSettled(['entretiempo','final'].map(async modo=>{const est=buscarEstadisticas(j.b.dir,modo);const c=contenidoResumen(datos,{modo,estadisticas:est?.datos,mvp:modo==='final'?mvp:null,partido:j.d.partido});
    const f=resolve(j.b.dir,'.cerritos/animaciones',`${modo}-${firmaResumen(c,RESUMEN_S)}.mp4`);
    if(!fs.existsSync(f))await this.generarResumenFn(c,f,{conectar:()=>abrirCDP(nav),correr:(args,o={})=>ffmpegProgreso(args,{...o,signal}),signal,log:this.log});
-   out[modo]=f;}
+   out[modo]=f;}));const mal=r.find(x=>x.status==='rejected');if(mal)throw mal.reason;
   this.datos(j).animacionesResumen=out;this.completos.guardar(j);return out;}
  resumenGenerado(j,modo){const f=j.d.animacionesResumen?.[modo];return f&&fs.existsSync(f)?f:null;}
  trabajo(fixture){const c=this.completos;if(fixture!=null&&fixture!==''){const j=c.trabajos.get(String(fixture));if(!j)throw Error('Partido desconocido: vuelve a cargarlo.');return j;}return c.abrir();}
@@ -159,17 +162,22 @@ export class EditorLinea{
  async estado(fixture){const j=this.trabajo(fixture),d=this.datos(j);
   return {fixture_id:d.partido.fixture_id,partido:d.partido,medios:this.medios(j).map(({ruta,...m})=>({...m,carpeta:ruta.replace(/[\\/][^\\/]*$/,'')})),mediosHighlight:this.mediosHighlight(j).map(({ruta,...m})=>m),piezas:await this.piezas(j),
    linea:{items:d.linea.items,opciones:d.linea.opciones,huecos:d.linea.huecos||[],faltan:d.linea.faltan||[],automatica:d.linea.automatica||null,marcasHighlight:d.linea.marcasHighlight||[]},lineaHighlight:{items:d.lineaHighlight.items,opciones:d.lineaHighlight.opciones,alcance:d.lineaHighlight.alcance||'final',revision:d.lineaHighlight.revision||0,exportado:d.lineaHighlight.exportado||null},highlight1T:d.highlight1T?{archivo:basename(d.highlight1T.archivo),creado:d.highlight1T.creado,duracion:d.highlight1T.duracion}:null,
-   compilacion:j.compilacion||d.ultimaCompilacion||null,subida:j.progreso||null,subidaHighlight:j.progresoHighlight||null,estado:d.estado,error:d.error||null,
+   animacion:j.animacion||null,privacidad:d.config?.privacidad||'unlisted',compilacion:j.compilacion||d.ultimaCompilacion||null,subida:j.progreso||null,subidaHighlight:j.progresoHighlight||null,estado:d.estado,error:d.error||null,
    unido:d.unido?{nombre:basename(d.unido.archivo),duracion:d.unido.duracion,creado:d.unido.creado,linea:d.unido.fuente?.tipo==='linea',marcas:d.unido.marcas||[],cambiado:!!d.unido.firma&&d.unido.firma!==firmaLinea(d.linea)}:null,cola:j.cola||null,mesa:this.mesaEstado(j),mesaActiva:this.mesa.estado(),otraCompilacion:(()=>{const o=this.completos.actual;if(!o||o===j||o.compilacion?.estado!=='trabajando')return null;const p=o.d?.partido||{};return {partido:(p.equipo_local||'')+' vs '+(p.equipo_visitante||''),porcentaje:o.compilacion.porcentaje,detalle:o.compilacion.detalle,restante:o.compilacion.restante};})(),
    highlight:j.b.lista().highlight||null,youtube:d.youtube.video||null,highlightYoutube:d.highlightYoutube.video||null,oauth:this.completos.oauth.estado(),gpu:gpuOcupada()};}
  // Registra videos del PC por su ruta (app de escritorio): no se copian, se usan en su lugar.
  async agregarRutas(fixture,rutas){const j=this.trabajo(fixture),d=this.datos(j);if(!Array.isArray(rutas)||!rutas.length||rutas.length>200)throw Error('Elige uno o más videos.');const nuevos=[],errores=[];
   for(const r of rutas){try{if(typeof r!=='string'||!VIDEO.test(r))throw Error('no es un video MOV/MP4');const ruta=resolve(r);if(!fs.statSync(ruta).isFile())throw Error('no existe');nuevos.push(await this.registrar(j,ruta));}catch(e){errores.push(basename(String(r))+': '+e.message);}}
   this.completos.guardar(j);return {agregados:nuevos.map(m=>m.id),errores};}
- async registrar(j,ruta,origen='pc'){const d=this.datos(j),st=fs.statSync(ruta),id='pc-'+createHash('sha1').update(ruta.toLowerCase()).digest('hex').slice(0,14);
+ // Importar = a la mesa de trabajo. No entra a ningún partido ni a la línea hasta que se agrega desde la mesa.
+ async importarAMesa(rutas){if(!Array.isArray(rutas)||!rutas.length||rutas.length>200)throw Error('Elige uno o más videos.');const agregados=[],errores=[];
+  for(const r of rutas){try{if(typeof r!=='string'||!VIDEO.test(r))throw Error('no es un video MOV/MP4');const ruta=resolve(r);if(!fs.statSync(ruta).isFile())throw Error('no existe');const m=await this.describir(ruta);this.mesa.agregar(m);agregados.push(m.id);}catch(e){errores.push(basename(String(r))+': '+e.message);}}
+  return {agregados,errores};}
+ async describir(ruta,origen='pc'){const st=fs.statSync(ruta),id='pc-'+createHash('sha1').update(ruta.toLowerCase()).digest('hex').slice(0,14);
   const info=await this.sonda(ruta),v=info.streams.find(s=>s.codec_type==='video');if(!v)throw Error('no tiene video');const duracion=Number(v.duration||info.format?.duration);if(!(duracion>0))throw Error('sin duración');
   const creado=Date.parse(info.format?.tags?.creation_time||v.tags?.creation_time||'');
-  const m={id,ruta,nombre:basename(ruta),duracion,bytes:st.size,modificado:st.mtimeMs,origen,calidad:medirCalidad(info),hevc:v.codec_name==='hevc',...(Number.isFinite(creado)?{creado_ms:creado}:{})};
+  return {id,ruta,nombre:basename(ruta),duracion,bytes:st.size,modificado:st.mtimeMs,origen,calidad:medirCalidad(info),hevc:v.codec_name==='hevc',...(Number.isFinite(creado)?{creado_ms:creado}:{})};}
+ async registrar(j,ruta,origen='pc'){const d=this.datos(j),m=await this.describir(ruta,origen),id=m.id;
   const i=d.linea.medios.findIndex(x=>x.id===id);if(i>=0)d.linea.medios[i]={...d.linea.medios[i],...m};else d.linea.medios.push(m);this.mesa?.agregar(m);return m;}
  quitarMedio(fixture,id){const j=this.trabajo(fixture),d=this.datos(j);if(d.linea.items.some(it=>it.medio===id))throw Error('Ese video está en la línea de tiempo: quita primero sus clips.');d.linea.medios=d.linea.medios.filter(m=>m.id!==id);this.completos.guardar(j);return {ok:true};}
  // Navegador sin acceso a rutas: el video se copia por bloques a la carpeta del partido (.cerritos/linea/importados).
@@ -243,7 +251,7 @@ export class EditorLinea{
   if(!highlight&&linea.opciones?.resumen!==false&&!items.some(it=>it.animacion==='resumenPartido')){const k=items.findIndex(it=>it.animacion==='final');items.splice(k<0?items.length:k,0,{...crearAnimacion('resumenPartido',RESUMEN_S),nombre:'Resumen del partido (estadísticas)'});}
   // Se reserva el trabajo ANTES de esperar la planilla: si no, un doble clic (o dos partidos a la vez) pasaba los
   // chequeos de arriba durante ese await y partían dos compilaciones sobre el mismo archivo de salida.
-  c.ocupado=true;c.actual=j;j.control=new AbortController();j.compilacion={tipo,estado:'trabajando',porcentaje:0,etapa:'preparando',detalle:'Revisando los videos',restante:null,inicio:new Date().toISOString()};this.guardarCola();
+  c.ocupado=true;c.actual=j;j.control=new AbortController();j.compilacion={tipo,...(porEquipo?{equipo:porEquipo,equipoNombre:extra.nombre}:{}),estado:'trabajando',porcentaje:0,etapa:'preparando',detalle:'Revisando los videos',restante:null,inicio:new Date().toISOString()};this.guardarCola();
   // Marcador por defecto: si el partido no tiene planilla (goles) se compila sin él y queda el aviso.
   let avisoMarcador=null,quemar=null;this.avisoMarcador=null;
   try{if(!highlight&&linea.opciones.marcador){try{quemar=await this.quemador(j,items,{...(linea.ajustesReloj||{})},medios);}catch(e){if(!/planilla/i.test(e.message))throw e;avisoMarcador='Sin marcador: '+e.message;this.log(avisoMarcador);}}
@@ -306,19 +314,31 @@ export class EditorLinea{
   const g=gruposReloj(d.linea.items,this.medios(j)),items=g.items,eventos=leerTimer(j.b.dir),per=periodos(items),porMedio={};
   for(const it of items)if(it.tipo==='clip'&&!porMedio[it.medio]){const m=g.medios.find(x=>x.id===it.medio);if(m)porMedio[m.id]=this.cfgMarcador(j,items,planilla,eventos,m,per[it.id]||1,null,g.medios).cfg;}
   const obs=this.medios(j).filter(m=>this.esObs(j,m)).map(m=>m.id);
-  return {ok:true,local:j.d.partido.equipo_local||'Local',visita:j.d.partido.equipo_visitante||'Visita',porMedio,obs,datos:datosBarras(j.d.partido,planilla),ajustes:d.linea.ajustesReloj||{},grupos:g.grupoDe,largo1t:LARGO_1T,goles:this.golesLinea(j,items,porMedio,planilla),pendientes:this.pendientesGoles(j)};}
+  return {ok:true,local:j.d.partido.equipo_local||'Local',visita:j.d.partido.equipo_visitante||'Visita',porMedio,obs,datos:datosBarras(j.d.partido,planilla),ajustes:d.linea.ajustesReloj||{},grupos:g.grupoDe,largo1t:LARGO_1T,goles:this.golesLinea(j,items,porMedio,planilla),tarjetas:this.tarjetasLinea(j,items,porMedio,planilla),pendientes:this.pendientesGoles(j)};}
  // Goles de la planilla sobre la línea del partido (líneas amarillas): instante de la línea, autor y equipo.
  golesLinea(j,items,porMedio,planilla){const eq=planilla?.equipos||{},nombres={};for(const e of Object.values(eq))for(const x of e.jugadores||[])nombres[x.id]=x.nombre;
   const nombreEquipo=l=>l==='visita'?j.d.partido.equipo_visitante:j.d.partido.equipo_local;
   return golesEnLinea(items,porMedio,planilla?.goles||[],{largo1t:LARGO_1T,nombres}).map(({gol,...x})=>({...x,equipo:nombreEquipo(x.autor),suma:nombreEquipo(x.lado)}));}
+ // Tarjetas sobre la línea, igual que los goles. Sin hora conocida: t null (se ubican con «Fue aquí»).
+ tarjetasLinea(j,items,porMedio,planilla){const l=tarjetasPartido(j.d.partido,planilla),pos=golesEnLinea(items,porMedio,l,{largo1t:LARGO_1T});
+  return l.map((x,i)=>({...x,t:x.minuto==null?null:pos[i].t,movida:!!j.d.tarjetasTiempo?.[String(x.id)],...(x.minuto==null?{motivo:'sin minuto en la planilla'}:pos[i].t==null?{motivo:pos[i].motivo}:{})}));}
+ // Reloj del partido en el instante t de la línea (para mover goles y tarjetas).
+ async relojLinea(fixture,t,que){if(!Number.isFinite(t))throw Error('Tiempo inválido.');const j=this.trabajo(fixture),prev=await this.marcadorPrevia(fixture);if(!prev.ok)throw Error(prev.mensaje);const v=relojEnLinea(gruposReloj(this.datos(j).linea.items,this.medios(j)).items,prev.porMedio,t,{largo1t:LARGO_1T});
+  if(!v)throw Error('Pon el cabezal sobre un video del partido (no en una animación).');if(!v.corre)throw Error('En ese punto el reloj del partido está detenido (pausa, VAR o antes del saque): elige el momento '+que+' con el reloj corriendo.');return {periodo:v.periodo,minuto:v.minuto,segundo:v.segundo};}
+ // Nuevo tiempo de una tarjeta desde el instante t de la línea. Sólo en el proyecto (la liga no permite cambiarlo).
+ async moverTarjeta(fixture,{tarjeta_id,t}={}){const j=this.trabajo(fixture),d=this.datos(j),planilla=await this.completos.planillaDe(j).catch(()=>null);
+  const x=(planilla?.tarjetas||[]).find(x=>String(x.id)===String(tarjeta_id));if(!x)throw Error('Esa tarjeta ya no está en la planilla: recarga el partido.');
+  if(d.youtube?.video)throw Error('Este partido ya se subió a YouTube: el video publicado no cambia.');
+  const nuevo=await this.relojLinea(fixture,t==null?NaN:+t,'de la tarjeta');
+  (d.tarjetasTiempo||={})[String(x.id)]=nuevo;d.planilla=aplicarTarjetas(planilla,d.tarjetasTiempo);if(d.unido?.fuente?.tipo==='linea'){d.unido=null;d.pedidos={};}
+  this.completos.guardar(j);return {ok:true,nuevo};}
  // «El gol fue aquí»: nuevo tiempo del gol desde el instante t de la línea (o minuto/segundo/periodo directos).
  // Sin confirmado devuelve el cambio (valor anterior y nuevo) para preguntar; con confirmado:true lo escribe en la
  // planilla de la liga (Liga.tiempoGol) y actualiza la copia del partido (marcador quemado, resúmenes y highlight).
  async corregirGol(fixture,{gol_id,t,minuto,segundo,periodo,confirmado=false}={}){const j=this.trabajo(fixture),d=this.datos(j),c=this.completos;
   const planilla=await c.planillaDe(j).catch(()=>null);if(!planilla)throw Error('Sin planilla del partido: cárgalo desde el fixture para corregir goles.');
   const g=(planilla.goles||[]).find(x=>String(x.id)===String(gol_id));if(!g)throw Error('Ese gol ya no está en la planilla: recarga el partido.');
-  let nuevo;if(t!=null){const prev=await this.marcadorPrevia(fixture);if(!prev.ok)throw Error(prev.mensaje);const v=relojEnLinea(gruposReloj(d.linea.items,this.medios(j)).items,prev.porMedio,+t,{largo1t:LARGO_1T});
-   if(!v)throw Error('Pon el cabezal sobre un video del partido (no en una animación).');if(!v.corre)throw Error('En ese punto el reloj del partido está detenido (pausa, VAR o antes del saque): elige el momento del gol con el reloj corriendo.');nuevo={periodo:v.periodo,minuto:v.minuto,segundo:v.segundo};}
+  let nuevo;if(t!=null)nuevo=await this.relojLinea(fixture,+t,'del gol');
   else nuevo={periodo:+periodo,minuto:+minuto,segundo:+segundo};
   if(![1,2].includes(nuevo.periodo)||!Number.isInteger(nuevo.minuto)||nuevo.minuto<0||nuevo.minuto>180||!Number.isInteger(nuevo.segundo)||nuevo.segundo<0||nuevo.segundo>59)throw Error('Tiempo del gol inválido.');
   const cambio=cambioGol(g,nuevo);if(!confirmado||cambio.igual)return {confirmar:!cambio.igual,cambio};
@@ -336,7 +356,7 @@ export class EditorLinea{
    // copia del partido: se vuelve a leer de la liga. Los OTROS goles corregidos que la liga todavía no tiene conservan su
    // tiempo (antes esta relectura los devolvía al tiempo viejo de la liga, y con ellos marcador quemado y resúmenes).
    let nueva=null;try{nueva=(await c.liga.consultarPartido(d.partido.fixture_id))?.planilla||null;}catch{}
-   if(nueva?.goles?.some(x=>String(x.id)===String(g.id))){d.golesPendientes=deducirPendientes(corregida.goles,nueva.goles,reg,{deducir:!d.golesDeducidos});d.golesDeducidos=true;d.planilla=aplicarPendientes(nueva,d.golesPendientes);}else d.planilla=corregida;
+   if(nueva?.goles?.some(x=>String(x.id)===String(g.id))){d.golesPendientes=deducirPendientes(corregida.goles,nueva.goles,reg,{deducir:!d.golesDeducidos});d.golesDeducidos=true;d.planilla=aplicarTarjetas(aplicarPendientes(nueva,d.golesPendientes),d.tarjetasTiempo);}else d.planilla=corregida;
    d.planilla.goles=d.planilla.goles.map(x=>String(x.id)===String(g.id)?{...x,...nuevo}:x);
    // la liga ya acepta: de paso se envían los que habían quedado pendientes en este partido (sin preguntar)
    if(Object.keys(d.golesPendientes).length)try{reenviados=(await this.enviarPendientes(j)).enviados;}catch(e){this.log('Goles pendientes: '+e.message);}}
@@ -373,8 +393,13 @@ export class EditorLinea{
   this.log(`Goles corregidos a la liga: entraron ${r.enviados.length} de ${lista.length}`+(r.fallidos.length?' · no entró: '+r.fallidos.map(f=>f.nombre+' ('+f.motivo+')').join('; '):'')+'.');
   return {ok:true,...r};}
  // Genera en segundo plano las animaciones de resumen (para verlas en la vista previa antes de compilar).
- prepararAnimaciones(fixture){const j=this.trabajo(fixture);if(j.animando)return {estado:'trabajando'};
-  j.animando=this.animacionesResumen(j).then(r=>{j.animando=null;return r;},e=>{j.animando=null;this.log('Animaciones de resumen: '+e.message);});return {estado:'trabajando'};}
+ // releer:true = primero se vuelve a leer el partido en la liga. Si ya había una generándose, se hace otra al terminar (la
+ // que corre partió con los datos anteriores). j.animacion = lo que ve el usuario: trabajando, listo (con aviso) o error.
+ prepararAnimaciones(fixture,{releer=false}={}){const j=this.trabajo(fixture);if(j.animando){j.animarOtra={releer:releer||!!j.animarOtra?.releer};return {estado:'trabajando'};}
+  j.animacion={estado:'trabajando',desde:Date.now()};
+  j.animando=(async()=>{let pedido={releer},aviso=null;try{while(pedido){j.animarOtra=null;if(pedido.releer){const m=await this.completos.releerPlanilla?.(j);aviso=m?'No se pudo leer la liga ('+m+'): se usaron los datos guardados.':null;}
+     await this.animacionesResumen(j);pedido=j.animarOtra;}j.animacion={estado:'listo',fin:Date.now(),segundos:Math.round((Date.now()-j.animacion.desde)/100)/10,aviso};}
+   catch(e){j.animarOtra=null;j.animacion={estado:'error',fin:Date.now(),mensaje:e.message};this.log('Animaciones de resumen: '+e.message);}finally{j.animando=null;}})();return {estado:'trabajando'};}
  // "En el segundo video_s de este video el reloj marca reloj_s" (null = volver al cálculo automático).
  // Con `item`: el ajuste (y el tiempo 1T/2T, `periodo`) es SÓLO de ese clip; los otros clips del mismo archivo no cambian
  // (al dividir, la parte nueva hereda el ajuste porque es una copia del clip). Si el archivo tenía el ajuste viejo por
@@ -434,20 +459,27 @@ export class EditorLinea{
  // de cada gol), armado en la línea del highlight y compilado por el camino de siempre (Highlight.mp4, transiciones,
  // vertical 9:16, subir a YouTube). Sin `confirmado`, si ya hay un highlight armado devuelve {confirmar} para preguntar.
  // compilar:false = sólo armar (para retocar los clips en la pestaña Highlight antes de compilar).
- async exportarHighlight(fixture,{antes=10,despues=5,confirmado=false,compilar=true}={}){const j=this.trabajo(fixture),d=this.datos(j);
+ async exportarHighlight(fixture,{antes=10,despues=5,equipo=null,confirmado=false,compilar=true}={}){const j=this.trabajo(fixture),d=this.datos(j);
+  if(equipo!=null&&!['local','visita'].includes(equipo))throw Error('Equipo inválido.');if(equipo&&this.completos.ocupado&&this.completos.actual!==j)throw Error('Espera a que termine el trabajo del otro partido.');
   if(j.compilacion?.estado==='trabajando'||j.compilacion?.estado==='en_cola')throw Error(j.compilacion.tipo==='highlight'?'El highlight ya se está compilando.':'Espera a que termine de compilar el video del partido.');
   const u=d.unido,cm=this.compilado(j);
   if(!u||u.fuente?.tipo!=='linea')throw Error('Primero compila el video del partido («Compilar video»): el highlight se corta de ese video.');
   if(!cm)throw Error('No encuentro el video compilado ('+basename(u.archivo||'')+'): vuelve a compilar el video.');
   if(u.firma&&u.firma!==firmaLinea(d.linea))throw Error('La línea de tiempo cambió después de compilar: vuelve a compilar el video y después exporta el highlight.');
-  const prev=await this.marcadorPrevia(fixture);if(!prev.ok)throw Error(prev.mensaje);if(!prev.goles.length)throw Error('La planilla de este partido no tiene goles.');
-  const p=await this.piezas(j),r=highlightDeGoles({goles:prev.goles,clips:d.linea.items.filter(it=>it.tipo==='clip'),marcas:u.marcas||[],medio:cm,antes,despues,transicion:n=>p.transiciones?.[n-1]?.duracion||1});
+  const prev=await this.marcadorPrevia(fixture);if(!prev.ok)throw Error(prev.mensaje);const clips=d.linea.items.filter(it=>it.tipo==='clip'),nombreLado=l=>l==='visita'?d.partido.equipo_visitante||'Visita':l==='local'?d.partido.equipo_local||'Local':'Ambos';
+  // las jugadas marcadas con ⭐ entran igual que los goles
+  const marcadas=(d.linea.marcasHighlight||[]).map(m=>{const c=clips.find(c=>c.medio===m.medio&&m.tv>=c.inicio&&m.tv<=c.fin);return {id:m.id,marca:true,lado:m.protagonista,nombre:m.nombre||'Jugada marcada ('+nombreLado(m.protagonista)+')',tv:m.tv,t:c?0:null,item:c?.id,motivo:'su video ya no está en la línea'};});
+  const todas=[...prev.goles,...marcadas];if(!todas.length)throw Error('La planilla de este partido no tiene goles ni hay jugadas marcadas.');
+  const jugadas=equipo?todas.filter(g=>g.lado===equipo||g.lado==='ambos'):todas;if(!jugadas.length)throw Error(nombreLado(equipo)+' no tiene goles ni jugadas marcadas en este partido.');
+  const p=await this.piezas(j),r=highlightDeGoles({goles:jugadas,clips,marcas:u.marcas||[],medio:cm,antes,despues,transicion:n=>p.transiciones?.[n-1]?.duracion||1});
   const avisos=r.omitidos.map(o=>`${o.nombre}: ${o.motivo}`);
   if(!r.clips)throw Error('Ningún gol se pudo ubicar en el video compilado. '+avisos.join('; '));
-  const resumen={clips:r.clips,goles:r.goles.length,omitidos:r.omitidos,avisos,total:r.total,antes:r.antes,despues:r.despues};
+  const soloGoles=r.goles.filter(g=>!g.marca),resumen={clips:r.clips,goles:soloGoles.length,marcas:r.goles.length-soloGoles.length,omitidos:r.omitidos,avisos,total:r.total,antes:r.antes,despues:r.despues};
+  // Por equipo: archivo propio «Highlight <Equipo>.mp4»; no toca el highlight armado en la pestaña Highlight.
+  if(equipo){const nombre=nombreLado(equipo);return {ok:true,equipo,...resumen,compilacion:compilar?await this.compilar(fixture,'highlight',{equipo,nombre,items:r.items,salida:'Highlight '+nombreSeguro(nombre)+'.mp4'}):null};}
   if(d.lineaHighlight.items.some(it=>it.tipo==='clip')&&!confirmado)return {ok:false,confirmar:true,...resumen,mensaje:`Ya hay un highlight armado (${d.lineaHighlight.items.filter(it=>it.tipo==='clip').length} clips). ¿Reemplazarlo por ${r.clips} clip${r.clips===1?'':'s'} de los goles (${r.antes} s antes y ${r.despues} s después)?`};
   d.lineaHighlight.items=validarLinea(r.items,this.mediosHighlight(j));d.lineaHighlight.opciones={...d.lineaHighlight.opciones,antes:r.antes,despues:r.despues};delete d.lineaHighlight.alcance;
-  d.lineaHighlight.goles={medio:cm.id,lista:r.goles};d.lineaHighlight.revision=(d.lineaHighlight.revision||0)+1;d.lineaHighlight.exportado={creado:new Date().toISOString(),...resumen};
+  d.lineaHighlight.goles={medio:cm.id,lista:soloGoles};d.lineaHighlight.revision=(d.lineaHighlight.revision||0)+1;d.lineaHighlight.exportado={creado:new Date().toISOString(),...resumen};
   this.completos.guardar(j);this.log(`Highlight desde el partido: ${r.clips} clip(s), ${r.goles.length} gol(es), ${r.total} s`+(avisos.length?' · sin '+avisos.join('; '):''));
   let compilacion=null;if(compilar)compilacion=await this.compilar(fixture,'highlight');
   return {ok:true,...resumen,compilacion};}
@@ -549,7 +581,9 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
   else if(ruta==='ajuste-reloj')json(editor.ajustarReloj(fx,d));
   else if(ruta==='gol-tiempo')json(await editor.corregirGol(fx,d));
   else if(ruta==='goles-pendientes')json(await editor.enviarGolesPendientes(fx,d));
-  else if(ruta==='animaciones')json(editor.prepararAnimaciones(fx));
+  else if(ruta==='animaciones')json(editor.prepararAnimaciones(fx,{releer:!!d.releer}));
+  else if(ruta==='tarjeta-tiempo')json(await editor.moverTarjeta(fx,d));
+  else if(ruta==='mesa/importar')json(await editor.importarAMesa(d.rutas));
   else if(ruta==='exportar-highlight')json(await editor.exportarHighlight(fx,d));
   else if(ruta==='traer-highlight')json(await editor.traerHighlight(fx,d));
   else if(ruta==='subir-highlight')json(editor.subirHighlight(fx,d));

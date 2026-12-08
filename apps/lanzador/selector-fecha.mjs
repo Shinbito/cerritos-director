@@ -25,6 +25,13 @@ export function agruparPorFecha(lista){const m=new Map();for(const p of lista||[
  const orden=(a,b)=>String(horaDe(a)||'99').localeCompare(String(horaDe(b)||'99'))||(Number(a.numero_partido)||0)-(Number(b.numero_partido)||0)||(Number(a.id)||0)-(Number(b.id)||0);
  const grupos=[...m].filter(([f])=>f).sort(([a],[b])=>a.localeCompare(b)).map(([fecha,partidos])=>({fecha,partidos:partidos.sort(orden)}));
  if(m.has(null))grupos.push({fecha:null,partidos:m.get(null).sort(orden)});return grupos;}
+// [{edicion, jornadas:[{nombre, partidos:[...]}]}]: edición más nueva primero; jornadas por número y después las demás
+// (semifinal, final…) por fecha. Partidos sin edición van al final.
+export function agruparPorJornada(lista){const eds=new Map();for(const p of lista||[]){const e=p.edicion==null?'':String(p.edicion),n=String(p.etapa||p.fase||'Sin jornada');if(!eds.has(e))eds.set(e,new Map());const m=eds.get(e);if(!m.has(n))m.set(n,[]);m.get(n).push(p);}
+ const num=s=>{const m=/(?:jornada|fecha)\D*(\d+)/i.exec(s);return m?+m[1]:Infinity;},dia=ps=>ps.map(p=>fechaDe(p)||'9999').sort()[0];
+ const val=e=>e===''?-Infinity:Number(String(e).match(/\d+/)?.[0]??-1);
+ return [...eds].sort(([a],[b])=>{const x=val(a),y=val(b);return x===y?a.localeCompare(b):y-x;}).map(([edicion,m])=>({edicion,jornadas:[...m].map(([nombre,ps])=>({nombre,partidos:agruparPorFecha(ps).flatMap(g=>g.partidos)}))
+  .sort((a,b)=>{const x=num(a.nombre),y=num(b.nombre);return x!==y?x-y:dia(a.partidos).localeCompare(dia(b.partidos))||a.nombre.localeCompare(b.nombre,'es',{numeric:true});})}));}
 // Día que se muestra al abrir: hoy si tiene partidos; si no, el último día con partidos antes de hoy; si no hay, el
 // primero que viene; sólo partidos sin fecha => SIN_FECHA. null si no hay nada.
 export function diaPorDefecto(grupos,hoy=hoyChile()){const dias=grupos.filter(g=>g.fecha).map(g=>g.fecha);
@@ -40,13 +47,14 @@ export function celdasMes(anio,mes){const primero=new Date(Date.UTC(anio,mes,1))
 // ---------- DOM (navegador) ----------
 // cont: elemento donde va el selector. cargar({pruebas}) => lista de la liga. alElegir(partido) al pulsar una tarjeta.
 // escudos(): mapa equipo normalizado -> URL (opcional). Devuelve {recargar, elegido, poner(lista), dia}.
-export function crearSelectorFecha({cont,cargar,alElegir,escudos=async()=>({}),error=()=>{},pruebas=false,titulo='Partido',hoy=hoyChile}){
+export function crearSelectorFecha({cont,cargar,alElegir,escudos=async()=>({}),error=()=>{},pruebas=false,titulo='Partido',hoy=hoyChile,jornadas=false}){
  const raiz=document.createElement('div');raiz.className='selector-fecha';
- raiz.innerHTML=`<div class="sf-barra"><button type="button" data-sf="actualizar">Actualizar fixture</button><label class="sf-check"><input type="checkbox" data-sf="pruebas"${pruebas?' checked':''}> PRUEBA APP</label><input data-sf="filtro" placeholder="Filtrar por equipo, edición o jornada" aria-label="Filtrar ${titulo.toLowerCase()} por equipo"></div>
+ raiz.innerHTML=`<div class="sf-barra">${jornadas?'<span class="sf-modos"><button type="button" data-sf="porjornada">Edición y jornada</button><button type="button" data-sf="pordia">Calendario</button></span>':''}<button type="button" data-sf="actualizar">Actualizar fixture</button><label class="sf-check"><input type="checkbox" data-sf="pruebas"${pruebas?' checked':''}> PRUEBA APP</label><input data-sf="filtro" placeholder="Filtrar por equipo, edición o jornada" aria-label="Filtrar ${titulo.toLowerCase()} por equipo"></div>
+ <div class="sf-jornadas" hidden><div class="sf-chips" data-ediciones aria-label="Edición"></div><div class="sf-chips" data-jornadas aria-label="Jornada"></div></div>
  <div class="sf-cuerpo"><div class="sf-calendario" aria-label="Días con partidos"><div class="sf-mes"><button type="button" data-sf="mes-" aria-label="Mes anterior">‹</button><strong></strong><button type="button" data-sf="mes+" aria-label="Mes siguiente">›</button></div><div class="sf-semana">${DIAS.map(d=>`<span>${d}</span>`).join('')}</div><div class="sf-dias" role="grid"></div><div class="sf-atajos"><button type="button" data-sf="hoy">Hoy</button><button type="button" data-sf="ultimo">Último con partidos</button><button type="button" data-sf="sinfecha" hidden>Sin fecha</button></div></div>
  <div class="sf-lista"><h4 class="sf-titulo" role="status"></h4><div class="sf-tarjetas"></div></div></div>`;
  cont.append(raiz);const $=s=>raiz.querySelector(s);
- let lista=[],grupos=[],dia=null,mes=null,elegido=null,logos={};
+ let lista=[],grupos=[],dia=null,mes=null,elegido=null,logos={},modo=jornadas?'jornada':'dia',edicion=null,jornada=null,fallo=null;
  const visibles=()=>agruparPorFecha(filtrarPartidos(lista,$('[data-sf="filtro"]').value));
  const conDia=f=>grupos.find(g=>(g.fecha||SIN_FECHA)===f);
  function irA(f){dia=f;if(f&&f!==SIN_FECHA){const [a,m]=f.split('-').map(Number);mes={anio:a,mes:m-1};}pintar();}
@@ -59,19 +67,30 @@ export function crearSelectorFecha({cont,cargar,alElegir,escudos=async()=>({}),e
   const e=Object.assign(document.createElement('span'),{className:'sf-estado sf-'+normalizarEquipo(est||'x'),textContent:(p.es_prueba?'PRUEBA · ':'')+(est||'')});
   b.append(eq(p.equipo_local,p.logo_local),centro,eq(p.equipo_visitante,p.logo_visita),pie,e);
   b.onclick=()=>{elegido=p.id;pintar();Promise.resolve(alElegir?.(p)).catch(error);};return b;}
- function pintar(){grupos=visibles();if(dia&&!conDia(dia))dia=diaPorDefecto(grupos,hoy());if(!dia)dia=diaPorDefecto(grupos,hoy());
+ const chip=(texto,sel,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=texto;b.className='sf-chip'+(sel?' sel':'');b.onclick=fn;return b;};
+ const sinLista=()=>fallo?'No se pudieron traer los partidos: '+fallo:'Pulsa «Actualizar fixture» para traer los partidos de la liga.';
+ // Edición (la más nueva ya viene elegida) -> jornada -> tarjeta del partido. Parte en la jornada del día por defecto.
+ function pintarJornadas(){const eds=agruparPorJornada(filtrarPartidos(lista,$('[data-sf="filtro"]').value)),cerca=new Set(conDia(diaPorDefecto(grupos,hoy()))?.partidos||[]);
+  let e=eds.find(x=>x.edicion===edicion)||eds.find(x=>x.jornadas.some(j=>j.partidos.some(p=>cerca.has(p))))||eds[0];
+  const js=e?.jornadas||[],j=js.find(x=>x.nombre===jornada)||js.find(x=>x.partidos.some(p=>cerca.has(p)))||js.at(-1);
+  $('[data-ediciones]').replaceChildren(...eds.map(x=>chip(x.edicion===''?'Sin edición':/^\d+$/.test(x.edicion)?'Edición '+x.edicion:x.edicion,x===e,()=>{edicion=x.edicion;jornada=null;pintar();})));
+  $('[data-jornadas]').replaceChildren(...js.map(x=>chip(x.nombre,x===j,()=>{edicion=e.edicion;jornada=x.nombre;pintar();})));
+  $('.sf-titulo').textContent=!lista.length?sinLista():!j?'Ningún partido con ese filtro.':`${j.nombre} · ${j.partidos.length} partido(s)`;
+  $('.sf-tarjetas').replaceChildren(...(j?j.partidos.map(tarjeta):[]));}
+ function pintar(){grupos=visibles();if(jornadas){const pj=modo==='jornada';$('.sf-jornadas').hidden=!pj;raiz.classList.toggle('por-jornada',pj);$('[data-sf="porjornada"]').classList.toggle('sel',pj);$('[data-sf="pordia"]').classList.toggle('sel',!pj);if(pj)return pintarJornadas();}if(dia&&!conDia(dia))dia=diaPorDefecto(grupos,hoy());if(!dia)dia=diaPorDefecto(grupos,hoy());
   if(!mes){const f=dia&&dia!==SIN_FECHA?dia:hoy();const [a,m]=f.split('-').map(Number);mes={anio:a,mes:m-1};}
   $('.sf-mes strong').textContent=MESES[mes.mes]+' '+mes.anio;const hoyF=hoy();
   $('.sf-dias').replaceChildren(...celdasMes(mes.anio,mes.mes).map(c=>{if(!c.fecha)return Object.assign(document.createElement('span'),{className:'sf-dia vacio'});const g=conDia(c.fecha),b=document.createElement('button');b.type='button';
    b.className='sf-dia'+(g?' con':'')+(c.fecha===dia?' sel':'')+(c.fecha===hoyF?' hoy':'');b.textContent=c.dia;b.disabled=!g;b.title=g?`${g.partidos.length} partido(s) · ${textoDia(c.fecha)}`:textoDia(c.fecha);
    if(g){const n=document.createElement('i');n.textContent=g.partidos.length;b.append(n);b.onclick=()=>irA(c.fecha);}return b;}));
   const sf=conDia(SIN_FECHA);$('[data-sf="sinfecha"]').hidden=!sf;if(sf)$('[data-sf="sinfecha"]').textContent=`Sin fecha (${sf.partidos.length})`;$('[data-sf="sinfecha"]').classList.toggle('sel',dia===SIN_FECHA);
-  const g=dia?conDia(dia):null;$('.sf-titulo').textContent=!lista.length?'Pulsa «Actualizar fixture» para traer los partidos de la liga.':!g?'Ningún partido con ese filtro.':`${textoDia(dia)} · ${g.partidos.length} partido(s)`;
+  const g=dia?conDia(dia):null;$('.sf-titulo').textContent=!lista.length?sinLista():!g?'Ningún partido con ese filtro.':`${textoDia(dia)} · ${g.partidos.length} partido(s)`;
   $('.sf-tarjetas').replaceChildren(...(g?g.partidos.map(tarjeta):[]));}
- async function recargar(){try{lista=await cargar({pruebas:$('[data-sf="pruebas"]').checked});if(!Array.isArray(lista))lista=[];}catch(e){lista=[];pintar();throw e;}
+ async function recargar(){try{lista=await cargar({pruebas:$('[data-sf="pruebas"]').checked});if(!Array.isArray(lista))lista=[];fallo=null;}catch(e){lista=[];fallo=e.message;pintar();throw e;}
   escudos().then(m=>{logos=m||{};pintar();}).catch(()=>{});dia=null;mes=null;pintar();return lista;}
  raiz.addEventListener('click',e=>{const b=e.target.closest('[data-sf]');if(!b)return;const k=b.dataset.sf;
   if(k==='actualizar')recargar().catch(error);
+  else if(k==='porjornada'||k==='pordia'){modo=k==='porjornada'?'jornada':'dia';pintar();}
   else if(k==='mes-'||k==='mes+'){const d=new Date(Date.UTC(mes.anio,mes.mes+(k==='mes+'?1:-1),1));mes={anio:d.getUTCFullYear(),mes:d.getUTCMonth()};pintar();}
   else if(k==='hoy'){const h=hoy();if(conDia(h))irA(h);else{const [a,m]=h.split('-').map(Number);mes={anio:a,mes:m-1};pintar();$('.sf-titulo').textContent=textoDia(h)+' · sin partidos hoy';}}
   else if(k==='ultimo'){const d=grupos.filter(g=>g.fecha&&g.fecha<=hoy()).at(-1)?.fecha||grupos.filter(g=>g.fecha).at(-1)?.fecha;if(d)irA(d);}
@@ -79,5 +98,5 @@ export function crearSelectorFecha({cont,cargar,alElegir,escudos=async()=>({}),e
  raiz.addEventListener('change',e=>{if(e.target.matches('[data-sf="pruebas"]')){e.stopPropagation();recargar().catch(error);}});
  $('[data-sf="filtro"]').addEventListener('input',()=>pintar());
  pintar();
- return {recargar,poner(l){lista=Array.isArray(l)?l:[];dia=null;mes=null;pintar();},get elegido(){return elegido;},set elegido(v){elegido=v;pintar();},get dia(){return dia;},irA,get pruebas(){return $('[data-sf="pruebas"]').checked;},raiz};
+ return {recargar,get vacio(){return !lista.length;},poner(l){lista=Array.isArray(l)?l:[];dia=null;mes=null;pintar();},get elegido(){return elegido;},set elegido(v){elegido=v;pintar();},get dia(){return dia;},irA,get pruebas(){return $('[data-sf="pruebas"]').checked;},raiz};
 }

@@ -22,6 +22,19 @@
   `<partido>/camara_fija/<partido> - camara fija.mp4` + `camara_fija.json` (fixture, tramos, pausas por VAR) y la anota
   en `.local/cola-bot.json` con el comando `python pipeline/analizar.py "<video>"`.
 
+## Pestaña YouTube en orden (08-12-2026)
+
+Esto reemplaza lo que más abajo se diga de **Unir partido**, **Vista previa final**, **Ver orden de montaje** e **Importar videos del partido**.
+
+1. **Partido**: pulsa la jornada y después el partido (o el día en **Calendario**).
+2. **Mesa de trabajo**: **Importar videos** los deja en la mesa. Pásalos a la línea con **+ A la línea** o arrastrándolos.
+3. **Línea**: goles y tarjetas se arrastran a su momento real. El tiempo de una tarjeta cambia sólo en este video, no en la liga. Los resúmenes se rehacen
+   solos; **Rehacer resúmenes** además vuelve a leer la liga.
+4. **Exportar**: **Compilar video** primero; después **Highlight del partido** o el de cada equipo.
+5. **YouTube**: **Iniciar sesión**, **Subir video**, **Subir todos los videos de la fecha**.
+
+Transmisión en vivo, Kick, privacidad, playlist y cliente de Google están en **Otras opciones**, al final.
+
 ## Editor con línea de tiempo (YouTube y Highlight)
 
 En **YouTube**, después de **Cargar partido**, la sección **2. Editar el partido (línea de tiempo)** permite: **Importar videos del PC** (botón o arrastrar varios MOV/MP4; en la app de escritorio se usan en su lugar, sin copiar), revisarlos con el cabezal, **Dividir** (S), **Borrar** (Supr), recortar arrastrando los bordes, reordenar arrastrando, Zoom, **Deshacer/Rehacer** (Ctrl+Z / Ctrl+Y) y **Pegar animación de entretiempo** (E). La animación inicial y la final se ponen solas (casillas para quitarlas). **Compilar video** muestra %, etapa, tiempo restante y **Cancelar**; **Subir a YouTube** muestra %, MB, MB/s y el enlace. En **Highlight**, la misma línea arma goles y jugadas (sin VAR) con transiciones 1→5 (`animaciones/transiciones/`). Paso a paso: `tareas/ENTREGA_EDITOR_TIMELINE.md`. Prueba: `node apps/lanzador/probar-editor.mjs <largo.mov> <corto.mov>` contra una instancia aislada (8199, `--sin-dispositivos`).

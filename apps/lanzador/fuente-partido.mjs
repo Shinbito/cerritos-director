@@ -7,7 +7,7 @@
 import fs from 'node:fs';import {resolve,basename} from 'node:path';import {createHash} from 'node:crypto';
 import {segmentosPartido,listaConcat} from './obs-grabacion.mjs';
 import {relojEn,videoDeReloj} from './marcador-nativo.mjs';
-import {sumaGol,autorGol} from './goles.mjs';
+import {marcadorGoles,sumaGol,autorGol} from './goles.mjs';
 export const FUENTES_PARTIDO=['auto','obs','iphone'];
 const TEXTO={limpia:'Grabación LIMPIA de OBS (Source Record, con marcador): se une sin recomprimir.',programa:'Grabación del PROGRAMA de OBS (con marcador): se quitan repeticiones y VAR sin recomprimir.',mixta:'Grabación de OBS (con marcador), parte limpia y parte del programa: se une sin recomprimir.',iphone:'Videos del iPhone con marcador quemado por ffmpeg (se recomprime el partido).'};
 function indiceObs(dir){try{return JSON.parse(fs.readFileSync(resolve(dir,'.cerritos/obs-grabacion.json'),'utf8')).segmentos||[];}catch{return [];}}
@@ -84,8 +84,10 @@ export function tarjetasPartido(p,planilla){const cuenta=new Map();
   const tipo=t.tipo==='roja'?'roja':'amarilla',k=lado+'|'+t.jugador_id,n=tipo==='amarilla'?(cuenta.get(k)||0)+1:0;if(n)cuenta.set(k,n);const hay=t.minuto!=null&&(t.movida||(+t.minuto||0)*60+(+t.segundo||0)>0);
   return {id:t.id,tipo,lado:lado||'local',equipo:lado==='visita'?p.equipo_visitante:p.equipo_local,jugador:jug?.nombre||'Jugador',minuto:hay?+t.minuto:null,segundo:hay?+t.segundo||0:null,periodo:[1,2].includes(+t.periodo)?+t.periodo:(+t.minuto||0)>=LARGO_1T/60?2:1,...(n?{numero_amarilla:n}:{})};});}
 // datos para la página oficial de las barras de gol (gol-obs.html cargarDatos)
-export function datosBarras(p,planilla){const eq=planilla?.equipos||{},nombre=l=>l==='visita'?p.equipo_visitante:p.equipo_local,jugador=(id,l)=>(eq[l]?.jugadores||[]).find(j=>String(j.id)===String(id))?.nombre||null;
- return {ok:true,fixture_id:p.fixture_id,local:p.equipo_local,visitante:p.equipo_visitante,goles_local:p.goles_local||0,goles_visitante:p.goles_visitante||0,etapa:p.etapa||'',fase:p.fase||'',largo_1t:LARGO_1T,tarjetas:[],tarjetas_eventos:tarjetasPartido(p,planilla),jugadas:[],
+// Resultado: el corregido a mano o el del partido, pero nunca menos que los goles anotados (el guardado al cargar el partido
+// puede ser un 0-0 viejo).
+export function datosBarras(p,planilla){const cuenta=marcadorGoles(planilla?.goles||[]),manual=planilla?.marcador_manual,eq=planilla?.equipos||{},nombre=l=>l==='visita'?p.equipo_visitante:p.equipo_local,jugador=(id,l)=>(eq[l]?.jugadores||[]).find(j=>String(j.id)===String(id))?.nombre||null;
+ return {ok:true,fixture_id:p.fixture_id,local:p.equipo_local,visitante:p.equipo_visitante,goles_local:manual?.local??Math.max(p.goles_local||0,cuenta.local),goles_visitante:manual?.visita??Math.max(p.goles_visitante||0,cuenta.visita),etapa:p.etapa||'',fase:p.fase||'',largo_1t:LARGO_1T,tarjetas:[],tarjetas_eventos:tarjetasPartido(p,planilla),jugadas:[],
   goles:(planilla?.goles||[]).map(g=>{const l=sumaGol(g),autor=autorGol(g);return {id:g.id,equipo:nombre(l),equipo_jugador:nombre(autor),jugador:jugador(g.jugador_id,autor),asistencia:jugador(g.asistencia_id,autor),autogol:!!g.en_contra,minuto:g.minuto||0,segundo:g.segundo||0,periodo:g.periodo||1};})};}
 // ajuste (opcional, del editor): {video_s, reloj_s} = "en el segundo video_s de este video el reloj marca reloj_s".
 // Sirve cuando el video viene cortado y el reloj calculado queda corrido: manda sobre el timer y lo estimado.
