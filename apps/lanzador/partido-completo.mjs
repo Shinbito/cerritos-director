@@ -8,7 +8,7 @@ import {metadatosYoutube,SubidaYoutube} from './youtube.mjs';
 import {sondearCompleto} from './partido-media.mjs';
 import {prepararParte,tramosConservados} from './partes-media.mjs';
 import {nombreParte,validarPartes} from './partes-modelo.mjs';
-import {exportarTrabajo,partidoDe} from './compilados.mjs';
+import {exportarTrabajo,partidoDe,datosCompilado} from './compilados.mjs';
 import {medirCalidad} from './calidad.mjs';
 import {fuentePartido,prepararSegmentoObs,configMarcador,leerTimer,firmaMarcador,datosBarras,FUENTES_PARTIDO} from './fuente-partido.mjs';
 import {quemarMarcadorHtml} from './marcador-html.mjs';
@@ -92,6 +92,22 @@ export class PartidosCompletos {
   j.d.error=null;j.d.reintentos=0;this.guardar(j);return this.seguro(j);
  }
  pedir(accion){if(!['recibir','unir','subir','previsualizar'].includes(accion))throw Error('Acción inválida.');const j=this.abrir();if(this.ocupado&&this.actual===j)throw Error('Espera a que termine el trabajo actual.');if(accion!=='recibir'&&!(accion==='subir'&&j.d.unido?.fuente?.tipo==='linea')&&j.d.partido.estado!=='finalizado'&&j.d.partido.estado_partido!=='finalizado')throw Error('Espera a que termine el partido.');if(accion==='unir'||accion==='previsualizar'){if(this.ocupado)throw Error('Espera a que termine el trabajo actual.');this.editable(j);j.d.unido=null;if(accion==='previsualizar'){j.d.config.automatico=false;j.d.pedidos={};}}j.d.pedidos[accion]=true;j.d.error=null;j.d.reintentos=0;j.d.proximo=0;j.d.estado='En espera';this.guardar(j);this.tick().catch(e=>this.log(e.message));return this.seguro(j);}
+ // «Subir los partidos de la fecha» (08-12-2026): pone en cola la subida de TODOS los partidos completos ya compilados
+ // de la misma edición y fecha que el partido elegido; suben uno tras otro (tick). Sólo partidos, no highlights.
+ // Devuelve {fecha, encolados:[nombres], omitidos:[{partido, motivo}]}.
+ pedirFecha(){
+  const clave=j=>datosCompilado(partidoDe(j))?.carpetas.join(' / ')||null,fecha=clave(this.abrir());
+  if(!fecha)throw Error('El partido elegido no tiene edición y fecha de la liga.');
+  const sesion=this.oauth.estado();if(sesion.conectado===false||sesion.configurado===false)throw Error('Configura el cliente OAuth y conecta el canal de YouTube.');
+  const encolados=[],omitidos=[];
+  for(const j of this.trabajos.values()){if(clave(j)!==fecha)continue;const d=j.d,p=partidoDe(j),nombre=(p.equipo_local||'Local')+' vs '+(p.equipo_visitante||'Visita');
+   const motivo=d.youtube?.video?'ya está en YouTube':(d.pedidos?.subir&&!d.error)||this.actual===j?'ya está en la cola':!d.unido?.archivo||!fs.existsSync(d.unido.archivo)?'falta compilarlo'
+    :d.partido.estado!=='finalizado'&&d.partido.estado_partido!=='finalizado'&&d.unido.fuente?.tipo!=='linea'?'el partido no ha terminado'
+    :!d.planilla&&String(this.liga.actual?.fixture_id)!==String(d.partido.fixture_id)?'falta cargar su planilla (elígelo una vez)':null;
+   if(motivo){omitidos.push({partido:nombre,motivo});continue;}
+   d.pedidos.subir=true;d.error=null;d.reintentos=0;d.proximo=0;d.estado='En espera';this.guardar(j);encolados.push(nombre);}
+  if(!encolados.length)throw Error('No hay partidos por subir en '+fecha+(omitidos.length?': '+omitidos.map(o=>o.partido+' ('+o.motivo+')').join('; '):'')+'.');
+  this.tick().catch(e=>this.log(e.message));return {fecha,encolados,omitidos};}
  carpeta(){abrirCarpeta(this.abrir().b.dir);return {ok:true};}
  cierreSegundos(id){return this.trabajos.get(String(id))?.d.config.cierreSegundos??Number(process.env.CERRITOS_CIERRE_SEG??5);}
  paso(t){
@@ -151,9 +167,9 @@ export class PartidosCompletos {
      const sesion=this.oauth.estado();if(sesion.conectado===false||sesion.configurado===false)throw Error('Configura el cliente OAuth y conecta el canal de YouTube.');
      let planilla=d.planilla||(String(this.liga.actual?.fixture_id)===String(d.partido.fixture_id)?await this.liga.plantel(d.partido.fixture_id):null);
      if(!planilla)throw Error('Carga la planilla de este partido antes de subir.');if(planilla!==d.planilla)planilla=this.ponerPlanilla(j,planilla);
-     const subir=async(archivo,estado,highlight)=>{const anterior=this.subidor.progreso,muestras=[];this.subidor.progreso=p=>{muestras.push({bytes:p.bytes,t:Date.now()});if(muestras.length>400)muestras.shift();j.progreso={...p,...velocidadSubida(muestras,p.total),estado:'subiendo'};};try{return await this.subidor.subir(archivo,metadatosYoutube(d.partido,planilla,{privacidad:c.privacidad,highlight}),estado,{guardar:()=>this.guardar(j),signal:j.control.signal,antesBloque:()=>this.antes(j),playlist:c.playlist||null});}finally{this.subidor.progreso=anterior;}};
+     const subir=async(archivo,estado,highlight)=>{const anterior=this.subidor.progreso,muestras=[];this.subidor.progreso=p=>{muestras.push({bytes:p.bytes,t:Date.now()});if(muestras.length>400)muestras.shift();j.progreso={...p,...velocidadSubida(muestras,p.total),estado:'subiendo'};};try{return await this.subidor.subir(archivo,metadatosYoutube(highlight?d.partido:partidoDe(j),planilla,{privacidad:c.privacidad,highlight,estructura:!highlight}),estado,{guardar:()=>this.guardar(j),signal:j.control.signal,antesBloque:()=>this.antes(j),playlist:c.playlist||null});}finally{this.subidor.progreso=anterior;}};
      await subir(d.unido.archivo,d.youtube,false);
-     if(!d.youtubeRegistrado){await this.liga.registrarYoutube(d.partido,d.youtube.video,metadatosYoutube(d.partido,planilla).snippet.title);d.youtubeRegistrado=true;this.guardar(j);}
+     if(!d.youtubeRegistrado){await this.liga.registrarYoutube(d.partido,d.youtube.video,metadatosYoutube(partidoDe(j),planilla,{estructura:true}).snippet.title);d.youtubeRegistrado=true;this.guardar(j);}
      if(c.analizar&&!d.analisis){if(d.youtube.video.privacidad==='private')throw Error('El video es privado; el bot necesita un enlace público o no listado.');if(d.analisisIntentado)throw Error('Envío al bot sin confirmación: revisa la cola antes de reintentar. Si no aparece, desmarca y vuelve a marcar Enviar al bot.');d.analisisIntentado=true;this.guardar(j);d.analisis=await this.liga.encolarAnalisis(d.partido,d.youtube.video.url);this.guardar(j);}
      pedidos.subir=false;d.estado='Listo';j.progreso={...(j.progreso||{}),estado:'listo',porcentaje:100,video:d.youtube.video};c.automatico=false;fs.rmSync(resolve(j.b.dir,'.cerritos/marcador'),{recursive:true,force:true});
     }else if(d.unido)d.estado='Partido unido, listo para subir';

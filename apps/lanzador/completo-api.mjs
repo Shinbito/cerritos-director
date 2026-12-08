@@ -35,6 +35,7 @@ export async function atenderCompleto(q,r,{completos,oauth,abrir,editor,vivo=nul
   else if(u.pathname==='/partido-completo/editar-parte')json(await completos.editarParte(d));
   else if(u.pathname==='/partido-completo/ordenar')json(completos.ordenar(d));
   else if(u.pathname==='/partido-completo/accion')json(completos.pedir(d.accion));
+  else if(u.pathname==='/partido-completo/subir-fecha')json(completos.pedirFecha());
   else if(u.pathname==='/partido-completo/carpeta')json(completos.carpeta());
   else if(u.pathname==='/partido-completo/anuncio')json(await completos.abrir().t.anunciar(d));
   else if(bloques)json(await completos.abrir().t.bloque(u.searchParams.get('id'),Number(u.searchParams.get('offset')),body));

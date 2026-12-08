@@ -310,3 +310,17 @@ Desde ahí, cuando OBS empieza a transmitir, el Director pone el título del **p
 («Local vs Visita | Jornada | Liga Cerritos N») y la categoría de deporte (la primera que exista entre «Sports»,
 «Soccer» y «Football»; se puede fijar otra con `CERRITOS_KICK_CATEGORIA`, id o nombre exacto). También está el botón
 «Poner título en Kick ahora» para dejarlo listo antes de salir al aire.
+
+## Sesiones guardadas y subida de toda la fecha (08-12-2026)
+
+- **Liga (Cerritos):** después de entrar una vez con Google (o correo y clave), la sesión queda guardada en la carpeta
+  local del Mac/PC (`liga-sesion.json`: sólo la renovación y el correo, nunca la clave). Al abrir el Director se
+  retoma sola. «Cerrar sesión» la borra. Si la liga la rechaza (vencida o revocada) hay que entrar de nuevo.
+- **YouTube:** ya quedaba guardado (`youtube-token.json`). Son dos permisos distintos aunque sea el mismo Gmail: se
+  conecta cada uno una vez por Mac/PC. Si la app de Google Cloud está en modo «prueba», Google corta la sesión de
+  YouTube a los 7 días: hay que publicarla («En producción») para que no caduque.
+- **Subir los partidos de la fecha** (Partido completo): pone en cola TODOS los partidos completos ya compilados de la
+  misma edición y fecha que el partido elegido y los sube uno tras otro. No sube highlights. Dice cuáles quedaron en
+  cola y cuáles no y por qué (ya está en YouTube, falta compilarlo, falta cargar su planilla).
+- **Título en YouTube del partido completo:** «Liga Cerritos 9°edición | Fecha 6° | Local vs Visita», igual que el
+  archivo compilado. El highlight, Kick y YouTube en vivo siguen con «Local vs Visita | Jornada 6 | Liga Cerritos 9».

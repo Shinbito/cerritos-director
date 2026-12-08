@@ -14,15 +14,15 @@ const BASE_COLA='https://liga-web.srv1727399.hstgr.cloud/api/app/';
 
 export class Liga {
  #sesion=null;#renovando=null;#version=0;
- constructor({mock=process.env.CERRITOS_LIGA_MOCK!=='0',fetchFn=fetch,ahora=Date.now,archivoLocal=null}={}) {
-  this.mock=mock;this.fetch=fetchFn;this.ahora=ahora;this.fixtureElegido=null;
+ constructor({mock=process.env.CERRITOS_LIGA_MOCK!=='0',fetchFn=fetch,ahora=Date.now,archivoLocal=null,archivoSesion=null}={}) {
+  this.mock=mock;this.archivoSesion=archivoSesion;this.fetch=fetchFn;this.ahora=ahora;this.fixtureElegido=null;
   this.actual={fixture_id:'demo-cerritos',es_prueba:true,equipo_local:'Cuervos',equipo_visitante:'3 Leches',estado:'sin_iniciar',periodo:1,ultimo_cambio:'0'};
   this.equipos={local:{nombre:'Cuervos',jugadores:[{id:'l1',numero:1,nombre:'Arquero local'},{id:'l10',numero:10,nombre:'Diego Soto'},{id:'l7',numero:7,nombre:'Matías Rojas'}]},
    visita:{nombre:'3 Leches',jugadores:[{id:'v1',numero:1,nombre:'Arquero visita'},{id:'v9',numero:9,nombre:'Pablo Díaz'},{id:'v5',numero:5,nombre:'Luis Vera'}]}};
   this.goles=[];this.tarjetas=[];this.elegido=null;this.cambio=0;this.podio=[];this.archivoLocal=archivoLocal;this.extras=archivoLocal&&fs.existsSync(archivoLocal)?JSON.parse(fs.readFileSync(archivoLocal,'utf8')):{};
  }
  estadoSesion(){return {simulado:this.mock,conectado:!!this.#sesion,usuario:this.#sesion?.email||null,baseRealCompartida:!this.mock};}
- usarModo(simulado){if(typeof simulado!=='boolean')throw Error('Modo inválido.');this.logout();this.mock=simulado;this.fixtureElegido=null;if(simulado){const d=new Liga({mock:true});this.actual=d.actual;this.equipos=d.equipos;this.goles=[];this.tarjetas=[];this.elegido=null;}return this.estadoSesion();}
+ usarModo(simulado){if(typeof simulado!=='boolean')throw Error('Modo inválido.');this.logout({olvidar:false});this.mock=simulado;this.fixtureElegido=null;if(simulado){const d=new Liga({mock:true});this.actual=d.actual;this.equipos=d.equipos;this.goles=[];this.tarjetas=[];this.elegido=null;}return this.estadoSesion();}
  async aceptarSesion(tokens){
   if(!tokens.access_token||!tokens.refresh_token)throw Error('La sesión de Google está incompleta.');
   this.mock=false;const version=++this.#version;this.#guardarSesion({...tokens,usuario:{email:tokens.user?.email||''}});
@@ -50,7 +50,22 @@ export class Liga {
   }else this.#sesion={email:email.trim()};
   return this.estadoSesion();
  }
- logout(){this.#version++;this.#sesion=null;return this.estadoSesion();}
+ // Cerrar sesión borra también la sesión guardada en disco; cambiar de modo (usarModo) no la borra.
+ logout({olvidar=true}={}){this.#version++;this.#sesion=null;if(olvidar&&this.archivoSesion)fs.rmSync(this.archivoSesion,{force:true});return this.estadoSesion();}
+ // Sesión guardada (08-12-2026): al abrir el Director se retoma la sesión de la liga sin volver a entrar con Google.
+ // En disco queda SOLO la renovación y el correo (archivoSesion, permisos privados), nunca la clave ni el token de acceso.
+ // Si la liga rechaza la renovación (vencida o revocada) se borra; si no hay internet se conserva para otro intento.
+ async restaurarSesion(){
+  if(!this.archivoSesion||this.#sesion)return this.estadoSesion();
+  let g;try{g=JSON.parse(fs.readFileSync(this.archivoSesion,'utf8'));}catch{return this.estadoSesion();}
+  if(typeof g?.refresh_token!=='string'||!g.refresh_token)return this.estadoSesion();
+  const antes=this.mock,version=++this.#version;this.mock=false;this.#sesion={access:null,refresh:g.refresh_token,email:g.email||'',vence:0};
+  try{await this.#renovar();const d=await this.#http('yo'),u=d.usuario||d;if(version!==this.#version)throw Error('La sesión se cerró.');
+   if(!u.admin||u.puede_planillar===false)throw Object.assign(Error('La cuenta guardada ya no es administradora.'),{status:403});
+   this.#sesion.email=u.email||this.#sesion.email;this.#persistir();return this.estadoSesion();}
+  catch(e){if(version===this.#version){this.logout({olvidar:[400,401,403].includes(e.status)});this.mock=antes;}throw e;}
+ }
+ #persistir(){if(this.archivoSesion&&this.#sesion?.refresh)try{guardarJSON(this.archivoSesion,{refresh_token:this.#sesion.refresh,email:this.#sesion.email||''});}catch{}}
  #acceso(){if(!this.mock&&!this.#sesion)throw Error('Inicia sesión en la liga.');}
  #escritura(){this.#acceso();if(!this.#sesion)throw Error('Inicia la sesión simulada para practicar la planilla.');}
  #fixture(id){if(id!==this.actual.fixture_id)throw Error('El partido cambió. Actualiza la planilla.');}
@@ -115,7 +130,7 @@ export class Liga {
   if(estado==='var')this.actual.var_equipo_activo=opciones.lado||'local';else if(this.actual.estado==='var'&&typeof opciones.tenia_razon==='boolean'){this.actual['var_'+(this.actual.var_equipo_activo==='visita'?'visitante':'local')+'_disponible']=opciones.tenia_razon;this.actual.var_equipo_activo=null;}
   this.actual.estado=estado;this.actual.ultimo_cambio=String(++this.cambio);return this.partidoActual();
  }
- #guardarSesion(s){this.#sesion={access:s.access_token,refresh:s.refresh_token,email:s.usuario.email,vence:s.expires_at?(typeof s.expires_at==='number'?s.expires_at*1000:Date.parse(s.expires_at)):this.ahora()+(s.expires_in||3600)*1000};}
+ #guardarSesion(s){this.#sesion={access:s.access_token,refresh:s.refresh_token||this.#sesion?.refresh,email:s.usuario?.email||this.#sesion?.email||'',vence:s.expires_at?(typeof s.expires_at==='number'?s.expires_at*1000:Date.parse(s.expires_at)):this.ahora()+(s.expires_in||3600)*1000};this.#persistir();}
  async #renovar(){if(!this.#renovando)this.#renovando=(async()=>{const version=this.#version;const s=await this.#http('refrescar','POST',{refresh_token:this.#sesion.refresh},false);if(version!==this.#version)throw Error('La sesión se cerró.');this.#guardarSesion(s);})().finally(()=>this.#renovando=null);return this.#renovando;}
  async #http(ruta,method='GET',body,autenticado=true,reintentar=true){
   if(autenticado){this.#acceso();if(this.#sesion.vence-this.ahora()<300000)await this.#renovar();}
