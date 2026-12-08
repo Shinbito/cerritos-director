@@ -429,7 +429,7 @@ let leyendoPelota=false;setInterval(async()=>{if(leyendoPelota||!hijos.has('dire
 // Estado de los iPhones cada 1 s; cada 2 s el contexto del partido en vivo (al elegirlo, al reconectar un iPhone o al cambiar
 // de tiempo) para que cada video quede con el nombre del partido. La cabina muestra camaras[].contexto.
 setInterval(()=>VIDEOS_NATIVA.vigilar((CAMARAS.estados||[]).filter(c=>c.nativa&&c.carpeta)).catch(()=>{}),30000);
-const FUENTES_OBS=new FuentesOBS({pedir:pedirCli,log});
+const FUENTES_OBS=new FuentesOBS({pedir:pedirCli,log,medidor:medidorOBS(WS_OBS)});
 let vueltaCamaras=0;setInterval(()=>CAMARAS.estado().then(()=>{if(OBS_CLI.conectado)FUENTES_OBS.revisar(CAMARAS.estados||[]);if(vueltaCamaras++%2===0)return CAMARAS.sincronizarContexto();}).catch(e=>log('Contexto de los iPhones: '+e.message)),1000);
 for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{try{EDITOR_LINEA.cerrar();}catch{}COMPLETOS.cerrar();pararTodo();process.exit(0);});
 process.on('exit',pararTodo);
