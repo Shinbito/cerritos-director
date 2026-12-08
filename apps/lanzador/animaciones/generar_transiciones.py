@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-LOGO = os.path.join(os.path.dirname(AQUI), "escudo-cerritos-pro.png")
+LOGO = os.path.join(AQUI, "logo-liga-cerritos.png")   # el de Liga Cerritos, no el de Cerritos Pro
 W, H, FPS = 1920, 1080, 30
 FONDO = np.array([13, 17, 23], np.float32)           # #0d1117
 AMBAR = np.array([247, 182, 24], np.float32)          # #F7B618
@@ -90,7 +90,7 @@ def cuadro(n, t, logo):
 
 def generar(n, salida, duracion, logo, vista=None):
     total = int(round(duracion * FPS))
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+    p = subprocess.Popen([os.environ.get("FFMPEG", "ffmpeg"), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                           "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", f"{total / FPS:.3f}", "-map", "0:v", "-map", "1:a",
                           "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
                           "-movflags", "+faststart", salida], stdin=subprocess.PIPE)

@@ -54,7 +54,7 @@ export async function rutaPieza(item,{animaciones=carpetaAnimaciones(),cache,cor
  if(item.tipo==='animacion'){if(p[item.animacion])return p[item.animacion];if(item.animacion!=='entretiempo')throw Error('Falta la animación '+item.animacion+' en '+animaciones);
   // Entretiempo de respaldo (sin animación con estadísticas ni entretiempo.*): logo de LIGA CERRITOS, no el de Cerritos Pro.
   const f=resolve(cache,`entretiempo-liga-${duracionItem(item)}.mp4`);if(!fs.existsSync(f))await piezaLogo(f,{texto:'ENTRETIEMPO',duracion:duracionItem(item),correr,signal,alAvance,logo:fs.existsSync(LOGO_LIGA)?LOGO_LIGA:LOGO});return f;}
- if(item.tipo==='transicion'){const propia=p.transiciones[item.numero-1];if(propia)return propia;const f=resolve(cache,`transicion-base-${duracionItem(item)}.mp4`);if(!fs.existsSync(f))await piezaLogo(f,{duracion:duracionItem(item),correr,signal,alAvance});return f;}
+ if(item.tipo==='transicion'){const propia=p.transiciones[item.numero-1];if(propia)return propia;const f=resolve(cache,`transicion-liga-${duracionItem(item)}.mp4`);if(!fs.existsSync(f))await piezaLogo(f,{duracion:duracionItem(item),correr,signal,alAvance,logo:fs.existsSync(LOGO_LIGA)?LOGO_LIGA:LOGO});return f;}
  throw Error('No es una pieza.');
 }
 export const QUEMAR_PARALELO=Math.max(1,Number(process.env.CERRITOS_QUEMAR_PARALELO)||2);

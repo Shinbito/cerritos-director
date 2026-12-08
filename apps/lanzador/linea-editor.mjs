@@ -15,7 +15,7 @@ import {abrirCDP,navegadorInstalado,renderOficial} from './diseno.mjs';
 import {metadatosYoutube} from './youtube.mjs';
 import {highlightDeGoles,traerDeOriginales,filtrarPorEquipo} from './highlight-auto.mjs';
 import {aplicarTarjetas,deducirPendientes,aplicarPendientes,listaPendientes,noPermite,motivoRechazo} from './goles-pendientes.mjs';
-import {validarLinea,periodos,periodosPorMedio,gruposReloj,ajusteValido,velocidadSubida,TRANSICIONES,crearAnimacion,nuevoId,velVolDe} from './linea-modelo.mjs';
+import {validarLinea,periodos,periodosPorMedio,gruposReloj,ajusteValido,velocidadSubida,TRANSICIONES,crearAnimacion,nuevoId,velVolDe,conPiezasHighlight,duracionTotal} from './linea-modelo.mjs';
 import {compilarLinea,crearProxy,miniatura,piezasDisponibles,gpuOcupada,LOGO,ffmpegProgreso,crearVertical,formaOnda} from './linea-media.mjs';
 import {contenidoResumen,generarResumen,buscarEstadisticas,golesObs,firmaResumen,RESUMEN_S} from './animacion-resumen.mjs';
 import {claveAnon} from './oauth.mjs';
@@ -220,7 +220,7 @@ export class EditorLinea{
   const highlight=tipo==='highlight',medios=highlight?this.mediosHighlight(j):this.medios(j),limpia=validarLinea(items,medios),dest=highlight?d.lineaHighlight:d.linea;
   const ops={};for(const k of ['inicio','final','resumen','entretiempo','exacto','marcador','jugadas','vertical','transiciones'])if(k in opciones)ops[k]=!!opciones[k];
   // highlight automático: segundos antes/después del gol y duración objetivo (0 = libre)
-  for(const [k,min,max] of [['antes',1,60],['despues',0,30],['objetivo',0,1800]])if(k in opciones){const n=Number(opciones[k]);if(Number.isFinite(n))ops[k]=Math.min(max,Math.max(min,Math.round(n*10)/10));}
+  for(const [k,min,max] of [['antes',1,60],['despues',0,30],['objetivo',0,1800],['transicion',0,TRANSICIONES]])if(k in opciones){const n=Number(opciones[k]);if(Number.isFinite(n))ops[k]=Math.min(max,Math.max(min,Math.round(n*10)/10));}
   const antes=JSON.stringify([dest.items,dest.opciones]);dest.items=limpia;dest.opciones={...dest.opciones,...ops};
   if(!highlight&&!compilando&&antes!==JSON.stringify([dest.items,dest.opciones])&&d.unido?.fuente?.tipo==='linea'){if(d.youtube.video)throw Error('Este partido ya se subió a YouTube: no se cambia la versión publicada.');d.unido=null;d.pedidos={};}
   this.completos.guardar(j);return {ok:true,items:limpia.length};}
@@ -475,7 +475,7 @@ export class EditorLinea{
   const todas=[...prev.goles,...marcadas];if(!todas.length)throw Error('La planilla de este partido no tiene goles ni hay jugadas marcadas.');
   const jugadas=equipo?todas.filter(g=>g.lado===equipo||g.lado==='ambos'):todas;if(!jugadas.length)throw Error(nombreLado(equipo)+' no tiene goles ni jugadas marcadas en este partido.');
   const p=await this.piezas(j),r=highlightDeGoles({goles:jugadas,clips,marcas:u.marcas||[],medio:cm,antes,despues,transicion:n=>p.transiciones?.[n-1]?.duracion||1});
-  const avisos=r.omitidos.map(o=>`${o.nombre}: ${o.motivo}`);
+  this.transicionar(j,r,p);const avisos=r.omitidos.map(o=>`${o.nombre}: ${o.motivo}`);
   if(!r.clips)throw Error('Ningún gol se pudo ubicar en el video compilado. '+avisos.join('; '));
   const soloGoles=r.goles.filter(g=>!g.marca),resumen={clips:r.clips,goles:soloGoles.length,marcas:r.goles.length-soloGoles.length,omitidos:r.omitidos,avisos,total:r.total,antes:r.antes,despues:r.despues};
   // Por equipo: archivo propio «Highlight <Equipo>.mp4»; no toca el highlight armado en la pestaña Highlight.
@@ -486,6 +486,8 @@ export class EditorLinea{
   this.completos.guardar(j);this.log(`Highlight desde el partido: ${r.clips} clip(s), ${r.goles.length} gol(es), ${r.total} s`+(avisos.length?' · sin '+avisos.join('; '):''));
   let compilacion=null;if(compilar)compilacion=await this.compilar(fixture,'highlight');
   return {ok:true,...resumen,compilacion};}
+ // A una línea recién armada: transiciones elegidas en la pestaña Highlight y animaciones de inicio y cierre.
+ transicionar(j,r,p){r.items=conPiezasHighlight(r.items,j.d.lineaHighlight?.opciones,p);r.total=Math.round(duracionTotal(r.items)*100)/100;return r;}
  // «Traer highlight» (fase A): arma la línea del highlight con un clip por GOL de la planilla y por MARCA manual,
  // cortado de los VIDEOS ORIGINALES de la línea del partido (NO hace falta compilar antes). `antes`/`despues` = segundos
  // antes y después de cada gol/marca. Cada clip lleva su `protagonista` (gol = lado que anotó; marca = el elegido). Sólo
@@ -500,7 +502,7 @@ export class EditorLinea{
   const goles=prev.goles.map(g=>({id:g.id,medio:g.medio,tv:g.tv,lado:g.lado,nombre:rot(g)}));
   const mk=marcas.map(m=>({id:m.id,medio:m.medio,tv:m.tv,protagonista:m.protagonista,nombre:m.nombre||('Jugada marcada ('+m.protagonista+')')}));
   const p=await this.piezas(j),r=traerDeOriginales({goles,marcas:mk,medios:this.medios(j),antes,despues,transicion:n=>p.transiciones?.[n-1]?.duracion||1});
-  const avisos=r.omitidos.map(o=>`${o.nombre||'Una jugada'}: ${o.motivo}`);
+  this.transicionar(j,r,p);const avisos=r.omitidos.map(o=>`${o.nombre||'Una jugada'}: ${o.motivo}`);
   if(!r.clips)throw Error('No se pudo traer ningún clip de los goles ni de las marcas. '+avisos.join('; '));
   const resumen={clips:r.clips,goles:prev.goles.length,marcas:marcas.length,omitidos:r.omitidos,avisos,total:r.total,antes:r.antes,despues:r.despues};
   if(d.lineaHighlight.items.some(it=>it.tipo==='clip')&&!confirmado)return {ok:false,confirmar:true,...resumen,mensaje:`Ya hay un highlight armado (${d.lineaHighlight.items.filter(it=>it.tipo==='clip').length} clips). ¿Reemplazarlo por ${r.clips} clip${r.clips===1?'':'s'} traído${r.clips===1?'':'s'} de los goles y marcas (${r.antes} s antes y ${r.despues} s después)?`};
@@ -521,7 +523,7 @@ export class EditorLinea{
   if(j.compilacion?.estado==='trabajando'||j.compilacion?.estado==='en_cola')throw Error(j.compilacion.tipo==='highlight'?'El highlight ya se está compilando.':'Espera a que termine de compilar el video del partido.');
   if(this.completos.ocupado)throw Error('Espera a que termine el trabajo actual.');
   const nombre=equipo==='visita'?(d.partido.equipo_visitante||'Visita'):(d.partido.equipo_local||'Local');
-  const p=await this.piezas(j),items=filtrarPorEquipo(d.lineaHighlight.items||[],equipo,n=>p.transiciones?.[n-1]?.duracion||1);
+  const p=await this.piezas(j),{items}=this.transicionar(j,{items:filtrarPorEquipo(d.lineaHighlight.items||[],equipo)},p);
   if(!items.some(it=>it.tipo==='clip'))throw Error('No hay clips de '+nombre+' en el highlight.');
   const salida='Highlight '+nombreSeguro(nombre)+'.mp4';
   this.log(`Armar highlight de ${nombre}: ${items.filter(it=>it.tipo==='clip').length} clip(s) -> ${salida}`);
@@ -557,7 +559,7 @@ export async function atenderLinea(q,r,{editor,servirVideo,abrirCarpeta}){
    if(ruta==='gol-obs.html'){const h=await paginaMarcador();r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});r.end(h);return true;}
    if(ruta==='video')return servirVideo(q,r,editor.archivoVideo(f,u.searchParams.get('medio'),u.searchParams.get('proxy')==='1')),true;
    if(ruta==='pieza'){const p=editor.pieza(f,u.searchParams.get('clave'));if(!p){r.writeHead(404);r.end();return true;}servirVideo(q,r,p);return true;}
-   if(ruta==='logo'){const f=u.searchParams.get('cual')==='liga'&&fs.existsSync(LOGO_LIGA)?LOGO_LIGA:LOGO;if(!f){r.writeHead(404);r.end();return true;}r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=3600'});r.end(fs.readFileSync(f));return true;}
+   if(ruta==='logo'){const f=fs.existsSync(LOGO_LIGA)?LOGO_LIGA:LOGO;if(!f){r.writeHead(404);r.end();return true;}r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=3600'});r.end(fs.readFileSync(f));return true;}
    if(ruta==='onda'){const p=await editor.onda(f,u.searchParams.get('medio'));if(!p){r.writeHead(204);r.end();return true;}r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=86400'});r.end(fs.readFileSync(p));return true;}
    if(ruta==='miniatura'){const p=await editor.miniatura(f,u.searchParams.get('medio'),Number(u.searchParams.get('t')));r.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'max-age=86400'});r.end(fs.readFileSync(p));return true;}
    json({error:'Ruta desconocida.'},404);return true;}

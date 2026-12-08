@@ -8,6 +8,15 @@ export const MINIMO=0.1;
 // resumenPartido = animación con el resumen y las estadísticas del partido (animacion-resumen.mjs), antes de «final».
 export const ANIMACIONES=['inicio','entretiempo','final','resumen1T','resumenFinal','resumenPartido'];
 export const TRANSICIONES=5;
+// Nombre y explicación de cada transición (animaciones/transiciones). Todas duran 1 s, con el escudo sobre fondo oscuro.
+export const EFECTOS=[
+ {nombre:'Fundido',texto:'La imagen pasa a negro y el escudo aparece acercándose apenas. La más discreta.'},
+ {nombre:'Línea dorada',texto:'Aparece el escudo y una línea dorada se abre debajo, desde el centro hacia los lados.'},
+ {nombre:'Subida',texto:'El escudo entra subiendo suavemente hasta el centro y sigue un poco hacia arriba al irse.'},
+ {nombre:'Dos trazos',texto:'Dos trazos dorados vienen desde los costados y se juntan a los lados del escudo.'},
+ {nombre:'Halo',texto:'Una luz dorada tenue crece detrás del escudo, como un resplandor.'}];
+// Opciones del highlight -> transición para todas: null = alternar 1→5, 0 = ninguna, 1..5 = siempre esa.
+export const transicionFija=ops=>ops?.transiciones===false?0:(Number.isInteger(+ops?.transicion)&&+ops.transicion>=1&&+ops.transicion<=TRANSICIONES?+ops.transicion:null);
 // Edición opcional por clip (se aplican al compilar con ffmpeg; se guardan sólo si no están en su valor por defecto):
 //  - velocidad: 1 = normal, <1 cámara lenta, >1 acelerado (setpts en video, atempo en audio);
 //  - volumen_db: 0 = sin cambio, + sube, − baja el volumen (filtro volume en dB);
@@ -21,7 +30,7 @@ export function velocidadDe(v){const n=+v;return Number.isFinite(n)&&n>0?limitar
 export function volumenDbDe(v){const n=+v;return Number.isFinite(n)?limitar(n,VOLUMEN_MIN_DB,VOLUMEN_MAX_DB):0;}
 export const protagonistaDe=p=>PROTAGONISTAS.includes(p)?p:null;
 // Campos de edición de un clip ya saneados; se omiten en su valor por defecto para no ensuciar la línea guardada.
-export function extrasClip(it){const r={};const vel=velocidadDe(it?.velocidad);if(vel!==1)r.velocidad=Math.round(vel*1000)/1000;
+export function extrasClip(it){const r={};if(Number.isInteger(it?.transicion)&&it.transicion>=0&&it.transicion<=TRANSICIONES)r.transicion=it.transicion;const vel=velocidadDe(it?.velocidad);if(vel!==1)r.velocidad=Math.round(vel*1000)/1000;
  const db=volumenDbDe(it?.volumen_db);if(db!==0)r.volumen_db=Math.round(db*10)/10;const pr=protagonistaDe(it?.protagonista);if(pr)r.protagonista=pr;return r;}
 // Solo velocidad/volumen (sin protagonista): lo que un clip nuevo hereda del video al agregarlo a la línea.
 export function velVolDe(m){const r={},v=velocidadDe(m?.velocidad);if(v!==1)r.velocidad=Math.round(v*1000)/1000;const db=volumenDbDe(m?.volumen_db);if(db!==0)r.volumen_db=Math.round(db*10)/10;return r;}
@@ -88,6 +97,11 @@ export function conAnimaciones(items,{inicio=null,final=null,resumen,entretiempo
  for(const k of ['inicio','final','resumenPartido']){const viejo=items.find(it=>it.tipo==='animacion'&&it.animacion===k),nuevo=l.find(it=>it.tipo==='animacion'&&it.animacion===k);if(viejo&&nuevo)nuevo.id=viejo.id;}
  return l;
 }
+// Highlight: transiciones elegidas entre los clips y, en las puntas, las mismas animaciones de inicio y cierre del partido
+// (si existen y no se quitaron). piezas = lo que informa el editor ({inicio, final, transiciones} con su duración).
+export function conPiezasHighlight(items,ops={},piezas={}){if(!items.some(it=>it.tipo==='clip'))return items.filter(it=>it.tipo==='animacion'&&!['inicio','final'].includes(it.animacion));
+ const pieza=k=>ops?.[k]!==false&&piezas?.[k]?.duracion?{duracion:piezas[k].duracion}:null;
+ return conAnimaciones(conTransiciones(items,n=>piezas?.transiciones?.[n-1]?.duracion||1,TRANSICIONES,transicionFija(ops)),{inicio:pieza('inicio'),final:pieza('final')});}
 // Límite 1T/2T detectado: primer clip de 2T después de uno de 1T (por el periodo del medio o el nombre "2T").
 export function limite2T(items){
  const per=it=>it.tipo!=='clip'?null:+it.periodoManual||it.periodo||(/\b2T\b/i.test(it.nombre||'')?2:/\b1T\b/i.test(it.nombre||'')?1:null);
@@ -130,9 +144,10 @@ export function gruposReloj(items,medios=[]){const per=periodos(items),clave=it=
 export function periodosPorMedio(items){const per=periodos(items),m={};for(const it of items)if(it.tipo==='clip'&&!(it.medio in m))m[it.medio]=per[it.id]||1;return m;}
 // Highlight: una transición entre cada par de clips, alternando 1,2,3,4,5,1,... (se recalculan tras cada cambio).
 // duracion: segundos, o función numero=>segundos (cada transición puede durar distinto).
-export function conTransiciones(items,duracion,n=TRANSICIONES){
+// fija: ver transicionFija. Un clip con `transicion` (0..5) manda sobre la general para lo que va justo después de él.
+export function conTransiciones(items,duracion,n=TRANSICIONES,fija=null){
  const clips=items.filter(it=>it.tipo!=='transicion'),l=[];let k=0;
- clips.forEach((it,i)=>{l.push(it);if(it.tipo==='clip'&&clips[i+1]?.tipo==='clip'){const numero=(k++%n)+1,d=typeof duracion==='function'?duracion(numero):duracion;if(d>0)l.push({id:'tr-'+it.id,tipo:'transicion',numero,nombre:'Transición '+numero,inicio:0,fin:r3(d),max:r3(d)});}});
+ clips.forEach((it,i)=>{l.push(it);if(it.tipo==='clip'&&clips[i+1]?.tipo==='clip'){const numero=it.transicion??fija??(k++%n)+1;if(!numero)return;const d=typeof duracion==='function'?duracion(numero):duracion;if(d>0)l.push({id:'tr-'+it.id,tipo:'transicion',numero,nombre:'Transición '+numero+(EFECTOS[numero-1]?' · '+EFECTOS[numero-1].nombre:''),inicio:0,fin:r3(d),max:r3(d)});}});
  return l;
 }
 export function validarLinea(items,medios=[]){

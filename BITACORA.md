@@ -154,6 +154,14 @@ PENDIENTE (para la otra cuenta; el dueño lo descarga y compila en el Mac)
 8. Cada iPhone ocupa un lugar distinto según entre por app o por nativa (otro puerto y otra fuente de OBS): evaluar que conserve su lugar.
 9. Kick sigue sin probar contra el servicio real (los 3 problemas conocidos del 07-12 siguen).
 
+## 2026-12-08 Mac (tarde): transiciones elegibles e inicio/cierre en el highlight
+- Highlight: botón «Transiciones» con muestra y explicación de cada efecto; se elige una para todas, ninguna, que se alternen, o una distinta
+  con clic en la transición de la línea. Se guarda y la usan «Traer highlight» y los highlight exportados/por equipo.
+- Las transiciones llevan el logo de LIGA CERRITOS (antes Cerritos Pro); regeneradas con generar_transiciones.py.
+- El highlight lleva al principio y al final las mismas animaciones `inicio.*` y `final.*` del partido (se pueden quitar).
+- «Pegar animación de inicio/cierre» avisa si falta el archivo. `inicio.mp4`/`final.mp4` NO van en git (*.mp4): se copian a
+  apps/lanzador/animaciones antes de compilar la app.
+
 ## SIGUIENTE PASO
 1. Cuando exista `etiquetado/cancha_02_noche/` completo: entrenar la cancha con dia + noche en UNA corrida de GPU
    (`--datos` ya acepta varias carpetas separadas por coma):

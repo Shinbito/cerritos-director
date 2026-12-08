@@ -223,3 +223,14 @@ dialog.el-dialogo-gol .dg-nuevo { color: #FFD400; font-weight: 700; }
 .sf-chip { min-height: 36px; padding: 4px 12px; }
 .por-jornada .sf-calendario { display: none; }
 .por-jornada .sf-cuerpo { grid-template-columns: 1fr; }
+dialog.el-reloj.el-trans { max-width: min(900px, 95vw); }
+.et-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
+.et-op { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 8px; text-align: left; white-space: normal; }
+.et-op video, .et-sin { width: 100%; aspect-ratio: 16 / 9; background: #0d1117; border-radius: 4px; }
+.et-sin { display: grid; place-items: center; color: var(--oro); font-size: 22px; }
+.et-op > span:last-child { font-size: 12px; font-weight: 400; color: var(--suave); }
+.et-op.sel { outline: 3px solid var(--oro); }
+.et-alcance { display: flex; flex-wrap: wrap; gap: 16px; }
+dialog.el-trans .et-alcance label { flex-direction: row; align-items: center; }
+.modo-highlight .el-item.el-transicion { cursor: pointer; }
+dialog.el-trans .et-alcance input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; flex: none; }
