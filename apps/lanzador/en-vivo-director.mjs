@@ -155,11 +155,13 @@ export class EnVivo{
    tramosDetalle:d.tramos.map(t=>({n:t.n,camara:t.camara,rol:t.rol,periodo:t.periodo,capsula:t.capsula,segundos:Math.round(((t.fin_ms??this.ahora())-t.inicio_ms)/1000),motivo:t.motivo,caidas:t.desconexiones.length})),
    highlightArchivo:(()=>{try{const f=this.archivoHighlight();return f?basename(f):null;}catch{return null;}})()};}
 }
-export async function atenderEnVivo(q,r,{envivo}){
+export async function atenderEnVivo(q,r,{envivo,servirVideo}){
  const u=new URL(q.url,'http://127.0.0.1');if(!u.pathname.startsWith('/en-vivo/'))return false;const ruta=u.pathname.slice(9);
  const json=(d,c=200)=>{r.writeHead(c,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});r.end(JSON.stringify(d));};
  try{
   if(q.method==='GET'&&ruta==='estado')return json(envivo.estado()),true;
+  // El mismo archivo que saldría al aire, para revisarlo antes en la pestaña Director.
+  if(q.method==='GET'&&ruta==='highlight'){const f=envivo.archivoHighlight();if(!f)return json({error:'Todavía no hay un highlight.'},404),true;return servirVideo(q,r,f),true;}
   if(q.method!=='POST'||q.headers['x-cerritos']!=='1')return json({error:'Orden local no autorizada.'},403),true;
   let raw='';for await(const b of q){raw+=b;if(raw.length>8000)throw Error('Solicitud demasiado grande.');}const d=raw?JSON.parse(raw):{};
   if(ruta==='cortar')json(await envivo.cortar());

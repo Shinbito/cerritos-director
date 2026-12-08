@@ -10,6 +10,8 @@ import {iniciarRevisionVar} from '/var-vista.mjs';
 import {iniciarPlanilla} from '/planilla-vista.mjs';
 import {iniciarCompleto} from '/completo-vista.mjs';
 import {iniciarVentanaYoutube} from '/ventana-youtube.mjs';
+import {crearVentanaVar} from '/ventana-var.mjs';
+import {iniciarEstudio} from '/estudio-vista.mjs';
 import {iniciarEnVivo} from '/en-vivo-vista.mjs';
 import {normalizarSeguimiento, camaraSeguimiento, demoSeguimiento} from '/seguimiento.mjs';
 
@@ -18,6 +20,8 @@ const demo = new URLSearchParams(location.search).get('demo') === '1';
 document.body.classList.toggle('planilla-sola',new URLSearchParams(location.search).get('planilla')==='1');
 const apiDemo=demo?crearDemoApi():null;
 let seguimiento = normalizarSeguimiento(), ultimoSSE = 0, controlDisponible = true;
+let estudio = null;
+const vistas = new Set();
 let ultimo = {}, director = null, gimbal = null, varActivoAntes = false, datosPartido = {};
 
 function error(e) {
@@ -44,6 +48,7 @@ async function api(url, datos) {
   if (!r.ok || json?.error) throw Error(json.error || 'No se pudo completar la acción.');
   // Grabar/detener: el estado se vuelve a leer al tiro (si no, el botón tardaba hasta 1,5 s en cambiar).
   if (url === '/grabacion/orden') refrescarYa();
+  if (url === '/var-aire/iniciar' || url === '/var-aire/terminar') ultimo.varAire = json.activo;
   return json;
 }
 
@@ -61,8 +66,14 @@ async function configurarVar(segundos) {
   localStorage.varSegundos = segundos;
 }
 const visorVar = iniciarRevisionVar({api, error, puedeEmitir:()=>controlDisponible&&!!ultimo.obs, activo: () => ultimo.flujo,
-  partido: () => datosPartido, configurar: configurarVar, duracion: () => +$('segundosVar').value});
+  analisis: () => !!ultimo.varAire, partido: () => datosPartido, configurar: configurarVar, duracion: () => +$('segundosVar').value});
 
+// El VAR se revisa en su propia ventana; si el sistema no la deja abrir (o en la demo), se abre aquí como antes.
+const ventanaVar = demo ? null : crearVentanaVar();
+async function revisarVar(id) {
+  if (ventanaVar && await ventanaVar.abrir(id).catch(() => false)) return true;
+  await visorVar.abrir(id); return false;
+}
 const panelCamaras = iniciarPanelCamaras({api, error});
 const panelIphone = iniciarPanelIphone({api, error});
 function vistaVar(ver) {
@@ -74,6 +85,7 @@ function vistaVar(ver) {
 function cambiarPestana(vista){
  for(const [nombre,id,boton] of [['vivo','panelVivo','verDirector'],['youtube','panelYoutube','verYoutube'],['highlight','panelHighlight','verHighlight'],['camaras','panelCamaras','verCamaras'],['iphone','panelIphone','verIphone']]){const activo=vista===nombre;$(id).hidden=!activo;$(boton).classList.toggle('on',activo);$(boton).setAttribute('aria-pressed',String(activo));}
  $('estructura').classList.toggle('postproduccion',vista!=='vivo');
+ if(vista!=='vivo')estudio?.pausar();
  if(vista!=='youtube')$('panelYoutube').querySelectorAll('video').forEach(v=>v.pause());
  panelCamaras.mostrar(vista==='camaras');
  panelIphone.mostrar(vista==='iphone');
@@ -85,7 +97,8 @@ $('verYoutube').onclick = () => {vistaVar(false);cambiarPestana('youtube');};
 $('verHighlight').onclick = () => {vistaVar(false);cambiarPestana('highlight');};
 $('verCamaras').onclick = () => {vistaVar(false);cambiarPestana('camaras');};
 $('verIphone').onclick = () => {vistaVar(false);cambiarPestana('iphone');};
-$('verVar').onclick = () => vistaVar(true);
+$('verVar').title = 'Se abre en otra ventana, para tenerlo en otra pantalla';
+$('verVar').onclick = () => demo ? vistaVar(true) : revisarVar().catch(error);
 if(['#youtube','#highlight','#camaras','#iphone'].includes(location.hash))cambiarPestana(location.hash.slice(1));
 $('verPlanilla').onclick = () => {
   const oculta = $('estructura').classList.toggle('sin-planilla');
@@ -122,14 +135,16 @@ async function pedirVar() {
         await api('/var/clip', {}).catch(error);
         ultimo = await api('/estado'); visorVar.actualizar(ultimo.flujo);
       }
-      await visorVar.abrir(); return;
+      await revisarVar(); return;
     }
-    visorVar.preparar();
+    const aparte = ventanaVar && await ventanaVar.abrir().catch(() => false);
+    if (!aparte) visorVar.preparar();
     await api('/var/clip?min=' + $('segundosVar').value / 60, {});
     ultimo = await api('/estado');
     if(demo)director=ultimo.director;
     visorVar.actualizar(ultimo.flujo);
-    await visorVar.abrir();
+    varActivoAntes = true;
+    if (!aparte) await visorVar.abrir();
   } catch (e) {error(e);}
 }
 $('pedirVar').onclick = pedirVar;
@@ -164,19 +179,60 @@ addEventListener('keydown', e => {
   if (tecla === 'a') $('autoDirector').click();
   if (tecla === 'g') $('grabar').click();
   if (tecla === 'p') $('pausar').click();
+  if (tecla === 't') $('sacarAlAire').click();
   if (/^[1-9]$/.test(tecla) && ultimo.flujo?.fase === 'normal') {
-    const tarjeta=unirCamaras(ultimo.camaras||[],director?.camaras||[],ultimo.asignaciones||[])[+tecla-1];
-    const camara=tarjeta?.conectado?tarjeta.obsCam:null;
-    if (camara && controlDisponible && !estadoCabina(ultimo).aire) api('/control/director/cortar?id=' + encodeURIComponent(camara.id), {}).catch(error);
+    const tarjeta = conectadas()[+tecla - 1];
+    if (tarjeta && controlDisponible && !estadoCabina(ultimo).aire) estudio.directo(tarjeta).catch(error);
   }
 });
 
-function pintarCamaras() {
+// Sólo las cámaras con imagen: los iPhone desconectados no ocupan lugar. El número de tecla es el de la lista que se ve.
+function conectadas() {
   const phones = demo ? [
     {id:'iPhone 1',nombre: 'Seguimiento automático · DEMO', puerto: 8090, conectado: true, fps: 30},
     {id:'iPhone 2',nombre: 'Gran angular · DEMO', puerto: 8091, conectado: true, fps: 30}
   ] : ultimo.camaras || [];
-  const camaras = unirCamaras(phones,director?.camaras||[],demo?[]:ultimo.asignaciones||[]);
+  return unirCamaras(phones, director?.camaras || [], demo ? [] : ultimo.asignaciones || []).filter(c => c.conectado);
+}
+// Lista de la izquierda: iPhones enchufados y la casilla «Grabar en el celu».
+let guardandoCelu = 0, firmaLista = '';
+function pintarListaIphones() {
+  const lista = demo ? conectadas() : (ultimo.asignaciones || []).filter(a => a.conectado);
+  const filas = lista.map(a => {
+    const c = demo ? a : (ultimo.camaras || []).find(c => c.puerto === a.puerto);
+    return {udid: a.udid, nombre: a.nombre, imagen: !!c?.conectado, grabando: !!c?.grabando, nativa: !!c?.nativa, graba: !(ultimo.camarasSinGrabar || []).includes(a.udid)};
+  });
+  const firma = JSON.stringify(filas);
+  if (firma === firmaLista || guardandoCelu) return; firmaLista = firma;
+  const caja = $('listaIphones'); caja.replaceChildren();
+  if (!filas.length) {const p = document.createElement('p'); p.className = 'suave'; p.textContent = 'Ningún iPhone conectado.'; caja.append(p); return;}
+  for (const f of filas) {
+    const fila = document.createElement('div'); fila.className = 'es-iphone' + (f.imagen ? '' : ' sin-imagen');
+    const cab = document.createElement('div'), nombre = document.createElement('strong'), estado = document.createElement('span');
+    nombre.textContent = f.nombre; estado.className = f.grabando ? 'rec' : 'suave';
+    estado.textContent = !f.imagen ? 'Sin imagen: abre Cerritos Cámara' : f.grabando ? '● Grabando' : 'Listo';
+    cab.append(nombre, estado); fila.append(cab);
+    if (f.nativa) {const p = document.createElement('span'); p.className = 'suave'; p.textContent = 'Graba en el Mac, no en el celu'; fila.append(p);}
+    else {
+      const l = document.createElement('label'), x = document.createElement('input'), t = document.createElement('span');
+      x.type = 'checkbox'; x.checked = f.graba; x.disabled = demo || !f.udid;
+      t.textContent = f.graba ? 'Grabar en el celu' : 'No grabar con este celu'; l.classList.toggle('no-graba', !f.graba);
+      x.onchange = async () => {
+        // Marcarla hace que el próximo «Grabar» guarde video en ese teléfono: se confirma, igual que en Cámaras.
+        if (x.checked && !confirm('¿Permitir que «' + f.nombre + '» grabe en el iPhone?\nEl próximo «Grabar» o partido guardará video en ese teléfono.')) {x.checked = false; return;}
+        guardandoCelu++; x.disabled = true;
+        try {const r = await api('/camaras/sin-grabar', {udid: f.udid, sinGrabar: !x.checked}); ultimo.camarasSinGrabar = r.sinGrabar || [];} catch (e) {error(e);}
+        guardandoCelu--; firmaLista = ''; pintarListaIphones();
+      };
+      l.append(x, t); fila.append(l);
+    }
+    caja.append(fila);
+  }
+}
+function pintarCamaras() {
+  const camaras = conectadas();
+  pintarListaIphones();
+  estudio?.actualizar({camaras, control: controlDisponible, enVar: !!ultimo.flujo?.fase && ultimo.flujo.fase !== 'normal'});
   $('vacio').hidden = camaras.length > 0;
   const presentes = new Set();
   for (const [i, c] of camaras.entries()) {
@@ -194,17 +250,18 @@ function pintarCamaras() {
     }
     box.dataset.seguimiento = String(activa);
     box.querySelector('.video').classList.toggle('demo', demo);
-    box.dataset.camara = k?.id || '';
+    box.dataset.camara = k?.id || ''; box.dataset.id = c.id;
+    box.querySelector('.video').onclick = () => estudio.prepararCamara(c);
     box.dataset.puerto = c.puerto || '';
     box.classList.toggle('aire', !!k?.alAire);
     box.querySelector('b').textContent = c.nombre;
-    box.querySelector('.etiqueta').textContent = demo ? 'DEMO' : !c.conectado ? 'SIN C?MARA' : k?.alAire ? 'AL AIRE' : c.grabando ? '● GRABANDO' : 'EN ESPERA';
+    box.querySelector('.etiqueta').textContent = demo ? 'DEMO' : !c.conectado ? 'SIN CÁMARA' : k?.alAire ? 'AL AIRE' : c.grabando ? '● GRABANDO' : 'EN ESPERA';
     const acciones = box.querySelector('.acciones');
     const firma = JSON.stringify([k?.id,k?.alAire,c.grabando,c.conectado,ultimo.obs,ultimo.flujo?.fase,controlDisponible,!!c.nativa]);
     if (acciones.dataset.firma !== firma) {
     acciones.dataset.firma = firma;acciones.replaceChildren();
-    const b = boton(k?.alAire ? 'AL AIRE' : 'AL AIRE (' + (i + 1) + ')', () => api('/control/director/cortar?id=' + encodeURIComponent(k.id), {}));
-    b.className='boton-aire';b.disabled = !controlDisponible || !c.conectado || !k || !!k.alAire || !ultimo.obs || ultimo.flujo?.fase !== 'normal'; acciones.append(b);
+    const b = boton(k?.alAire ? 'AL AIRE' : 'Preparar', () => estudio.prepararCamara(c));
+    b.className = 'boton-aire'; b.title = 'La muestra a la izquierda. Tecla ' + (i + 1) + ': directo al aire'; acciones.append(b);
     if (c.puerto) {
       const rec = boton(c.grabando ? 'Pausar cámara' : 'Grabar cámara', () => {
         rec.textContent = c.grabando ? 'Pausando…' : '● Grabando…'; rec.disabled = true;  // cambia al instante
@@ -247,15 +304,17 @@ setInterval(() => {
 }, 250);
 function conexiones(fallo=false) {
  controlDisponible=!fallo;
- const c=estadoCabina(ultimo,fallo,demo);
- $('avisosConexion').textContent=c.avisos.join(' ? ');$('avisosConexion').hidden=!c.avisos.length;
+ // Un iPhone que nunca se conectó no es una falla; uno que estaba y se cayó, sí se avisa.
+ for(const c of ultimo.camaras||[])if(c.conectado)vistas.add(c.puerto);
+ const c=estadoCabina({...ultimo,camaras:(ultimo.camaras||[]).filter(c=>c.conectado||vistas.has(c.puerto))},fallo,demo);
+ $('avisosConexion').textContent=c.avisos.join(' · ');$('avisosConexion').hidden=!c.avisos.length;
  $('grabar').disabled=c.grabar;$('pausar').disabled=c.pausar;
  $('pedirVar').disabled=c.capturar && !c.activo;
  $('pedirVar').classList.toggle('var-activo',c.activo);
  $('pedirVar').setAttribute('aria-pressed',String(c.activo));
  $('repetirJugada').disabled=c.capturar;
- {const b=$('ultimoGol');if(b)b.disabled=c.aire||b.dataset.hayGol!=='1';}
- document.querySelectorAll('.emitir-clip').forEach(b=>b.disabled=c.aire);
+ {const b=$('ultimoGol');if(b)b.disabled=b.dataset.hayGol!=='1';}
+ 
 }
 
 
@@ -284,7 +343,7 @@ async function tick() {
     const p = ultimo.datosPartido || {};
     datosPartido = {...datosPartido, ...p, logo_local: p.logo_local || datosPartido.logo_local, logo_visita: p.logo_visita || datosPartido.logo_visita};
     visorVar.actualizar(f);
-    if (activo && !varActivoAntes) visorVar.abrir().catch(error);
+    if (activo && !varActivoAntes) revisarVar().catch(error);
     varActivoAntes = activo;
     if (!ultimo.director) director = null;
     $('autoDirector').disabled = !director || activo;
@@ -315,10 +374,13 @@ async function tick() {
 }
 tick();
 if(new URLSearchParams(location.search).has('var'))visorVar.abrir().catch(error);
-$('reproducirVar').onclick = () => visorVar.abrir().catch(error);
-const biblioteca=iniciarBiblioteca({api, error, puedeEmitir:()=>controlDisponible&&!estadoCabina(ultimo).aire, reproducirVar: c => visorVar.abrir(typeof c === 'string' ? c : c?.id)});
+$('reproducirVar').onclick = () => revisarVar().catch(error);
+const biblioteca=iniciarBiblioteca({api, error, puedeEmitir:()=>controlDisponible&&!estadoCabina(ultimo).aire, reproducirVar: c => revisarVar(typeof c === 'string' ? c : c?.id),
+  preparar: (c, o) => estudio.prepararClip(c, o), alClips: l => estudio?.clips(l)});
+estudio = iniciarEstudio({api, error, boton, demo, visible: () => !$('panelVivo').hidden && !document.body.classList.contains('planilla-sola'),
+  irAlDirector: () => {if ($('panelVivo').hidden) cambiarPestana('vivo');}, alCambiar: refrescarYa});
 iniciarPlanilla({api, error, boton, alPartido: p => datosPartido = {...datosPartido, ...p}});
 const completo=iniciarCompleto({api,error});
 if(demo)document.querySelector('[data-yt-ventana]').hidden=true;else iniciarVentanaYoutube({panel:$('panelYoutube'),completo,error});
-if(!demo)iniciarEnVivo({api,error,cambiarPestana});
+if(!demo)iniciarEnVivo({api,error,cambiarPestana,prepararHighlight:()=>estudio.prepararHighlight(),alEstado:e=>estudio.enVivo(e)});
 

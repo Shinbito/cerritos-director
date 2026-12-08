@@ -1,5 +1,14 @@
 # Cerritos · Guía de cabina
 
+## Director estilo OBS (08-12-2026)
+
+- **Izquierda (Preparar):** elige una cámara, escena, repetición o highlight y revísalo. Nada sale hasta pulsar **Sacar al aire** (tecla T).
+- **Derecha (Al aire):** lo que está saliendo por OBS. Teclas 1 a 9: cámara directa al aire.
+- **iPhones conectados:** sin marcar «Grabar en el celu», ese teléfono sólo da imagen.
+- **VAR (tecla V):** abre la revisión en otra ventana y pone al aire el cartel «Revisión de VAR». La liga pasa a VAR al elegir qué equipo lo pidió.
+  «Transmitir el análisis» muestra al público tu revisión; al resolver, vuelve lo que había.
+- **Repeticiones:** salen con los marcos «Repetición» y «En vivo».
+
 ## Partido automático (FASE B)
 
 - **INICIO** en la planilla: graban los dos iPhones (gimbal = el de seguimiento en Asignaciones; el otro = cámara fija).

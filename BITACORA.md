@@ -162,6 +162,26 @@ PENDIENTE (para la otra cuenta; el dueño lo descarga y compila en el Mac)
 - «Pegar animación de inicio/cierre» avisa si falta el archivo. `inicio.mp4`/`final.mp4` NO van en git (*.mp4): se copian a
   apps/lanzador/animaciones antes de compilar la app.
 
+## 2026-12-08 Mac (noche): pestaña Director estilo OBS, ventana y cartel del VAR, marcos de repetición
+- Director (`estudio-obs.mjs`, `estudio-vista.mjs`, `estudio.css`): barra fija; izquierda «Abrir OBS» + iPhones conectados con «Grabar en el
+  celu»; derecha la planilla (conserva «Ventana»); abajo PREPARAR | «Sacar al aire» (T) | AL AIRE, cámaras, escenas, fuentes, audio, repeticiones
+  y controles. Teclas 1-9: cámara directa al aire. No usa el modo estudio de OBS (duplica la escena y rompería cortes, VAR y repeticiones).
+  Las dos pantallas son fotos seguidas de OBS, no video fluido.
+- «Revisar VAR» abre su ventana (`/var-ventana`), en la otra pantalla si hay dos. Queda abierta entre un VAR y otro.
+- Cartel al aire «Revisión de VAR · Cerritos PRO» con efecto (`var-aire.mjs/html`, escena «Revisión VAR» que se crea sola): entra al pedir el VAR y
+  sale al resolverlo. Se apaga en Más opciones → «Cartel de VAR al aire». «Transmitir el análisis» muestra dentro del recuadro lo mismo que se revisa.
+- Repetición (`repeticion-marco.html`): marcos con logo y colores de la liga, «Repetición» y «En vivo», en los dos diseños.
+- Pruebas de rutas corregidas para Windows (camaras-fuente, videos-nativa). Suite 446/446 en el Mac. Todo probado con OBS FALSO: falta OBS real.
+
+PENDIENTE pedido por el dueño (Cerritos Cámara, iPhone): **ahorro de batería**
+- Cuando el Director manda a grabar, bajar el brillo de la pantalla y pasar a modo ahorro. Lo mismo en el iPhone que sólo se usa de cámara (no graba).
+- Hoy la app sólo evita que la pantalla se apague (`isIdleTimerDisabled`); no toca el brillo.
+- Idea: `UIScreen.brightness` al mínimo + pantalla negra con lo justo (REC, batería); tocar la pantalla la recupera un rato; devolver el brillo
+  original al parar, al salir de la app o al perder el Director. No dibujar la vista previa mientras está oscura.
+- Límite de iOS: una app NO puede activar el «Modo de bajo consumo» del sistema; sólo leerlo (`isLowPowerModeEnabled`). Se activa a mano o con un
+  atajo de Atajos. Medir antes si ese modo baja los fps de la cámara.
+- Con la Cámara de Continuidad (nativa) no corre nuestra app: ahí no se puede controlar el brillo.
+
 ## SIGUIENTE PASO
 1. Cuando exista `etiquetado/cancha_02_noche/` completo: entrenar la cancha con dia + noche en UNA corrida de GPU
    (`--datos` ya acepta varias carpetas separadas por coma):

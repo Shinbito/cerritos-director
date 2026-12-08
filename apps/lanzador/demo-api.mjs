@@ -15,6 +15,8 @@ export function crearDemoApi() {
   let resultado={ok:true};
   if(r==='/estado')resultado={camarasIgnoradas:[...ignoradas],director:{auto:automatico,escena:camaraAire,det:0,camaras:[1,2].map(i=>({id:'iPhone '+i,alAire:camaraAire==='iPhone '+i}))},flujo:flujo(),datosPartido:partido,grabando,camaras:[1,2].map(i=>({nombre:'iPhone '+i,puerto:8089+i,conectado:true,grabando,fps:30})),iphones:2,obs:true,var:2,grabacion:{motivo:partido.estado==='entretiempo'?'PAUSADO - ENTRETIEMPO':'Demo aislada'},partido:'DEMO · Cuervos vs 3 Leches',auto:{grabar:true,var:true},registro:[],modelo:'v3',modoSeguimiento};
   else if(r==='/seguimiento/modo')modoSeguimiento=u.searchParams.get('m')==='suave'?'suave':'preciso';
+  else if(r==='/estudio/estado')resultado={conectado:true,programa:'Partido',escenas:['Partido','Cámara 1','Cámara 2','Repeticion'],alAire:['Partido',camaraAire.replace('iPhone','Cámara')],fuentes:u.searchParams.get('escena')?[{id:1,nombre:'Marcador',visible:true},{id:2,nombre:'Cámara',visible:true}]:null,audio:[{nombre:'Micrófono',mudo:false,db:-8}],transicion:{actual:'Corte',lista:['Corte','Desvanecimiento'],duracion:300},transmision:{activa:false},bloqueo:null};
+  else if(r==='/estudio/aire'){if(d.camara)camaraAire=d.camara;resultado={ok:true,antes:'Partido',programa:'Partido'};}
   else if(r==='/control/director/cortar')camaraAire=u.searchParams.get('id');
   else if(r==='/control/director/modo')automatico=u.searchParams.get('auto')==='true';
   else if(r==='/grabacion/orden')grabando=d.orden==='grabar';

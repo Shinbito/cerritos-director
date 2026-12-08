@@ -22,7 +22,7 @@ function el(tag,props={},...hijos){const e=document.createElement(tag);for(const
 function pedirTexto(mensaje,valor=''){const d=document.createElement('dialog');d.className='pedir-texto';d.innerHTML='<form method="dialog"><p></p><input name="t" style="width:100%;font-size:15px" autocomplete="off"><menu style="display:flex;gap:8px;justify-content:flex-end;padding:0;margin:12px 0 0"><button value="no">Cancelar</button><button value="si">Guardar</button></menu></form>';
  d.querySelector('p').textContent=mensaje;const f=d.querySelector('form');f.t.value=valor;document.body.append(d);
  return new Promise(ok=>{d.onclose=()=>{ok(d.returnValue==='si'?f.t.value:null);d.remove();};d.showModal();f.t.focus();});}
-export function iniciarEnVivo({api,error,cambiarPestana}){
+export function iniciarEnVivo({api,error,cambiarPestana,prepararHighlight,alEstado=()=>{}}){
  document.head.append(el('style',{text:CSS}));
  const banner=el('div',{class:'ev-corte',role:'alertdialog','aria-label':'Corte para análisis',hidden:true},
   el('div',{},el('strong',{text:'¿Hago un corte?'}),el('p',{text:'Espera a que la pelota salga y pulsa Sí: los dos celulares cierran su video y empiezan otro al tiro. La copia del PC no queda con hueco.'})),
@@ -31,16 +31,17 @@ export function iniciarEnVivo({api,error,cambiarPestana}){
  const caja=el('div',{class:'caja ev-caja','aria-label':'Grabación automática del partido'});
  const linea=el('p',{class:'suave',role:'status',text:'Grabación automática: esperando INICIO en la planilla.'});
  const fCapsulas=el('p',{class:'suave'});
- const bAire=el('button',{text:'Pasar highlight al aire',title:'Pone el highlight en la escena «Highlight» de OBS (vuelve sola al terminar)',onclick:()=>accion(ultimo?.alAire?'volver':'al-aire')});
+ const aire=()=>ultimo?.alAire?accion('volver'):prepararHighlight?prepararHighlight():accion('al-aire');
+ const bAire=el('button',{text:'Preparar highlight',title:'Lo muestra a la izquierda en la pestaña Director; sale con «Sacar al aire» y vuelve solo al terminar',onclick:aire});
  const bBot=el('button',{text:'Enviar al bot',title:'Une la cámara fija completa (sin marcador ni animaciones) y la deja lista para pipeline/analizar.py',onclick:()=>accion('enviar-bot')});
  const bLink=el('button',{class:'discreto',text:'Link de subida al VPS',onclick:async()=>{const l=await pedirTexto('Link de subida firmado para las cápsulas de la cámara fija (puede llevar {nombre}). Vacío = no subir.');if(l!==null)accion('config',{link:l.trim()});}});
  const hl=el('p',{class:'suave'});
  const bRearmar=el('button',{class:'discreto',text:'Rearmar la línea',hidden:true,title:'Vuelve a armar la línea del partido (usa los videos del iPhone importados en la pestaña YouTube si calzan con la hora de cada tramo)',onclick:()=>{if(confirm('¿Rearmar la línea del partido? Se reemplazan los cambios hechos a mano.'))accion('rearmar');}});
  const bPregunta=el('button',{class:'discreto',text:'Ver resumen del final',hidden:true,onclick:()=>{if(ultimo){pintarFinal(ultimo);dlg.showModal();}}});
  caja.append(el('h3',{text:'Partido automático'}),linea,fCapsulas,el('div',{class:'ev-fila'},hl,bAire),el('div',{class:'ev-fila'},bPregunta,bRearmar),el('div',{class:'ev-fila'},el('p',{class:'suave',text:'Cámara fija: va aparte, completa, para el bot.'}),bBot,bLink));
- (document.querySelector('#panelVivo .cabina')||document.body).after(caja);
+ (document.getElementById('masDirector')||document.body).append(caja);
  // En la pestaña Highlight: revisar en la misma línea, compilar y recién ahí pasarlo al aire.
- const bAire2=el('button',{text:'Pasar highlight al aire',onclick:()=>accion(ultimo?.alAire?'volver':'al-aire')}),hl2=el('p',{class:'suave'});
+ const bAire2=el('button',{text:'Preparar highlight',onclick:aire}),hl2=el('p',{class:'suave'});
  document.getElementById('panelHighlight')?.prepend(el('div',{class:'caja ev-caja'},el('div',{class:'ev-fila'},hl2,bAire2)));
  // diálogo del final
  const dlg=el('dialog',{class:'ev-final','aria-label':'Partido terminado'});document.body.append(dlg);
@@ -58,13 +59,13 @@ export function iniciarEnVivo({api,error,cambiarPestana}){
    el('p',{class:'suave',text:'Al subir se compila la línea (barra de progreso en la pestaña YouTube) y al terminar aparece el enlace.'}));}
  async function tick(seguir=true){
   try{const e=ultimo=await api('/en-vivo/estado');
-   banner.hidden=!e.corte;
+   banner.hidden=!e.corte;alEstado(e);
    const est={esperando:'esperando INICIO en la planilla',grabando:'GRABANDO los dos celulares',pausado:'pausado (VAR / reloj detenido)',entretiempo:'ENTRETIEMPO (pausado)',finalizado:'partido FINALIZADO'}[e.estado]||e.estado;
    linea.textContent=e.fixture_id==null?'Grabación automática: esperando INICIO en la planilla.':`Fixture ${e.fixture_id} · ${est} · ${e.periodo}T`+(e.capsula?` · cápsula ${e.capsula.n} (${mmss(e.capsula.segundos)})`:'');
    const sub=Object.values(e.subidas||{}),subidas=sub.filter(s=>s.estado==='subida').length,err=sub.filter(s=>s.estado==='error');
    fCapsulas.textContent=`${e.tramos} tramo(s) grabados · cámara fija: ${sub.length} cápsula(s)${e.linkBot?`, ${subidas} subida(s) al VPS`:' (sin link de subida: quedan en el PC)'}${err.length?' · ⚠ '+err[0].error:''}`+(e.caidas?.length?' · ⚠ caídas: '+e.caidas.map(c=>c.camara+' '+c.segundos+' s').join(', '):'')+(e.errores?.[0]?' · '+e.errores[0]:'');
    const h=e.highlight1T;hl.textContent=h?{pendiente:'Highlight del 1T: esperando…',compilando:'Highlight del 1T: compilando…',listo:'Highlight del 1T listo (revísalo en la pestaña Highlight).','sin jugadas':'Highlight del 1T: no hay goles ni jugadas guardadas.','sin video':'Highlight del 1T: no se grabó nada.',error:'Highlight del 1T: '+h.error}[h.estado]||'':e.highlightArchivo?'Highlight listo: '+e.highlightArchivo:'El highlight del 1T se arma solo en el entretiempo.';
-   for(const b of [bAire,bAire2]){b.disabled=!e.highlightArchivo&&!e.alAire;b.textContent=e.alAire?'Volver al partido':'Pasar highlight al aire';b.classList.toggle('on',!!e.alAire);}
+   for(const b of [bAire,bAire2]){b.disabled=!e.highlightArchivo&&!e.alAire;b.textContent=e.alAire?'Volver al partido':'Preparar highlight';b.classList.toggle('on',!!e.alAire);}
    hl2.textContent=(e.highlightArchivo?'Al aire va: '+e.highlightArchivo+'. ':'Compila el highlight para poder pasarlo al aire. ')+'Si lo cambias, vuelve a compilar antes de pasarlo.';
    bBot.disabled=!e.tramos;bBot.textContent=e.bot?'Enviar al bot (listo)':'Enviar al bot';
    bRearmar.hidden=bPregunta.hidden=!e.final;

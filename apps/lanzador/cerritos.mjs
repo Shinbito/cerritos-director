@@ -6,7 +6,7 @@ import {CierreGrabacion} from './cierre-grabacion.mjs';
 import {Asignaciones,prepararCamara,pedirOBS} from './camaras.mjs';
 import {crearEscudos} from './escudos.mjs';
 import {atenderVar} from './var-api.mjs';
-import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,ESCENA_PARTIDO} from './obs-escenas.mjs';import {GrabacionOBS,configurarPerfil} from './obs-grabacion.mjs';import {RegistroTimer} from './marcador-nativo.mjs';import {ejecutar as ffmpegEjecutar} from './media.mjs';
+import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,cortarEnPartido,ESCENA_PARTIDO} from './obs-escenas.mjs';import {EstudioOBS,atenderEstudio,medidorOBS} from './estudio-obs.mjs';import {VarAire,atenderVarAire} from './var-aire.mjs';import {GrabacionOBS,configurarPerfil} from './obs-grabacion.mjs';import {RegistroTimer} from './marcador-nativo.mjs';import {ejecutar as ffmpegEjecutar} from './media.mjs';
 // Cerritos: TODO en una ventana (Windows y Mac). Arranca y vigila:
 //   - un receptor por iPhone conectado por USB (recibir_iphone.py, puertos 8090, 8091, ...)
 //   - el control del gimbal por Bluetooth (solo Windows: gimbal_ble.py; en el Mac lo hace la app TOKQI)
@@ -197,7 +197,7 @@ async function sacarVar(min,{hasta=null}={}){while(varOcupado)await sleep(100);v
  finally{varOcupado=false;}}
 // --- Partido en vivo (pagina de la liga): el iPhone graba solo segun el cronometro (reglas en partido.mjs).
 const TIMER_URL=process.env.CERRITOS_TIMER_URL||'https://ligacerritos.cl/api/en-vivo/timer';
-const auto={grabar:true,var:true};const PARTIDO=new Partido();let partido=null,partidoErr='';
+const auto={grabar:true,var:true,cartel:true};const PARTIDO=new Partido();let partido=null,partidoErr='';
 const configVar={minutos:.5,max:VAR.MAX_MIN};
 const GRABACION=new Grabacion();const CIERRE=new CierreGrabacion();
 const CAMARAS=new Iphones(()=>ASIGNACIONES.lista().filter(c=>c.conectado).map(c=>c.puerto),{identidad:p=>ASIGNACIONES.lista().find(c=>c.puerto===p),noGrabar:p=>{const c=ASIGNACIONES.lista().find(c=>c.puerto===p);return !!c&&!nativas.has(c.udid)&&SIN_GRABAR.tiene(c.udid);},contexto:()=>partidoContexto({sesion:liga.estadoSesion(),partido,actual:liga.actual}),alAviso:log});
@@ -222,25 +222,28 @@ async function prepararVar(){
  if(!obsListo||directorAntes!==null)return;
  // 800 ms: un director vivo responde en milisegundos; uno caído no debe atrasar el VAR (en Windows un puerto cerrado tarda ~2 s en rechazar).
  try{const r=await fetch('http://127.0.0.1:8096/estado',{headers:cabecerasControl(),signal:AbortSignal.timeout(800)});if(!r.ok)throw Error('HTTP '+r.status);
-  const d=await r.json();escenaAntes=d.programa||d.escena||null;await modoDirector(false);directorAntes=!!d.auto;}
+  const d=await r.json();escenaAntes=VAR_AIRE.activo?VAR_AIRE.antes:d.programa||d.escena||null;await modoDirector(false);directorAntes=!!d.auto;}
  catch(e){directorAntes=null;escenaAntes=null;log('VAR: el director de cámaras no responde ('+e.message+'); el clip se guarda igual.');}
 }
+// Al pedir el VAR (desde aquí o desde la planilla) sale solo el cartel «Revisión de VAR»; se quita al resolverlo. Va después de
+// cortar una repetición en curso y no hace esperar al clip.
+function mostrarCartelVar(){if(!auto.cartel||!OBS_CLI.conectado)return;(async()=>{if(ENVIVO.alAire)await ENVIVO.volver();await VAR_AIRE.cartel();})().catch(e=>log('Cartel del VAR: '+e.message));}
 const FLUJO=new FlujoVar(GRABACION,{
  estaGrabando:async()=>(await CAMARAS.estado()).some(c=>c.grabando),
  aplicarGrabacion:()=>aplicarGrabacion(),
- sacarClip:async(min,{hasta=null}={})=>{await prepararVar();const r=await sacarVar(min,{hasta});if(!r.error){const c=await PRODUCCION.guardarResultado('var',r,{equipo:FLUJO.lado||FLUJO.opciones?.equipo||null});r.bibliotecaId=c.id;
+ sacarClip:async(min,{hasta=null}={})=>{await prepararVar();mostrarCartelVar();const r=await sacarVar(min,{hasta});if(!r.error){const c=await PRODUCCION.guardarResultado('var',r,{equipo:FLUJO.lado||FLUJO.opciones?.equipo||null});r.bibliotecaId=c.id;
    // el equipo se eligió mientras se guardaba el clip: el archivo toma su nombre igual
    if(FLUJO.lado&&c.equipo!==FLUJO.lado)try{PRODUCCION.biblioteca().equipoVar(c.id,FLUJO.lado);}catch(e){log('VAR: '+e.message);}}return r;},
  equipoElegido:async(lado,clip)=>{if(clip?.bibliotecaId)PRODUCCION.biblioteca().equipoVar(clip.bibliotecaId,lado);},
- reproducir:async(clip,opciones)=>{if(opciones?.alAire&&obsListo)try{const b=PRODUCCION.biblioteca(),c=b.clip(clip.bibliotecaId);await VAR.obsReproducir({carpeta:b.dir,archivo:c.archivo},escenaAntes);}catch(e){log('VAR en ventana; OBS: '+e.message);}},
+ reproducir:async(clip,opciones)=>{if(opciones?.alAire&&obsListo)try{await VAR_AIRE.terminar({rapido:true});const b=PRODUCCION.biblioteca(),c=b.clip(clip.bibliotecaId);await VAR.obsReproducir({carpeta:b.dir,archivo:c.archivo},escenaAntes);}catch(e){log('VAR en ventana; OBS: '+e.message);}},
  // Cada paso por separado: que el director de cámaras no responda no impide devolver la escena de OBS (ni al revés).
  volver:async()=>{const fallos=[];
-  if(obsListo){try{await VAR.obsVolver();}catch(e){fallos.push('escena: '+e.message);}
+  if(obsListo){try{await VAR_AIRE.terminar();}catch(e){fallos.push('análisis: '+e.message);}try{await VAR.obsVolver();}catch(e){fallos.push('escena: '+e.message);}
    if(directorAntes!==null)try{await modoDirector(directorAntes);}catch(e){fallos.push('director de cámaras: '+e.message);}}
   directorAntes=null;if(fallos.length)throw Error(fallos.join('; '));},
  avisarLiga:async(estado,opciones)=>{if(liga.mock)return liga.cambiarEstado(estado,{...opciones,interno:true});if(!liga.estadoSesion().conectado)throw Error('Inicia sesión en la liga para marcar el VAR.');await liga.partidoActual();await liga.cambiarEstado(estado,opciones);}
 },log);
-const PRODUCCION=crearProduccion({guardarPelota:(b,c,hasta)=>PELOTA_CLIPS.guardar(b,c,hasta),fuenteVivo:escena=>escena===ESCENA_PARTIDO?ASIGNACIONES.lista().find(c=>c.escena===camaraPartido)?.fuente||ESCENA_PARTIDO:ASIGNACIONES.lista().find(c=>c.escena===escena)?.fuente,partido:()=>partido||liga.actual,extraer:sacarVar,limpiarExtraido:r=>{const dir=resolve(r.carpeta);if(dir.startsWith(resolve(VAR.CLIPS)+sep))fs.rmSync(dir,{recursive:true,force:true});},enVar:()=>FLUJO.activo,log,observar:async()=>{try{if(OPCIONES.sinDispositivos)throw Error('Sin dispositivos.');const d=await(await fetch('http://127.0.0.1:8096/estado',{headers:cabecerasControl(),signal:AbortSignal.timeout(1000)})).json(),c=d.camaras.find(c=>c.alAire),cfg=JSON.parse(fs.readFileSync(CONFIG_DIRECTOR,'utf8')),fuente=cfg.cameras.find(k=>k.id===c?.id),puerto=Number(new URL(fuente?.url||'http://localhost').port),i=CAMARAS.estados.findIndex(c=>c.puerto===puerto);return {camara:i>=0?'iPhone '+(puerto-8089):'Al aire',escena:d.escena,fps:CAMARAS.estados[i]?.fps||60};}catch{return {camara:iphones.length===1?'iPhone '+(ASIGNACIONES.lista().find(c=>c.conectado).puerto-8089):'Al aire',fps:60};}}});
+const PRODUCCION=crearProduccion({marcoUrl:'http://127.0.0.1:'+PUERTO+'/repeticion-marco',guardarPelota:(b,c,hasta)=>PELOTA_CLIPS.guardar(b,c,hasta),fuenteVivo:escena=>escena===ESCENA_PARTIDO?ASIGNACIONES.lista().find(c=>c.escena===camaraPartido)?.fuente||ESCENA_PARTIDO:ASIGNACIONES.lista().find(c=>c.escena===escena)?.fuente,partido:()=>partido||liga.actual,extraer:sacarVar,limpiarExtraido:r=>{const dir=resolve(r.carpeta);if(dir.startsWith(resolve(VAR.CLIPS)+sep))fs.rmSync(dir,{recursive:true,force:true});},enVar:()=>FLUJO.activo,log,observar:async()=>{try{if(OPCIONES.sinDispositivos)throw Error('Sin dispositivos.');const d=await(await fetch('http://127.0.0.1:8096/estado',{headers:cabecerasControl(),signal:AbortSignal.timeout(1000)})).json(),c=d.camaras.find(c=>c.alAire),cfg=JSON.parse(fs.readFileSync(CONFIG_DIRECTOR,'utf8')),fuente=cfg.cameras.find(k=>k.id===c?.id),puerto=Number(new URL(fuente?.url||'http://localhost').port),i=CAMARAS.estados.findIndex(c=>c.puerto===puerto);return {camara:i>=0?'iPhone '+(puerto-8089):'Al aire',escena:d.escena,fps:CAMARAS.estados[i]?.fps||60};}catch{return {camara:iphones.length===1?'iPhone '+(ASIGNACIONES.lista().find(c=>c.conectado).puerto-8089):'Al aire',fps:60};}}});
 const finalesHighlight=new Set();const REG_TIMER=new RegistroTimer(p=>PRODUCCION.biblioteca(p).dir);
 const COMPLETOS=new PartidosCompletos({produccion:PRODUCCION,liga,oauth:YOUTUBE,partido:()=>partido||liga.actual,seleccionado:()=>liga.estadoSesion().conectado?liga.actual:partido||liga.actual,puertos:()=>CAMARAS.puertos(),dir:LOCAL_DIR,log});
 const CLIPS_CAMARA=new ClipsCamara({puertos:()=>CAMARAS.puertos(),partido:()=>partido||liga.actual,biblioteca:p=>PRODUCCION.biblioteca(p),log});
@@ -257,6 +260,14 @@ async function cortarGrabacion(){CAMARAS.individuales.clear();await CAMARAS.apli
 const ENVIVO=new EnVivo({completos:COMPLETOS,editor:EDITOR_LINEA,dir:LOCAL_DIR,log,camaras:()=>rolesCamaras(ASIGNACIONES.lista(),CAMARAS.estados),
  bufferDe:n=>{const d=VAR.carpetaCam(n);return hijos.has('VAR '+n)||fs.existsSync(d)?d:null;},cortarGrabacion,obs:{listo:()=>obsListo,pedir:pedirCli}});
 OBS_CLI.on('MediaInputPlaybackEnded',d=>{if(d?.inputName===FUENTE_HIGHLIGHT&&ENVIVO.alAire)ENVIVO.volver().catch(e=>log('Highlight: '+e.message));});
+// Pestaña Director estilo OBS (estudio-obs.mjs): preparar a la izquierda, al aire a la derecha.
+const VAR_AIRE=new VarAire({pedir:pedirCli,listo:()=>OBS_CLI.conectado,vigente:()=>FLUJO.activo&&FLUJO.fase!=='reanudando',respaldo:ESCENA_PARTIDO,url:'http://127.0.0.1:'+PUERTO+'/var-aire',log,clip:()=>{const id=FLUJO.activo&&FLUJO.clip?.bibliotecaId;try{return id?PRODUCCION.biblioteca().clip(id):null;}catch{return null;}}});
+const ESTUDIO=new EstudioOBS({pedir:pedirCli,conectado:()=>OBS_CLI.conectado,medidor:medidorOBS(WS_OBS),escenaPartido:USAR_PARTIDO?ESCENA_PARTIDO:null,log,
+ bloqueo:()=>FLUJO.activo?'Hay un VAR en curso: termínalo antes de cambiar lo que está al aire.':PRODUCCION.repeticion.actual?'Hay una repetición al aire: vuelve sola al terminar.':ENVIVO.alAire?'El highlight está al aire: pulsa «Volver al partido».':null,
+ // Sin el director automático (equipo sin IA o reiniciándose) el corte se hace igual, directo en «Partido».
+ cortar:async id=>{const c=ASIGNACIONES.lista().find(c=>c.id===id);if(hijos.has('director'))try{return await cortarCamara(id);}catch(e){if(!/fetch failed|timeout|aborted/i.test(e.message+' '+e.name))throw e;}
+  if(!c?.conectado||!(await CAMARAS.estado()).find(p=>p.puerto===c.puerto)?.conectado)throw Error('Sin cámara: revisa el iPhone y su cable USB.');
+  if(USAR_PARTIDO)await cortarEnPartido(pedirCli,c.escena,ASIGNACIONES.lista().map(c=>c.escena));return {ok:true,id,escena:c.escena};}});
 let ultimoPartidoVigente=null;
 async function vigilarPartido(){while(true){let t;KICK_TITULO.paso(partido);
  try{
@@ -299,21 +310,23 @@ if(await abierto(PUERTO)){if(process.argv.includes('--abrir'))abrirVentana(false
 http.createServer(async (q,r)=>{
  if(!hostLocal(q.headers.host,PUERTO)){r.writeHead(403);return r.end();}
  if(q.method==='POST'&&q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
- if(OPCIONES.sinDispositivos&&/^\/(control|grabacion\/orden)/.test(q.url)){r.writeHead(409,{'Content-Type':'application/json'});return r.end(JSON.stringify({error:'Modo sin dispositivos: el hardware está desconectado de esta instancia.'}));}
+ if(OPCIONES.sinDispositivos&&/^\/(control|grabacion\/orden|var-aire\/(iniciar|terminar)|estudio\/(aire|fuente|sonido|transicion|transmitir|abrir-obs))/.test(q.url)){r.writeHead(409,{'Content-Type':'application/json'});return r.end(JSON.stringify({error:'Modo sin dispositivos: el hardware está desconectado de esta instancia.'}));}
  if(q.method==='GET'&&q.url==='/clips/archivo/demo.mp4'){const f=new URL('./demo.mp4',import.meta.url);if(!fs.existsSync(f)){r.writeHead(404);return r.end('Video de demo no generado: ejecuta capturas.mjs.');}return servirVideo(q,r,fileURLToPath(f));}
  if(q.url==='/camaras/asignaciones'){try{if(q.method==='POST'){if(OPCIONES.sinDispositivos)throw Error('Modo sin dispositivos.');if(FLUJO.activo)throw Error('Termina el VAR antes de asignar cámaras.');let raw='';for await(const b of q){raw+=b;if(raw.length>20000)throw Error('Solicitud demasiado grande.');}ASIGNACIONES.asignar(JSON.parse(raw));lanzarGimbal();if(obsListo)await lanzarDirector();}r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(ASIGNACIONES.lista()));}catch(e){r.writeHead(400,{'Content-Type':'application/json'});r.end(JSON.stringify({error:e.message}));}return;}
  if(await atenderClips(q,r,{...PRODUCCION,bibliotecaFixture:id=>COMPLETOS.trabajos.get(String(id))?.b}))return;
  if(await atenderKick(q,r,{kick:KICK,completos:COMPLETOS,abrir:abrirNavegador}))return;
  if(await atenderCompleto(q,r,{completos:COMPLETOS,oauth:YOUTUBE,abrir:abrirNavegador,editor:EDITOR_LINEA,vivo:YT_VIVO,obs:OBS_CLI.conectado?pedirCli:null}))return;
  if(q.method==='GET'&&/^\/fuentes\/[A-Za-z0-9_-]+\.woff2$/.test(q.url)){const f=new URL('.'+q.url,import.meta.url);if(!fs.existsSync(f)){r.writeHead(404);return r.end();}r.writeHead(200,{'Content-Type':'font/woff2','Cache-Control':'max-age=86400'});return r.end(fs.readFileSync(f));}
- if(q.method==='GET'&&['/youtube-ventana.mjs','/ventana-youtube.mjs','/tiempo-planilla.mjs','/en-vivo-vista.mjs','/selector-fecha.mjs','/goles-linea.mjs','/highlight-auto.mjs','/goles.mjs','/importacion-vista.mjs','/linea-vista.mjs','/linea-modelo.mjs','/marcador-estado.mjs','/linea.css','/partes-modelo.mjs','/camaras-panel.mjs','/camara-videos-vista.mjs','/iphone-vista.mjs','/camara-ajustes-vista.mjs','/camaras-modelo.mjs','/completo-vista.mjs','/planilla-visual.css','/planilla-panel.css','/planilla-sitio.css','/preview-repeticion.mjs','/demo-api.mjs','/cabina.mjs','/angulos.mjs','/planilla-vista.mjs','/fuentes.css','/director.mjs','/director.css','/vista.mjs','/clips-vista.mjs','/editor-clips.mjs','/reproductor.mjs','/seguimiento.mjs','/var-vista.mjs'].includes(q.url)){r.writeHead(200,{'Content-Type':q.url.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return r.end(fs.readFileSync(new URL('.'+q.url,import.meta.url)));}
+ if(q.method==='GET'&&['/ventana-var.mjs','/var-ventana.mjs','/estudio-vista.mjs','/estudio.css','/youtube-ventana.mjs','/ventana-youtube.mjs','/tiempo-planilla.mjs','/en-vivo-vista.mjs','/selector-fecha.mjs','/goles-linea.mjs','/highlight-auto.mjs','/goles.mjs','/importacion-vista.mjs','/linea-vista.mjs','/linea-modelo.mjs','/marcador-estado.mjs','/linea.css','/partes-modelo.mjs','/camaras-panel.mjs','/camara-videos-vista.mjs','/iphone-vista.mjs','/camara-ajustes-vista.mjs','/camaras-modelo.mjs','/completo-vista.mjs','/planilla-visual.css','/planilla-panel.css','/planilla-sitio.css','/preview-repeticion.mjs','/demo-api.mjs','/cabina.mjs','/angulos.mjs','/planilla-vista.mjs','/fuentes.css','/director.mjs','/director.css','/vista.mjs','/clips-vista.mjs','/editor-clips.mjs','/reproductor.mjs','/seguimiento.mjs','/var-vista.mjs'].includes(q.url)){r.writeHead(200,{'Content-Type':q.url.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return r.end(fs.readFileSync(new URL('.'+q.url,import.meta.url)));}
  if(await VIVO.atender(q,r))return;
- if(await atenderEnVivo(q,r,{envivo:ENVIVO}))return;
+ if(await atenderEnVivo(q,r,{envivo:ENVIVO,servirVideo}))return;
+ if(await atenderEstudio(q,r,{estudio:ESTUDIO}))return;
+ if(await atenderVarAire(q,r,{aire:VAR_AIRE}))return;
  if(await atenderAuth(q,r,{google:GOOGLE,liga,abrir:abrirNavegador,flujo:FLUJO}))return;
  if(await atenderDirector(q,r,{cortarCamara,liga,escudos,iphones:CAMARAS,grabacion:GRABACION,flujo:FLUJO,aplicar:aplicarGrabacion,log,alCerrarSesion:()=>GOOGLE.cancelar(),alGol:async(d,r)=>{const par=Object.entries(liga.equipos).find(([lado,e])=>e.jugadores.some(j=>j.id===d.jugador_id));const j=par?{...par[1].jugadores.find(j=>j.id===d.jugador_id),lado:par[0],equipo:par[1].nombre}:null;await PRODUCCION.gol({...d,jugador:j},r);},alCompletarGol:(g,pl)=>PRODUCCION.completarGol(g,pl),alResetear:async()=>{Object.assign(PARTIDO,new Partido());finalesHighlight.delete(liga.actual.fixture_id);GRABACION.partido(false);await aplicarGrabacion();}}))return;
  if(await atenderVar(q,r,{flujo:FLUJO,config:configVar}))return;
  if(q.url.startsWith('/estado')){const [g,d]=await Promise.all([abierto(8095),abierto(8096)]);
-  r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,modoSeguimiento,gimbalSalida:indicadorGimbal(salidaGimbal,estadoSalida),iphonesConectados,camarasFuente:indicadorFuente(POR_IPHONE()?'ambas':fuenteCamaras,{puente:CAMARA_NATIVA,nativas:conteoCamaras.nativas,app:conteoCamaras.app}),ia:iaError?IA_NO_DISPONIBLE:null,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
+  r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({varAire:VAR_AIRE.analisis,modelo,modoSeguimiento,gimbalSalida:indicadorGimbal(salidaGimbal,estadoSalida),iphonesConectados,camarasFuente:indicadorFuente(POR_IPHONE()?'ambas':fuenteCamaras,{puente:CAMARA_NATIVA,nativas:conteoCamaras.nativas,app:conteoCamaras.app}),ia:iaError?IA_NO_DISPONIBLE:null,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
    var:[...hijos.keys()].filter(n=>n.startsWith('VAR ')).length,auto,errorLiga:partidoErr,partido:partidoErr?'página de la liga no responde: '+partidoErr:textoPartido(partido),grabando:CAMARAS.estados.some(c=>c.grabando),asignaciones:ASIGNACIONES.lista(),camarasIgnoradas:IGNORADAS.lista(),camarasSinGrabar:SIN_GRABAR.lista(),camaras:CAMARAS.estados,grabacion:{deseado:GRABACION.deseado(),motivo:GRABACION.motivo},flujo:FLUJO.resumen(),sesion:liga.estadoSesion(),registro,obsGrabacion:GRAB_OBS.resumen(),enVivo:ENVIVO.estado(),varMin:configVar.minutos,datosPartido:partido||liga.actual}));}
  // VAR: pagina, lista de clips, videos (con Range), sacar clip, abrir carpeta
  if(q.url==='/var'||q.url.startsWith('/var?')){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return r.end('<meta http-equiv="refresh" content="0;url=/?var=1">');}
@@ -324,7 +337,7 @@ http.createServer(async (q,r)=>{
  if(q.method==='POST'&&q.url.startsWith('/salir')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
   r.writeHead(200);r.end('ok');log('Salir: apagando');pararTodo();setTimeout(()=>process.exit(0),500);return;}
  if(q.method==='POST'&&q.url.startsWith('/auto')){if(q.headers['x-cerritos']!=='1'){r.writeHead(403);return r.end();}
-  const sp=new URL(q.url,'http://x').searchParams;for(const k of ['grabar','var'])if(sp.has(k))auto[k]=sp.get(k)==='1';
+  const sp=new URL(q.url,'http://x').searchParams;for(const k of ['grabar','var','cartel'])if(sp.has(k))auto[k]=sp.get(k)==='1';
   if(!auto.grabar&&PARTIDO.fixture){log('grabación automática apagada (el iPhone sigue como está)');PARTIDO.soltar();}
   log(`automático: grabar ${auto.grabar?'sí':'no'} · VAR ${auto.var?'sí':'no'}`);r.writeHead(200);return r.end('ok');}
  // Videos de una cámara nativa: lista en el Mac, copia al iPhone por cable (VLC › Cerritos), copia automática.
@@ -386,6 +399,7 @@ http.createServer(async (q,r)=>{
   if(m.startsWith('v4_')){try{rutaModelo(LIVE,{modelo:m,resolucion:448});}catch(e){r.writeHead(400);return r.end(e.message);}}
   cambiarModelo(m);r.writeHead(200);return r.end('ok');}
  if(q.url.startsWith('/escudo.png')){r.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=86400'});return r.end(fs.readFileSync(resolve(dirname(fileURLToPath(import.meta.url)),'escudo-cerritos-pro.png')));}
+ if(q.method==='GET'&&['/var-ventana','/repeticion-marco'].includes(new URL(q.url,'http://x').pathname)){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return r.end(fs.readFileSync(new URL('.'+new URL(q.url,'http://x').pathname+'.html',import.meta.url)));}
  if(q.method==='GET'&&q.url==='/youtube-ventana'){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return r.end(fs.readFileSync(new URL('./youtube-ventana.html',import.meta.url)));}
  r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(PAGINA);
 }).listen(PUERTO,'127.0.0.1');

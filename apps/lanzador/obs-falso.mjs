@@ -30,6 +30,7 @@ export function crearObsFalso({plugin=true,perfil={},ahora=()=>Date.now(),versio
   else if(accion==='record_pause'){if(!pausaSourceRecord)err(604,'unknown request');if(!f.activa)return {success:false};f.pausada=true;}
   else if(accion==='record_unpause'){if(!pausaSourceRecord)err(604,'unknown request');if(!f.activa)return {success:false};f.pausada=false;}
   else err(604,'Unknown request type');estado.sourceRecord.push({accion,fuente,filtro,archivo:f.archivo,t:ahora()});return {success:true};}
+ const transicion={nombre:'Desvanecimiento',ms:300},conSonido=n=>{const i=estado.entradas.get(n)||err(600,'No existe '+n);if(!/audio|ffmpeg/.test(i.inputKind))err(604,'Sin audio');return i;};
  const R={
   GetVersion:()=>({obsVersion:version,obsWebSocketVersion:'5.5.0',rpcVersion:1,availableRequests:Object.keys(R),platform:'windows'}),
   GetSceneList:()=>({currentProgramSceneName:estado.programa,scenes:[...estado.escenas.keys()].map((sceneName,i)=>({sceneName,sceneIndex:i}))}),
@@ -58,6 +59,16 @@ export function crearObsFalso({plugin=true,perfil={},ahora=()=>Date.now(),versio
   GetProfileParameter:({parameterCategory:c,parameterName:n})=>({parameterValue:estado.perfil[c]?.[n]??null,defaultParameterValue:null}),
   SetProfileParameter:({parameterCategory:c,parameterName:n,parameterValue:v})=>{(estado.perfil[c]??={})[n]=v;return {};},
   GetStreamStatus:()=>({outputActive:estado.stream.activo}),
+  StartStream:()=>{if(estado.stream.activo)err(500,'Ya transmite');estado.stream.activo=true;emitir('StreamStateChanged',{outputActive:true,outputState:'OBS_WEBSOCKET_OUTPUT_STARTED'});return {};},
+  StopStream:()=>{if(!estado.stream.activo)err(501,'No transmite');estado.stream.activo=false;emitir('StreamStateChanged',{outputActive:false,outputState:'OBS_WEBSOCKET_OUTPUT_STOPPED'});return {};},
+  // Estudio (pestaña Director): foto de una escena, audio y transiciones. Sólo suenan las entradas de audio o multimedia.
+  TriggerMediaInputAction:({inputName})=>{if(!estado.entradas.has(inputName))err(600,'No existe '+inputName);return {};},
+  GetSourceScreenshot:({sourceName})=>{if(!existeFuente(sourceName))err(600,'No existe '+sourceName);return {imageData:'data:image/jpg;base64,'+(estado.fotos?.[sourceName]||Buffer.from(sourceName).toString('base64'))};},
+  GetInputMute:({inputName})=>({inputMuted:!!conSonido(inputName).mudo}),SetInputMute:({inputName,inputMuted})=>{conSonido(inputName).mudo=inputMuted;return {};},
+  GetInputVolume:({inputName})=>({inputVolumeDb:conSonido(inputName).db??0,inputVolumeMul:1}),SetInputVolume:({inputName,inputVolumeDb})=>{conSonido(inputName).db=inputVolumeDb;return {};},
+  GetSceneTransitionList:()=>({currentSceneTransitionName:transicion.nombre,transitions:['Corte','Desvanecimiento'].map(n=>({transitionName:n,transitionFixed:n==='Corte'}))}),
+  GetCurrentSceneTransition:()=>({transitionName:transicion.nombre,transitionDuration:transicion.ms}),
+  SetCurrentSceneTransition:({transitionName})=>{transicion.nombre=transitionName;return {};},SetCurrentSceneTransitionDuration:({transitionDuration})=>{transicion.ms=transitionDuration;return {};},
   GetProfileList:()=>({currentProfileName:estado.perfilActual,profiles:[...estado.perfiles]}),
   SetCurrentProfile:({profileName})=>{if(!estado.perfiles.includes(profileName))err(600,'No existe el perfil');if(estado.grabacion.activa||estado.stream.activo||estado.replay.activo)err(500,'Outputs activos');estado.perfilActual=profileName;estado.cambiosPerfil++;estado.encoderAplicado=encoderPerfil();return {};},
   CreateProfile:({profileName})=>{if(estado.perfiles.includes(profileName))err(601,'Ya existe');estado.perfiles.push(profileName);return R.SetCurrentProfile({profileName});},

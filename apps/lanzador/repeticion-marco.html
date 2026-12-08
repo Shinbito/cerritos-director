@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Marco de repetición</title><link rel="stylesheet" href="/fuentes.css">
+<style>
+/* Va encima de los dos videos de la escena «Repeticion»: mismas posiciones que obs-repeticion.mjs (recuadro de 30 % en 68,75 % / 67 %). */
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+.grande,.chico{position:fixed;box-sizing:border-box;border:.42vw solid #F7B618}
+.grande{inset:0}.chico{left:68.75vw;top:67vh;width:30vw;height:30vh;border-width:.3vw;box-shadow:0 0 0 .16vw #141414,0 .6vw 2vw rgba(0,0,0,.7)}
+.tag{position:absolute;display:flex;align-items:center;gap:.6vw;background:#141414;color:#fff;font:900 2.5vw/1 'Anton',Impact,sans-serif;text-transform:uppercase;white-space:nowrap}
+.grande .tag{left:2vw;top:3.4vh;padding:.55vw 1.5vw .55vw .7vw;border-left:.6vw solid #F7B618}
+.chico .tag{left:-.3vw;bottom:100%;padding:.4vw .9vw;font-size:1.45vw;border:.3vw solid #F7B618;border-bottom:0}
+.tag img{width:4.4vw;height:4.4vw;object-fit:contain}.chico .tag img{width:2.1vw;height:2.1vw}
+.rep{color:#F7B618}.vivo i{width:.62em;height:.62em;border-radius:50%;background:#E5564E;animation:late 1.2s infinite}
+.rotulo{position:fixed;left:2vw;bottom:4.5vh;max-width:60vw;padding:.6vw 1.3vw;background:#F7B618;color:#141414;font:900 1.9vw/1.15 'Anton',Impact,sans-serif;text-transform:uppercase}
+.rotulo:empty{display:none}
+.entra .grande .tag{animation:lado .45s cubic-bezier(.2,.9,.3,1)}.entra .chico{animation:sube .45s cubic-bezier(.2,.9,.3,1)}
+@keyframes late{50%{opacity:.25}}@keyframes lado{from{transform:translateX(-40vw)}}@keyframes sube{from{opacity:0}}
+</style></head>
+<body><div class="grande"><div class="tag"></div></div><div class="chico"><div class="tag"></div></div><div class="rotulo"></div>
+<script>
+const q=new URLSearchParams(location.search),A=q.get('diseno')!=='B';
+const poner=(s,rep)=>{const t=document.querySelector(s+' .tag'),logo=Object.assign(new Image(),{src:'/var-aire/logo.png',alt:''}),x=document.createElement('span');t.classList.add(rep?'rep':'vivo');x.textContent=rep?'Repetición':'En vivo';t.append(logo,...(rep?[]:[document.createElement('i')]),x);};
+poner('.grande',A);poner('.chico',!A);document.querySelector('.rotulo').textContent=q.get('rotulo')||'';
+const entrar=()=>{document.body.className='';void document.body.offsetWidth;document.body.className='entra';};entrar();
+addEventListener('obsSourceActiveChanged',e=>{if(e.detail?.active)entrar();});
+</script></body></html>

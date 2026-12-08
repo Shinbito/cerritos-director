@@ -15,7 +15,7 @@ export function reglasVar(e={},{actualId=null,puedeEmitir=true}={}){
 }
 // Nombre del equipo que pidió el VAR. Un valor que no es local/visita se muestra tal cual (antes salía siempre el visitante).
 export const textoPedido=(lado,p={})=>lado==='local'?p.equipo_local||'el local':lado==='visita'?p.equipo_visitante||'la visita':String(lado||'');
-export function iniciarRevisionVar({api,error,activo,partido=()=>({}),configurar=()=>{},duracion=()=>30,puedeEmitir=()=>true}){
+export function iniciarRevisionVar({api,error,activo,partido=()=>({}),configurar=()=>{},duracion=()=>30,puedeEmitir=()=>true,ventana=false,analisis=()=>false}){
  const panel=document.getElementById('revision');let actual=null,cargando=null,anterior=null,indice=0,revisionActiva=false,inicioPendiente=false;
  panel.setAttribute('aria-labelledby','tituloVar');panel.replaceChildren();
  const barra=document.createElement('div');barra.className='barra';const titulo=document.createElement('h1');titulo.id='tituloVar';titulo.textContent='Revisión VAR';barra.append(titulo);
@@ -41,12 +41,19 @@ export function iniciarRevisionVar({api,error,activo,partido=()=>({}),configurar
  const reintentar=boton('Reintentar guardar el clip',async()=>{mensaje.textContent='VAR: guardando clip…';await api('/var/clip',{});await api('/estado').then(d=>{anterior=d.flujo;});actual=null;await cargar();});reintentar.hidden=true;resolver.append(reintentar);
  const forzar=boton('Volver a grabar sin avisar a la liga',async()=>{await api('/var/reanudar',{forzar:true});cerrar();});forzar.hidden=true;forzar.title='Úsalo si la liga no responde (sin internet): las cámaras vuelven a grabar y el VAR se resuelve después en el sitio.';resolver.append(forzar);
  const aire=boton('Poner al aire',async()=>{await api('/var/reproducir?aire=1',{});});resolver.append(aire);
+ // Al aire se ve lo mismo que aquí: cámara, pausa, cuadro a cuadro, velocidad y zoom (var-aire.mjs).
+ let archivoVisto=null,enviada='',enviadaEn=0,enviandoVista=false;
+ const vistaAire=()=>({archivo:archivoVisto,t:player.video.currentTime,pausa:player.video.paused,vel:player.video.playbackRate,...player.vista()});
+ const transmitir=boton('Transmitir el análisis',async()=>{if(analisis()){await api('/var-aire/terminar',{});}else{if(!reglas().aire)throw Error('Espera a que el clip del VAR esté listo.');await api('/var-aire/iniciar',vistaAire());}enviada='';await api('/estado').then(d=>{anterior=d.flujo;});});transmitir.title='El público ve tu revisión en vivo: cámara, pausa, cuadro a cuadro y zoom';resolver.append(transmitir);
+ setInterval(async()=>{if(!analisis()||!actual||!archivoVisto||enviandoVista)return;const v=vistaAire(),f=JSON.stringify(v.pausa?v:{...v,t:0}),ahora=Date.now();if(f===enviada&&ahora-enviadaEn<(v.pausa?2000:500))return;enviandoVista=true;enviada=f;enviadaEn=ahora;try{await api('/var-aire/vista',v);}catch{enviada='';}finally{enviandoVista=false;}},60);
  const recortar=boton('Aplicar duración a este clip',async()=>{const fin=actual.duracion,inicio=Math.max(0,fin-Number(segundos.value));await api('/clips/editar',{id:actual.id,inicio,fin});await api('/clips/confirmar',{id:actual.id});const id=actual.id;actual=null;await cargar(id);});resolver.append(recortar);
  const ajustes=document.createElement('label');ajustes.className='duracion-var';ajustes.textContent='Duración del VAR (s)';const segundos=document.createElement('input');segundos.type='number';segundos.min='3';segundos.max='600';segundos.value=duracion();segundos.onchange=()=>Promise.resolve(configurar(+segundos.value)).then(()=>actualizar()).catch(error);ajustes.append(segundos);
- barra.append(ajustes,boton('Volver al Director',cerrar));panel.append(barra,mensaje,pregunta,pestanas,visor,resolver);
+ barra.append(ajustes,boton(ventana?'Cerrar ventana':'Volver al Director',()=>ventana?window.close():cerrar()));panel.append(barra,mensaje,pregunta,pestanas,visor,resolver);
  function estado(){return anterior||activo();}
  function reglas(){return reglasVar(estado()||{},{actualId:actual?.id||null,puedeEmitir:puedeEmitir()});}
- function cerrar(){player.video.pause();panel.close();}
+ // En su propia ventana no se cierra al resolver: queda lista para el próximo VAR.
+ function cerrar(){player.video.pause();if(ventana)revisionActiva=false;else panel.close();}
+ if(ventana)panel.addEventListener('cancel',e=>e.preventDefault());
  panel.addEventListener('close',()=>player.video.pause());
  addEventListener('keydown',e=>{if(panel.open)player.teclado(e);});
  function actualizar(f=activo()){
@@ -62,7 +69,7 @@ export function iniciarRevisionVar({api,error,activo,partido=()=>({}),configurar
   const r=reglas();
   mensaje.textContent=(e?.error?'VAR: '+e.error:archivado?'Clip archivado · '+actual.archivo:!actual?(revisionActiva?'VAR: guardando clip…':'Todavía no hay clips VAR guardados. Pide un VAR desde el Director.'):(e?.lado?'VAR pedido por '+textoPedido(e.lado,p)+' · ':'')+actual.duracion.toFixed(1)+' s · '+(actual.fps?actual.fps.toFixed(2)+' fps reales':'FPS sin medir'))
    +(r.activo&&e?.aviso?' · ⚠ '+e.aviso:'');
-  for(const b of decisiones)b.disabled=!r.decidir;aire.disabled=!r.aire;recortar.hidden=!r.vigente||Number(segundos.value)>=actual.duracion;recortar.disabled=e?.fase==='reanudando';cancelar.hidden=!!e?.lado;cancelar.disabled=!r.cancelar;
+  for(const b of decisiones)b.disabled=!r.decidir;aire.disabled=!r.aire;{const si=!!analisis();transmitir.disabled=!si&&!r.aire;transmitir.textContent=si?'● Dejar de transmitir':'Transmitir el análisis';transmitir.classList.toggle('rojo',si);}recortar.hidden=!r.vigente||Number(segundos.value)>=actual.duracion;recortar.disabled=e?.fase==='reanudando';cancelar.hidden=!!e?.lado;cancelar.disabled=!r.cancelar;
   reintentar.hidden=!r.reintentar;forzar.hidden=!r.forzar;
   if(panel.open&&e?.clip?.bibliotecaId&&actual?.id!==e.clip.bibliotecaId&&!archivado)cargar().catch(error);
  }
@@ -74,7 +81,7 @@ export function iniciarRevisionVar({api,error,activo,partido=()=>({}),configurar
   player.video.pause();player=crearReproductor();
   pestanas.replaceChildren();const archivos=[{archivo:actual.archivo,camara:actual.camara||actual.archivos[0]?.camara,fps:actual.fps},...actual.archivos.slice(1)];
   function elegir(i){
-   const viejo=player.video;const restante=Number.isFinite(viejo.duration)?viejo.duration-viejo.currentTime:null,pausa=viejo.paused,vel=viejo.playbackRate;viejo.pause();indice=i;
+   const viejo=player.video;const restante=Number.isFinite(viejo.duration)?viejo.duration-viejo.currentTime:null,pausa=viejo.paused,vel=viejo.playbackRate;viejo.pause();indice=i;archivoVisto=archivos[i].archivo;
    player=crearReproductor({src:'/clips/archivo/'+encodeURIComponent(archivos[i].archivo),fps:archivos[i].fps||actual.fps,flechasCuadro:true});visor.replaceChildren(player.elemento);
    player.video.onloadedmetadata=()=>{if(restante!==null)player.video.currentTime=Math.max(0,player.video.duration-restante);player.video.playbackRate=vel;player.velocidad.value=String(vel);if(!pausa)player.video.play().catch(()=>{});};
    [...pestanas.children].forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i));});

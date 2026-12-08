@@ -10,9 +10,10 @@
   <link rel="stylesheet" href="/planilla-panel.css">
   <link rel="stylesheet" href="/planilla-visual.css">
   <link rel="stylesheet" href="/linea.css">
+  <link rel="stylesheet" href="/estudio.css">
 </head>
 <body>
-  <header>
+  <header class="barra-fija">
     <img src="/escudo.png" alt="Liga Cerritos">
     <div class="marca">
       <span class="etiqueta">Cerritos Pro / Cabina de transmisión</span>
@@ -35,43 +36,66 @@
   <div id="avisosConexion" class="aviso conexion-aviso" role="status" hidden></div>
   <main class="estructura" id="estructura">
     <section id="panelVivo" aria-label="Dirección de la transmisión">
-      <div class="caja cabina">
+      <div id="ladoDirector" class="caja">
+        <div class="es-obs"><button id="abrirObs">Abrir OBS</button><span id="obsEstado" role="status">OBS sin conectar</span></div>
         <div class="estado">
           <strong id="grabando" role="status">Esperando cámaras</strong>
           <span id="conexion" class="suave">Conectando…</span>
         </div>
         <p id="partido" class="suave"></p>
-        <div class="controles-cabina">
-          <button id="grabar" class="grabar">● GRABAR <kbd>G</kbd></button>
-          <button id="pausar">Ⅱ PAUSAR <kbd>P</kbd></button>
-          <button id="pedirVar" class="principal">⏪ VAR <kbd>V</kbd></button>
-          <button id="repetirJugada">REPETIR JUGADA <kbd>R</kbd></button>
-        </div>
-        <button id="reproducirVar" class="discreto">Revisar último VAR</button>
-        <p id="fase" class="suave" role="status"></p>
+        <h3>iPhones conectados</h3>
+        <div id="listaIphones"></div>
       </div>
-      <div id="repeticionVivo" class="caja repeticion-vivo"></div>
-      <div id="director">
-        <div class="seccion-cabecera">
-          <h2>Cámaras en vivo</h2>
-          <button id="autoDirector">Cortes automáticos <kbd>A</kbd></button>
+      <div id="estudio">
+        <div class="es-pantallas">
+          <article id="pantallaPreparar" class="es-pantalla" aria-label="Preparar">
+            <header class="es-cab"><strong>Preparar</strong><span id="prepararTitulo"></span></header>
+            <div class="es-lienzo"><img alt="Lo que estás preparando" hidden><p id="prepararVacio" class="suave">Elige abajo una cámara, una escena o una repetición.<br>Aquí la revisas; no sale hasta que pulses «Sacar al aire».</p></div>
+          </article>
+          <div class="es-medio">
+            <button id="sacarAlAire" class="principal" disabled>Sacar al aire</button><kbd>T</kbd>
+            <p id="motivoAire" class="suave" role="status"></p><p id="prepararAviso" class="rec" role="status"></p>
+            <button id="volverPartido" hidden>Volver al partido</button>
+          </div>
+          <article id="pantallaAire" class="es-pantalla" aria-label="Al aire">
+            <header class="es-cab"><strong>Al aire</strong><span id="aireTitulo"></span><b id="aireMarca"></b></header>
+            <div class="es-lienzo"><img alt="Lo que se está viendo" hidden><p id="aireVacio" class="suave">Abre OBS para ver lo que sale.</p></div>
+          </article>
         </div>
-        <div id="vacio">
-          <span class="etiqueta">Listos para la cancha</span>
-          <h2>Tu transmisión empieza aquí.</h2>
-          <p>Conecta los iPhones por USB y abre Cerritos Cámara.<br>Abre OBS para poner las cámaras al aire.</p>
-          <p class="suave">Puedes practicar con la planilla de ejemplo mientras esperas.</p>
+        <div id="director" class="es-camaras">
+          <div class="seccion-cabecera"><h3>Cámaras</h3><button id="autoDirector">Cortes automáticos <kbd>A</kbd></button></div>
+          <p id="vacio" class="suave">Conecta un iPhone por USB y abre Cerritos Cámara; aparece aquí solo.</p>
+          <div class="camaras" id="camaras"></div>
+          <p id="info" class="suave"></p>
         </div>
-        <div class="camaras" id="camaras"></div>
-        <p id="info" class="suave"></p>
+        <div class="es-paneles">
+          <section class="es-panel"><h3>Escenas</h3><div id="listaEscenas" class="es-lista"></div></section>
+          <section class="es-panel"><h3>Fuentes</h3><div id="listaFuentes" class="es-lista"></div></section>
+          <section class="es-panel"><h3>Mezclador de audio</h3><div id="mezclador" class="es-lista"></div><label class="es-todo"><input id="verTodoAudio" type="checkbox"> Mostrar también las que no suenan</label></section>
+          <section class="es-panel es-repeticion"><h3>Repeticiones y highlight</h3><div id="clipsVivo" class="es-clips"></div><button id="prepararHighlight" disabled>Preparar highlight</button><div id="repeticionVivo" class="repeticion-vivo"></div></section>
+          <section class="es-panel es-controles"><h3>Controles</h3>
+            <button id="transmitir" disabled>Iniciar transmisión</button>
+            <div class="controles-cabina">
+              <button id="grabar" class="grabar">● GRABAR <kbd>G</kbd></button>
+              <button id="pausar">Ⅱ PAUSAR <kbd>P</kbd></button>
+              <button id="pedirVar" class="principal">⏪ VAR <kbd>V</kbd></button>
+              <button id="repetirJugada">REPETIR JUGADA <kbd>R</kbd></button>
+            </div>
+            <button id="reproducirVar" class="discreto">Revisar último VAR</button>
+            <p id="fase" class="suave" role="status"></p>
+            <div class="fila es-transicion" title="Al cambiar de escena. Los cambios entre cámaras son siempre un corte directo."><label>Transición<select id="transicionNombre"></select></label><label>Tiempo (ms)<input id="transicionTiempo" type="number" min="50" max="5000" step="50"></label></div>
+          </section>
+        </div>
         <details class="caja ajustes">
-          <summary>Ajustes de cabina y registro</summary>
+          <summary>Más opciones: partido automático, ajustes y registro</summary>
+          <div id="masDirector"></div>
           <div class="barra">
             <label>Segundos de VAR
               <input id="segundosVar" type="number" min="3" max="600" value="30">
             </label>
             <button data-auto="grabar">Auto-grabar</button>
             <button data-auto="var">Auto-VAR</button>
+            <button data-auto="cartel" title="Al pedir un VAR sale al aire «Revisión de VAR · Cerritos PRO» y se quita al resolverlo">Cartel de VAR al aire</button>
           </div>
           <div id="cortes" class="suave historial"></div>
           <div id="registro" class="suave historial"></div>
@@ -213,7 +237,8 @@
       <dt>G / P</dt><dd>Grabar / pausar los iPhones</dd>
       <dt>V</dt><dd>Pedir VAR o volver a la revisión activa</dd>
       <dt>R</dt><dd>Guardar la última jugada para repetirla</dd>
-      <dt>1 a 9</dt><dd>Poner la cámara correspondiente AL AIRE</dd>
+      <dt>T</dt><dd>Sacar al aire lo que está preparado a la izquierda</dd>
+      <dt>1 a 9</dt><dd>Poner la cámara correspondiente AL AIRE directo, sin prepararla</dd>
       <dt>A</dt><dd>Activar o desactivar los cortes automáticos</dd>
       <dt>?</dt><dd>Abrir esta ayuda</dd>
       <dt>Espacio / ← / →</dt><dd>En el reproductor: pausa y saltos de 5 segundos</dd>

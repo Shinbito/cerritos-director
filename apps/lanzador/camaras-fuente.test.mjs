@@ -1,3 +1,4 @@
+import {resolve} from 'node:path';
 // Pruebas de la elección de fuente de cámaras iPhone (app por USB / cámara nativa del Mac).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,8 +30,8 @@ test('qué lista usa cada fuente',()=>{
  assert.equal(usaNativa('nativa','linux'),false);
 });
 test('ruta del puente: compilado en el repo o empaquetado',()=>{
- assert.match(rutaCamaraNativa('/x',r=>r.endsWith('build/camara-nativa')),/build\/camara-nativa$/);
- assert.equal(rutaCamaraNativa('/x',r=>r==='/x/camara-nativa/camara-nativa'),'/x/camara-nativa/camara-nativa');
+ assert.match(rutaCamaraNativa('/x',r=>/build[\\/]camara-nativa$/.test(r)),/build[\\/]camara-nativa$/);
+ assert.equal(rutaCamaraNativa('/x',r=>r===resolve('/x/camara-nativa/camara-nativa')),resolve('/x/camara-nativa/camara-nativa'));
  assert.equal(rutaCamaraNativa('/x',()=>false),null);
 });
 test('lee la lista del puente y arma sus argumentos',()=>{

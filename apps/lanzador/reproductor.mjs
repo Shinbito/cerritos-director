@@ -47,5 +47,7 @@ export function crearReproductor({src='',fps=null,flechasCuadro=false}={}){
  // La ventana de escritorio (main.cjs) pasa aquí Cmd + / − / 0: actúa el último reproductor creado, si está a la vista.
  ultimoZoom=k=>{if(!elemento.isConnected||!video.offsetParent)return false;zoom(k==='0'?1:k==='+'?z*1.5:z/1.5);return true;};
  if(typeof window!=='undefined')window.__zoomVideo=k=>!!ultimoZoom?.(k);
- return {elemento,video,teclado,velocidad,tasa};
+ // Zoom en % del video (sin las franjas negras del marco): así se ve igual en una pantalla de otra forma.
+ const vista=()=>{const W=video.clientWidth||1,H=video.clientHeight||1,k=Math.min(W/(video.videoWidth||W),H/(video.videoHeight||H));return {z,x:tx*W/((video.videoWidth||W)*k),y:ty*H/((video.videoHeight||H)*k)};};
+ return {elemento,video,teclado,velocidad,tasa,vista};
 }

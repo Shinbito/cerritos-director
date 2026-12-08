@@ -11,7 +11,8 @@ import fs from 'node:fs';import {resolve,dirname,basename,extname} from 'node:pa
 import {ESCENA_PARTIDO} from './obs-escenas.mjs';
 import {nombreGrabacion,nombreLibre} from './partes-modelo.mjs';
 export const FILTRO=process.env.CERRITOS_FILTRO_LIMPIO||'Cerritos Grabación limpia';
-export const ESCENAS_FUERA=['Repeticion','VAR'];
+export const ESCENA_REVISION='Revisión VAR';// cartel y análisis del VAR (var-aire.mjs)
+export const ESCENAS_FUERA=['Repeticion','VAR',ESCENA_REVISION];
 export const MODO_SR={ninguno:0,siempre:1};
 const EXT={hybrid_mp4:'mp4',fragmented_mp4:'mp4',mp4:'mp4',hybrid_mov:'mov',fragmented_mov:'mov',mov:'mov',mkv:'mkv',ts:'ts',flv:'flv',m3u8:'m3u8'};
 // Alias simples de OBS (los mismos de Ajustes > Salida simple y de Source Record) -> id del codificador en modo avanzado

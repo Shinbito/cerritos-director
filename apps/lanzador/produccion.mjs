@@ -7,13 +7,13 @@ const pausa=ms=>new Promise(r=>setTimeout(r,ms));
 // ultimo_cambio es una fecha ISO en la liga real; en la simulación es un contador ("3"), que Date.parse lee como el
 // año 2001 y daba clips "VAR 13616779'". Solo cuenta como fecha si es de esta época.
 const reloj=p=>{if(Number.isFinite(p?.segundos))return p.segundos;const cambio=Date.parse(p?.ultimo_cambio);return Number(p?.segundos_base||0)+(p?.estado==='corriendo'&&Number.isFinite(cambio)&&cambio>1.5e12?Math.max(0,(Date.now()-cambio)/1000):0);};
-export function crearProduccion({partido,observar,extraer,enVar,log,raiz,correr=ejecutar,sonda=sondear,renderizar=renderOficial,limpiarExtraido=()=>{},exportarIG=exportarInstagram,fuenteVivo,guardarPelota=()=>{}}){
+export function crearProduccion({partido,observar,extraer,enVar,log,raiz,correr=ejecutar,sonda=sondear,renderizar=renderOficial,limpiarExtraido=()=>{},exportarIG=exportarInstagram,fuenteVivo,marcoUrl=null,guardarPelota=()=>{}}){
  const bibliotecas=new Map(),pendientes=new Set(),exports=new Map(),anulados=new Set(),autores=new Map();const config={demora:Math.max(0,Math.min(120,Number(process.env.CERRITOS_GOL_ESPERA??5)||0)),segundos:Math.max(3,Math.min(120,Number(process.env.CERRITOS_CLIP_SEG)||15)),autoGoles:false,diseno:'A',principalAire:process.env.CERRITOS_CLIP_AIRE!=='0'};
  function biblioteca(p=partido()){p=p||{fixture_id:'sin-partido',equipo_local:'Local',equipo_visitante:'Visita'};const id=String(p.fixture_id);if(!bibliotecas.has(id)){const b=new Biblioteca({raiz});b.abrir(p);bibliotecas.set(id,b);}return bibliotecas.get(id);}
  // Reloj y periodo del partido AHORA. La copia del partido que guarda la biblioteca es de cuando se creó (al inicio):
  // con ella un VAR o una jugada del 2T quedaban como 1T y con el minuto corrido desde el pitazo inicial.
  const vivo=b=>{const g=b.lista().partido,p=partido();return p&&String(p.fixture_id)===String(g.fixture_id)?p:g;};
- const obs=new RepeticionOBS({fuenteVivo});let modoAntes=null;
+ const obs=new RepeticionOBS({fuenteVivo,marcoUrl});let modoAntes=null;
  async function modo(v){const r=await fetch('http://127.0.0.1:8096/modo?auto='+v,{method:'POST',headers:{'X-Cerritos':'1',...cabecerasControl()},signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('El director no confirmó el cambio de modo.');}
  const repeticion=new ColaRepeticion({enVar,pausa,
   mostrar:async(c,signal)=>{signal.throwIfAborted();const b=c.biblioteca;const angulo=c.angulo;Object.assign(c,structuredClone(b.clip(c.id)));if(angulo)c.angulo=angulo;signal.throwIfAborted();let archivo=b.archivo(c.archivo),barra=null;if(c.tipo==='gol'&&!c.desdeCamara){const g=await renderizar(b,[{...c,entrada:c.archivo}],{soloGol:true,signal});if(g.ok)barra=g.goles[c.id];else log(g.mensaje||'Rótulo simple para la repetición.');}if(c.lenta||barra||c.angulo&&c.angulo!=='principal'){archivo=b.archivo(b.auxiliar('aire-'+c.id+'.mp4'));const preparado=await prepararAngulos(b,c,archivo,{correr,fps:c.fps||60,barra,signal});c.duracion=preparado.duracion;c.lenta=false;}

@@ -30,14 +30,14 @@ test('VideosNativa: consulta, copia y copia automática sólo de lo que falta',a
  const d=tmp(),llamadas=[];video(d,'a.mp4',5,60000);video(d,'b.mp4',7,50000);
  let enTelefono={'a.mp4':5};
  const correr=async args=>{llamadas.push(args);if(args[0]==='--list')return {codigo:0,texto:'FREE 99\n'+Object.entries(enTelefono).map(([n,b])=>`FILE ${b} ${n}`).join('\n')};
-  const rutas=args.slice(2);let t='FREE 90\n';for(const r of rutas){const n=r.split('/').pop();t+=(enTelefono[n]?'SKIP ':'OK ')+n+'\n';enTelefono[n]=fs.statSync(r).size;}return {codigo:0,texto:t};};
+  const rutas=args.slice(2);let t='FREE 90\n';for(const r of rutas){const n=r.split(/[\\/]/).pop();t+=(enTelefono[n]?'SKIP ':'OK ')+n+'\n';enTelefono[n]=fs.statSync(r).size;}return {codigo:0,texto:t};};
  const v=new VideosNativa({ayudante:'/x/iphonecam-push',archivoAuto:resolve(d,'auto.json'),correr});
  assert.equal(v.auto,true);
  const lista=listarVideos(d);assert.equal(v.estaEnIphone(lista[0]),null);
  await v.consultar();assert.deepEqual(llamadas[0],['--list',APP_IPHONE,CARPETA_IPHONE]);
  assert.equal(v.estaEnIphone(lista.find(x=>x.nombre==='a.mp4')),true);assert.equal(v.estaEnIphone(lista.find(x=>x.nombre==='b.mp4')),false);
  await v.vigilar([{carpeta:d,grabando:false}]);
- assert.deepEqual(llamadas[1].slice(0,2),[APP_IPHONE,CARPETA_IPHONE]);assert.deepEqual(llamadas[1].slice(2).map(r=>r.split('/').pop()),['b.mp4']);
+ assert.deepEqual(llamadas[1].slice(0,2),[APP_IPHONE,CARPETA_IPHONE]);assert.deepEqual(llamadas[1].slice(2).map(r=>r.split(/[\\/]/).pop()),['b.mp4']);
  await v.vigilar([{carpeta:d,grabando:false}]);assert.equal(llamadas.length,2,'nada más que copiar');
  // grabando: el más nuevo no se copia
  video(d,'c.mp4',9,0);await v.vigilar([{carpeta:d,grabando:true}]);assert.equal(llamadas.length,2);

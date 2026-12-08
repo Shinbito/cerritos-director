@@ -38,8 +38,7 @@ try {
   await page.evaluate(()=>document.querySelector('.editor-clip').close());
   for(const diseno of ['A','B']) {
    await page.select('#disenoRepeticion',diseno);
-   await click('.clip .emitir-clip');await page.waitForSelector('.preview-clip[open]');await foto('al-aire-'+diseno);
-   await click('.preview-clip > button');
+   await click('.clip .emitir-clip');await page.waitForSelector('#pantallaPreparar[data-diseno="'+diseno+'"]');await foto('al-aire-'+diseno);
   }
   await click('#highlight');await texto('#highlightEstado','Highlight listo');await foto('highlight');
   await click('.ajustes summary');await page.evaluate(()=>document.querySelector('.ajustes').scrollIntoView({block:'start'}));await foto('ajustes');

@@ -147,8 +147,8 @@ function leerEstado(){try{const s=JSON.parse(fs.readFileSync(ESTADO(),'utf8'));
 function guardarEstado(w){try{const b=w.getNormalBounds();fs.writeFileSync(ESTADO(),JSON.stringify({...b,maximized:w.isMaximized()}));}catch{}}
 function opcionesVentana(extra){return {title:'Cerritos Director',icon:ICONO,autoHideMenuBar:true,backgroundColor:'#0d1117',
  webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,spellcheck:false,preload:path.join(__dirname,'preload.cjs')},...extra};}
-// Ventana de YouTube: si hay otra pantalla se abre en ella, a todo su tamaño.
-function lugarVentana(url){const base={width:1280,height:860};try{if(new URL(url).pathname!=='/youtube-ventana'||!ventana||ventana.isDestroyed())return base;
+// Ventanas de YouTube y del VAR: si hay otra pantalla se abre en ella, a todo su tamaño.
+function lugarVentana(url){const base={width:1280,height:860};try{if(!['/youtube-ventana','/var-ventana'].includes(new URL(url).pathname)||!ventana||ventana.isDestroyed())return base;
  const aqui=screen.getDisplayMatching(ventana.getBounds()).id,otra=screen.getAllDisplays().find(d=>d.id!==aqui);return otra?{...otra.workArea}:base;}catch{return base;}}
 function protegerContenido(wc){
  // ventanas que abre la interfaz (VAR, planilla "↗ Ventana", MP4): ventana de la app; lo externo, al navegador del sistema
