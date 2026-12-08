@@ -1,5 +1,6 @@
 ﻿import {unirCamaras} from '/camaras-modelo.mjs';
 import {iniciarPanelCamaras} from '/camaras-panel.mjs';
+import {iniciarPanelIphone} from '/iphone-vista.mjs';
 import {crearAjustesCamara} from '/camara-ajustes-vista.mjs';
 import {crearDemoApi} from '/demo-api.mjs';
 import {estadoCabina,textoContexto} from '/cabina.mjs';
@@ -32,7 +33,7 @@ function error(e) {
 }
 
 async function api(url, datos) {
-  if(apiDemo)return apiDemo(url,datos);
+  if(apiDemo){const r=await apiDemo(url,datos);if(url==='/grabacion/orden')refrescarYa();return r;}
   const r = await fetch(url, datos === undefined ? {signal:AbortSignal.timeout(30000)} : {  // 16-11: 5 s era poco con el PC cargado (la mesa daba "signal timed out")
     signal: AbortSignal.timeout(120000), method: 'POST', headers: {'X-Cerritos': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(datos)
   });
@@ -40,6 +41,8 @@ async function api(url, datos) {
   let json;
   try {json = JSON.parse(texto);} catch {json = {ok: r.ok, error: r.ok ? null : texto};}
   if (!r.ok || json?.error) throw Error(json.error || 'No se pudo completar la acción.');
+  // Grabar/detener: el estado se vuelve a leer al tiro (si no, el botón tardaba hasta 1,5 s en cambiar).
+  if (url === '/grabacion/orden') refrescarYa();
   return json;
 }
 
@@ -60,6 +63,7 @@ const visorVar = iniciarRevisionVar({api, error, puedeEmitir:()=>controlDisponib
   partido: () => datosPartido, configurar: configurarVar, duracion: () => +$('segundosVar').value});
 
 const panelCamaras = iniciarPanelCamaras({api, error});
+const panelIphone = iniciarPanelIphone({api, error});
 function vistaVar(ver) {
   if(ver)cambiarPestana('vivo');
   if (ver) visorVar.abrir().catch(error); else visorVar.cerrar();
@@ -67,19 +71,21 @@ function vistaVar(ver) {
   $('verDirector').classList.toggle('on', !ver);
 }
 function cambiarPestana(vista){
- for(const [nombre,id,boton] of [['vivo','panelVivo','verDirector'],['youtube','panelYoutube','verYoutube'],['highlight','panelHighlight','verHighlight'],['camaras','panelCamaras','verCamaras']]){const activo=vista===nombre;$(id).hidden=!activo;$(boton).classList.toggle('on',activo);$(boton).setAttribute('aria-pressed',String(activo));}
+ for(const [nombre,id,boton] of [['vivo','panelVivo','verDirector'],['youtube','panelYoutube','verYoutube'],['highlight','panelHighlight','verHighlight'],['camaras','panelCamaras','verCamaras'],['iphone','panelIphone','verIphone']]){const activo=vista===nombre;$(id).hidden=!activo;$(boton).classList.toggle('on',activo);$(boton).setAttribute('aria-pressed',String(activo));}
  $('estructura').classList.toggle('postproduccion',vista!=='vivo');
  if(vista!=='youtube')$('panelYoutube').querySelectorAll('video').forEach(v=>v.pause());
  panelCamaras.mostrar(vista==='camaras');
- // Recargar la página mantiene la pestaña (#youtube, #highlight, #camaras).
+ panelIphone.mostrar(vista==='iphone');
+ // Recargar la página mantiene la pestaña (#youtube, #highlight, #camaras, #iphone).
  history.replaceState(null,'',vista==='vivo'?location.pathname+location.search:'#'+vista);
 }
 $('verDirector').onclick = () => {cambiarPestana('vivo');vistaVar(false);};
 $('verYoutube').onclick = () => {vistaVar(false);cambiarPestana('youtube');};
 $('verHighlight').onclick = () => {vistaVar(false);cambiarPestana('highlight');};
 $('verCamaras').onclick = () => {vistaVar(false);cambiarPestana('camaras');};
+$('verIphone').onclick = () => {vistaVar(false);cambiarPestana('iphone');};
 $('verVar').onclick = () => vistaVar(true);
-if(['#youtube','#highlight','#camaras'].includes(location.hash))cambiarPestana(location.hash.slice(1));
+if(['#youtube','#highlight','#camaras','#iphone'].includes(location.hash))cambiarPestana(location.hash.slice(1));
 $('verPlanilla').onclick = () => {
   const oculta = $('estructura').classList.toggle('sin-planilla');
   $('verPlanilla').setAttribute('aria-pressed', String(!oculta));
@@ -177,8 +183,9 @@ function pintarCamaras() {
     const b = boton(k?.alAire ? 'AL AIRE' : 'AL AIRE (' + (i + 1) + ')', () => api('/control/director/cortar?id=' + encodeURIComponent(k.id), {}));
     b.className='boton-aire';b.disabled = !controlDisponible || !c.conectado || !k || !!k.alAire || !ultimo.obs || ultimo.flujo?.fase !== 'normal'; acciones.append(b);
     if (c.puerto) {
-      const rec = boton(c.grabando ? 'Pausar cámara' : 'Grabar cámara', () =>
-        api('/grabacion/orden', {orden: c.grabando ? 'pausar' : 'grabar', puerto: c.puerto}));
+      const rec = boton(c.grabando ? 'Pausar cámara' : 'Grabar cámara', () => {
+        rec.textContent = c.grabando ? 'Pausando…' : '● Grabando…'; rec.disabled = true;  // cambia al instante
+        return api('/grabacion/orden', {orden: c.grabando ? 'pausar' : 'grabar', puerto: c.puerto}).finally(() => {acciones.dataset.firma = ''; rec.disabled = false;});});
       rec.disabled = !controlDisponible || !c.conectado || ultimo.flujo?.fase !== 'normal'; acciones.append(rec);
     }
     if (c.puerto && c.nativa && !demo) { const aj = boton('⚙ Ajustes', () => ajustesCamara.abrir(c)); aj.title = 'Resolución, fps, calidad de grabación, formato y sonido de esta cámara'; acciones.append(aj); }
@@ -229,7 +236,11 @@ function conexiones(fallo=false) {
 }
 
 
+let proximoTick = null, enTick = false, otraVez = false;
+// Lee el estado ahora, sin esperar la vuelta de 1,5 s (después de grabar/detener).
+function refrescarYa() {if (enTick) {otraVez = true; return;} clearTimeout(proximoTick); tick();}
 async function tick() {
+  enTick = true;
   try {
     ultimo = await api('/estado');
     if(demo)director=ultimo.director;
@@ -272,9 +283,11 @@ async function tick() {
      $('gimbalSalida').textContent = g.texto || ''; $('gimbalSalida').classList.toggle('rec', g.salida === 'iphone' && !g.conectado);
      document.querySelectorAll('[data-gimbal-detener]').forEach(b => {b.textContent = g.detenido ? 'Reanudar gimbal' : 'Detener gimbal'; b.classList.toggle('on', !!g.detenido);});}
     panelCamaras.actualizar(ultimo);
+    panelIphone.actualizar(ultimo);
     document.querySelectorAll('[data-auto]').forEach(b => b.classList.toggle('on', ultimo.auto[b.dataset.auto]));
   } catch (e) {$('conexion').textContent = 'Sin respuesta del control: ' + e.message; conexiones(true);$('autoDirector').disabled=true;pintarCamaras();}
-  setTimeout(tick, document.hidden ? 5000 : 1500);
+  enTick = false; clearTimeout(proximoTick);
+  proximoTick = setTimeout(tick, otraVez ? 0 : document.hidden ? 5000 : 1500); otraVez = false;
 }
 tick();
 if(new URLSearchParams(location.search).has('var'))visorVar.abrir().catch(error);

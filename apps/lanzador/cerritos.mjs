@@ -25,7 +25,9 @@ import {leerCronometro} from './cronometro.mjs';import {AvisoTransmision} from '
 import {perfilesModelo,argumentosModelo} from '../gimbal-director/live/perfiles_modelo.mjs';
 import {MODOS_SEGUIMIENTO} from '../gimbal-director/live/modo_seguimiento.mjs';
 import {leerSalida,guardarSalida,usarBle,argsReceptor,indicadorGimbal} from './gimbal-salida.mjs';
+import {VideosNativa,rutaAyudante,listarVideos,mensaje as mensajeVideos} from './videos-nativa.mjs';
 import {leerFuente,guardarFuente,usaApp,usaNativa,rutaCamaraNativa,parsearNativas,argsNativa,indicadorFuente,NOMBRES_FUENTE} from './camaras-fuente.mjs';
+import {CamarasIgnoradas} from './camaras-ignoradas.mjs';
 import {matarTodos} from './procesos.mjs';import {limpiarPerfilesViejos} from './diseno.mjs';
 // El seguimiento IA usa onnxruntime-node, que no trae binario para Mac Intel. Si no carga, el Director funciona sin IA.
 let rutaModelo=null,iaError=null;try{({rutaModelo}=await import('../gimbal-director/live/detector.mjs'));}catch(e){iaError=String(e.message).split('\n')[0];}
@@ -54,6 +56,7 @@ const LOCAL_DIR=resolve(process.env.CERRITOS_LOCAL_DIR||resolve(dirname(fileURLT
 liga.archivoLocal=resolve(LOCAL_DIR,'planilla-extras.json');if(fs.existsSync(liga.archivoLocal))try{liga.extras=JSON.parse(fs.readFileSync(liga.archivoLocal,'utf8'));}catch{console.error('Planilla local dañada: se conserva el archivo. Revisa planilla-extras.json.');liga.archivoLocal=null;}
 const PELOTA_CLIPS=new PelotaClips();
 const ASIGNACIONES=new Asignaciones(resolve(LOCAL_DIR,'camaras.json'));
+const IGNORADAS=new CamarasIgnoradas(resolve(LOCAL_DIR,'camaras-ignoradas.json'));
 const CONFIG_DIRECTOR=resolve(LOCAL_DIR,'director-camaras.json');
 // Modo del seguimiento del gimbal (preciso | suave): se guarda aqui y se pasa al gimbal y al director; cambia en vivo.
 const ARCHIVO_MODO=resolve(LOCAL_DIR,'seguimiento.json');
@@ -64,6 +67,7 @@ async function cambiarModoSeguimiento(m){if(!MODOS_SEGUIMIENTO.includes(m))throw
  await Promise.all([[8095,'gimbal'],[8096,'director']].filter(([,n])=>hijos.has(n)).map(([p,n])=>fetch(`http://127.0.0.1:${p}/seguimiento/modo?m=${m}`,{method:'POST',headers:{'X-Cerritos':'1',...cabecerasControl()},signal:AbortSignal.timeout(1500)}).then(r=>{if(!r.ok)log(n+': no acepto el modo '+m);}).catch(()=>log(n+': no respondio al cambio de modo'))));}
 // Salida del gimbal: 'ble' (Bluetooth del PC, como antes) | 'iphone' (por el cable USB al iPhone del gimbal). CCAM-GIMBAL.md
 // Cámaras iPhone: app Cerritos Cámara por USB (como siempre) y/o cámara nativa de macOS (camaras-fuente.mjs).
+const VIDEOS_NATIVA=new VideosNativa({ayudante:process.platform==='darwin'?rutaAyudante(APPS):null,archivoAuto:resolve(LOCAL_DIR,'copia-iphone.json'),log:t=>log(t)});
 const CAMARA_NATIVA=rutaCamaraNativa(APPS),ARCHIVO_FUENTE=resolve(LOCAL_DIR,'camaras-fuente.json');let fuenteCamaras=leerFuente(ARCHIVO_FUENTE,process.env),nativas=new Set(),conteoCamaras={app:0,nativas:0};
 async function cambiarFuenteCamaras(f){fs.mkdirSync(LOCAL_DIR,{recursive:true});guardarFuente(ARCHIVO_FUENTE,f);fuenteCamaras=f;log('cámaras iPhone: '+NOMBRES_FUENTE[f]);}
 const ARCHIVO_SALIDA=resolve(LOCAL_DIR,'gimbal-salida.json');let salidaGimbal=leerSalida(ARCHIVO_SALIDA,process.env),estadoSalida=null;
@@ -94,7 +98,8 @@ function pararTodo(){for(const n of [...hijos.keys()])parar(n);try{EDITOR_LINEA?
 const abierto=puerto=>new Promise(r=>{const s=net.createConnection({host:'127.0.0.1',port:puerto});s.on('connect',()=>{s.destroy();r(true);});s.on('error',()=>r(false));s.setTimeout(800,()=>{s.destroy();r(false);});});
 const listarApp=()=>new Promise(r=>{try{execFile(PY,[RECEPTOR,'--listar'],{windowsHide:true,timeout:15000},(e,out)=>r(((out||'').match(/^[0-9A-Fa-f-]{20,}/gm))||[]));}catch{r([]);}});
 const listarNativas=()=>new Promise(r=>{if(!usaNativa(fuenteCamaras)||!CAMARA_NATIVA)return r([]);try{execFile(CAMARA_NATIVA,['--listar'],{timeout:15000},(e,out)=>r(parsearNativas(out)));}catch{r([]);}});
-const listar=async()=>{const [a,n]=await Promise.all([usaApp(fuenteCamaras)?listarApp():[],listarNativas()]);nativas=new Set(n.map(d=>d.udid));conteoCamaras={app:a.length,nativas:n.length};return [...a,...n];};
+// Las cámaras ignoradas (botón «Ignorar esta cámara») no se cuentan ni se conectan.
+const listar=async()=>{const [a0,n0]=await Promise.all([usaApp(fuenteCamaras)?listarApp():[],listarNativas()]),a=IGNORADAS.filtrar(a0),n=IGNORADAS.filtrar(n0);nativas=new Set(n.map(d=>d.udid));conteoCamaras={app:a.length,nativas:n.length};return [...a,...n];};
 // Solo se cierran los procesos hijos de esta ventana; otras ramas pueden estar trabajando.
 const receptoresAjenos=new Map();
 async function vigilarIphones(){while(true){const ahora=await listar(),antes=JSON.stringify(ASIGNACIONES.lista());
@@ -274,7 +279,7 @@ http.createServer(async (q,r)=>{
  if(await atenderClips(q,r,{...PRODUCCION,bibliotecaFixture:id=>COMPLETOS.trabajos.get(String(id))?.b}))return;
  if(await atenderCompleto(q,r,{completos:COMPLETOS,oauth:YOUTUBE,abrir:abrirNavegador,editor:EDITOR_LINEA,vivo:YT_VIVO,obs:OBS_CLI.conectado?pedirCli:null}))return;
  if(q.method==='GET'&&/^\/fuentes\/[A-Za-z0-9_-]+\.woff2$/.test(q.url)){const f=new URL('.'+q.url,import.meta.url);if(!fs.existsSync(f)){r.writeHead(404);return r.end();}r.writeHead(200,{'Content-Type':'font/woff2','Cache-Control':'max-age=86400'});return r.end(fs.readFileSync(f));}
- if(q.method==='GET'&&['/tiempo-planilla.mjs','/en-vivo-vista.mjs','/selector-fecha.mjs','/goles-linea.mjs','/highlight-auto.mjs','/goles.mjs','/importacion-vista.mjs','/linea-vista.mjs','/linea-modelo.mjs','/marcador-estado.mjs','/linea.css','/partes-modelo.mjs','/camaras-panel.mjs','/camara-ajustes-vista.mjs','/camaras-modelo.mjs','/completo-vista.mjs','/planilla-visual.css','/planilla-panel.css','/planilla-sitio.css','/preview-repeticion.mjs','/demo-api.mjs','/cabina.mjs','/angulos.mjs','/planilla-vista.mjs','/fuentes.css','/director.mjs','/director.css','/vista.mjs','/clips-vista.mjs','/editor-clips.mjs','/reproductor.mjs','/seguimiento.mjs','/var-vista.mjs'].includes(q.url)){r.writeHead(200,{'Content-Type':q.url.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return r.end(fs.readFileSync(new URL('.'+q.url,import.meta.url)));}
+ if(q.method==='GET'&&['/tiempo-planilla.mjs','/en-vivo-vista.mjs','/selector-fecha.mjs','/goles-linea.mjs','/highlight-auto.mjs','/goles.mjs','/importacion-vista.mjs','/linea-vista.mjs','/linea-modelo.mjs','/marcador-estado.mjs','/linea.css','/partes-modelo.mjs','/camaras-panel.mjs','/camara-videos-vista.mjs','/iphone-vista.mjs','/camara-ajustes-vista.mjs','/camaras-modelo.mjs','/completo-vista.mjs','/planilla-visual.css','/planilla-panel.css','/planilla-sitio.css','/preview-repeticion.mjs','/demo-api.mjs','/cabina.mjs','/angulos.mjs','/planilla-vista.mjs','/fuentes.css','/director.mjs','/director.css','/vista.mjs','/clips-vista.mjs','/editor-clips.mjs','/reproductor.mjs','/seguimiento.mjs','/var-vista.mjs'].includes(q.url)){r.writeHead(200,{'Content-Type':q.url.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return r.end(fs.readFileSync(new URL('.'+q.url,import.meta.url)));}
  if(await VIVO.atender(q,r))return;
  if(await atenderEnVivo(q,r,{envivo:ENVIVO}))return;
  if(await atenderAuth(q,r,{google:GOOGLE,liga,abrir:abrirNavegador,flujo:FLUJO}))return;
@@ -282,7 +287,7 @@ http.createServer(async (q,r)=>{
  if(await atenderVar(q,r,{flujo:FLUJO,config:configVar}))return;
  if(q.url.startsWith('/estado')){const [g,d]=await Promise.all([abierto(8095),abierto(8096)]);
   r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,modoSeguimiento,gimbalSalida:indicadorGimbal(salidaGimbal,estadoSalida),camarasFuente:indicadorFuente(fuenteCamaras,{puente:CAMARA_NATIVA,nativas:conteoCamaras.nativas,app:conteoCamaras.app}),ia:iaError?IA_NO_DISPONIBLE:null,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
-   var:[...hijos.keys()].filter(n=>n.startsWith('VAR ')).length,auto,errorLiga:partidoErr,partido:partidoErr?'página de la liga no responde: '+partidoErr:textoPartido(partido),grabando:CAMARAS.estados.some(c=>c.grabando),asignaciones:ASIGNACIONES.lista(),camaras:CAMARAS.estados,grabacion:{deseado:GRABACION.deseado(),motivo:GRABACION.motivo},flujo:FLUJO.resumen(),sesion:liga.estadoSesion(),registro,obsGrabacion:GRAB_OBS.resumen(),enVivo:ENVIVO.estado(),varMin:configVar.minutos,datosPartido:partido||liga.actual}));}
+   var:[...hijos.keys()].filter(n=>n.startsWith('VAR ')).length,auto,errorLiga:partidoErr,partido:partidoErr?'página de la liga no responde: '+partidoErr:textoPartido(partido),grabando:CAMARAS.estados.some(c=>c.grabando),asignaciones:ASIGNACIONES.lista(),camarasIgnoradas:IGNORADAS.lista(),camaras:CAMARAS.estados,grabacion:{deseado:GRABACION.deseado(),motivo:GRABACION.motivo},flujo:FLUJO.resumen(),sesion:liga.estadoSesion(),registro,obsGrabacion:GRAB_OBS.resumen(),enVivo:ENVIVO.estado(),varMin:configVar.minutos,datosPartido:partido||liga.actual}));}
  // VAR: pagina, lista de clips, videos (con Range), sacar clip, abrir carpeta
  if(q.url==='/var'||q.url.startsWith('/var?')){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return r.end('<meta http-equiv="refresh" content="0;url=/?var=1">');}
  if(q.url.startsWith('/var/lista')){r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify(VAR.listarClips()));}
@@ -295,6 +300,24 @@ http.createServer(async (q,r)=>{
   const sp=new URL(q.url,'http://x').searchParams;for(const k of ['grabar','var'])if(sp.has(k))auto[k]=sp.get(k)==='1';
   if(!auto.grabar&&PARTIDO.fixture){log('grabación automática apagada (el iPhone sigue como está)');PARTIDO.soltar();}
   log(`automático: grabar ${auto.grabar?'sí':'no'} · VAR ${auto.var?'sí':'no'}`);r.writeHead(200);return r.end('ok');}
+ // Videos de una cámara nativa: lista en el Mac, copia al iPhone por cable (VLC › Cerritos), copia automática.
+ if(q.url.startsWith('/camaras/videos')){const u=new URL(q.url,'http://x'),p=+u.searchParams.get('puerto');const j=(c,o)=>{r.writeHead(c,{'Content-Type':'application/json'});r.end(JSON.stringify(o));};
+  try{let d={};if(q.method==='POST'){let raw='';for await(const b of q){raw+=b;if(raw.length>20000)return j(413,{error:'Solicitud demasiado grande.'});}d=raw?JSON.parse(raw):{};}
+   if(q.method==='POST'&&u.pathname==='/camaras/videos/auto')return j(200,{auto:VIDEOS_NATIVA.ponerAuto(d.auto)});
+   const c=CAMARAS.estados?.find(c=>c.puerto===p&&c.nativa&&c.carpeta);if(!c)return j(404,{error:'Esa cámara no es nativa o no está conectada.'});
+   const videos=listarVideos(c.carpeta,{grabando:c.grabando});
+   // Reproductor de la pestaña iPhone (con Range). Sólo nombres de la lista: nunca una ruta que venga de afuera.
+   if(q.method==='GET'&&u.pathname==='/camaras/videos/archivo'){const v=videos.find(v=>v.nombre===u.searchParams.get('nombre'));if(!v){r.writeHead(404);return r.end();}return servirVideo(q,r,resolve(c.carpeta,v.nombre));}
+   if(q.method==='GET'&&u.pathname==='/camaras/videos')return j(200,{...VIDEOS_NATIVA.resumen(videos.slice(0,50)),total:videos.length,carpeta:c.carpeta});
+   if(q.method!=='POST')return j(405,{error:'Método no permitido.'});
+   if(u.pathname==='/camaras/videos/iphone'){const x=await VIDEOS_NATIVA.consultar();return j(200,{estado:x.estado,mensaje:mensajeVideos(x)});}
+   if(u.pathname==='/camaras/videos/abrir'){const v=d.nombre?videos.find(v=>v.nombre===d.nombre):null;if(d.nombre&&!v)return j(404,{error:'Ese video ya no está.'});
+    execFile('open',v?[...(d.finder?['-R']:[]),resolve(c.carpeta,v.nombre)]:[c.carpeta],()=>{});return j(200,{ok:true});}
+   if(u.pathname==='/camaras/videos/copiar'){const elegidos=Array.isArray(d.nombres)?videos.filter(v=>d.nombres.includes(v.nombre)):videos.filter(v=>VIDEOS_NATIVA.estaEnIphone(v)!==true);
+    const listos=elegidos.filter(v=>!v.en_curso);if(!listos.length)return j(400,{error:elegidos.length?'Ese video se está grabando todavía.':'No hay videos para copiar.'});
+    VIDEOS_NATIVA.copiar(listos.map(v=>resolve(c.carpeta,v.nombre))).catch(e=>log('Copia al iPhone: '+e.message));return j(202,{ok:true,copiando:listos.length});}
+   return j(404,{error:'Ruta desconocida.'});}
+  catch(e){return j(409,{error:e.message});}}
  // Ajustes de una cámara nativa (menú ⚙ de la cabina): se pasan tal cual a su puente.
  if(q.url.startsWith('/camaras/ajustes?')){const p=+new URL(q.url,'http://x').searchParams.get('puerto');const j=(c,o)=>{r.writeHead(c,{'Content-Type':'application/json'});r.end(JSON.stringify(o));};
   if(!CAMARAS.estados?.some(c=>c.puerto===p&&c.nativa))return j(404,{error:'Esa cámara no es nativa o no está conectada.'});
@@ -302,6 +325,15 @@ http.createServer(async (q,r)=>{
    const x=await fetch(`http://127.0.0.1:${p}/ajustes`,{method:q.method==='POST'?'POST':'GET',headers:{...cabecerasControl(),'X-Cerritos':'1','Content-Type':'application/json'},body:q.method==='POST'?raw:undefined,signal:AbortSignal.timeout(4000)});
    if(q.method==='POST'&&x.ok)log('Ajustes de cámara '+p+': '+raw);r.writeHead(x.status,{'Content-Type':'application/json'});return r.end(await x.text());}
   catch(e){return j(502,{error:'La cámara no responde: '+e.message});}}
+ // Ignorar una cámara o volver a usarla: {udid, ignorar}. Al ignorarla se corta su receptor de inmediato.
+ if(q.method==='POST'&&q.url==='/camaras/ignorar'&&q.headers['x-cerritos']==='1'){const j=(c,o)=>{r.writeHead(c,{'Content-Type':'application/json'});r.end(JSON.stringify(o));};
+  try{let raw='';for await(const b of q){raw+=b;if(raw.length>2000)return j(413,{error:'Solicitud demasiado grande.'});}
+   const {udid,ignorar}=JSON.parse(raw||'{}'),c=ASIGNACIONES.lista().find(c=>c.udid===udid);
+   if(ignorar&&c&&CAMARAS.estados?.some(e=>e.puerto===c.puerto&&e.grabando))return j(409,{error:'Esa cámara está grabando: detén la grabación antes de ignorarla.'});
+   const lista=IGNORADAS.poner(udid,!!ignorar);
+   if(ignorar&&c){const n='iPhone '+(c.puerto-8089);parar('VAR '+n);parar(n);ARRANQUE_VAR.olvidar('VAR '+n);ASIGNACIONES.conectadas.delete(udid);}
+   log((c?.nombre||udid)+(ignorar?': cámara ignorada (Cerritos no se conecta a ella).':': cámara en uso otra vez.'));
+   return j(200,{ignoradas:lista});}catch(e){return j(400,{error:e.message});}}
  if(q.method==='POST'&&q.url.startsWith('/camaras/fuente')&&q.headers['x-cerritos']==='1'){const f=new URL(q.url,'http://x').searchParams.get('f');
   try{await cambiarFuenteCamaras(f);r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({fuente:f}));}catch(e){r.writeHead(400);return r.end(e.message);}}
  if(q.method==='POST'&&q.url.startsWith('/gimbal/salida')){const s=new URL(q.url,'http://x').searchParams.get('s');
@@ -331,6 +363,7 @@ if(!process.argv.includes('--sin-dispositivos')){vigilarIphones();vigilarObs();}
 let leyendoPelota=false;setInterval(async()=>{if(leyendoPelota||!hijos.has('director'))return;leyendoPelota=true;try{const r=await fetch('http://127.0.0.1:8096/estado',{headers:cabecerasControl(),signal:AbortSignal.timeout(700)});if(r.ok){const d=await r.json();if(d.escenaPartido)camaraPartido=d.escena;PELOTA_CLIPS.observar(d.camaras,ASIGNACIONES.lista());}}catch{}finally{leyendoPelota=false;}},200);
 // Estado de los iPhones cada 1 s; cada 2 s el contexto del partido en vivo (al elegirlo, al reconectar un iPhone o al cambiar
 // de tiempo) para que cada video quede con el nombre del partido. La cabina muestra camaras[].contexto.
+setInterval(()=>VIDEOS_NATIVA.vigilar((CAMARAS.estados||[]).filter(c=>c.nativa&&c.carpeta)).catch(()=>{}),30000);
 let vueltaCamaras=0;setInterval(()=>CAMARAS.estado().then(()=>{if(vueltaCamaras++%2===0)return CAMARAS.sincronizarContexto();}).catch(e=>log('Contexto de los iPhones: '+e.message)),1000);
 for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{try{EDITOR_LINEA.cerrar();}catch{}COMPLETOS.cerrar();pararTodo();process.exit(0);});
 process.on('exit',pararTodo);

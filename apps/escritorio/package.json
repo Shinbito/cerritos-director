@@ -162,7 +162,7 @@
         {
           "from": "../camara-nativa/build",
           "to": "apps/camara-nativa",
-          "filter": ["camara-nativa"]
+          "filter": ["camara-nativa", "iphonecam-push"]
         },
         {
           "from": "../lanzador",

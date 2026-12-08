@@ -278,3 +278,51 @@ dialog.ajustes-camara { width: min(620px, 96vw); }
 .ajustes-grilla .ajustes-check { align-self: end; padding-bottom: 8px; }
 .ajustes-check input[type=radio], .ajustes-check input[type=checkbox] { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; display: inline-block; flex: none; accent-color: var(--oro); }
 @media (max-width: 760px) { .cam-config { grid-template-columns: 1fr; } }
+/* Videos grabados de la cámara nativa (copia al iPhone) */
+.videos-acciones .ajustes-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.videos-tabla { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.videos-tabla th { text-align: left; color: var(--suave); font-weight: normal; border-bottom: 1px solid var(--borde); padding: 4px 6px; }
+.videos-tabla td { border-bottom: 1px solid var(--borde); padding: 4px 6px; white-space: nowrap; }
+.videos-tabla .videos-nombre { white-space: normal; word-break: break-word; max-width: 320px; }
+.videos-tabla .videos-botones { text-align: right; }
+.videos-tabla .videos-botones button { min-height: 0; padding: 3px 8px; font-size: 12px; margin-left: 4px; }
+.videos-ok { color: #5fd38d; }
+.videos-falta { color: var(--oro); }
+button.grabando { background: #c0392b; color: #fff; }
+/* Pestaña iPhone (como iPhoneCam): Grabar y Videos */
+.iphone-caja .seccion-cabecera { gap: 16px; }
+.iphone-sub { display: flex; gap: 0; border: 1px solid var(--borde); border-radius: 6px; overflow: hidden; }
+.iphone-sub button { border: 0; border-radius: 0; min-width: 96px; }
+.iphone-sub button.on { background: var(--oro); color: #111; }
+.iphone-cam { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-left: auto; }
+.iphone-vivo { position: relative; aspect-ratio: 16/9; max-height: calc(100vh - 300px); width: 100%; background: #000; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.iphone-vivo img { width: 100%; height: 100%; object-fit: contain; }
+.iphone-vivo img:not([src]) { display: none; }
+.iphone-vivo span { color: var(--suave); padding: 20px; text-align: center; }
+.iphone-controles { display: flex; align-items: center; gap: 18px; margin: 14px 0 6px; flex-wrap: wrap; }
+.iphone-controles label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.iphone-rec { min-width: 140px; font-size: 16px; font-weight: 600; }
+.iphone-estado { font-variant-numeric: tabular-nums; color: var(--suave); }
+.iphone-estado.rec { color: #ff5b4d; font-weight: 600; }
+.iphone-split { --lista: 60%; display: grid; grid-template-columns: var(--lista) 8px 1fr; min-height: 360px; height: calc(100vh - 290px); margin-top: 8px; }
+.iphone-lista { overflow: auto; border: 1px solid var(--borde); border-radius: 6px; }
+.iphone-lista .videos-tabla { margin: 0; }
+.iphone-lista thead th { position: sticky; top: 0; background: var(--bg); }
+.iphone-lista tbody tr { cursor: pointer; }
+.iphone-lista tbody tr:hover { background: rgba(255,255,255,.04); }
+.iphone-lista tbody tr.viendo { background: rgba(212,175,55,.15); }
+.iphone-lista input[type=checkbox] { width: 15px; height: 15px; min-height: 0; margin: 0; accent-color: var(--oro); }
+.iphone-separador { cursor: col-resize; display: flex; justify-content: center; }
+.iphone-separador::after { content: ""; width: 2px; background: var(--borde); border-radius: 2px; }
+.iphone-separador:hover::after { background: var(--oro); }
+.iphone-player { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.iphone-player video { width: 100%; background: #000; border-radius: 6px; max-height: 70%; }
+.iphone-player p { word-break: break-word; margin: 0; }
+@media (max-width: 860px) { .iphone-split { grid-template-columns: 1fr; height: auto; } .iphone-separador { display: none; } }
+/* Botón Grabar/Detener de cada cámara (pestaña Cámaras) */
+.cam-grabar { display: flex; align-items: center; gap: 12px; margin: 8px 0; flex-wrap: wrap; }
+.cam-grabar p { margin: 0; }
+.cam-grabar button { min-width: 170px; font-weight: 600; }
+.cam-ignorar { margin: 4px 0 8px; }
+.cam-config.ignorada .cam-config-vista { opacity: .35; }
+.cam-config.ignorada [data-estado] { color: var(--suave, #999); font-style: italic; }

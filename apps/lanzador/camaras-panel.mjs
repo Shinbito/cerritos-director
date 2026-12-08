@@ -6,7 +6,8 @@
 import {montarAjustes} from './camara-ajustes-vista.mjs';
 
 // Texto de estado de una cámara para su tarjeta (exportado para probarlo).
-export function estadoCamara(c,vivo){
+export function estadoCamara(c,vivo,ignorada=false){
+ if(ignorada)return 'Ignorada: Cerritos no se conecta a esta cámara aunque el Mac la ofrezca';
  if(!vivo?.conectado)return c.conectado?'Conectada al Mac, sin imagen todavía':'Desconectada';
  const partes=['Con imagen'];
  if(vivo.ancho&&vivo.alto)partes.push(vivo.ancho+'×'+vivo.alto);
@@ -18,7 +19,7 @@ export const tipoCamara=vivo=>vivo?.nativa?'Cámara nativa (sin app)':'App Cerri
 
 export function iniciarPanelCamaras({api,error,panel=document.getElementById('panelCamaras')}){
  const lista=panel.querySelector('[data-cam-lista]'),aviso=panel.querySelector('[data-cam-aviso]'),guardar=panel.querySelector('[data-cam-guardar]');
- let datos=[],sucio=false,vivos=[],abierta=false,firma=null;
+ let datos=[],sucio=false,vivos=[],ignoradas=[],abierta=false,firma=null;
  const marcar=v=>{sucio=v;guardar.disabled=!v;aviso.textContent=v?'Hay cambios sin guardar.':'';};
 
  function tarjeta(c){
@@ -26,7 +27,7 @@ export function iniciarPanelCamaras({api,error,panel=document.getElementById('pa
   a.innerHTML=`<div class="cam-config-vista"><img alt=""></div>
    <div class="cam-config-datos">
     <div class="cam-config-cab"><b data-titulo></b><span class="etiqueta" data-tipo></span></div>
-    <p class="suave" data-estado role="status"></p>
+    <div class="cam-grabar"><button type="button" data-cam-grabar>● Grabar</button><p class="suave" data-estado role="status"></p></div>
     <div class="ajustes-grilla">
      <label>Nombre en la cabina<input name="nombre"></label>
      <label>Escena de OBS<input name="escena"></label>
@@ -34,7 +35,9 @@ export function iniciarPanelCamaras({api,error,panel=document.getElementById('pa
      <label class="ajustes-check"><input type="radio" name="gimbal"> Esta cámara va en el gimbal</label>
     </div>
     <p class="suave cam-config-id"></p>
+    <div class="cam-ignorar"><button type="button" data-cam-ignorar>Ignorar esta cámara</button></div>
     <details data-video><summary>Video y grabación</summary><div data-ajustes></div></details>
+    <p class="suave" data-videos>Grabar, últimos videos y copia al iPhone: pestaña <a href="#iphone" data-ir-iphone>iPhone</a>.</p>
     <p class="suave" data-video-app>Resolución y velocidad de esta cámara: en la app Cerritos Cámara del iPhone.</p>
    </div>`;
   const $=s=>a.querySelector(s);
@@ -50,15 +53,29 @@ export function iniciarPanelCamaras({api,error,panel=document.getElementById('pa
   $('[name=gimbal]').addEventListener('change',()=>{for(const r of lista.querySelectorAll('[name=gimbal]'))if(r!==$('[name=gimbal]'))r.checked=false;});
   let ajustes=null;
   $('[data-video]').addEventListener('toggle',()=>{if(!$('[data-video]').open||ajustes)return;ajustes=montarAjustes($('[data-ajustes]'),{api,puerto:c.puerto});ajustes.cargar().catch(e=>{ajustes=null;$('[data-ajustes]').textContent=e.message;});});
+  // Grabar/Detener sólo esta cámara (misma orden que el botón de su cuadro en la cabina).
+  $('[data-cam-grabar]').onclick=async()=>{const b=$('[data-cam-grabar]'),v=vivos.find(x=>x.puerto===c.puerto);const g=!!v?.grabando;b.disabled=true;b.dataset.ocupado='1';b.textContent=g?'● Grabar':'■ Detener grabación';b.classList.toggle('grabando',!g);
+   try{await api('/grabacion/orden',{orden:v?.grabando?'pausar':'grabar',puerto:c.puerto});}catch(e){error(e);}finally{b.dataset.ocupado='';b.disabled=false;}};
+  // Ignorar: Cerritos deja de conectarse a esta cámara (p. ej. un iPhone cercano que la Continuidad ofrece sin usarse).
+  $('[data-cam-ignorar]').onclick=async()=>{const b=$('[data-cam-ignorar]'),ign=ignoradas.includes(c.udid);
+   if(!ign&&!confirm('¿Ignorar «'+($('[name=nombre]').value||c.nombre)+'»?\nCerritos deja de conectarse a esta cámara hasta que pulses «Volver a usar».'))return;
+   b.disabled=true;try{const r=await api('/camaras/ignorar',{udid:c.udid,ignorar:!ign});ignoradas=r.ignoradas||[];pintarEstados();}catch(e){error(e);}finally{b.disabled=false;}};
+  $('[data-ir-iphone]').onclick=e=>{e.preventDefault();document.getElementById('verIphone')?.click();};
   return a;
  }
  function pintarEstados(){
   for(const a of lista.querySelectorAll('.cam-config')){
    const c=datos.find(d=>d.udid===a.dataset.udid),v=vivos.find(x=>x.puerto===+a.dataset.puerto);
-   a.querySelector('[data-estado]').textContent=estadoCamara(c||{},v);
+   const ign=ignoradas.includes(a.dataset.udid);a.classList.toggle('ignorada',ign);
+   a.querySelector('[data-estado]').textContent=estadoCamara(c||{},v,ign);
+   const bi=a.querySelector('[data-cam-ignorar]');bi.textContent=ign?'Volver a usar esta cámara':'Ignorar esta cámara';
+   bi.title=ign?'Cerritos vuelve a conectarse a esta cámara cuando el Mac la ofrezca':'Cerritos deja de conectarse a esta cámara (no la quita de macOS)';
+   a.querySelector('[data-cam-grabar]').hidden=ign;
    a.querySelector('[data-tipo]').textContent=tipoCamara(v);
    a.classList.toggle('sin-imagen',!v?.conectado);
-   const nativa=!!v?.nativa;a.querySelector('[data-video]').hidden=!nativa;a.querySelector('[data-video-app]').hidden=nativa||!v?.conectado;
+   const g=!!v?.grabando,bg=a.querySelector('[data-cam-grabar]');if(bg.dataset.ocupado!=='1'){bg.textContent=g?'■ Detener grabación':'● Grabar';bg.classList.toggle('grabando',g);
+   bg.title=g?'Detiene la grabación de esta cámara':'Empieza a grabar sólo esta cámara';if(!g&&!v?.conectado)bg.disabled=true;else bg.disabled=false;}
+   const nativa=!!v?.nativa;a.querySelector('[data-video]').hidden=!nativa;a.querySelector('[data-videos]').hidden=!nativa;a.querySelector('[data-video-app]').hidden=nativa||!v?.conectado;
    // La vista en vivo sólo mientras la pestaña está a la vista (cada una es un video abierto).
    const img=a.querySelector('img'),src=abierta&&v?.conectado?'/vivo/camara/'+a.dataset.puerto:'';
    if(src&&img.dataset.fallo===src)continue;
@@ -82,7 +99,7 @@ export function iniciarPanelCamaras({api,error,panel=document.getElementById('pa
   async mostrar(v){abierta=v;if(v)await cargar().catch(error);else pintarEstados();},
   // Se llama en cada vuelta del estado de la cabina.
   actualizar(ultimo){
-   vivos=ultimo?.camaras||[];
+   vivos=ultimo?.camaras||[];ignoradas=ultimo?.camarasIgnoradas||[];
    // Se vuelve a leer la lista sólo si cambiaron las cámaras conocidas (se conectó un iPhone nuevo), no en cada vuelta.
    const ahora=(ultimo?.asignaciones||[]).map(c=>c.udid).join(),cambio=firma!==null&&ahora!==firma;firma=ahora;
    if(!abierta)return;

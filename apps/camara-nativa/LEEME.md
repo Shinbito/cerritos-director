@@ -37,6 +37,17 @@ macOS no permite zoom en esta cámara.
 - Al arrancar, macOS demora entre 10 y 15 s en entregar la imagen.
 - La primera vez macOS pide permiso de cámara y micrófono para Cerritos.
 
+## Videos grabados y copia al iPhone
+Pestaña «iPhone» de la cabina (`../lanzador/iphone-vista.mjs`, servidor `videos-nativa.mjs`), igual que iPhoneCam:
+- **Grabar**: vista grande, Grabar/Detener con reloj, 30/60 fps y sonido, estado del iPhone. Varias nativas: selector.
+- **Videos**: últimos 50 videos (más nuevo arriba) con selección, reproductor al lado (separador arrastrable),
+  «Seleccionar los que faltan», «Copiar seleccionados al iPhone», «Revisar iPhone» y «Mostrar en Finder».
+- Copia por cable al iPhone con el ayudante `iphonecam-push` (de `../iphonecam`, se compila con `compilar.sh` si hay
+  `brew install libimobiledevice`). Queda en VLC › `Cerritos` (app Archivos). Deja 300 MB libres; si no cabe, avisa.
+- «Copiar solo al iPhone al terminar cada grabación» (encendida por defecto, se guarda en `local/copia-iphone.json`):
+  cada 30 s copia lo que falte, nunca el video que se está grabando. Sin iPhone reintenta al minuto; sin espacio, a los 5.
+- Rutas: `GET /camaras/videos?puerto=N`, `GET /camaras/videos/archivo?puerto=N&nombre=` (reproductor, con Range), `POST /camaras/videos/{iphone,copiar,abrir}?puerto=N`, `POST /camaras/videos/auto`.
+
 ## Sin probar todavía
 - Varios iPhones a la vez por Continuidad.
 - Un partido real con OBS.

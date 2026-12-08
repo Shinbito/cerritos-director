@@ -111,4 +111,17 @@ Módulos nuevos: transferencias.mjs, partido-media.mjs, youtube.mjs, partido-com
   gimbal, video de la nativa), gimbal (seguimiento, salida, detener) y modelo de detección. Esos botones salieron de la
   barra de arriba (queda solo «Detener gimbal»). Reemplaza camaras-vista.mjs (la ventana Asignar cámaras sin botón,
   que además cortaba el arranque de director.mjs con un error).
+- Grabar/detener sin demora: los botones cambian al hacer clic y `api('/grabacion/orden')` llama a `refrescarYa()` (antes el
+  botón esperaba la vuelta de 1,5 s). El puente nativo ya empezaba en el cuadro siguiente.
+- Pestaña «Cámaras»: cada tarjeta tiene «● Grabar / ■ Detener grabación» sólo para esa cámara (/grabacion/orden con puerto).
+- Pestaña «iPhone» (`iphone-vista.mjs` + `videos-nativa.mjs`), como la app iPhoneCam: Grabar (vista, reloj, fps, sonido) y
+  Videos (lista, reproductor, copia por cable a VLC › Cerritos, copia automática). Ver `../camara-nativa/LEEME.md`.
 - Desde una terminal la cámara no entrega cuadros (permiso de cámara de macOS): probar desde la app o un .app.
+
+## Ignorar una cámara (06-12-2026)
+- Botón «Ignorar esta cámara» en cada tarjeta de la pestaña Cámaras: Cerritos deja de conectarse a esa cámara aunque
+  macOS la siga ofreciendo (la Continuidad lista cualquier iPhone cercano con la misma cuenta, y el puente reintentaba
+  sin imagen). «Volver a usar esta cámara» la recupera. Se guarda en `local/camaras-ignoradas.json`.
+- `camaras-ignoradas.mjs` (filtra `listar()` en cerritos.mjs), ruta POST `/camaras/ignorar {udid, ignorar}` (corta el
+  receptor y el VAR al momento; no deja ignorar una cámara que está grabando), `/estado` trae `camarasIgnoradas`.
+- Probado en la demo; falta probar con el iPhone de Mati.

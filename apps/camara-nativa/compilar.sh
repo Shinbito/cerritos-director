@@ -9,4 +9,15 @@ swiftc -O main.swift -o build/camara-nativa -target "$(uname -m)-apple-macos14" 
   -framework AVFoundation -framework VideoToolbox -framework CoreMedia -framework CoreImage -framework Network \
   -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker Info.plist
 codesign --force --sign - build/camara-nativa
+# Ayudante de copia al iPhone por cable (videos grabados -> VLC › Cerritos). Necesita libimobiledevice (brew);
+# si no está, el puente funciona igual y la pestaña Cámaras avisa que falta.
+PREFIJO="$(brew --prefix 2>/dev/null || echo /opt/homebrew)"
+if [ -f "$PREFIJO/include/libimobiledevice/libimobiledevice.h" ]; then
+  clang -O2 ../iphonecam/iphonecam-push.c -o build/iphonecam-push -mmacosx-version-min=14.0 \
+    -I"$PREFIJO/include" -L"$PREFIJO/lib" -limobiledevice-1.0 -lplist-2.0
+  codesign --force --sign - build/iphonecam-push
+  echo "Listo: $(pwd)/build/iphonecam-push"
+else
+  echo "Aviso: sin libimobiledevice (brew install libimobiledevice): no se compila la copia al iPhone."
+fi
 echo "Listo: $(pwd)/build/camara-nativa"
