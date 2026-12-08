@@ -87,8 +87,9 @@
         <p class="suave">Todo lo de las cámaras en un solo lugar: de dónde salen, cómo se llaman en OBS, cuál va en el gimbal, el video de cada una y la detección.</p>
       </div>
       <div class="caja" id="camarasFuenteCaja" hidden>
-        <h3>De dónde salen los iPhones</h3>
-        <div class="modelos" aria-label="Cámaras iPhone">
+        <h3>iPhones conectados</h3>
+        <div id="iphonesConectados" class="iphones-conectados" hidden></div>
+        <div class="modelos" id="camarasFuenteBotones" aria-label="Cámaras iPhone">
           <button data-fuente-camaras="app" title="Los iPhones mandan el video con la app Cerritos Cámara por el cable USB (como siempre)">App Cerritos Cámara</button>
           <button data-fuente-camaras="nativa" title="Sin app en el iPhone: macOS usa el iPhone como cámara (Cámara de Continuidad, misma cuenta de Apple). Graba en este Mac">Cámara nativa</button>
           <button data-fuente-camaras="ambas" title="Las dos listas juntas (un mismo iPhone por cable puede aparecer dos veces)">Las dos</button>
@@ -217,6 +218,8 @@
       <dt>?</dt><dd>Abrir esta ayuda</dd>
       <dt>Espacio / ← / →</dt><dd>En el reproductor: pausa y saltos de 5 segundos</dd>
       <dt>, / .</dt><dd>En el reproductor: retroceder / avanzar un cuadro</dd>
+      <dt>← / → en el VAR</dt><dd>Un cuadro atrás / adelante (mantener = cámara lenta); con Mayús, 5 segundos</dd>
+      <dt>Option + / − / 0</dt><dd>En el reproductor: acercar, alejar y quitar el zoom; con zoom, arrastra la imagen</dd>
       <dt>Esc</dt><dd>Cerrar un diálogo. Cerrar el VAR no lo resuelve.</dd>
     </dl>
     <form method="dialog"><button class="principal">Volver a la cabina</button></form>

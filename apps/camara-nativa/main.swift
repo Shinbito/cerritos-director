@@ -15,6 +15,7 @@
 
 import Foundation
 import AVFoundation
+import CoreMediaIO
 import VideoToolbox
 import CoreImage
 import CoreMedia
@@ -37,10 +38,23 @@ func ahora() -> Double { ProcessInfo.processInfo.systemUptime }   // reloj monó
 func esIphone(_ d: AVCaptureDevice) -> Bool {
     d.deviceType == .continuityCamera || d.modelID.hasPrefix("iPhone") || d.modelID.hasPrefix("iPad")
 }
+/// La PANTALLA de un iPhone por cable (lo mismo que usan OBS y QuickTime): no pide la misma cuenta de Apple ni app en
+/// el iPhone, y nada se guarda en el teléfono. macOS sólo las muestra si se le pide con esta propiedad.
+func permitirPantallas() {
+    var p = CMIOObjectPropertyAddress(mSelector: CMIOObjectPropertySelector(kCMIOHardwarePropertyAllowScreenCaptureDevices),
+                                      mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal),
+                                      mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
+    var si: UInt32 = 1
+    CMIOObjectSetPropertyData(CMIOObjectID(kCMIOObjectSystemObject), &p, 0, nil, UInt32(MemoryLayout<UInt32>.size), &si)
+}
+func esPantalla(_ d: AVCaptureDevice) -> Bool { d.modelID == "iOS Device" }
+let BUSCA_PANTALLAS = AVCaptureDevice.DiscoverySession(deviceTypes: [.external], mediaType: .muxed, position: .unspecified)
+func pantallasIphone() -> [AVCaptureDevice] { BUSCA_PANTALLAS.devices.filter(esPantalla) }
 func camarasIphone() -> [AVCaptureDevice] {
     AVCaptureDevice.DiscoverySession(deviceTypes: [.continuityCamera, .external], mediaType: .video, position: .unspecified)
         .devices.filter(esIphone)
 }
+permitirPantallas()
 /// El micrófono del mismo iPhone: comparte el identificador salvo los últimos caracteres (…01 cámara, …03 micrófono).
 func microfono(de cam: AVCaptureDevice) -> AVCaptureDevice? {
     let base = String(cam.uniqueID.dropLast(8))
@@ -51,6 +65,9 @@ func microfono(de cam: AVCaptureDevice) -> AVCaptureDevice? {
 
 if ARGS.contains("--listar") {
     for d in camarasIphone() { print("\(d.uniqueID) \(d.localizedName)") }
+    _ = pantallasIphone()
+    RunLoop.main.run(until: Date().addingTimeInterval(2.5))   // las pantallas aparecen un momento después de pedirlas
+    for d in pantallasIphone() { print("\(d.uniqueID) Pantalla de \(d.localizedName)") }
     exit(0)
 }
 
@@ -549,6 +566,8 @@ final class Camara: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
         AJUSTES = a
         cola.async { self.grabador.ajustes = a; self.jpeg.ponerCalidad(Double(a.vista) / 100) }
         guard let d = dispositivo else { return nil }
+        // La pantalla del iPhone no deja elegir formato ni fps: llega como la manda el teléfono.
+        if esPantalla(d) { fpsActivo = a.fps; grabador.invalidar(); log("pantalla del iPhone: formato fijo del teléfono"); return nil }
         let ok = d.formats.filter { soporta($0, a.fps) }
         guard let f = ok.first(where: { Camara.tam($0) == a.resolucion }) ?? ok.filter({ Camara.tam($0) == "1920x1080" }).first ?? ok.last else {
             return "esta cámara no permite \(a.fps) fps"

@@ -75,7 +75,7 @@ export function iniciarRevisionVar({api,error,activo,partido=()=>({}),configurar
   pestanas.replaceChildren();const archivos=[{archivo:actual.archivo,camara:actual.camara||actual.archivos[0]?.camara,fps:actual.fps},...actual.archivos.slice(1)];
   function elegir(i){
    const viejo=player.video;const restante=Number.isFinite(viejo.duration)?viejo.duration-viejo.currentTime:null,pausa=viejo.paused,vel=viejo.playbackRate;viejo.pause();indice=i;
-   player=crearReproductor({src:'/clips/archivo/'+encodeURIComponent(archivos[i].archivo),fps:archivos[i].fps||actual.fps});visor.replaceChildren(player.elemento);
+   player=crearReproductor({src:'/clips/archivo/'+encodeURIComponent(archivos[i].archivo),fps:archivos[i].fps||actual.fps,flechasCuadro:true});visor.replaceChildren(player.elemento);
    player.video.onloadedmetadata=()=>{if(restante!==null)player.video.currentTime=Math.max(0,player.video.duration-restante);player.video.playbackRate=vel;player.velocidad.value=String(vel);if(!pausa)player.video.play().catch(()=>{});};
    [...pestanas.children].forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',String(n===i));});
   }

@@ -22,7 +22,7 @@ export class Liga {
   this.goles=[];this.tarjetas=[];this.elegido=null;this.cambio=0;this.podio=[];this.archivoLocal=archivoLocal;this.extras=archivoLocal&&fs.existsSync(archivoLocal)?JSON.parse(fs.readFileSync(archivoLocal,'utf8')):{};
  }
  estadoSesion(){return {simulado:this.mock,conectado:!!this.#sesion,usuario:this.#sesion?.email||null,baseRealCompartida:!this.mock};}
- usarModo(simulado){if(typeof simulado!=='boolean')throw Error('Modo inválido.');this.logout();this.mock=simulado;this.fixtureElegido=null;if(simulado){const d=new Liga({mock:true});this.actual=d.actual;this.equipos=d.equipos;this.goles=[];this.tarjetas=[];this.elegido=null;}return this.estadoSesion();}
+ usarModo(simulado){if(typeof simulado!=='boolean')throw Error('Modo inválido.');this.logout();this.mock=simulado;this.fixtureElegido=null;if(simulado){const d=new Liga({mock:true});this.actual=d.actual;this.equipos=d.equipos;this.relojBase=0;this.relojDesde=null;this.goles=[];this.tarjetas=[];this.elegido=null;}return this.estadoSesion();}
  async aceptarSesion(tokens){
   if(!tokens.access_token||!tokens.refresh_token)throw Error('La sesión de Google está incompleta.');
   this.mock=false;const version=++this.#version;this.#guardarSesion({...tokens,usuario:{email:tokens.user?.email||''}});
@@ -40,7 +40,7 @@ export class Liga {
   return structuredClone({partido:copia.actual,planilla:{fixture_id:copia.actual.fixture_id,equipos:copia.equipos,goles:copia.goles,tarjetas:copia.tarjetas,podio:copia.podio}});
  }
  async elegirPartido(id){this.#acceso();if(this.mock){if(id!==null)this.#fixture(id);}else if(id!==null&&(!Number.isInteger(Number(id))||Number(id)<=0))throw Error('Fixture inválido.');const anterior=this.fixtureElegido;this.fixtureElegido=id===null?null:(this.mock?id:Number(id));try{return await this.partidoActual();}catch(e){this.fixtureElegido=anterior;throw e;}}
- async resetPrueba(fixture_id){this.#escritura();this.#fixture(fixture_id);if(!this.mock){if(!this.actual.es_prueba)throw Error('Solo se puede restablecer un partido PRUEBA APP.');await this.#http('prueba/reset','POST',{fixture_id,borrar:false});}this.goles=[];this.tarjetas=[];this.elegido=null;this.podio=[];this.actual.estado='sin_iniciar';delete this.extras[String(fixture_id)];if(this.archivoLocal)guardarJSON(this.archivoLocal,this.extras);return {ok:true};}
+ async resetPrueba(fixture_id){this.#escritura();this.#fixture(fixture_id);if(!this.mock){if(!this.actual.es_prueba)throw Error('Solo se puede restablecer un partido PRUEBA APP.');await this.#http('prueba/reset','POST',{fixture_id,borrar:false});}this.goles=[];this.tarjetas=[];this.elegido=null;this.podio=[];this.actual.estado='sin_iniciar';this.relojBase=0;this.relojDesde=null;delete this.actual.segundos_base;delete this.extras[String(fixture_id)];if(this.archivoLocal)guardarJSON(this.archivoLocal,this.extras);return {ok:true};}
  async registrarYoutube(p,video,titulo){this.#escritura();if(this.mock)return {ok:true,simulado:true};return this.#http('partido/youtube','POST',{fixture_id:p.fixture_id,youtube_id:video.id,titulo});}
  async login(email,clave){
   if(!email?.trim()||!clave)throw Error('Escribe correo y clave.');
@@ -56,7 +56,7 @@ export class Liga {
  #fixture(id){if(id!==this.actual.fixture_id)throw Error('El partido cambió. Actualiza la planilla.');}
  #jugador(id){for(const [equipo,e] of Object.entries(this.equipos)){const j=e.jugadores.find(j=>j.id===id);if(j)return {...j,equipo};}throw Error('Jugador fuera del plantel.');}
  #tiempo(minuto,periodo){if(minuto!=null&&(!Number.isInteger(minuto)||minuto<0||minuto>180))throw Error('Minuto inválido.');if(periodo!=null&&![1,2].includes(periodo))throw Error('Período inválido.');}
- async partidoActual(){this.#acceso();if(!this.mock){const d=await this.#http('partido'+(this.fixtureElegido===null?'':'?fixture_id='+encodeURIComponent(this.fixtureElegido)));if(!d)return null;this.#normalizar(d);}return structuredClone(this.actual);}
+ async partidoActual(){this.#acceso();if(!this.mock){const d=await this.#http('partido'+(this.fixtureElegido===null?'':'?fixture_id='+encodeURIComponent(this.fixtureElegido)));if(!d)return null;this.#normalizar(d);}const p=structuredClone(this.actual);if(this.mock)p.segundos=this.#relojSimulado();return p;}
  async plantel(fixture){this.#acceso();if(!this.mock)this.#normalizar(await this.#http('partido?fixture_id='+encodeURIComponent(fixture)));this.#fixture(fixture);const e=this.extras[String(fixture)]||{},equipos=structuredClone(this.equipos);for(const eq of Object.values(equipos))for(const j of eq.jugadores)Object.assign(j,e.jugadores?.[j.id]||{});return structuredClone({fixture_id:fixture,equipos,goles:this.goles,tarjetas:this.tarjetas,mvp:this.elegido,podio:this.podio,arqueros:e.arqueros||{},estado_partido:e.estado_partido||this.actual.estado_partido,marcador_manual:e.marcador_manual||null,campos_locales:!this.mock});}
  async gol({fixture_id,jugador_id=null,lado,asistencia_id=null,minuto=null,segundo=null,periodo=1,en_contra=false}){
   this.#escritura();this.#fixture(fixture_id);this.#tiempo(minuto,periodo);if(segundo!=null&&(!Number.isInteger(segundo)||segundo<0||segundo>59))throw Error('Segundo inválido.');const j=jugador_id?this.#jugador(jugador_id):null;if(!j&&!['local','visita'].includes(lado))throw Error('Elige el equipo del gol.');
@@ -110,11 +110,16 @@ export class Liga {
    if(accion==='var'&&!['local','visita'].includes(opciones.lado))throw Error('Elige el equipo que pide VAR.');
    if(accion==='resolver_var'&&typeof opciones.tenia_razon!=='boolean')throw Error('Indica si el equipo tenía razón en el VAR.');
    const d=await this.#http('cronometro','POST',{fixture_id:this.actual.fixture_id,accion,...(accion==='var'?{lado:opciones.lado}:{}),...(accion==='resolver_var'?{tenia_razon:opciones.tenia_razon}:{})});this.actual={...this.actual,...d.timer};return structuredClone(this.actual);}
-  if(this.actual.estado==='entretiempo'&&estado==='corriendo')this.actual.periodo=2;
+  // Reloj de la simulación: la liga real manda los segundos; aquí no los llevaba nadie y la planilla quedaba en 0:00.
+  // Se acumula lo corrido al salir de «corriendo» y cada tiempo parte de 0:00.
+  this.relojBase=this.#relojSimulado();this.relojDesde=estado==='corriendo'?this.ahora():null;
+  if(this.actual.estado==='entretiempo'&&estado==='corriendo'){this.actual.periodo=2;this.relojBase=0;}
+  this.actual.segundos_base=this.relojBase;
   // El campo de la visita es var_visitante_disponible (el de la liga real y el que lee la planilla), no var_visita_…
   if(estado==='var')this.actual.var_equipo_activo=opciones.lado||'local';else if(this.actual.estado==='var'&&typeof opciones.tenia_razon==='boolean'){this.actual['var_'+(this.actual.var_equipo_activo==='visita'?'visitante':'local')+'_disponible']=opciones.tenia_razon;this.actual.var_equipo_activo=null;}
   this.actual.estado=estado;this.actual.ultimo_cambio=String(++this.cambio);return this.partidoActual();
  }
+ #relojSimulado(){return Math.floor((this.relojBase||0)+(this.actual.estado==='corriendo'&&this.relojDesde?Math.max(0,(this.ahora()-this.relojDesde)/1000):0));}
  #guardarSesion(s){this.#sesion={access:s.access_token,refresh:s.refresh_token,email:s.usuario.email,vence:s.expires_at?(typeof s.expires_at==='number'?s.expires_at*1000:Date.parse(s.expires_at)):this.ahora()+(s.expires_in||3600)*1000};}
  async #renovar(){if(!this.#renovando)this.#renovando=(async()=>{const version=this.#version;const s=await this.#http('refrescar','POST',{refresh_token:this.#sesion.refresh},false);if(version!==this.#version)throw Error('La sesión se cerró.');this.#guardarSesion(s);})().finally(()=>this.#renovando=null);return this.#renovando;}
  async #http(ruta,method='GET',body,autenticado=true,reintentar=true){

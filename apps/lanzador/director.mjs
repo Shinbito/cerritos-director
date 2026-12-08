@@ -91,6 +91,28 @@ $('verPlanilla').onclick = () => {
   $('verPlanilla').setAttribute('aria-pressed', String(!oculta));
 };
 
+// «iPhones conectados»: una fila por iPhone con su estado y cómo entra al Director (app / cámara nativa / automático).
+let firmaIphones = null;
+function pintarIphonesConectados(filas) {
+  const caja = $('iphonesConectados'); caja.hidden = !filas; $('camarasFuenteBotones').hidden = !!filas;
+  if (!filas) return;
+  const firma = JSON.stringify(filas); if (firma === firmaIphones || caja.contains(document.activeElement)) return; firmaIphones = firma;
+  caja.replaceChildren();
+  if (!filas.length) { const p = document.createElement('p'); p.className = 'suave'; p.textContent = 'Ningún iPhone a la vista. Conéctalo por cable, desbloquéalo y acepta «Confiar».'; caja.append(p); return; }
+  for (const f of filas) {
+    const fila = document.createElement('div'); fila.className = 'iphone-conectado';
+    const nombre = document.createElement('strong'); nombre.textContent = f.nombre;
+    const estado = document.createElement('span'); estado.className = 'suave';
+    estado.textContent = [f.cable ? 'por cable' : 'sin cable (Continuidad)', f.cable ? (f.appAbierta ? 'app Cerritos Cámara abierta' : f.modo === 'auto' || f.modo === 'app' ? 'app cerrada' : '') : '', f.cable && !f.nativaDisponible ? 'sin cámara nativa ni pantalla por cable' : '',
+      f.usando === 'app' ? '→ usando la APP' : f.usando === 'nativa' ? (f.pantalla ? '→ usando la PANTALLA del iPhone (graba en el Mac)' : '→ usando la CÁMARA NATIVA') : '→ sin usar'].filter(Boolean).join(' · ');
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Cómo entra ' + f.nombre);
+    for (const [v, t] of f.cable ? [['auto', 'Automático (app si está abierta)'], ['app', 'App Cerritos Cámara'], ['nativa', f.pantalla ? 'Pantalla del iPhone (cable, graba en el Mac)' : 'Cámara nativa'], ['no', 'No usar']] : [['nativa', 'Cámara nativa'], ['no', 'No usar']]) sel.add(new Option(t, v));
+    sel.value = f.modo;
+    sel.onchange = () => api('/camaras/modo', {clave: f.clave, modo: sel.value}).then(() => { firmaIphones = null; }).catch(e => { sel.value = f.modo; error(e); });
+    fila.append(nombre, estado, sel); caja.append(fila);
+  }
+}
+
 async function pedirVar() {
   try {
     if (ultimo.flujo?.fase && ultimo.flujo.fase !== 'normal') {
@@ -277,6 +299,7 @@ async function tick() {
     document.querySelectorAll('[data-seguimiento]').forEach(b => b.classList.toggle('on', b.dataset.seguimiento === ultimo.modoSeguimiento));
     {const f = ultimo.camarasFuente; // cámaras iPhone: app por USB / cámara nativa del Mac (sólo se muestra en el Mac)
      $('camarasFuenteCaja').hidden = !f?.mac;
+     pintarIphonesConectados(ultimo.iphonesConectados);
      if (f) { document.querySelectorAll('[data-fuente-camaras]').forEach(b => b.classList.toggle('on', b.dataset.fuenteCamaras === f.fuente)); $('camarasFuente').textContent = f.texto || ''; $('camarasFuente').classList.toggle('rec', f.fuente !== 'app' && !f.disponible); }}
     {const g = ultimo.gimbalSalida || {}; // indicador: 'Gimbal vía iPhone: conectado · latencia X ms'
      document.querySelectorAll('[data-salida-gimbal]').forEach(b => b.classList.toggle('on', b.dataset.salidaGimbal === g.salida));

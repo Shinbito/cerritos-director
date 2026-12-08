@@ -160,6 +160,14 @@ function crearVentana(titulo){
  for(const ev of ['resize','move'])ventana.on(ev,()=>{clearTimeout(ventana._t);ventana._t=setTimeout(()=>ventana&&!ventana.isDestroyed()&&guardarEstado(ventana),400);});
  ventana.on('close',e=>{guardarEstado(ventana);if(!cerrando){e.preventDefault();cerrarConfirmando('ventana');}});
  ventana.once('ready-to-show',()=>{registro('ventana visible');ventana.show();ventana.focus();});
+ // Cmd/Ctrl + − 0: si hay un reproductor a la vista (VAR, recortes) acercan el VIDEO; si no, la ventana como siempre.
+ ventana.webContents.on('before-input-event',(ev,input)=>{
+  if(input.type!=='keyDown'||!(input.meta||input.control)||input.alt)return;
+  const k=['+','=','*','±'].includes(input.key)||['Equal','BracketRight','NumpadAdd'].includes(input.code)?'+':['-','_'].includes(input.key)||['Minus','Slash','NumpadSubtract'].includes(input.code)?'-':['0'].includes(input.key)?'0':null;
+  if(!k)return;ev.preventDefault();const wc=ventana.webContents;
+  wc.executeJavaScript('!!(window.__zoomVideo&&window.__zoomVideo('+JSON.stringify(k)+'))').catch(()=>false).then(hecho=>{
+   if(!hecho)wc.setZoomLevel(k==='0'?0:wc.getZoomLevel()+(k==='+'?.5:-.5));});
+ });
  ventana.loadURL(origen()+'/');
 }
 

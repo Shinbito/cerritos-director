@@ -26,6 +26,7 @@ import {perfilesModelo,argumentosModelo} from '../gimbal-director/live/perfiles_
 import {MODOS_SEGUIMIENTO} from '../gimbal-director/live/modo_seguimiento.mjs';
 import {leerSalida,guardarSalida,usarBle,argsReceptor,indicadorGimbal} from './gimbal-salida.mjs';
 import {VideosNativa,rutaAyudante,listarVideos,mensaje as mensajeVideos} from './videos-nativa.mjs';
+import {ModosIphone,resolverIphones,nombreUsb,appsAbiertas} from './iphones-conectados.mjs';
 import {leerFuente,guardarFuente,usaApp,usaNativa,rutaCamaraNativa,parsearNativas,argsNativa,indicadorFuente,NOMBRES_FUENTE} from './camaras-fuente.mjs';
 import {CamarasIgnoradas} from './camaras-ignoradas.mjs';
 import {matarTodos} from './procesos.mjs';import {limpiarPerfilesViejos} from './diseno.mjs';
@@ -57,6 +58,8 @@ liga.archivoLocal=resolve(LOCAL_DIR,'planilla-extras.json');if(fs.existsSync(lig
 const PELOTA_CLIPS=new PelotaClips();
 const ASIGNACIONES=new Asignaciones(resolve(LOCAL_DIR,'camaras.json'));
 const IGNORADAS=new CamarasIgnoradas(resolve(LOCAL_DIR,'camaras-ignoradas.json'));
+// «iPhones conectados»: en el Mac cada iPhone elige app / cámara nativa / automático (iphones-conectados.mjs).
+const MODOS_IPHONE=new ModosIphone(resolve(LOCAL_DIR,'camaras-modo.json'));let iphonesConectados=null;
 const CONFIG_DIRECTOR=resolve(LOCAL_DIR,'director-camaras.json');
 // Modo del seguimiento del gimbal (preciso | suave): se guarda aqui y se pasa al gimbal y al director; cambia en vivo.
 const ARCHIVO_MODO=resolve(LOCAL_DIR,'seguimiento.json');
@@ -101,7 +104,18 @@ const abierto=puerto=>new Promise(r=>{const s=net.createConnection({host:'127.0.
 const listarApp=()=>new Promise(r=>{try{execFile(PY,[RECEPTOR,'--listar'],{windowsHide:true,timeout:15000},(e,out)=>r(((out||'').match(/^[0-9A-Fa-f-]{20,}/gm))||[]));}catch{r([]);}});
 const listarNativas=()=>new Promise(r=>{if(!usaNativa(fuenteCamaras)||!CAMARA_NATIVA)return r([]);try{execFile(CAMARA_NATIVA,['--listar'],{timeout:15000},(e,out)=>r(parsearNativas(out)));}catch{r([]);}});
 // Las cámaras ignoradas (botón «Ignorar esta cámara») no se cuentan ni se conectan.
-const listar=async()=>{const [a0,n0]=await Promise.all([usaApp(fuenteCamaras)?listarApp():[],listarNativas()]),a=IGNORADAS.filtrar(a0),n=IGNORADAS.filtrar(n0);nativas=new Set(n.map(d=>d.udid));conteoCamaras={app:a.length,nativas:n.length};return [...a,...n];};
+const POR_IPHONE=()=>process.platform==='darwin'&&!!CAMARA_NATIVA&&!OPCIONES.sinDispositivos;
+const listarNativasTodas=()=>new Promise(r=>{try{execFile(CAMARA_NATIVA,['--listar'],{timeout:15000},(e,out)=>r(parsearNativas(out)));}catch{r([]);}});
+// Sólo se sondea la app (puerto 2345) de los iPhones en «automático» que aún no tienen receptor conectado: el sondeo
+// abre y cierra una conexión, y hacerlo con la app ya en uso la haría parpadear «Director conectado».
+async function listarPorIphone(){
+ const [u,n0]=await Promise.all([listarApp(),listarNativasTodas()]),nombres={};await Promise.all(u.map(async x=>{nombres[x]=await nombreUsb(x);}));
+ const conectadas=new Set((CAMARAS.estados||[]).filter(c=>c.conectado&&!c.nativa).map(c=>c.udid));
+ const sondeo=await appsAbiertas(u.filter(x=>!conectadas.has(x)&&MODOS_IPHONE.de(x,'auto')==='auto')),appAbierta={};for(const x of u)appAbierta[x]=conectadas.has(x)||!!sondeo[x];
+ const r=resolverIphones({usb:u,nombres,nativas:n0,modos:MODOS_IPHONE,appAbierta});iphonesConectados=r.filas;
+ const a=IGNORADAS.filtrar(r.usar.app),n=IGNORADAS.filtrar(r.usar.nativas);nativas=new Set(n.map(d=>d.udid));conteoCamaras={app:a.length,nativas:n.length};return [...a,...n];
+}
+const listar=async()=>{if(POR_IPHONE())return listarPorIphone();iphonesConectados=null;const [a0,n0]=await Promise.all([usaApp(fuenteCamaras)?listarApp():[],listarNativas()]),a=IGNORADAS.filtrar(a0),n=IGNORADAS.filtrar(n0);nativas=new Set(n.map(d=>d.udid));conteoCamaras={app:a.length,nativas:n.length};return [...a,...n];};
 // Solo se cierran los procesos hijos de esta ventana; otras ramas pueden estar trabajando.
 const receptoresAjenos=new Map();
 async function vigilarIphones(){while(true){const ahora=await listar(),antes=JSON.stringify(ASIGNACIONES.lista());
@@ -294,7 +308,7 @@ http.createServer(async (q,r)=>{
  if(await atenderDirector(q,r,{cortarCamara,liga,escudos,iphones:CAMARAS,grabacion:GRABACION,flujo:FLUJO,aplicar:aplicarGrabacion,log,alCerrarSesion:()=>GOOGLE.cancelar(),alGol:async(d,r)=>{const par=Object.entries(liga.equipos).find(([lado,e])=>e.jugadores.some(j=>j.id===d.jugador_id));const j=par?{...par[1].jugadores.find(j=>j.id===d.jugador_id),lado:par[0],equipo:par[1].nombre}:null;await PRODUCCION.gol({...d,jugador:j},r);},alCompletarGol:(g,pl)=>PRODUCCION.completarGol(g,pl),alResetear:async()=>{Object.assign(PARTIDO,new Partido());finalesHighlight.delete(liga.actual.fixture_id);GRABACION.partido(false);await aplicarGrabacion();}}))return;
  if(await atenderVar(q,r,{flujo:FLUJO,config:configVar}))return;
  if(q.url.startsWith('/estado')){const [g,d]=await Promise.all([abierto(8095),abierto(8096)]);
-  r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,modoSeguimiento,gimbalSalida:indicadorGimbal(salidaGimbal,estadoSalida),camarasFuente:indicadorFuente(fuenteCamaras,{puente:CAMARA_NATIVA,nativas:conteoCamaras.nativas,app:conteoCamaras.app}),ia:iaError?IA_NO_DISPONIBLE:null,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
+  r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({modelo,modoSeguimiento,gimbalSalida:indicadorGimbal(salidaGimbal,estadoSalida),iphonesConectados,camarasFuente:indicadorFuente(POR_IPHONE()?'ambas':fuenteCamaras,{puente:CAMARA_NATIVA,nativas:conteoCamaras.nativas,app:conteoCamaras.app}),ia:iaError?IA_NO_DISPONIBLE:null,iphones:iphones.length,obs:obsListo,gimbal:g&&hijos.has('gimbal'),director:d&&hijos.has('director'),
    var:[...hijos.keys()].filter(n=>n.startsWith('VAR ')).length,auto,errorLiga:partidoErr,partido:partidoErr?'página de la liga no responde: '+partidoErr:textoPartido(partido),grabando:CAMARAS.estados.some(c=>c.grabando),asignaciones:ASIGNACIONES.lista(),camarasIgnoradas:IGNORADAS.lista(),camaras:CAMARAS.estados,grabacion:{deseado:GRABACION.deseado(),motivo:GRABACION.motivo},flujo:FLUJO.resumen(),sesion:liga.estadoSesion(),registro,obsGrabacion:GRAB_OBS.resumen(),enVivo:ENVIVO.estado(),varMin:configVar.minutos,datosPartido:partido||liga.actual}));}
  // VAR: pagina, lista de clips, videos (con Range), sacar clip, abrir carpeta
  if(q.url==='/var'||q.url.startsWith('/var?')){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return r.end('<meta http-equiv="refresh" content="0;url=/?var=1">');}
@@ -342,6 +356,12 @@ http.createServer(async (q,r)=>{
    if(ignorar&&c){const n='iPhone '+(c.puerto-8089);parar('VAR '+n);parar(n);ARRANQUE_VAR.olvidar('VAR '+n);ASIGNACIONES.conectadas.delete(udid);}
    log((c?.nombre||udid)+(ignorar?': cámara ignorada (Cerritos no se conecta a ella).':': cámara en uso otra vez.'));
    return j(200,{ignoradas:lista});}catch(e){return j(400,{error:e.message});}}
+ if(q.method==='POST'&&q.url==='/camaras/modo'&&q.headers['x-cerritos']==='1'){const j=(c,o)=>{r.writeHead(c,{'Content-Type':'application/json'});r.end(JSON.stringify(o));};
+  try{let raw='';for await(const b of q){raw+=b;if(raw.length>2000)return j(413,{error:'Solicitud demasiado grande.'});}
+   const {clave,modo}=JSON.parse(raw||'{}');if(CAMARAS.estados?.some(e=>e.grabando))return j(409,{error:'Hay una cámara grabando: detén la grabación antes de cambiar cómo entra un iPhone.'});
+   MODOS_IPHONE.poner(clave,modo);const f=iphonesConectados?.find(x=>x.clave===clave);if(f)f.modo=modo;
+   log((f?.nombre||clave)+': '+({auto:'automático (app si está abierta; si no, cámara nativa)',app:'App Cerritos Cámara',nativa:'cámara nativa',no:'no se usa'})[modo]);
+   return j(200,{clave,modo});}catch(e){return j(400,{error:e.message});}}
  if(q.method==='POST'&&q.url.startsWith('/camaras/fuente')&&q.headers['x-cerritos']==='1'){const f=new URL(q.url,'http://x').searchParams.get('f');
   try{await cambiarFuenteCamaras(f);r.writeHead(200,{'Content-Type':'application/json'});return r.end(JSON.stringify({fuente:f}));}catch(e){r.writeHead(400);return r.end(e.message);}}
  if(q.method==='POST'&&q.url.startsWith('/gimbal/salida')){const s=new URL(q.url,'http://x').searchParams.get('s');
