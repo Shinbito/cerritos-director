@@ -6,6 +6,13 @@ Para retomar en un chat nuevo: leer `ESTADO.md` (foto general), `pipeline/CONTRA
 ---
 
 ## EN CURSO (actualizar al empezar/terminar algo)
+- 07-12 Claude (.claude-tati), director-camara-pro-0612, SIN COMMIT: la transmisión es por **Kick** (OBS ya tiene la clave de Kick; el video sigue por OBS). El Director pone solo el título del **partido siguiente** de la liga + categoría de deporte directo con la API de Kick, al empezar a transmitir OBS y con el botón «Poner título en Kick ahora». Lo mismo para YouTube en vivo (categoría 17). 366/366 node:test. Detalle en «2026-12-07 Kick» más abajo.
+- 07-12 Claude (.claude2), revisión de lo de Kick: 366/366 otra vez; API de Kick igual a docs.kick.com; entra sola al
+  empaquetado del Mac. El dueño pidió mandarlo al Mac para compilar y probar: commit y push a `director`
+  (`director-camara-pro-0612`). Cámara del iPhone: `camara-pro-marcador` 747e2fd ya estaba subida. Problemas conocidos
+  SIN arreglar: (1) si no encuentra la categoría en Kick tampoco pone el título; (2) con más de 30 min de atraso toma
+  el partido siguiente del horario, no el elegido en el Director; (3) un solo título por transmisión de OBS.
+  Siguiente paso: compilar en el Mac, crear la app en kick.com y probar con el canal real.
 - 06-12 claude2, director-camara-pro-0612: «lo que no borraste, unelo todo a los programas finales»: seguridad/subida del Director (seguridad-director 3436e59) integrada sobre el final (VAR + Cámara pro); conflictos a favor del final + credencial en sus llamadas (también el acuse /copiado de transferencias.mjs, que la rama no cubría). 360/360 node:test (355+5), live 195, Python 28/28 + 6/6. Falta: compilar Swift/instaladores, configurar CERRITOS_SUBIDA_ORIGENES real y QA físico.
 - 06-12 claude2, director-camara-pro-0612: lado Director de la Cámara pro (d146109) llevado sobre arreglos-2211 (VAR 21-11); contrato con la cámara revisado campo por campo; GET /grabaciones?clips=1 (la Cámara pro con un Director viejo trababa la copia del partido), clip malo ya no frena los demás, {limpiar:true} sin partido. 355/355 node:test, puente 5/5. Compilación Mac apuntando a director-camara-pro-0612 + camara-pro-marcador (sin push ni flujos). Siguiente: la cámara oculta clips sin ?clips=1 (D:\_cerritos\AVISOS.md) y prueba con iPhone/OBS/liga reales (tareas/DIRECTOR_CAMARA_PRO_0612.md).
 - 10-11 Claude apoyo, nombres-grabacion: toda grabación del partido en vivo queda "<fecha> <local> vs <visita> - 1T parte n - <cámara>.mp4" (iPhone, copia al PC, tramos, cápsulas+.json+VPS, OBS). Causa de los nombres genéricos: recibir_iphone.py daba 403 a /contexto (puente sin integrar) y Fotos sin originalFilename -> IMG_xxxx; ahora contexto cada 2 s con reintentos y estado en la cabina. 232/232 node:test, FASE B 6 min: 9/9 archivos VPS con nombre nuevo, iOS Python 13/13 + punta a punta 5/5. Siguiente: compilar la app en el Mac y probar con los iPhones (tareas/ENTREGA_NOMBRES_GRABACION.md).
@@ -117,6 +124,41 @@ rfdetr (train = dataset_train + lote_01 + lote_02_noche; valid = dataset_valid +
   `videos/12fps/Cuervos vs 3 Leches.mp4`, deteccion --rapido). Ojo: los 3 comparten CPU/GPU, tiempos aproximados.
 - Al terminar: `pipeline/evaluacion/comparar_variantes.py cuervos_vs_3_leches_0s-1315s cuervos_vs_3_leches_0s-1315s__rapido cuervos_vs_3_leches_0s-1315s__12fps`
 - Los analisis del partido entero quedaron detenidos (base en tracking paso 3; rapido tras la deteccion).
+
+## 2026-12-07 Kick: título y categoría automáticos (Claude, .claude-tati)
+
+Pedido del dueño: «que el Director ponga automático el título del partido siguiente y la categoría acorde, de
+deporte»; la transmisión se hace en **Kick**, con OBS ya conectado a la cuenta de Kick; el Director se usa
+**principalmente en el Mac** (app Electron, `apps/escritorio`, empaqueta `apps/lanzador/**`).
+
+Qué se hizo (rama `director-camara-pro-0612`, **sin commit**, `git status` lo muestra):
+- `apps/lanzador/kick.mjs` (nuevo): `KickCanal`. OAuth 2.1 de Kick (id.kick.com, código + PKCE S256 + client_secret,
+  permisos `user:read channel:read channel:write`); cliente/token/categoría/último título sólo en `.local/kick-*.json`
+  (en el Mac, `CERRITOS_LOCAL_DIR` de la app). `ponerTitulo(partido)` → `PATCH https://api.kick.com/public/v1/channels`
+  `{stream_title, category_id}`. Categoría: primera con nombre EXACTO entre Sports/Soccer/Football
+  (`GET /public/v2/categories?name=`), se guarda; `CERRITOS_KICK_CATEGORIA` (id o nombre) la fija.
+  Título = mismo formato que YouTube: «Local vs Visita | Jornada | Liga Cerritos N» (máx. 100).
+- `apps/lanzador/kick-api.mjs` (nuevo): `GET /kick/estado`, `GET /kick/callback`, POST (con `X-Cerritos: 1`)
+  `/kick/cliente`, `/kick/olvidar-cliente`, `/kick/conectar`, `/kick/desconectar`, `/kick/titulo`.
+- `cerritos.mjs`: `KICK` con callback `http://localhost:${PUERTO}/kick/callback`; al pasar OBS a transmitir
+  (`StreamStateChanged` y al reconectar) pone el título UNA vez por partido; si Kick falla sólo queda en el log.
+- `completo-api.mjs`: `partidoVivo(completos)` exportada = partido siguiente de la liga (`siguientePartido` de
+  `youtube-vivo.mjs`: en vivo primero; si no, el primero por jugar desde hace 30 min, hora de Chile; si no hay sesión
+  o lista, el elegido en Partido completo). YouTube en vivo usa lo mismo + `videos.update` categoryId 17;
+  `GET /youtube/en-vivo/siguiente`.
+- `completo-vista.mjs`: bloque «Kick» en Partido completo (app de Kick, Conectar, Poner título ahora, título que se
+  va a poner, último puesto) y aviso del próximo título de YouTube. `USO.md`: «Kick: título y categoría automáticos».
+- Pruebas: `kick.test.mjs` (4, Kick falso local) y 2 nuevas en `youtube-oauth.test.mjs`. Suite: **366/366**.
+
+Pendiente:
+1. El dueño crea la app en kick.com → Configuración → Desarrollador (permisos de canal, redirección
+   `http://localhost:8099/kick/callback`), pega Client ID/Secret en el Director del Mac y pulsa «Conectar Kick».
+2. Probar con el canal real (la doc de Kick no publica ids de categoría: verificar cuál toma; no está probado contra
+   Kick de verdad). Si el Director abre en otro puerto (había otro Cerritos), la redirección cambia.
+3. Compilar el Director del Mac (GitHub Actions bloqueado por facturación → `mac/compilar_apps_mac.sh`).
+4. Commit cuando el dueño lo autorice.
+
+---
 
 ## 2026-10-31 (madrugada)
 - lote_01 revisado COMPLETO por Claude (155; 547 cambios de clase) -> `etiquetado/lote_01_revisado/`, en Label
