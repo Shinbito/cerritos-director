@@ -15,6 +15,13 @@ body.sin-prox #prox{display:none}
 #prox .t{background:#F7B618;color:#141414;padding:.7vw 1.3vw;font-size:1.8vw;line-height:1}#prox .e{display:flex;align-items:center;gap:1vw;font-size:2.7vw;line-height:1;white-space:nowrap}
 #prox .e span{max-width:24vw;overflow:hidden;text-overflow:ellipsis;padding:.1em 0}
 #prox .e img,#prox .e i{width:5vw;height:5vw;object-fit:contain}#prox .e i{display:grid;place-items:center;border:.2vw solid #F7B618;border-radius:50%;color:#F7B618;font-style:normal;box-sizing:border-box}#prox .vs{color:#F7B618;font-size:2vw}
+/* Lista: de a 2 partidos por página (con 3 los nombres no cabían); las páginas («A continuación», «Resultados») rotan solas. */
+#prox.lista{justify-content:flex-start;gap:0;padding:0 2vw;box-sizing:border-box;transition:opacity .4s}#prox.lista.fuera{opacity:0}
+#prox.lista .t{flex:none;width:13vw;box-sizing:border-box;text-align:center;font-size:1.45vw;margin-right:1.5vw}
+#prox .p{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:.6vw;font-size:1.4vw;line-height:1;white-space:nowrap;border-left:.15vw solid #333;padding:0 .8vw}
+#prox .p:first-of-type{border-left:0}#prox .p span{max-width:19vw;overflow:hidden;text-overflow:ellipsis;padding:.1em 0}
+#prox .p img,#prox .p i{flex:none;width:2.9vw;height:2.9vw;object-fit:contain}#prox .p i{display:grid;place-items:center;border:.15vw solid #F7B618;border-radius:50%;color:#F7B618;font-style:normal;box-sizing:border-box;font-size:1.3vw}
+#prox .p b{color:#F7B618;font-weight:400}#prox .p .m{background:#F7B618;color:#141414;padding:.2em .45em}#prox .p small{color:#9aa1ad;font-size:1.1vw}
 iframe{position:fixed;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;visibility:hidden;background:#000}iframe.si{visibility:visible}
 </style></head><body class="sin-prox">
 <div id="caja"><video playsinline class="no"></video><div class="tag"><img src="/var-aire/logo.png" alt=""><span><b>Resumen</b> · <span id="titulo"></span></span></div><div id="rotulo"></div></div>
@@ -31,7 +38,15 @@ async function estadisticas(s){const w=f.contentWindow;if(!w?.pintar){await espe
  await new Promise(ok=>{const paso=()=>{const t=(performance.now()-t0)/1000;w.pintar(Math.min(t,s));if(t<s)requestAnimationFrame(paso);else ok();};paso();});f.classList.remove('si');}
 (async()=>{let d=null;while(!d){try{d=await (await fetch('/resumen-aire/datos')).json();}catch{}if(!d)await espera(1000);}
  $('#titulo').textContent=d.local.nombre+' '+d.marcador+' '+d.visita.nombre;
- if(d.prox){const e=(n,l,inv)=>{const c=nodo('div','e');c.append(...(inv?[escudo(l,n),nodo('span','',n)]:[nodo('span','',n),escudo(l,n)]));return c;};$('#prox').append(nodo('div','t','A continuación'),e(d.prox.local,d.prox.logo_local),nodo('div','vs','vs'),e(d.prox.visita,d.prox.logo_visita,true));document.body.className='';}
+ const proximos=d.proximos?.length?d.proximos:d.prox?[d.prox]:[],anteriores=d.anteriores||[],P=$('#prox');
+ if(proximos.length===1&&!anteriores.length){const x=proximos[0],e=(n,l,inv)=>{const c=nodo('div','e');c.append(...(inv?[escudo(l,n),nodo('span','',n)]:[nodo('span','',n),escudo(l,n)]));return c;};P.append(nodo('div','t','A continuación'),e(x.local,x.logo_local),nodo('div','vs','vs'),e(x.visita,x.logo_visita,true));document.body.className='';}
+ else if(proximos.length||anteriores.length){
+  // Un partido: hora o marcador al centro. Los resultados muestran el marcador; los que vienen, la hora (o «vs»).
+  const fila=x=>{const c=nodo('div','p'),centro='goles_local' in x?nodo('span','m',x.goles_local+' – '+x.goles_visita):x.hora?nodo('small','',x.hora):nodo('b','','vs');c.append(escudo(x.logo_local,x.local),nodo('span','',x.local),centro,nodo('span','',x.visita),escudo(x.logo_visita,x.visita));return c;};
+  const paginas=[],de3=(l,titulo)=>{for(let i=0;i<l.length;i+=2)paginas.push([i?titulo[1]:titulo[0],l.slice(i,i+2)]);};
+  de3(proximos,proximos.length>1?['Próximos partidos','Más tarde']:['A continuación','A continuación']);de3(anteriores,['Resultados de la fecha','Resultados de la fecha']);
+  const pintar=([t,l])=>{P.replaceChildren(nodo('div','t',t),...l.map(fila));};P.className='lista';pintar(paginas[0]);document.body.className='';
+  if(paginas.length>1){let i=0;setInterval(async()=>{P.classList.add('fuera');await espera(400);i=(i+1)%paginas.length;pintar(paginas[i]);P.classList.remove('fuera');},8000);}}
  const medir=()=>f.style.transform='scale('+innerWidth/1920+')';medir();addEventListener('resize',medir);f.src='/resumen-aire/estadisticas';
  for(;;){for(const x of d.videos)await jugada(x);await estadisticas(d.segundos);}
 })();

@@ -11,7 +11,7 @@ export const CATEGORIA_DEPORTES='17';
 const ZONA='America/Santiago',TERMINADOS=['finalizado','suspendido','cancelado'],EN_VIVO=['en_vivo','corriendo','var','entretiempo','pausado'];
 // 'AAAA-MM-DD HH:MM' en hora de Chile (la hora de la liga). fecha_hora sin zona ya es hora de Chile.
 const horaChile=ms=>new Date(ms).toLocaleString('sv-SE',{timeZone:ZONA}).slice(0,16);
-function inicioDe(p){const s=String(p?.fecha_hora||'').trim();
+export function inicioDe(p){const s=String(p?.fecha_hora||'').trim();
  if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)){if(/(Z|[+-]\d{2}:?\d{2})$/i.test(s)){const t=Date.parse(s);if(Number.isFinite(t))return horaChile(t);}return s.slice(0,10)+' '+s.slice(11,16);}
  for(const v of [p?.fecha_hora,p?.fecha,p?.dia])if(/^\d{4}-\d{2}-\d{2}/.test(String(v||'')))return String(v).slice(0,10)+' 99:99';// sólo día: al final de ese día
  return null;}
