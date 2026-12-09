@@ -122,7 +122,10 @@ export async function obsSalvarRepeticion(){const pedido=Date.now();const [g]=aw
 // hasta (solo el VAR): la repetición se pide a OBS DESPUÉS de cortar las cámaras, así que trae unos segundos más; se le
 // quita esa cola para que «Al aire» termine en el mismo instante que las cámaras (la ventana alinea los ángulos por el
 // final). Medido con OBS simulado (probar-var.mjs, conobs); falta confirmarlo con OBS real.
-export async function obsGuardarRepeticion(dest,segundos=30,hasta=null){const {archivo:f,pedido}=await obsSalvarRepeticion();
+// salvado: la repetición ya pedida a OBS en el instante del pedido (cerritos.mjs sacarVar). Si se pide recién después de
+// extraer los iPhones, o tras esperar otro clip, el búfer de OBS (~30 s) ya no tiene el principio y al recortar la cola
+// quedaba muy corto: un gol de 15 s salió de 5,6 s (08-12-2026, Windows con la CPU cargada).
+export async function obsGuardarRepeticion(dest,segundos=30,hasta=null,salvado=null){const {archivo:f,pedido}=await (salvado||obsSalvarRepeticion());
  // OBS suele guardar .mkv: se pasa a .mp4 (sin recomprimir) para verlo en la pestana VAR
  const final=resolve(dest,'Al aire.mp4'),sobra=sobraCorte({hasta,ahora:pedido,finBuffer:pedido});
  const {sondear,argsUltimos}=await import('./media.mjs');await correr(argsUltimos(f,final,segundos,(await sondear(f)).duracion,sobra));

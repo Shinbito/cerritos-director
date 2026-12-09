@@ -43,11 +43,14 @@ export function argsRecorte(entrada,salida,inicio,fin){
 }
 // En TS la busqueda rapida salta fotogramas clave. Decodificar antes de -ss evita perder la jugada.
 // sobra: segundos del final que se descartan (VAR: lo grabado después del instante del pedido, var.mjs sobraCorte).
+// El búfer de OBS (MP4/MKV, en HEVC) no es TS: ahí -ss antes de -i es exacto al recodificar y no decodifica lo que se
+// descarta, y la GPU decodifica si puede (ffmpeg vuelve solo a la CPU si no). Medido 08-12-2026 en Windows (Ryzen 3600X,
+// Radeon): 15 s de un búfer de 28 s pasaron de 17,6 s a 6,4 s. Los TS de los iPhones siguen como siempre.
 export function argsUltimos(entrada,salida,segundos,duracion,sobra=0){
  if(!Number.isFinite(segundos)||segundos<=0||!Number.isFinite(duracion)||duracion<=0)throw Error('Duración de clip inválida.');
- if(!(sobra>0))return argsRecorte(entrada,salida,Math.max(0,duracion-segundos),duracion);
- const fin=Math.max(duracion-sobra,Math.min(duracion,1)),ms=x=>Math.round(x*1000)/1000;
- return argsRecorte(entrada,salida,ms(Math.max(0,fin-segundos)),ms(fin));
+ const ms=x=>Math.round(x*1000)/1000,fin=sobra>0?Math.max(duracion-sobra,Math.min(duracion,1)):duracion,inicio=sobra>0?ms(Math.max(0,fin-segundos)):Math.max(0,duracion-segundos);
+ if(/\.ts$/i.test(entrada))return argsRecorte(entrada,salida,inicio,sobra>0?ms(fin):fin);
+ const a=argsRecorte(entrada,salida,inicio,sobra>0?ms(fin):fin);a.splice(0,4,'-hwaccel','auto','-ss',a[3],'-i',entrada);return a;
 }
 function fuente(){const f=[resolve(process.env.WINDIR||'C:/Windows','Fonts/arial.ttf'),'/System/Library/Fonts/Supplemental/Arial.ttf','/System/Library/Fonts/Helvetica.ttc','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'].find(f=>fs.existsSync(f));return f?"fontfile='"+f.replaceAll('\\','/').replaceAll(':','\\:')+"':":'';}
 const texto=f=>`drawtext=${fuente()}textfile='${f}':fontcolor=white:fontsize=48:x=50:y=h-120:box=1:boxcolor=black@0.65:boxborderw=16`;

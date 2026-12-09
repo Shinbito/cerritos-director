@@ -1,7 +1,7 @@
 // Revisión del VAR del 21-11-2026 (tareas/REVISION_VAR_2111.md). Cada prueba fija un bug visto con probar-var.mjs.
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import http from 'node:http';import {join} from 'node:path';
 import {Grabacion,FlujoVar,ladoVar} from './flujo.mjs';import {Liga} from './liga.mjs';import {crearProduccion} from './produccion.mjs';
-import {reglasVar,textoPedido} from './var-vista.mjs';import {atenderVar} from './var-api.mjs';import {sobraCorte,tramosHasta,usarWs,obsSalvarRepeticion} from './var.mjs';import {argsUltimos} from './media.mjs';import {EventEmitter} from 'node:events';
+import {reglasVar,textoPedido} from './var-vista.mjs';import {atenderVar} from './var-api.mjs';import {sobraCorte,tramosHasta,usarWs,obsSalvarRepeticion,obsGuardarRepeticion} from './var.mjs';import {argsUltimos} from './media.mjs';import {EventEmitter} from 'node:events';
 const T=(estado,extra={})=>({fixture_id:'f1',estado,...extra});
 function entorno(extra={}){const g=new Grabacion(),ordenes=[],registro=[];g.partido(true);
  const a={estaGrabando:async()=>true,aplicarGrabacion:async()=>{ordenes.push(g.deseado());},sacarClip:async()=>({momento:'demo',hechos:['iPhone 1']}),reproducir:async()=>ordenes.push('play'),volver:async()=>ordenes.push('volver'),avisarLiga:async e=>ordenes.push(e),...extra};
@@ -139,3 +139,10 @@ test('reintento tardío: solo se juntan los tramos hasta el que contiene el inst
  assert.equal(tramosHasta(l,T0+49500).lista.length,5,'pedido reciente: todos los tramos');
  assert.equal(tramosHasta(l,null).lista.length,5,'sin instante (jugadas y goles): todos');assert.deepEqual(tramosHasta([],T0),{lista:[],fin:0});
 });
+// 08-12-2026, Windows con OBS real: el búfer de OBS (~28 s) se pedía después de extraer los iPhones (23 s con la CPU cargada) y
+// al quitarle la cola el gol de 15 s quedó de 5,6 s. Pedido al instante, sale entero y termina en el mismo punto.
+test('«Al aire» de un gol: con la repetición de OBS pedida al instante sale entero; pedida 23 s tarde quedaba de 5,6 s',async t=>{const {execFileSync}=await import('node:child_process');const {sondear}=await import('./media.mjs');
+ const dir=fs.mkdtempSync(join(os.tmpdir(),'cerritos-obsrep-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));const buf=join(dir,'Replay.mp4');
+ execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','testsrc2=size=160x90:rate=30:duration=28','-c:v','libx264','-preset','ultrafast',buf]);
+ const hasta=Date.now()-2000,dur=async(pedido,sub)=>{const d=join(dir,sub);fs.mkdirSync(d);await obsGuardarRepeticion(d,15,hasta,Promise.resolve({archivo:buf,pedido}));return (await sondear(join(d,'Al aire.mp4'))).duracion;};
+ assert.ok(Math.abs(await dur(hasta+1500,'a')-15)<0.2,'pedida al instante: 15 s');assert.ok(await dur(hasta+23300,'b')<6,'pedida 23 s tarde: el defecto que se arregló');});

@@ -187,13 +187,16 @@ async function cortarCamara(id){const c=ASIGNACIONES.lista().find(c=>c.id===id),
 // clip del VAR: las camaras (siempre) + lo que salio al aire (si OBS tiene el bufer de repeticion encendido)
 // hasta (solo el VAR): instante del pedido; el clip termina ahí aunque se corte más tarde (var.mjs). Sin él, jugadas y
 // goles se cortan hasta ahora y solo con las cámaras cuyo búfer está vivo, como siempre.
-async function sacarVar(min,{hasta=null}={}){while(varOcupado)await sleep(100);varOcupado=true;
+// La repetición de OBS se pide al tiro, antes de esperar a otro clip y de extraer los iPhones (var.mjs obsGuardarRepeticion).
+// Una a la vez: dos pedidos seguidos podían quedarse con el mismo archivo de OBS.
+let colaOBS=Promise.resolve();const salvarOBS=()=>{const p=colaOBS.then(()=>VAR.obsSalvarRepeticion());colaOBS=p.catch(()=>{});return p;};
+async function sacarVar(min,{hasta=null}={}){const salvado=obsListo?salvarOBS():null;salvado?.catch(()=>{});while(varOcupado)await sleep(100);varOcupado=true;
  try{const vivas=[...hijos.keys()].filter(n=>n.startsWith('VAR ')).map(n=>n.slice(4));
   // VAR: también la cámara cuyo ffmpeg del búfer se cayó hace instantes (lo ya escrito en disco sirve igual).
   const camaras=hasta?[...new Set([...vivas,...ASIGNACIONES.lista().map(c=>'iPhone '+(c.puerto-8089)).filter(n=>fs.existsSync(VAR.carpetaCam(n)))])]:vivas;
   if(!ffmpegOk)return {error:'falta ffmpeg (Mac: brew install ffmpeg)'};
   const r=await VAR.sacarClip(camaras,min,hasta);r.obs=false;
-  if(obsListo){try{await VAR.obsGuardarRepeticion(r.carpeta,min*60,hasta);r.obs=true;}catch(e){r.errores.push('al aire: '+e.message);}}
+  if(salvado||obsListo){try{await VAR.obsGuardarRepeticion(r.carpeta,min*60,hasta,salvado);r.obs=true;}catch(e){r.errores.push('al aire: '+e.message);}}
   if(!r.hechos.length&&!r.obs){fs.rmSync(r.carpeta,{recursive:true,force:true});
    return {error:'no hay video guardado todavía'+(r.errores.length?' ('+r.errores.join('; ')+')':'')};}
   // Lo que antes se callaba cuando al menos una cámara salía bien: una cámara que falta o cuyo video quedó atrás.
