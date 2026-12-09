@@ -28,6 +28,10 @@ from ccam_video import anuncio, extension, VideoDecoder, codecs_disponibles
 import ccam_gimbal
 
 USBMUX = ("127.0.0.1", 27015)          # Windows (Apple Devices / iTunes)
+# Solo pruebas: CERRITOS_USBMUX=127.0.0.1:PUERTO usa un usbmux falso (iPhones simulados) en vez del de Apple.
+if os.environ.get("CERRITOS_USBMUX"):
+    _h, _, _p = os.environ["CERRITOS_USBMUX"].rpartition(":")
+    USBMUX = (_h or "127.0.0.1", int(_p))
 USBMUX_MAC = "/var/run/usbmuxd"         # macOS
 PUERTO_APP = 2345
 MAX_JPEG = 8 << 20
@@ -57,7 +61,7 @@ def _usbmux(s, mensaje, tag=1):
 
 
 def _abrir_usbmux():
-    if sys.platform == "darwin" or (hasattr(socket, "AF_UNIX") and os.path.exists(USBMUX_MAC)):
+    if not os.environ.get("CERRITOS_USBMUX") and (sys.platform == "darwin" or (hasattr(socket, "AF_UNIX") and os.path.exists(USBMUX_MAC))):
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         s.settimeout(5)
         s.connect(USBMUX_MAC)

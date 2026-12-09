@@ -18,6 +18,10 @@ async function buscarMarcador(pedir,inputs){
 }
 // camaras: [{escena,fuente}] (las de Asignar camaras). Crea/ordena "Partido" sin tocar el stream.
 // cambiarPrograma: si al aire hay una escena de camara suelta, pasa a "Partido" (misma imagen + marcador).
+// Con el modo estudio de OBS encendido, lo que sale al aire es una copia de «Partido» que el Director no cambia: los cortes
+// de cámara no llegan a la transmisión y tampoco suena el iPhone que el Director cree al aire (probado 08-12-2026 en Windows).
+// El Director ya tiene su propio Preparar / Al aire, así que lo apaga. Devuelve true si estaba encendido.
+export async function sinModoEstudio(pedir){const {studioModeEnabled}=await pedir('GetStudioModeEnabled');if(!studioModeEnabled)return false;await pedir('SetStudioModeEnabled',{studioModeEnabled:false});return true;}
 export async function prepararPartido(pedir,camaras,{escena=ESCENA_PARTIDO,marcadorPropio=null,marcadorUrl=marcadorPropio||MARCADOR_URL,cambiarPrograma=true,alAire=null}={}){
  const avisos=[];const escenasCam=[...new Set(camaras.map(c=>c.escena).filter(Boolean))].filter(n=>n!==escena);
  let {scenes,currentProgramSceneName:programa}=await pedir('GetSceneList');const existe=n=>scenes.some(s=>s.sceneName===n);

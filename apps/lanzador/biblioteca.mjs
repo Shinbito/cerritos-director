@@ -28,6 +28,12 @@ export function nombreClip(meta,partido={}){
  const fecha=String(partido?.fecha||'').slice(0,10),local=limpiarNombre(partido?.equipo_local),visita=limpiarNombre(partido?.equipo_visitante);
  return /^\d{4}-\d{2}-\d{2}$/.test(fecha)&&local&&visita?`${fecha} ${local} vs ${visita} - ${evento}`:evento;
 }
+// Un highlight o Instagram «armando» guardado en el disco es de una sesión anterior que se cerró a medias: nadie lo va a
+// terminar y dejaba el partido bloqueado para siempre (no se podía borrar, recortar ni editar clips). Se revisa sólo la primera
+// vez que este proceso abre cada partido, así nunca toca un armado de esta misma sesión.
+const revisados=new Set(),INTERRUMPIDO={estado:'error',mensaje:'Se interrumpió al cerrar la app. Vuelve a armarlo.'};
+export function interrumpidos(indice){const h=indice.highlight;if(!h)return false;let hubo=false;
+ if(h.estado==='armando'){Object.assign(h,INTERRUMPIDO);hubo=true;}if(h.instagram?.estado==='armando'){h.instagram={...h.instagram,...INTERRUMPIDO};hubo=true;}return hubo;}
 export class Biblioteca {
  constructor({raiz=RAIZ_CLIPS}={}){this.raiz=resolve(raiz);this.dir=null;this.indice=null;}
  abrir(partido){
@@ -40,7 +46,7 @@ export class Biblioteca {
    const archivo=[resolve(dir,'.cerritos/indice.json'),resolve(dir,'indice.json')].find(f=>fs.existsSync(f));
    if(!archivo)continue;
    let indice;try{indice=JSON.parse(fs.readFileSync(archivo,'utf8'));if(!Array.isArray(indice.clips))throw Error('Formato inválido.');}catch(e){throw Error('No se puede abrir el índice del partido: '+e.message);}
-   if(String(indice.partido.fixture_id)===String(partido.fixture_id)){encontrado={dir,indice};break;}
+   if(String(indice.partido.fixture_id)===String(partido.fixture_id)){if(!revisados.has(dir)){revisados.add(dir);interrumpidos(indice);}encontrado={dir,indice};break;}
   }
   const fecha=partido.fecha?.slice(0,10)||encontrado?.indice.partido.fecha?.slice(0,10)||encontrado?.indice.clips[0]?.creado?.slice(0,10)||new Date().toLocaleDateString('sv-SE');
   const base=nombreSeguro(`${fecha} ${partido.equipo_local||'Local'} vs ${partido.equipo_visitante||'Visita'}`);
@@ -145,9 +151,12 @@ export class Biblioteca {
   c.recorte={inicio:base+propuesta.inicio,fin:base+propuesta.fin};c.duracion=Math.round((propuesta.fin-propuesta.inicio)*1000)/1000;
   c.velocidad=velocidadDe(propuesta.velocidad);c.volumen_db=volumenDbDe(propuesta.volumen_db);c.propuesta=null;this.#cambio();this.#guardar();return structuredClone(c);
  }
+ rutasClip(id){const c=this.clip(id);return [...new Set([c.archivo,c.original,c.miniatura,c.propuesta?.archivo,...(c.derivados||[]),...c.archivos.map(a=>a.archivo)].filter(Boolean))].map(n=>this.archivo(n)).concat(this.archivo(this.auxiliar('aire-'+id+'.mp4')));}
+ // En Windows un archivo abierto no se borra (EPERM/EBUSY): el clip queda en la lista con un aviso claro y lo ya borrado no
+ // molesta al reintentar (force ignora lo que falta). clips-api reintenta solo unos segundos (vista previa, miniatura).
  borrar(id){
-  const c=this.clip(id);const nombres=new Set([c.archivo,c.original,c.miniatura,c.propuesta?.archivo,...(c.derivados||[]),...c.archivos.map(a=>a.archivo)].filter(Boolean));
-  for(const n of nombres)fs.rmSync(this.archivo(n),{force:true});fs.rmSync(this.archivo(this.auxiliar('aire-'+id+'.mp4')),{force:true});
+  const fallos=[];for(const r of this.rutasClip(id))try{fs.rmSync(r,{force:true});}catch(e){fallos.push(r);}
+  if(fallos.length)throw Error('No se pudo borrar «'+fallos.map(f=>f.split(/[\\/]/).pop()).join('», «')+'»: otro programa lo tiene abierto (OBS o una vista previa). Ciérralo e intenta de nuevo.');
   this.indice.clips=this.indice.clips.filter(c=>c.id!==id);this.#cambio();this.#guardar();return {ok:true};
  }
  miniatura(id,nombre){this.clip(id).miniatura=nombre;this.#guardar();}

@@ -16,6 +16,9 @@ export function servirVideo(q,r,p){
  const stream=fs.createReadStream(p,{start:a,end:b});stream.on('error',()=>r.destroy());r.on('close',()=>stream.destroy());stream.pipe(r);
 }
 const ocupados=new WeakMap();
+// Borrar con reintentos: en Windows un video recién abierto (vista previa, miniatura) queda tomado un momento. Antes, OBS suelta
+// el video de la repetición si es de este clip (lo deja abierto al terminar y así no se podía borrar nunca).
+async function borrarClip(b,id,soltar){await soltar?.(b.rutasClip(id));for(let i=0;;i++){try{return b.borrar(id);}catch(e){if(i>=15||!/otro programa/.test(e.message))throw e;await new Promise(r=>setTimeout(r,200));}}}
 export async function atenderClips(q,r,a){const u=new URL(q.url,'http://127.0.0.1');if(!u.pathname.startsWith('/clips/'))return false;const json=(d,c=200)=>{r.writeHead(c,{'Content-Type':'application/json','Cache-Control':'no-store'});r.end(JSON.stringify(d));};
  try{const fixture=u.searchParams.get('fixture');const b=fixture?a.bibliotecaFixture?.(fixture):a.biblioteca();if(!b)throw Error('Partido de Highlight desconocido. Cárgalo en YouTube.');if(q.method==='GET'){
   if(u.pathname==='/clips/lista')json({...b.lista(),originales:grabacionesOriginales(b).map(({id,nombre,camara,periodo,duracion,calidad})=>({id,nombre,camara,periodo,duracion,calidad})),repeticion:a.repeticion.resumen(),config:a.config,carpeta:b.dir});
@@ -36,9 +39,9 @@ export async function atenderClips(q,r,a){const u=new URL(q.url,'http://127.0.0.
    try{await (a.correr||ejecutar)(argsRecorte(b.archivo(c.archivo),b.archivo(archivo),inicio,fin));resultado=b.proponer(d.id,{archivo,inicio,fin,velocidad,volumen_db});}catch(e){fs.rmSync(b.archivo(archivo),{force:true});throw e;}finally{ocupados.delete(b);}}
   else if(ruta==='cancelar')resultado=b.cancelar(d.id);
   else if(ruta==='confirmar')resultado=b.confirmar(d.id);
-  else if(ruta==='borrarGol'){if(d.confirmado!==true)throw Error('Confirma el borrado del clip del gol.');const afectados=b.lista().clips.filter(c=>String(c.gol_id)===String(d.gol_id));if(afectados.some(c=>a.repeticion.actual?.id===c.id))throw Error('Espera a que termine la emisión del gol.');a.anularGol(d.gol_id);for(const c of b.lista().clips.filter(c=>String(c.gol_id)===String(d.gol_id)))b.borrar(c.id);resultado={ok:true};}
+  else if(ruta==='borrarGol'){if(d.confirmado!==true)throw Error('Confirma el borrado del clip del gol.');const afectados=b.lista().clips.filter(c=>String(c.gol_id)===String(d.gol_id));if(afectados.some(c=>a.repeticion.actual?.id===c.id))throw Error('Espera a que termine la emisión del gol.');a.anularGol(d.gol_id);for(const c of b.lista().clips.filter(c=>String(c.gol_id)===String(d.gol_id)))await borrarClip(b,c.id,a.soltarArchivos);resultado={ok:true};}
   else if(ruta==='actualizar')resultado=b.actualizar(d.id,d);
-  else if(ruta==='borrar'){if(d.confirmado!==true)throw Error('Confirma que quieres borrar el clip.');if(a.repeticion.actual?.id===d.id||(b.lista().highlight?.estado==='armando'||b.lista().highlight?.instagram?.estado==='armando'))throw Error('Espera a que termine la emisión o el highlight.');resultado=b.borrar(d.id);}
+  else if(ruta==='borrar'){if(d.confirmado!==true)throw Error('Confirma que quieres borrar el clip.');if(a.repeticion.actual?.id===d.id||(b.lista().highlight?.estado==='armando'||b.lista().highlight?.instagram?.estado==='armando'))throw Error('Espera a que termine la emisión o el highlight.');resultado=await borrarClip(b,d.id,a.soltarArchivos);}
   else if(ruta==='highlight'){if(!b.lista().clips.some(c=>c.incluir))throw Error('Incluye al menos un gol o una jugada.');resultado=a.highlight(b);}
   else if(ruta==='instagram'){if(!['vertical','cuadrado'].includes(d.formato))throw Error('Formato inválido.');resultado=a.instagram(b,d.formato);}
   else if(ruta==='carpeta'){abrirCarpeta(b.dir);resultado={ok:true};}

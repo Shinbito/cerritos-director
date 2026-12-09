@@ -6,7 +6,7 @@ import {CierreGrabacion} from './cierre-grabacion.mjs';
 import {Asignaciones,prepararCamara,pedirOBS} from './camaras.mjs';
 import {crearEscudos} from './escudos.mjs';
 import {atenderVar} from './var-api.mjs';
-import {ObsCliente} from './obs-cliente.mjs';import {prepararPartido,camaraEnPartido,cortarEnPartido,ESCENA_PARTIDO} from './obs-escenas.mjs';import {EstudioOBS,atenderEstudio,medidorOBS} from './estudio-obs.mjs';import {VarAire,atenderVarAire} from './var-aire.mjs';import {FuentesOBS} from './obs-fuentes.mjs';import {MarcadorAire,atenderMarcador} from './marcador-aire.mjs';import {ResumenAire,atenderResumen} from './resumen-aire.mjs';import {Fundido,atenderFundido} from './fundido.mjs';import {GIMBAL} from './opciones.mjs';import {GrabacionOBS,configurarPerfil} from './obs-grabacion.mjs';import {RegistroTimer} from './marcador-nativo.mjs';import {ejecutar as ffmpegEjecutar} from './media.mjs';
+import {ObsCliente,EVENTOS} from './obs-cliente.mjs';import {sinModoEstudio,prepararPartido,camaraEnPartido,cortarEnPartido,ESCENA_PARTIDO} from './obs-escenas.mjs';import {EstudioOBS,atenderEstudio,medidorOBS} from './estudio-obs.mjs';import {VarAire,atenderVarAire} from './var-aire.mjs';import {FuentesOBS} from './obs-fuentes.mjs';import {MarcadorAire,atenderMarcador} from './marcador-aire.mjs';import {ResumenAire,atenderResumen} from './resumen-aire.mjs';import {Fundido,atenderFundido} from './fundido.mjs';import {GIMBAL} from './opciones.mjs';import {GrabacionOBS,configurarPerfil} from './obs-grabacion.mjs';import {RegistroTimer} from './marcador-nativo.mjs';import {ejecutar as ffmpegEjecutar} from './media.mjs';
 // Cerritos: TODO en una ventana (Windows y Mac). Arranca y vigila:
 //   - un receptor por iPhone conectado por USB (recibir_iphone.py, puertos 8090, 8091, ...)
 //   - el control del gimbal por Bluetooth (solo Windows: gimbal_ble.py; en el Mac lo hace la app TOKQI)
@@ -161,11 +161,13 @@ async function lanzarDirector(){if(preparandoDirector)return;preparandoDirector=
 // --- OBS: perfil HQ + bufer, escena "Partido" y grabacion LIMPIA (Source Record) — obs-grabacion.mjs / obs-escenas.mjs
 const USAR_PARTIDO=process.env.CERRITOS_ESCENA_PARTIDO!=='0';let camaraPartido=null;
 let WS_OBS=globalThis.WebSocket;if(!WS_OBS)try{WS_OBS=createRequire(resolve(LIVE,'package.json'))('ws');}catch{}
-const OBS_CLI=new ObsCliente({WebSocketImpl:WS_OBS});const pedirCli=(t,d)=>OBS_CLI.pedir(t,d);
+const OBS_CLI=new ObsCliente({WebSocketImpl:WS_OBS,eventos:EVENTOS.Scenes|EVENTOS.Outputs|EVENTOS.SceneItems|EVENTOS.Vendors|EVENTOS.Ui});const pedirCli=(t,d)=>OBS_CLI.pedir(t,d);
 const GRAB_OBS=new GrabacionOBS({pedir:pedirCli,carpeta:p=>PRODUCCION.biblioteca(p).dir,log,remuxar:async f=>{await ffmpegEjecutar(['-i',f,'-map','0','-c','copy','-movflags','+faststart',f.replace(/\.mkv$/i,'.mp4')]);log('Grabación OBS pasada a MP4: '+f.replace(/\.mkv$/i,'.mp4'));}});
 OBS_CLI.on('CurrentProgramSceneChanged',d=>GRAB_OBS.alCambiarPrograma(d.sceneName).catch(e=>log('OBS: '+e.message)));
 OBS_CLI.on('Conectado',()=>OBS_CLI.pedir('GetStreamStatus').then(d=>{obsTransmitiendo=!!d.outputActive;avisarTransmision();KICK_TITULO.obs(d);},()=>{}));
 OBS_CLI.on('Conectado',()=>GRAB_OBS.reconectado().then(()=>OBS_CLI.pedir('GetCurrentProgramScene')).then(d=>GRAB_OBS.alCambiarPrograma(d.currentProgramSceneName)).catch(()=>{}));
+const apagarModoEstudio=()=>sinModoEstudio(pedirCli).then(si=>{if(si)log('OBS estaba en modo estudio: se apagó para que los cortes del Director salgan al aire.');}).catch(e=>log('OBS modo estudio: '+e.message));
+OBS_CLI.on('Conectado',apagarModoEstudio);OBS_CLI.on('StudioModeStateChanged',d=>{if(d?.studioModeEnabled)apagarModoEstudio();});
 const FUNDIDO=new Fundido({pedir:pedirCli,escena:ESCENA_PARTIDO,url:'http://127.0.0.1:'+PUERTO+'/fundido',log});
 async function prepararEscenaPartido(){const r=await prepararPartido(pedirCli,ASIGNACIONES.lista(),{marcadorPropio:'http://127.0.0.1:'+PUERTO+'/marcador-aire'});await FUNDIDO.preparar(r.marcador).catch(e=>log('Transición: '+e.message));r.avisos.forEach(a=>log('OBS: '+a));return r;}
 async function prepararObs(){try{await OBS_CLI.conectar();

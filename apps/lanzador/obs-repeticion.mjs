@@ -33,5 +33,9 @@ export class RepeticionOBS {
  async esperar(clip,signal){const desde=Date.now();let corrio=false;const fin=desde+(((clip.duracion||15)+(clip.lenta?Math.min(5,clip.duracion||15):0))/(clip.velocidad===0.5?0.5:1)+4)*1000;
   while(!signal.aborted&&Date.now()<fin){const d=await this.pedir('GetMediaInputStatus',{inputName:'Cerritos Repeticion'});if(d.mediaState==='OBS_MEDIA_STATE_ERROR')throw Error('OBS no pudo reproducir el clip. Sigue guardado para reintentar.');if(d.mediaState==='OBS_MEDIA_STATE_PLAYING')corrio=true;else if(['OBS_MEDIA_STATE_ENDED','OBS_MEDIA_STATE_STOPPED'].includes(d.mediaState)&&(corrio||Date.now()-desde>this.gracia))return;await new Promise(r=>{const t=setTimeout(fin,200);function fin(){clearTimeout(t);signal.removeEventListener('abort',fin);r();}signal.addEventListener('abort',fin);});}
  }
+ // Windows no deja borrar un archivo abierto: OBS deja tomado el último video repetido (clear_on_media_end:false).
+ // Antes de borrar un clip, si la repetición tiene abierto uno de sus archivos, se le quita.
+ async soltar(rutas){const norma=r=>String(r||'').replace(/\\/g,'/').toLowerCase(),lista=new Set(rutas.map(norma));let s;try{s=(await this.pedir('GetInputSettings',{inputName:'Cerritos Repeticion'})).inputSettings;}catch{return false;}
+  if(!lista.has(norma(s?.local_file)))return false;await this.pedir('SetInputSettings',{inputName:'Cerritos Repeticion',inputSettings:{local_file:''},overlay:true});return true;}
  async volver(){if(this.anterior){await this.pedir('SetCurrentProgramScene',{sceneName:this.anterior});this.anterior=null;}}
 }

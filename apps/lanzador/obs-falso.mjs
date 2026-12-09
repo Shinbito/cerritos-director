@@ -36,6 +36,8 @@ export function crearObsFalso({plugin=true,perfil={},ahora=()=>Date.now(),versio
   GetSceneList:()=>({currentProgramSceneName:estado.programa,scenes:[...estado.escenas.keys()].map((sceneName,i)=>({sceneName,sceneIndex:i}))}),
   CreateScene:({sceneName})=>{if(existeFuente(sceneName))err(601,'Ya existe');estado.escenas.set(sceneName,[]);if(!estado.programa)estado.programa=sceneName;return {};},
   GetCurrentProgramScene:()=>({currentProgramSceneName:estado.programa,sceneName:estado.programa}),
+  GetStudioModeEnabled:()=>({studioModeEnabled:!!estado.modoEstudio}),
+  SetStudioModeEnabled:({studioModeEnabled})=>{estado.modoEstudio=!!studioModeEnabled;emitir('StudioModeStateChanged',{studioModeEnabled:!!studioModeEnabled});return {};},
   SetCurrentProgramScene:({sceneName})=>{escena(sceneName);estado.programa=sceneName;estado.registro.push({programa:sceneName,t:ahora()});emitir('CurrentProgramSceneChanged',{sceneName});return {};},
   GetInputList:()=>({inputs:[...estado.entradas.values()].map(i=>({inputName:i.inputName,inputKind:i.inputKind,unversionedInputKind:i.inputKind}))}),
   GetInputKindList:()=>({inputKinds:['browser_source','ffmpeg_source','text_gdiplus_v2','image_source']}),
