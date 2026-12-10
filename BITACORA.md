@@ -188,6 +188,17 @@ PENDIENTE pedido por el dueño (Cerritos Cámara, iPhone): **ahorro de batería*
   atajo de Atajos. Medir antes si ese modo baja los fps de la cámara.
 - Con la Cámara de Continuidad (nativa) no corre nuestra app: ahí no se puede controlar el brillo.
 
+## 2026-12-10 Windows: interfaz con el aspecto de ligacerritos.cl (rama interfaz-sitio-1012)
+- Pedido del dueño: «mejorar la interfaz, dejarla más parecida a la página». Hoja nueva `apps/lanzador/sitio.css` (va al final en
+  director.html, youtube-ventana.html y var-ventana.html; servida en cerritos.mjs).
+- Barra superior → barra lateral negra como la del sitio: escudo + «LIGA CERRITOS», secciones Transmisión (Director, Revisar VAR, Cámaras,
+  iPhone), Edición (YouTube, Highlight), La liga (Planilla, Ayuda) y Salir abajo; íconos de línea; la vista activa en píldora ámbar;
+  la Planilla muestra un punto ámbar cuando está visible. Bajo 1180 px queda sólo con íconos. Mismos ids: director.mjs no cambió.
+- Fondo claro #F4F5F7 con el escudo de marca de agua, tarjetas blancas redondeadas (16/12 px), botones como .lc-btn/.lc-btn2,
+  títulos Archivo cursiva negra en tinta, textos ámbar oscuro #7A5800. Pantallas de video, pista de la línea y miniaturas siguen oscuras.
+- Suite 462/462 en Windows. Capturas antes/después: D:\Cerritos-entregas\interfaz-sitio-1012\. Falta mirarlo en el Mac y en la app
+  de escritorio (WebKit/Electron; usa :has()).
+
 ## SIGUIENTE PASO
 1. Cuando exista `etiquetado/cancha_02_noche/` completo: entrenar la cancha con dia + noche en UNA corrida de GPU
    (`--datos` ya acepta varias carpetas separadas por coma):

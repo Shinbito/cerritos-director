@@ -1,0 +1,152 @@
+/* Cerritos Director con el aspecto de ligacerritos.cl (10-12-2026).
+   Va DESPUÉS de las demás hojas: barra lateral negra con íconos y secciones, vista activa en ámbar, fondo claro
+   con el escudo de marca de agua y tarjetas blancas redondeadas. Las pantallas de video, la pista de la línea de
+   tiempo y las miniaturas siguen oscuras (como la tarjeta «Próximo partido» del sitio). */
+:root {
+  color-scheme: light;
+  --bg: #F4F5F7;
+  --panel: #FFFFFF;
+  --zona: #F9FAFB;
+  --borde: #DFE3E8;
+  --borde-fuerte: #D1D5DB;
+  --texto: #374151;
+  --tinta: #141414;
+  --suave: #6B7280;
+  --oro: #F7B618;
+  --oro-texto: #7A5800;
+  --oro-suave: #FFF6DB;
+  --rojo: #E5564E;
+  --rojo-texto: #B42318;
+  --verde: #2F855A;
+  --lateral: 232px;
+}
+body { background: var(--bg); color: var(--texto); font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+body::before { content: ''; position: fixed; z-index: 0; right: -140px; top: 60px; width: 760px; height: 760px; background: url(/escudo.png) center / contain no-repeat; opacity: .045; filter: grayscale(1); pointer-events: none; }
+body > main, body > #avisosConexion { position: relative; z-index: 1; }
+h1, h2 { color: var(--tinta); }
+h3 { color: var(--tinta); font-family: 'Anton', Impact, sans-serif; font-weight: 900; font-size: 17px; letter-spacing: -.01em; word-spacing: .08em; }
+a { color: var(--oro-texto); }
+.etiqueta { color: var(--oro-texto); }
+.suave, label, summary { color: var(--suave); }
+p { color: inherit; }
+kbd { border-color: currentColor; opacity: .55; }
+
+/* Botones e ingresos como .lc-btn / .lc-btn2 del sitio */
+button, input, select, textarea { border: 1px solid var(--borde-fuerte); border-radius: 10px; background: #fff; color: var(--tinta); }
+button { font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 600; letter-spacing: 0; }
+button:hover { background: #fff; border-color: var(--tinta); }
+button:disabled:hover { border-color: var(--borde-fuerte); }
+button.on, .principal, button.principal { background: var(--oro); border-color: var(--oro); color: #111; }
+button.on:hover, .principal:hover { background: #FFC63A; border-color: #FFC63A; }
+.rojo { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+.grabar { color: var(--rojo-texto); border-color: #F1B5AE; background: #fff; }
+.discreto { background: transparent; color: var(--suave); }
+input::placeholder { color: #9CA3AF; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+
+/* ---------- Barra lateral ---------- */
+body:has(> .lateral) { padding-left: var(--lateral); }
+.barra-fija.lateral { position: fixed; z-index: 60; inset: 0 auto 0 0; width: var(--lateral); display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; padding: 16px 12px 12px; background: #111111; border: 0; border-right: 1px solid #1F1F1F; overflow-y: auto; scrollbar-width: thin; }
+.lateral .lat-marca { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+.lateral .lat-marca img { width: 40px; height: 40px; flex: none; object-fit: contain; }
+.lateral .marca { margin: 0; display: flex; flex-direction: column; line-height: 1; }
+.lateral .lat-liga { font: 900 10px/1 'Anton', Impact, sans-serif; color: var(--oro); text-transform: uppercase; letter-spacing: .02em; }
+.lateral .lat-nombre { font: italic 900 23px/1 'Anton', Impact, sans-serif; color: #fff; text-transform: uppercase; letter-spacing: -.02em; margin-top: 2px; }
+.lateral .lat-sub { margin: 8px 6px 4px; color: #8B8F97; font-size: 11.5px; }
+.lateral nav { order: 0; flex-basis: auto; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 2px; margin-top: 4px; }
+.lateral .lat-sec { margin: 16px 12px 6px; color: #7C818A; font: 600 10.5px/1 'Inter', sans-serif; text-transform: uppercase; letter-spacing: .07em; }
+.lateral nav button, .lateral .lat-pie button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 38px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: #E5E7EB; font: 500 14.5px/1.2 'Inter', 'Helvetica Neue', Helvetica, sans-serif; text-align: left; text-transform: none; letter-spacing: 0; }
+.lateral nav button:hover, .lateral .lat-pie button:hover { background: #1E1E1E; color: #fff; filter: none; }
+.lateral nav button.on { background: var(--oro); color: #111; font-weight: 600; }
+.lateral nav button.on:hover { background: #FFC63A; color: #111; }
+.lateral .ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lateral nav kbd { margin-left: auto; font-size: 10px; opacity: .5; }
+/* La planilla es un interruptor: punto ámbar cuando está a la vista. */
+.lateral #verPlanilla[aria-pressed="true"]::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--oro); }
+.lateral .lat-pie { margin-top: auto; padding-top: 10px; border-top: 1px solid #222; display: grid; gap: 2px; }
+.lateral .lat-pie [data-gimbal-detener].on { background: var(--rojo); color: #fff; }
+
+/* Avisos y mensajes */
+.aviso { background: var(--oro-suave); border-left: 3px solid var(--oro); color: #5C4300; border-radius: 0 10px 10px 0; font-size: 12.5px; }
+.conexion-aviso { margin: 16px 20px 0; }
+
+/* ---------- Tarjetas ---------- */
+.caja, .es-panel, .cam, .es-pantalla, .clip, .cam-config, dialog { background: var(--panel); border: 1px solid var(--borde); }
+.caja { border-radius: 16px; }
+.es-panel, .cam, .clip, .cam-config { border-radius: 12px; }
+.caja .caja { background: var(--zona); }
+#vacio { background: var(--panel); border: 1px dashed var(--borde-fuerte); border-radius: 12px; }
+#vacio h2 { color: var(--tinta); }
+dialog { color: var(--texto); border-top: 4px solid var(--oro); border-radius: 16px; }
+dialog::backdrop { background: rgba(17, 17, 17, .6); }
+dialog.varmax { border-radius: 0; }
+.decisiones-var { background: var(--panel); }
+.equipo-var { color: var(--tinta); background: #fff; border-radius: 14px; }
+.pedido-var h2 { color: var(--tinta); }
+.atajos dt, .duracion-recorte { color: var(--oro-texto); }
+.marcador-planilla { color: var(--tinta); }
+
+/* Planilla al lado: tarjeta como las del sitio */
+aside .planilla { border: 1px solid var(--borde); border-top: 3px solid var(--oro); border-radius: 16px; }
+
+/* ---------- Pestaña Director ---------- */
+.es-obs span { color: var(--rojo-texto); }
+.es-obs span.ok { color: var(--verde); }
+.es-iphone { background: var(--zona); border-color: var(--borde); border-left-color: var(--verde); border-radius: 10px; }
+.es-iphone label { color: var(--texto); }
+.es-iphone label.no-graba { color: var(--rojo-texto); }
+.es-pantalla { border-width: 2px; border-color: var(--borde); border-radius: 14px; }
+.es-pantalla.con-algo { border-color: var(--verde); }
+#pantallaAire { border-color: #F1B5AE; }
+#pantallaAire.en-vivo { border-color: var(--rojo); }
+.es-cab strong { color: var(--tinta); }
+.es-lienzo, .es-lienzo p { color: #D1D5DB; }
+#sacarAlAire { border-radius: 14px; }
+#sacarAlAire:disabled { background: #E5E7EB; border-color: var(--borde-fuerte); color: #9CA3AF; }
+#volverPartido { color: var(--oro-texto); }
+.es-audio { background: var(--zona); border: 1px solid var(--borde); border-radius: 8px; }
+.es-nivel { background: #E5E7EB; }
+.cam .cab b { color: var(--tinta); }
+.iphone-conectado { border-color: var(--borde); background: var(--zona); }
+
+/* ---------- Pestañas Cámaras / iPhone / Highlight ---------- */
+.cam-config { background: var(--zona); }
+.cam-config-cab b { color: var(--tinta); }
+.cam-config summary { color: var(--oro-texto); }
+.videos-ok { color: var(--verde); }
+.videos-falta { color: var(--oro-texto); }
+.iphone-sub { border-color: var(--borde-fuerte); border-radius: 10px; }
+.iphone-sub button { background: #fff; }
+.iphone-sub button.on { background: var(--oro); }
+.iphone-estado.rec { color: var(--rojo-texto); }
+.iphone-lista thead th { background: var(--zona); }
+.iphone-lista tbody tr:hover { background: #F3F4F6; }
+.iphone-lista tbody tr.viendo { background: var(--oro-suave); }
+.importar-partido { border-bottom-color: var(--borde); }
+
+/* ---------- Editor (YouTube y Highlight) ---------- */
+.el-medio { background: var(--zona); border-color: var(--borde); border-radius: 10px; }
+.el-mesa-nombre.sin-guardar { color: var(--oro-texto); }
+.el-gol-fila { background: #FFF8E1; color: var(--texto); }
+.el-gol-fila.sel { background: #FFEFC2; }
+.sf-calendario { background: #fff; border-color: var(--borde); border-radius: 12px; }
+.sf-tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: 12px; color: var(--tinta); }
+.sf-tarjeta.sel { background: var(--oro-suave); border: 2px solid var(--oro); }
+.sf-escudo.sf-sin { background: #F3F4F6; color: var(--oro-texto); }
+.el-prot-botones button.activo, .el-herramientas button[data-a="iman"].activo { background: var(--oro-suave); border-color: var(--oro); color: var(--oro-texto); }
+/* Texto ámbar sobre blanco: el ámbar oscuro de los enlaces del sitio (.lc-link) */
+.clip .barra .emitir-clip, .el-pegar, .sf-mes strong, .sf-dia.con i, .sf-vs, .importar-partido > summary strong,
+.el-goles-lista > strong, .el-gol-cab > strong, dialog.el-dialogo-gol .dg-nuevo { color: var(--oro-texto); }
+dialog.el-reloj { background: #fff; color: var(--texto); border: 1px solid var(--borde); border-top: 4px solid var(--oro); border-radius: 16px; }
+
+/* ---------- Pantallas más angostas: barra lateral sólo con íconos (como el sitio) ---------- */
+@media (max-width: 1180px) {
+  :root { --lateral: 68px; }
+  .barra-fija.lateral { padding: 14px 10px 10px; }
+  .lateral .lat-marca { justify-content: center; padding: 0; }
+  .lateral .marca, .lateral .lat-sub, .lateral nav kbd { display: none; }
+  .lateral .lat-sec { height: 1px; margin: 10px 8px; background: #262626; font-size: 0; }
+  .lateral nav button, .lateral .lat-pie button { justify-content: center; padding: 9px 0; }
+  .lateral nav button > span, .lateral .lat-pie button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lateral #verPlanilla[aria-pressed="true"]::after { position: absolute; top: 6px; right: 8px; margin: 0; }
+}

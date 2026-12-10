@@ -11,26 +11,36 @@
   <link rel="stylesheet" href="/planilla-visual.css">
   <link rel="stylesheet" href="/linea.css">
   <link rel="stylesheet" href="/estudio.css">
+  <link rel="stylesheet" href="/sitio.css">
 </head>
 <body>
-  <header class="barra-fija">
-    <img src="/escudo.png" alt="Liga Cerritos">
-    <div class="marca">
-      <span class="etiqueta">Cerritos Pro / Cabina de transmisión</span>
-      <h1>Director de escena</h1>
+  <!-- Barra lateral con el mismo estilo que ligacerritos.cl: negra, íconos, secciones y la vista activa en ámbar. -->
+  <header class="barra-fija lateral">
+    <div class="lat-marca">
+      <img src="/escudo.png" alt="Liga Cerritos">
+      <div class="marca">
+        <span class="lat-liga">Liga</span>
+        <span class="lat-nombre">Cerritos</span>
+      </div>
     </div>
+    <p class="lat-sub">Cabina de transmisión</p>
     <nav aria-label="Vistas de la cabina">
-      <button id="verDirector" class="on">Director</button>
-      <button id="verYoutube">YouTube</button>
-      <button id="verHighlight">Highlight</button>
-      <button id="verIphone" title="Como la app iPhoneCam: grabar con el iPhone como cámara del Mac, últimos videos y copia al iPhone">iPhone</button>
-      <button id="verCamaras" title="Todo lo de las cámaras: de dónde salen, nombres y escenas de OBS, y el video de cada una">Cámaras</button>
-      <button id="verVar">Revisar VAR</button>
-      <button id="verPlanilla" aria-pressed="true">Planilla</button>
-      <button id="verAyuda" aria-label="Ayuda de teclado">Ayuda <kbd>?</kbd></button>
+      <span class="lat-sec" aria-hidden="true">Transmisión</span>
+      <button id="verDirector" class="on"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Director</span></button>
+      <button id="verVar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Revisar VAR</span></button>
+      <button id="verCamaras" title="Todo lo de las cámaras: de dónde salen, nombres y escenas de OBS, y el video de cada una"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><span>Cámaras</span></button>
+      <button id="verIphone" title="Como la app iPhoneCam: grabar con el iPhone como cámara del Mac, últimos videos y copia al iPhone"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><span>iPhone</span></button>
+      <span class="lat-sec" aria-hidden="true">Edición</span>
+      <button id="verYoutube"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg><span>YouTube</span></button>
+      <button id="verHighlight"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg><span>Highlight</span></button>
+      <span class="lat-sec" aria-hidden="true">La liga</span>
+      <button id="verPlanilla" aria-pressed="true" title="Mostrar u ocultar la planilla al lado"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Planilla</span></button>
+      <button id="verAyuda" aria-label="Ayuda de teclado"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><span>Ayuda</span> <kbd>?</kbd></button>
     </nav>
-    <button data-gimbal-detener hidden class="discreto" title="Detiene el gimbal al instante (prioridad sobre el seguimiento) hasta reanudar">Detener gimbal</button>
-    <button id="salir" class="discreto">Salir</button>
+    <div class="lat-pie">
+      <button data-gimbal-detener hidden class="discreto" title="Detiene el gimbal al instante (prioridad sobre el seguimiento) hasta reanudar">Detener gimbal</button>
+      <button id="salir" class="discreto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Salir</span></button>
+    </div>
   </header>
   <div id="mensaje" role="alert" hidden></div>
   <div id="avisosConexion" class="aviso conexion-aviso" role="status" hidden></div>
