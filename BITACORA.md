@@ -6,6 +6,9 @@ Para retomar en un chat nuevo: leer `ESTADO.md` (foto general), `pipeline/CONTRA
 ---
 
 ## EN CURSO (actualizar al empezar/terminar algo)
+- 11-12 Claude: **planilla completa en la cámara** (tarjetas, MVP, alineación, N°) y **alineación + N° camiseta a la liga** desde Director y
+  cámara, igual que el sitio. Ramas `director-alineacion-sitio` y `camara-planilla-completa` (cerritos-camera-ios). Ver
+  `tareas/ENTREGA_PLANILLA_CAMARA_1112.md`. Falta: compilar IPA en el Mac y probar en PRUEBA APP.
 - 08-12 (tarde) Claude (Mac, con el dueño), rama local `union-mac-windows-0812`: **une** lo del Mac con `director-camara-pro-0612` (d0cf4d1,
   volumen/velocidad, Traer highlight, marcas, highlight por equipo) y **limpia la pestaña YouTube**: Partido (edición y jornada o calendario, dos
   clics, la lista se trae sola) → Mesa de trabajo (único «Importar videos»; ya NO van a la línea) → línea → Exportar (Compilar video, Highlight del

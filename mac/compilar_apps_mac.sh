@@ -1,18 +1,18 @@
 #!/bin/bash
 # Compila en el Mac las dos apps del iPhone (IPA para Sideloadly), el Director para el Mac (.dmg) y la app Mac de
 # control manual del gimbal (TOKQI Controller), todo al Escritorio:
-#   1. Cerritos Camera   (repo Shinbito/cerritos-camera-ios, rama camara-pro-marcador = Camara pro: interfaz limpia,
+#   1. Cerritos Camera   (repo Shinbito/cerritos-camera-ios, rama camara-planilla-completa = Camara pro: interfaz limpia,
 #                         clips/VAR al Director, planilla y marcador de la liga, sobre gimbal + audio + Nano 2.0 + envio al PC)
 #   2. Cerritos DT       (repo Shinbito/cerritos-analisis-app, rama main = app de analisis para los DTs)
 #   3. TOKQI Controller  (repo Shinbito/cerritos-director, apps/gimbal-director = gimbal a mano con mouse/teclado/mando)
-#   4. Cerritos Director (repo Shinbito/cerritos-director, rama director-camara-pro-0612 = VAR 21-11 + Camara pro)
+#   4. Cerritos Director (repo Shinbito/cerritos-director, rama director-alineacion-sitio = VAR 21-11 + Camara pro + aspecto del sitio)
 # Uso, en Terminal del Mac:   bash compilar_apps_mac.sh
 # Primera vez: instala lo que falte (Homebrew, gh, Flutter, CocoaPods) y te pide entrar a GitHub una vez.
 # Requisito que no se instala solo: Xcode desde la App Store, abierto al menos una vez para aceptar la licencia.
 set -e
-RAMA_CAMARA="${RAMA_CAMARA:-camara-pro-marcador}"   # 06-12-2026
+RAMA_CAMARA="${RAMA_CAMARA:-camara-planilla-completa}"   # 11-12-2026: + tarjetas, MVP, alineación y N° camiseta
 RAMA_DT="${RAMA_DT:-main}"
-RAMA_DIRECTOR="${RAMA_DIRECTOR:-director-camara-pro-0612}"   # 06-12-2026
+RAMA_DIRECTOR="${RAMA_DIRECTOR:-director-alineacion-sitio}"   # 11-12-2026: interfaz del sitio + alineación/N° a la liga
 BASE="$HOME/cerritos-build"
 SALIDA="$HOME/Desktop"
 AVISOS=""
@@ -45,6 +45,14 @@ traer() {  # traer <repo> <carpeta> <rama>
 echo "== 1/4 Cerritos Camera ($RAMA_CAMARA)"
 traer Shinbito/cerritos-camera-ios camara "$RAMA_CAMARA"
 cd "$BASE/camara"
+# Clave PUBLICA de la liga (la misma del sitio) para que la camara guarde alineacion y N° camiseta. No esta en GitHub:
+# deja supabase_anon.txt en ~/cerritos-build (o exporta CERRITOS_SUPABASE_ANON). Sin ella el IPA sale igual, sin esa parte.
+if [ -z "${CERRITOS_SUPABASE_ANON:-}" ]; then
+  for f in "$BASE/supabase_anon.txt" "$BASE/director/apps/lanzador/supabase_anon.txt"; do
+    [ -f "$f" ] && export CERRITOS_SUPABASE_ANON=$(tr -d ' \r\n' < "$f") && break
+  done
+fi
+[ -n "${CERRITOS_SUPABASE_ANON:-}" ] || AVISOS="$AVISOS\n  - Camara SIN clave publica de la liga: no guardara alineacion ni N° camiseta (pon supabase_anon.txt en $BASE)"
 # Modelos de deteccion ya compilados (release modelos-v1). Sin ellos la app igual compila y los busca en Documentos.
 # El Nano 2.0 (2 clases) viene en el repo (Modelos/nano_2_0) y crear_ipa.sh lo pone por encima del Nano del release.
 if ! ls Modelos/*.mlmodelc >/dev/null 2>&1; then
