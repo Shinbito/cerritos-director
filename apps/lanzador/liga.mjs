@@ -72,7 +72,7 @@ export class Liga {
  #jugador(id){for(const [equipo,e] of Object.entries(this.equipos)){const j=e.jugadores.find(j=>j.id===id);if(j)return {...j,equipo};}throw Error('Jugador fuera del plantel.');}
  #tiempo(minuto,periodo){if(minuto!=null&&(!Number.isInteger(minuto)||minuto<0||minuto>180))throw Error('Minuto inválido.');if(periodo!=null&&![1,2].includes(periodo))throw Error('Período inválido.');}
  async partidoActual(){this.#acceso();if(!this.mock){const d=await this.#http('partido'+(this.fixtureElegido===null?'':'?fixture_id='+encodeURIComponent(this.fixtureElegido)));if(!d)return null;this.#normalizar(d);}const p=structuredClone(this.actual);if(this.mock)p.segundos=this.#relojSimulado();return p;}
- async plantel(fixture){this.#acceso();if(!this.mock)this.#normalizar(await this.#http('partido?fixture_id='+encodeURIComponent(fixture)));this.#fixture(fixture);const e=this.extras[String(fixture)]||{},equipos=structuredClone(this.equipos);for(const eq of Object.values(equipos))for(const j of eq.jugadores)Object.assign(j,e.jugadores?.[j.id]||{});return structuredClone({fixture_id:fixture,equipos,goles:this.goles,tarjetas:this.tarjetas,mvp:this.elegido,podio:this.podio,arqueros:e.arqueros||{},estado_partido:e.estado_partido||this.actual.estado_partido,marcador_manual:e.marcador_manual||null,campos_locales:!this.mock});}
+ async plantel(fixture){this.#acceso();if(!this.mock)this.#normalizar(await this.#http('partido?fixture_id='+encodeURIComponent(fixture)));this.#fixture(fixture);const e=this.extras[String(fixture)]||{},equipos=structuredClone(this.equipos);if(this.mock)for(const eq of Object.values(equipos))for(const j of eq.jugadores)Object.assign(j,e.jugadores?.[j.id]||{});return structuredClone({fixture_id:fixture,equipos,goles:this.goles,tarjetas:this.tarjetas,mvp:this.elegido,podio:this.podio,arqueros:e.arqueros||{},estado_partido:e.estado_partido||this.actual.estado_partido,marcador_manual:e.marcador_manual||null,campos_locales:!this.mock});}
  async gol({fixture_id,jugador_id=null,lado,asistencia_id=null,minuto=null,segundo=null,periodo=1,en_contra=false}){
   this.#escritura();this.#fixture(fixture_id);this.#tiempo(minuto,periodo);if(segundo!=null&&(!Number.isInteger(segundo)||segundo<0||segundo>59))throw Error('Segundo inválido.');const j=jugador_id?this.#jugador(jugador_id):null;if(!j&&!['local','visita'].includes(lado))throw Error('Elige el equipo del gol.');
   if(asistencia_id){const a=this.#jugador(asistencia_id);if(!j||a.id===j.id||a.equipo!==j.equipo||en_contra)throw Error('La asistencia debe ser de otro jugador del mismo equipo.');}
@@ -121,8 +121,34 @@ export class Liga {
   const d=await r.json().catch(()=>null);if(!r.ok)throw Error(d?.message||'la liga respondió HTTP '+r.status);if(!Array.isArray(d)||d.length!==1)throw Error('la liga no encontró esa tarjeta o tu cuenta no puede editarla');
   if(String(this.actual?.fixture_id)===String(fixture_id))local();return {ok:true};
  }
- async datosLocales({fixture_id,accion,jugador_id,numero,jugo,lado,estado,local,visita}){
+ // Alineación y N° de camiseta en la liga: las mismas tablas y filas que la página del partido (partido-detalle.html)
+ // con la sesión del administrador. /api/app no tiene esas rutas. «Jugó» = fila en estadisticas_partido_jugador;
+ // el número vive en planillas_equipos.numero_camiseta (por edición, como en el sitio).
+ async #rest(tabla,method,params,body,{anon=claveAnon(),prefer='return=representation'}={}){
+  if(!anon)throw Error('falta la clave pública de la liga (supabase_anon.txt) en este computador');
+  if(this.#sesion.vence-this.ahora()<300000)await this.#renovar();
+  const u=new URL('https://vbaatmyggrsytncseslz.supabase.co/rest/v1/'+tabla);u.search=new URLSearchParams(params);
+  const r=await this.fetch(u.href,{method,headers:{apikey:anon,Authorization:'Bearer '+this.#sesion.access,'Content-Type':'application/json',Prefer:prefer},...(body===undefined?{}:{body:JSON.stringify(body)}),redirect:'error',signal:AbortSignal.timeout(8000)});
+  const d=await r.json().catch(()=>null);if(!r.ok)throw Error(d?.message||'la liga respondió HTTP '+r.status);return d;
+ }
+ async alineacionLiga({fixture_id,jugador_id,numero,jugo,accion},opciones={}){
+  const j=this.#jugador(jugador_id),lado=j.equipo,eq=this.equipos[lado],x=eq.jugadores.find(x=>x.id===jugador_id),fid=Number(fixture_id);
+  if(accion==='numero'){
+   if(!/^\d+$/.test(String(jugador_id)))throw Error('Este jugador no está en la planilla de la edición: su número sólo se puede poner desde el admin del sitio.');
+   const d=await this.#rest('planillas_equipos','PATCH',{id:'eq.'+jugador_id,select:'id'},{numero_camiseta:numero},opciones);
+   if(!Array.isArray(d)||d.length!==1)throw Error('la liga no encontró a ese jugador o tu cuenta no puede editarlo');x.numero=numero;return {ok:true,solo_local:false};
+  }
+  if(!x.normalizado)throw Error('Jugador sin nombre normalizado.');
+  if(jugo){await this.#rest('estadisticas_partido_jugador','POST',{on_conflict:'fixture_id,jugador_normalizado'},{fixture_id:fid,equipo:eq.nombre,jugador_normalizado:x.normalizado,jugador_nombre:x.nombre},{...opciones,prefer:'resolution=ignore-duplicates,return=minimal'});}
+  else{const f={fixture_id:'eq.'+fid,jugador_normalizado:'eq.'+x.normalizado};await this.#rest('estadisticas_partido_jugador','DELETE',f,undefined,{...opciones,prefer:'return=minimal'});await this.#rest('portero_turnos','DELETE',f,undefined,{...opciones,prefer:'return=minimal'});}
+  x.jugo=!!jugo;return {ok:true,solo_local:false};
+ }
+ async datosLocales({fixture_id,accion,jugador_id,numero,jugo,lado,estado,local,visita},opciones){
   this.#escritura();this.#fixture(fixture_id);const e=this.extras[String(fixture_id)]||{jugadores:{},arqueros:{}};
+  if(!this.mock&&['numero','alineacion'].includes(accion)){this.#jugador(jugador_id);
+   if(accion==='numero'&&numero!==null&&(!Number.isInteger(numero)||numero<0||numero>99))throw Error('N° camiseta inválido.');
+   if(accion==='alineacion'&&!jugo&&(this.goles.some(g=>g.jugador_id===jugador_id)||this.tarjetas.some(t=>t.jugador_id===jugador_id)))throw Error('Un jugador con goles o tarjetas no se puede desmarcar.');
+   return this.alineacionLiga({fixture_id,jugador_id,numero,jugo,accion},opciones);}
   if(['numero','alineacion'].includes(accion)){this.#jugador(jugador_id);e.jugadores[jugador_id]??={};if(accion==='numero'){if(numero!==null&&(!Number.isInteger(numero)||numero<0||numero>99))throw Error('N° camiseta inválido.');e.jugadores[jugador_id].numero=numero;}else{if(!jugo&&(this.goles.some(g=>g.jugador_id===jugador_id)||this.tarjetas.some(t=>t.jugador_id===jugador_id)))throw Error('Un jugador con goles o tarjetas no se puede desmarcar.');e.jugadores[jugador_id].jugo=!!jugo;}}
   else if(accion==='arquero'){if(!['local','visita'].includes(lado))throw Error('Equipo inválido.');if(jugador_id&&this.#jugador(jugador_id).equipo!==lado)throw Error('Arquero fuera del equipo.');(e.arqueros[lado]??=[]).push({jugador_id:jugador_id||null,minuto:Math.floor((this.actual.segundos||0)/60)});}
   else if(accion==='deshacerArquero'){if(!['local','visita'].includes(lado))throw Error('Equipo inválido.');e.arqueros[lado]?.pop();}
